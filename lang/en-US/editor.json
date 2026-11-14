@@ -77,7 +77,11 @@
     "bankingOff": "banking off",
     "exitShortcut": "Esc",
     "camera": "Camera",
-    "fitCourseShortcut": "Home"
+    "fitCourseShortcut": "Home",
+    "view": "View",
+    "environment": "Environment",
+    "environmentGrid": "Grid",
+    "environmentDaylight": "Daylight"
   },
   "statusBar": {
     "snapActive": "Snap",

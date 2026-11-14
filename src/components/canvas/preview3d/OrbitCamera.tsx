@@ -38,7 +38,8 @@ const TRANSITION_SECONDS = 0.55;
 function updateOrbitClipping(
   camera: THREE.PerspectiveCamera,
   fog: THREE.Fog | THREE.FogExp2 | null,
-  courseDepth: number
+  courseDepth: number,
+  manageFog: boolean
 ) {
   // Keep visible course geometry clear at overview distances, even for
   // imported layouts that extend well beyond the field.
@@ -48,7 +49,8 @@ function updateOrbitClipping(
     camera.far = far;
     camera.updateProjectionMatrix();
   }
-  if (fog instanceof THREE.Fog) {
+  // The daylight field brings its own fog distances for its horizon.
+  if (manageFog && fog instanceof THREE.Fog) {
     fog.near = Math.max(80, courseDepth + 4);
     fog.far = Math.max(260, fog.near + 150);
   }
@@ -73,6 +75,7 @@ export function OrbitCamera({
   field,
   frameRef,
   isTouchDevice,
+  manageFog = true,
   mobileLayout,
   orbitControlsRef,
   savedFrame,
@@ -84,6 +87,7 @@ export function OrbitCamera({
   field: { width: number; height: number };
   frameRef: RefObject<FrameTrack | null>;
   isTouchDevice: boolean;
+  manageFog?: boolean;
   mobileLayout: boolean;
   orbitControlsRef: RefObject<OrbitControlsImpl | null>;
   savedFrame: RefObject<CameraFrame | null>;
@@ -267,7 +271,7 @@ export function OrbitCamera({
       controls.update();
 
     const courseDepth = camera.position.distanceTo(range.center) + range.radius;
-    updateOrbitClipping(camera, scene.fog, courseDepth);
+    updateOrbitClipping(camera, scene.fog, courseDepth, manageFog);
     // While disabled (fly-through, item drags) the camera is not the orbit's.
     if (enabled) saveOrbitFrame(savedFrame, camera.position, controls.target);
   });
