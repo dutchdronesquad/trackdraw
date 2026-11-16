@@ -41,6 +41,8 @@
     "viewerPanZoom": "Drag to pan, wheel to zoom"
   },
   "preview3dOverlay": {
+    "fitCourse": "Fit course",
+    "focusItem": "Focus item",
     "pause": "Pause",
     "play": "Play",
     "speed": "Speed",
@@ -73,7 +75,9 @@
     "estimatedDuration": "About {duration} at {speed}",
     "bankingOn": "banking on",
     "bankingOff": "banking off",
-    "exitShortcut": "Esc"
+    "exitShortcut": "Esc",
+    "camera": "Camera",
+    "fitCourseShortcut": "Home"
   },
   "statusBar": {
     "snapActive": "Snap",
