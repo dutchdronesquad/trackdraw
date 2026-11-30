@@ -89,7 +89,7 @@
     "@babel/parser": "^8.0.0",
     "@babel/plugin-transform-runtime": "^8.0.0",
     "@cloudflare/vite-plugin": "^1",
-    "@rolldown/plugin-babel": "0.3.1",
+    "@rolldown/plugin-babel": "0.3.2",
     "@tailwindcss/cli": "^4",
     "@tailwindcss/postcss": "^4",
     "@testing-library/react": "^16.3.2",
