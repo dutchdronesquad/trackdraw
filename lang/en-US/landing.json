@@ -29,7 +29,9 @@
     "languageTooltip": "Switch the site language.",
     "login": "Log in",
     "account": "Account",
-    "openStudio": "Open Studio"
+    "openStudio": "Open Studio",
+    "contactNav": "Contact",
+    "contactTooltip": "Get in touch with the TrackDraw team"
   },
   "hero": {
     "eyebrow": "Built for FPV race directors",
@@ -255,7 +257,8 @@
     "kofi": "Ko-fi",
     "copyright": "© {year} <organization>Dutch Drone Squad</organization>. Open source project.",
     "madeWithPre": "Made with",
-    "madeWithPost": "for the FPV community"
+    "madeWithPost": "for the FPV community",
+    "contact": "Contact"
   },
   "translationCta": {
     "eyebrow": "Community translations",
@@ -391,6 +394,55 @@
       "example": "What materials do we need for this track, and how much setup work should we plan?",
       "note": "Works with cloud projects and the permissions you grant. Your assistant cannot publish tracks or change sharing.",
       "action": "Read the connection guide"
+    }
+  },
+  "contact": {
+    "metadata": {
+      "title": "Contact TrackDraw",
+      "description": "Get in touch with TrackDraw for questions, collaboration, privacy or account support, or share bugs and ideas on GitHub."
+    },
+    "eyebrow": "Get in touch",
+    "headingLine1": "Let’s talk about",
+    "headingLine2": "TrackDraw.",
+    "description": "Have a question, want to collaborate, or need a hand? We’d like to hear from you.",
+    "email": {
+      "eyebrow": "Email the team",
+      "title": "Questions, collaboration, or a private request?",
+      "description": "Send us an email for general questions, working together, or anything about your account and privacy. It goes straight to the people behind TrackDraw.",
+      "action": "Email TrackDraw",
+      "copy": "Copy email address",
+      "copied": "Email address copied"
+    },
+    "studio": {
+      "eyebrow": "From the Studio",
+      "title": "Report a problem or share an idea while you design",
+      "description": "Open Feedback at the bottom of the Studio sidebar. TrackDraw prepares the GitHub issue for you, so you can stay on your track.",
+      "bullets": [
+        "Pick a problem, an idea, or a question",
+        "Review the report before GitHub opens",
+        "Adds only version, browser, and device, never your projects"
+      ],
+      "action": "Open Studio",
+      "screenshotAlt": "The Feedback button at the bottom of the TrackDraw Studio sidebar"
+    },
+    "more": {
+      "eyebrow": "More ways",
+      "title": "Find answers or help out"
+    },
+    "github": {
+      "title": "Bugs and ideas on GitHub",
+      "description": "Not in the Studio? Open an issue directly. Issues are public so the community can follow along, so keep account details in email.",
+      "action": "Open GitHub issues"
+    },
+    "faq": {
+      "title": "Looking for a quick answer?",
+      "description": "The FAQ covers designing, saving, and sharing tracks, and what works without an account.",
+      "action": "Read the FAQ"
+    },
+    "translate": {
+      "title": "Help translate TrackDraw",
+      "description": "Know another language? Join the translation project on Crowdin and help more FPV clubs use TrackDraw.",
+      "action": "Translate on Crowdin"
     }
   }
 }
