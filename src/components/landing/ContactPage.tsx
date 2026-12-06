@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
+  CheckCircle2,
+  Copy,
   HelpCircle,
+  Languages,
   Lightbulb,
   Mail,
+  MessageSquare,
+  type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -14,6 +21,71 @@ import { Footer } from "@/components/landing/Footer";
 import { PublicSiteHeader } from "@/components/landing/PublicSiteHeader";
 
 const contactEmail = "info@trackdraw.app";
+const linkClassName =
+  "text-brand-primary inline-flex min-h-11 items-center gap-1.5 text-sm font-medium hover:underline";
+
+function CopyEmailButton() {
+  const t = useTranslations("landing.contact.email");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
+
+  const copy = async () => {
+    try {
+      await window.navigator.clipboard.writeText(contactEmail);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={copy}
+      aria-label={copied ? t("copied") : t("copy")}
+      className="text-muted-foreground size-7 rounded-full"
+    >
+      {copied ? (
+        <Check aria-hidden="true" className="text-brand-primary size-3.5" />
+      ) : (
+        <Copy aria-hidden="true" className="size-3.5" />
+      )}
+      <span className="sr-only" aria-live="polite">
+        {copied ? t("copied") : ""}
+      </span>
+    </Button>
+  );
+}
+
+type ContactRoute = {
+  key: "github" | "faq" | "translate";
+  icon: LucideIcon;
+  href: string;
+  external: boolean;
+};
+
+const routes: ContactRoute[] = [
+  {
+    key: "github",
+    icon: Lightbulb,
+    href: "https://github.com/dutchdronesquad/trackdraw/issues",
+    external: true,
+  },
+  { key: "faq", icon: HelpCircle, href: "/#faq", external: false },
+  {
+    key: "translate",
+    icon: Languages,
+    href: "https://crowdin.com/project/trackdraw",
+    external: true,
+  },
+];
 
 export default function ContactPage() {
   const t = useTranslations("landing.contact");
@@ -45,79 +117,152 @@ export default function ContactPage() {
           </div>
         </section>
 
-        <div className="relative z-10 mx-auto w-full max-w-4xl px-6 pb-14 sm:pb-20">
-          <section className="border-brand-primary/20 from-brand-primary/8 via-card to-card rounded-3xl border bg-linear-to-br p-6 shadow-[0_12px_48px_-24px_rgba(30,147,219,0.3)] sm:p-10">
-            <div className="bg-brand-primary/12 text-brand-primary mb-6 flex size-12 items-center justify-center rounded-2xl">
-              <Mail aria-hidden="true" className="size-6" />
-            </div>
-            <div className="flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
-              <div className="max-w-md">
-                <h2 className="text-2xl font-semibold tracking-tight">
-                  {t("emailTitle")}
-                </h2>
-                <p className="text-muted-foreground mt-3 text-sm leading-7">
-                  {t("emailDescription")}
-                </p>
+        <section className="border-border/40 border-t">
+          <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-6 py-14 sm:flex-row sm:items-center sm:justify-between sm:py-20">
+            <div className="max-w-2xl">
+              <div className="text-brand-primary mb-3 flex items-center gap-2 text-sm font-medium">
+                <Mail aria-hidden="true" className="size-4" />
+                {t("email.eyebrow")}
               </div>
-              <div className="shrink-0 sm:text-center">
-                <Button
-                  asChild
-                  size="lg"
-                  className="h-11 rounded-full bg-[#1E93DB] px-6 text-white shadow-md shadow-[#1E93DB]/20 hover:bg-[#1E93DB]/90"
-                >
-                  <a href={`mailto:${contactEmail}`}>
-                    {t("emailAction")} <ArrowRight aria-hidden="true" />
-                  </a>
-                </Button>
-                <p className="text-muted-foreground mt-3 text-xs">
-                  {contactEmail}
-                </p>
-              </div>
+              <h2 className="text-2xl font-semibold tracking-tight">
+                {t("email.title")}
+              </h2>
+              <p className="text-muted-foreground mt-3 text-sm leading-7">
+                {t("email.description")}
+              </p>
             </div>
-          </section>
+            <div className="flex shrink-0 flex-col items-start gap-2 sm:items-center">
+              <Button
+                asChild
+                size="lg"
+                className="h-11 rounded-full bg-[#1E93DB] px-6 text-white shadow-md shadow-[#1E93DB]/20 hover:bg-[#1E93DB]/90"
+              >
+                <a href={`mailto:${contactEmail}`}>
+                  {t("email.action")} <ArrowRight aria-hidden="true" />
+                </a>
+              </Button>
+              <p className="text-muted-foreground flex items-center gap-1 text-xs">
+                {contactEmail}
+                <CopyEmailButton />
+              </p>
+            </div>
+          </div>
+        </section>
 
-          <div className="divide-border/50 mt-10 grid divide-y sm:mt-12 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            <section className="pb-8 sm:pr-9 sm:pb-0">
-              <div className="text-brand-primary bg-brand-primary/8 mb-4 flex size-10 items-center justify-center rounded-xl">
-                <Lightbulb aria-hidden="true" className="size-5" />
+        <section className="border-border/40 bg-muted/[0.035] border-t">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-8 px-6 py-14 sm:gap-10 sm:py-20 lg:grid-cols-2 lg:gap-12">
+            <div className="relative h-60 overflow-hidden rounded-2xl border border-white/10 bg-zinc-100 shadow-[0_24px_60px_rgba(0,0,0,0.4)] ring-1 ring-white/5 sm:h-71">
+              {/* oxlint-disable-next-line nextjs/no-img-element */}
+              <img
+                src="/assets/screenshots/editor-layout-light.jpg"
+                alt={t("studio.screenshotAlt")}
+                className="absolute top-[-600px] left-0 w-[1600px] max-w-none sm:top-[-556px]"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute top-48 left-2 h-9.5 w-47.5 rounded-[10px] border-2 border-[#1E93DB] shadow-[0_0_0_6px_rgba(30,147,219,0.15)] sm:top-59"
+              />
+            </div>
+            <div>
+              <div className="border-brand-primary/20 bg-brand-primary/8 text-brand-primary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
+                <MessageSquare aria-hidden="true" className="size-3" />
+                {t("studio.eyebrow")}
               </div>
-              <h2 className="text-xl font-semibold tracking-tight">
-                {t("feedbackTitle")}
+              <h2 className="mt-4 text-xl font-semibold tracking-tight">
+                {t("studio.title")}
               </h2>
               <p className="text-muted-foreground mt-3 text-sm leading-7">
-                {t("feedbackDescription")}
+                {t("studio.description")}
               </p>
-              <a
-                href="https://github.com/dutchdronesquad/trackdraw/issues"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand-primary mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium hover:underline"
-              >
-                {t("feedbackAction")}{" "}
-                <ArrowUpRight aria-hidden="true" className="size-4" />
-              </a>
-            </section>
-            <section className="pt-8 sm:pt-0 sm:pl-9">
-              <div className="text-brand-primary bg-brand-primary/8 mb-4 flex size-10 items-center justify-center rounded-xl">
-                <HelpCircle aria-hidden="true" className="size-5" />
-              </div>
-              <h2 className="text-xl font-semibold tracking-tight">
-                {t("faqTitle")}
-              </h2>
-              <p className="text-muted-foreground mt-3 text-sm leading-7">
-                {t("faqDescription")}
-              </p>
+              <ul className="mt-5 space-y-2.5">
+                {(t.raw("studio.bullets") as string[]).map((bullet) => (
+                  <li
+                    key={bullet}
+                    className="text-muted-foreground flex items-center gap-2.5 text-sm"
+                  >
+                    <CheckCircle2
+                      aria-hidden="true"
+                      className="text-brand-primary size-3.5 shrink-0"
+                    />
+                    {bullet}
+                  </li>
+                ))}
+              </ul>
               <Link
-                href="/#faq"
+                href="/studio"
                 prefetch={false}
-                className="text-brand-primary mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium hover:underline"
+                className={`${linkClassName} mt-4`}
               >
-                {t("faqAction")}{" "}
+                {t("studio.action")}
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
-            </section>
+            </div>
           </div>
-        </div>
+        </section>
+
+        <section className="border-border/40 border-t">
+          <div className="mx-auto w-full max-w-6xl px-6 py-14 sm:py-20">
+            <div className="mb-8">
+              <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.2em] uppercase">
+                {t("more.eyebrow")}
+              </p>
+              <h2 className="mt-3 text-2xl font-semibold tracking-tight">
+                {t("more.title")}
+              </h2>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {routes.map(({ key, icon: Icon, href, external }) => {
+                const ActionIcon = external ? ArrowUpRight : ArrowRight;
+                const label = (
+                  <>
+                    {t(`${key}.action`)}
+                    <ActionIcon aria-hidden="true" className="size-4" />
+                  </>
+                );
+                return (
+                  <section
+                    key={key}
+                    className="border-border/50 bg-card/20 relative flex h-full flex-col gap-4 overflow-hidden rounded-2xl border p-6"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="from-brand-primary/7 pointer-events-none absolute inset-0 bg-linear-to-br to-transparent to-60% opacity-80"
+                    />
+                    <div className="bg-brand-primary/12 text-brand-primary relative inline-flex size-9 items-center justify-center rounded-xl border border-white/8">
+                      <Icon aria-hidden="true" className="size-4" />
+                    </div>
+                    <div className="relative">
+                      <h3 className="text-sm font-semibold">
+                        {t(`${key}.title`)}
+                      </h3>
+                      <p className="text-muted-foreground mt-1.5 text-sm leading-6">
+                        {t(`${key}.description`)}
+                      </p>
+                    </div>
+                    {external ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${linkClassName} relative mt-auto min-h-8`}
+                      >
+                        {label}
+                      </a>
+                    ) : (
+                      <Link
+                        href={href}
+                        prefetch={false}
+                        className={`${linkClassName} relative mt-auto min-h-8`}
+                      >
+                        {label}
+                      </Link>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       </main>
       <Footer />
     </div>
