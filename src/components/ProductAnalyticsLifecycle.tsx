@@ -10,7 +10,6 @@ import {
 function getLandingSurface(pathname: string) {
   if (pathname === "/") return "home" as const;
   if (pathname.startsWith("/studio")) return "studio" as const;
-  if (pathname.startsWith("/gallery")) return "gallery" as const;
   if (pathname.startsWith("/share/")) return "share" as const;
   if (pathname.startsWith("/embed/")) return "embed" as const;
   return "other" as const;

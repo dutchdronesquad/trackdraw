@@ -121,16 +121,12 @@ describe("metrics design charts", () => {
             revoked: 9,
           } as AdminMetrics["shares"]
         }
-        gallery={{ missingPreview: 2 } as AdminMetrics["gallery"]}
       />
     );
 
     expect(
-      screen
-        .getByText("Gallery entries without preview")
-        .closest("a")
-        ?.getAttribute("href")
-    ).toBe("/dashboard/gallery");
+      screen.getByText("Active shares").closest("a")?.getAttribute("href")
+    ).toBe("/dashboard/shares");
   });
 
   it("numbers weeks using ISO weeks", () => {

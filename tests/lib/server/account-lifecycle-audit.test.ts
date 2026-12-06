@@ -153,7 +153,7 @@ describe("durable account lifecycle audit", () => {
         role: "user",
         projectCount: 2,
         activeShareCount: 1,
-        galleryEntryCount: 0,
+
         apiKeyCount: 1,
       },
     });

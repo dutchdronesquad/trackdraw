@@ -70,7 +70,7 @@ export function TeamForms({
                 onValueChange={setRole}
               />
               <p className="text-muted-foreground text-sm leading-relaxed">
-                {t(role === "editor" ? "editorHelp" : "viewerHelp")}
+                {t(role === "editor" ? "editorSharingHelp" : "viewerHelp")}
               </p>
             </div>
           </div>

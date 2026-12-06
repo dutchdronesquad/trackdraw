@@ -10,10 +10,10 @@ Use `README.md` for the product overview and `CONTRIBUTING.md` for setup, comman
 
 ## Product Boundaries
 
-- Main surfaces: `/`, `/studio`, `/gallery`, `/share/[token]`, and embed/read-only viewers.
+- Main surfaces: `/`, `/studio`, `/share/[token]`, and embed/read-only viewers.
 - Core editing, autosave, import/export, and published sharing must remain usable without an account.
 - Mobile is a supported product surface, not a desktop fallback.
-- Shared links must stay compatible with the canonical `/share/[token]` route. Gallery cards must keep using that destination.
+- Shared links must stay compatible with the canonical `/share/[token]` route.
 - Do not break import/export, autosave, share publish/read flows, or read-only viewing while changing editor features.
 
 ## Stack
@@ -26,7 +26,7 @@ Use `README.md` for the product overview and `CONTRIBUTING.md` for setup, comman
 - Better Auth for account, passkey, magic-link, role, and API-key flows
 - Konva for the 2D editor
 - Three.js with react-three-fiber for 3D preview
-- OpenNext on Cloudflare with D1 and R2-backed gallery preview media
+- OpenNext on Cloudflare with D1
 
 ## Working Agreement
 
@@ -149,7 +149,7 @@ Use these commands after non-trivial code changes when the environment allows it
 - `npm run type`
 - `npm run build`
 
-Use `npm run preview` when validating D1-backed, auth-backed, share ownership, gallery publishing, REST API, Cloudflare runtime behavior, or deployed-runtime assumptions.
+Use `npm run preview` when validating D1-backed, auth-backed, share ownership, REST API, Cloudflare runtime behavior, or deployed-runtime assumptions.
 
 If Node/npm are unavailable in the execution environment, state that clearly in the final response and still run lightweight checks such as `rg` and `git diff --check`.
 

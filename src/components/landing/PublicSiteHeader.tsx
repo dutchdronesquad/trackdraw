@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Compass,
   Home,
-  Images,
   ListChecks,
   LogIn,
   Mail,
@@ -23,11 +22,11 @@ import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 type PublicSiteHeaderProps = {
-  currentPage?: "home" | "gallery" | "legal" | "contact";
+  currentPage?: "home" | "legal" | "contact";
 };
 
 type NavItem = {
-  key: "home" | "features" | "gallery" | "faq" | "contact";
+  key: "home" | "features" | "faq" | "contact";
   label: string;
   homeHref: string;
   fallbackHref: string;
@@ -159,12 +158,6 @@ export function PublicSiteHeader({
       fallbackHref: "/#features",
     },
     {
-      key: "gallery",
-      label: t("header.galleryNav"),
-      homeHref: "/gallery",
-      fallbackHref: "/gallery",
-    },
-    {
       key: "faq",
       label: t("header.faqNav"),
       homeHref: "#faq",
@@ -183,23 +176,18 @@ export function PublicSiteHeader({
     href: currentPage === "home" ? item.homeHref : item.fallbackHref,
     isActive:
       (currentPage === "home" && item.key === "home") ||
-      (currentPage === "gallery" && item.key === "gallery") ||
       (currentPage === "contact" && item.key === "contact"),
     description:
       item.key === "home"
         ? t("header.homeTooltip")
-        : item.key === "gallery"
-          ? t("header.galleryTooltip")
-          : item.key === "features"
-            ? t("header.featuresTooltip")
-            : item.key === "contact"
-              ? t("header.contactTooltip")
-              : t("header.faqTooltip"),
+        : item.key === "features"
+          ? t("header.featuresTooltip")
+          : item.key === "contact"
+            ? t("header.contactTooltip")
+            : t("header.faqTooltip"),
     icon:
       item.key === "home" ? (
         <Home className="size-4" />
-      ) : item.key === "gallery" ? (
-        <Images className="size-4" />
       ) : item.key === "features" ? (
         <Compass className="size-4" />
       ) : item.key === "contact" ? (
@@ -227,7 +215,6 @@ export function PublicSiteHeader({
               currentPage === "home" ? item.homeHref : item.fallbackHref;
             const isActive =
               (currentPage === "home" && item.key === "home") ||
-              (currentPage === "gallery" && item.key === "gallery") ||
               (currentPage === "contact" && item.key === "contact");
             const NavLink = href.includes("#") ? "a" : Link;
 
@@ -343,7 +330,7 @@ export function PublicSiteHeader({
                 <div className="flex h-full flex-col">
                   <MobileDrawerHeader
                     title={t("header.logoAriaLabel")}
-                    subtitle={t("header.siteNavAriaLabel")}
+                    subtitle={t("header.siteSectionsAriaLabel")}
                     className="border-border/60 bg-background"
                     headerClassName="px-4 pt-3 pb-3"
                   />

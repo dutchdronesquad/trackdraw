@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
-import Link from "next/link";
+
 import { useSearchParams } from "next/navigation";
 import {
   SidebarDialog,
@@ -25,14 +24,7 @@ import {
 } from "@/lib/share";
 import { parseEditorView } from "@/lib/editor/view";
 import { authClient } from "@/lib/auth-client";
-import {
-  GALLERY_DESCRIPTION_MAX_LENGTH,
-  GALLERY_DESCRIPTION_MIN_LENGTH,
-  canSubmitGalleryListing as canSubmitGalleryListingForm,
-  canSubmitGalleryMetadataUpdate as canSubmitGalleryMetadataUpdateForm,
-  isGalleryDescriptionValid,
-  isGalleryTitleValid,
-} from "@/lib/gallery/validation";
+
 import {
   Copy,
   Check,
@@ -41,12 +33,8 @@ import {
   Share2,
   Link2,
   Boxes,
-  ImageIcon,
   Ban,
   Loader2,
-  EyeOff,
-  Sparkles,
-  Trash2,
   Code2,
   Route,
   Orbit,
@@ -59,27 +47,14 @@ import {
   type ProductEventFailureCategory,
 } from "@/lib/product-events";
 
-const GalleryPreviewRenderer = dynamic(
-  () =>
-    import("@/components/gallery/GalleryPreviewRenderer").then(
-      (mod) => mod.GalleryPreviewRenderer
-    ),
-  { ssr: false }
-);
-
-type GalleryState = "listed" | "featured" | "hidden";
-
 type ActiveShare = {
   url: string;
   shareToken: string;
   shareType: "temporary" | "published";
   expiresInDays: 7 | 30 | 90 | null;
-  galleryState: GalleryState | null;
-  galleryTitle: string;
-  galleryDescription: string;
 };
 
-type Tab = "share" | "embed" | "gallery" | "actions";
+type Tab = "share" | "embed" | "actions";
 
 const SHARE_EXPIRY_OPTIONS = [
   { value: 7 as const },
@@ -98,13 +73,6 @@ function inferExpiryDays(expiresAt: string | null): 7 | 30 | 90 | null {
     )
   );
   return days <= 7 ? 7 : days <= 30 ? 30 : 90;
-}
-
-function parseGalleryState(
-  raw: string | null | undefined
-): GalleryState | null {
-  if (raw === "listed" || raw === "featured" || raw === "hidden") return raw;
-  return null;
 }
 
 type AnonShare = {
@@ -159,37 +127,6 @@ const shareDialogButtonClassName =
 const shareDialogSmallButtonClassName =
   "h-8 cursor-pointer rounded-lg px-3 text-xs shadow-none";
 
-const PREVIEW_MAX_W = 960;
-const PREVIEW_MAX_H = 540;
-const PREVIEW_QUALITY = 0.72;
-
-async function convertPngToWebp(dataUrl: string): Promise<string> {
-  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const el = new Image();
-    el.onload = () => resolve(el);
-    el.onerror = () => reject(new Error("Failed to load preview image"));
-    el.src = dataUrl;
-  });
-
-  const canvas = document.createElement("canvas");
-  const sw = img.naturalWidth || img.width;
-  const sh = img.naturalHeight || img.height;
-  const scale = Math.min(1, PREVIEW_MAX_W / sw, PREVIEW_MAX_H / sh);
-  canvas.width = Math.max(1, Math.round(sw * scale));
-  canvas.height = Math.max(1, Math.round(sh * scale));
-
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas unavailable");
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-  const webp = canvas.toDataURL("image/webp", PREVIEW_QUALITY);
-  if (!webp.startsWith("data:image/webp"))
-    throw new Error("WebP encoding failed");
-  return webp;
-}
-
 interface ShareDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -221,8 +158,7 @@ export default function ShareDialog({
 
   const isAuthenticated = !!session?.user;
   const userId = session?.user?.id ?? null;
-  const displayName = session?.user?.name?.trim() ?? "";
-  const displayNameValid = displayName.length > 0;
+
   const currentView = parseEditorView(searchParams.get("view")) ?? "2d";
   const currentDesignToken = encodeDesign(design);
   const hostname =
@@ -232,37 +168,16 @@ export default function ShareDialog({
   const canNativeShare = typeof navigator !== "undefined" && !!navigator.share;
 
   const [activeTab, setActiveTab] = useState<Tab>("share");
-  const [share, setActiveShare] = useState<ActiveShare | null>(null);
+  const [share, setShare] = useState<ActiveShare | null>(null);
   const [teamShares, setTeamShares] = useState<
     {
       token: string;
       title: string;
       expiresAt: string | null;
       shareType: "temporary" | "published";
-      galleryState: string | null;
-      galleryTitle: string | null;
-      galleryDescription: string | null;
     }[]
   >([]);
-  const setShare = useCallback(
-    (next: ActiveShare | null) => {
-      setActiveShare(next);
-      if (teamId && next)
-        setTeamShares((previous) =>
-          previous.map((item) =>
-            item.token === next.shareToken
-              ? {
-                  ...item,
-                  galleryState: next.galleryState,
-                  galleryTitle: next.galleryTitle,
-                  galleryDescription: next.galleryDescription,
-                }
-              : item
-          )
-        );
-    },
-    [teamId]
-  );
+
   const [loadDone, setLoadDone] = useState(existingShareMode);
   const [publishedDesignToken, setPublishedDesignToken] = useState<
     string | null
@@ -270,18 +185,10 @@ export default function ShareDialog({
   const [expiresInDays, setExpiresInDays] = useState<7 | 30 | 90>(90);
   const [publishing, setPublishing] = useState(false);
   const [revoking, setRevoking] = useState(false);
-  const [galleryUpdating, setGalleryUpdating] = useState(false);
+
   const [copied, setCopied] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [embedView, setEmbedView] = useState<"2d" | "3d">(currentView);
-  const [showGalleryForm, setShowGalleryForm] = useState(false);
-  const [confirmRemoveFromGallery, setConfirmRemoveFromGallery] =
-    useState(false);
-  const [galleryTitleInput, setGalleryTitleInput] = useState("");
-  const [galleryDescriptionInput, setGalleryDescriptionInput] = useState("");
-  const [galleryPreviewDataUrl, setGalleryPreviewDataUrl] = useState<
-    string | null
-  >(null);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -310,57 +217,10 @@ export default function ShareDialog({
     ? buildIframeCode(embedUrl, t("share.embed.iframeTitle"))
     : null;
 
-  const isGalleryVisible =
-    share?.galleryState === "listed" || share?.galleryState === "featured";
-  const blockedByModeration = share?.galleryState === "hidden";
   const showEmbedSection = isAuthenticated && !existingShareMode;
   const isAccountProjectShare = isAuthenticated && !!projectId;
 
-  const galleryTitleValid = isGalleryTitleValid(galleryTitleInput);
-  const galleryDescriptionValid = isGalleryDescriptionValid(
-    galleryDescriptionInput
-  );
-  const hasGalleryMetadataChanges =
-    share !== null &&
-    (galleryTitleInput.trim() !== share.galleryTitle.trim() ||
-      galleryDescriptionInput.trim() !== share.galleryDescription.trim());
-  const canSubmitGalleryListing = canSubmitGalleryListingForm({
-    title: galleryTitleInput,
-    description: galleryDescriptionInput,
-    displayNameValid,
-    shareNeedsRefresh,
-    hasShare: share !== null,
-    previewReady: Boolean(teamId) || galleryPreviewDataUrl !== null,
-  });
-  const canSubmitGalleryMetadataUpdate = canSubmitGalleryMetadataUpdateForm({
-    title: galleryTitleInput,
-    description: galleryDescriptionInput,
-    hasShare: share !== null,
-    hasMetadataChanges: hasGalleryMetadataChanges,
-  });
-
-  const busy = publishing || revoking || galleryUpdating;
-
-  const handleGalleryPreviewFailure = useCallback(() => {
-    trackProductEvent("operation.failed", {
-      projectId: design.id,
-      properties: {
-        operation: "gallery_publish",
-        category: "rendering",
-        surface: "gallery",
-      },
-    });
-  }, [design.id]);
-
-  const openGalleryForm = () => {
-    setConfirmRemoveFromGallery(false);
-    setGalleryTitleInput(share?.galleryTitle || design.title.trim());
-    setGalleryDescriptionInput(
-      share?.galleryDescription || design.description?.trim() || ""
-    );
-    setGalleryPreviewDataUrl(null);
-    setShowGalleryForm(true);
-  };
+  const busy = publishing || revoking;
 
   useEffect(() => {
     if (!open) return;
@@ -391,9 +251,6 @@ export default function ShareDialog({
               token: string;
               expiresAt: string | null;
               shareType: "temporary" | "published";
-              galleryState: string | null;
-              galleryTitle: string | null;
-              galleryDescription: string | null;
             } | null;
           };
 
@@ -411,9 +268,6 @@ export default function ShareDialog({
               shareToken: s.token,
               shareType: s.shareType,
               expiresInDays: expiry,
-              galleryState: parseGalleryState(s.galleryState),
-              galleryTitle: s.galleryTitle ?? "",
-              galleryDescription: s.galleryDescription ?? "",
             });
             if (expiry !== null) {
               setExpiresInDays(expiry);
@@ -427,9 +281,6 @@ export default function ShareDialog({
               shareToken: stored.shareToken,
               shareType: "temporary",
               expiresInDays: stored.expiresInDays,
-              galleryState: null,
-              galleryTitle: "",
-              galleryDescription: "",
             });
             setPublishedDesignToken(stored.designToken);
             if (stored.expiresInDays) setExpiresInDays(stored.expiresInDays);
@@ -493,9 +344,6 @@ export default function ShareDialog({
               path: string;
               expiresAt: string | null;
               shareType: "temporary" | "published";
-              galleryState?: string | null;
-              galleryTitle?: string | null;
-              galleryDescription?: string | null;
             };
           }
         | { ok: false; error?: string };
@@ -522,10 +370,6 @@ export default function ShareDialog({
         shareToken: data.share.token,
         shareType: data.share.shareType,
         expiresInDays: expiry,
-        galleryState: parseGalleryState(data.share.galleryState),
-        galleryTitle: data.share.galleryTitle ?? design.title.trim(),
-        galleryDescription:
-          data.share.galleryDescription ?? design.description?.trim() ?? "",
       };
       setShare(newShare);
       if (teamId)
@@ -535,9 +379,6 @@ export default function ShareDialog({
             title: design.title,
             expiresAt: data.share.expiresAt,
             shareType: data.share.shareType,
-            galleryState: newShare.galleryState,
-            galleryTitle: newShare.galleryTitle,
-            galleryDescription: newShare.galleryDescription,
           },
           ...previous.filter((s) => s.token !== data.share.token),
         ]);
@@ -638,29 +479,22 @@ export default function ShareDialog({
     }
   };
 
-  const mutateShare = (
-    token: string,
-    method: "DELETE" | "PATCH",
-    payload?: Record<string, unknown>
-  ) =>
+  const requestShareRevocation = (token: string) =>
     fetch(
       teamId
         ? "/api/team-projects/publication"
         : `/api/shares/${encodeURIComponent(token)}`,
       {
-        method: teamId ? "POST" : method,
+        method: teamId ? "POST" : "DELETE",
         headers: { "Content-Type": "application/json" },
         body: teamId
           ? JSON.stringify({
-              ...payload,
-              action: method === "DELETE" ? "revoke" : payload?.action,
+              action: "revoke",
               teamId,
               projectId,
               token,
             })
-          : payload
-            ? JSON.stringify(payload)
-            : undefined,
+          : undefined,
       }
     );
 
@@ -668,7 +502,7 @@ export default function ShareDialog({
     if (!share) return;
     setRevoking(true);
     try {
-      const res = await mutateShare(share.shareToken, "DELETE");
+      const res = await requestShareRevocation(share.shareToken);
       const data = (await res.json()) as { ok: boolean; error?: string };
       if (!data.ok) throw new Error(data.error ?? "Failed to revoke link");
 
@@ -699,148 +533,6 @@ export default function ShareDialog({
       toast.error(t("share.errors.embedCopyFailed"), {
         description: t("share.errors.embedCopyFailedDescription"),
       });
-    }
-  };
-
-  const handleListInGallery = async () => {
-    if (!share || (!teamId && !galleryPreviewDataUrl)) return;
-    let failureCategory: ProductEventFailureCategory = "rendering";
-    try {
-      const webpDataUrl =
-        !teamId && galleryPreviewDataUrl
-          ? await convertPngToWebp(galleryPreviewDataUrl)
-          : undefined;
-
-      setGalleryUpdating(true);
-      const res = await mutateShare(share.shareToken, "PATCH", {
-        action: "list",
-        title: galleryTitleInput.trim(),
-        description: galleryDescriptionInput.trim(),
-        ...(!teamId ? { previewDataUrl: webpDataUrl } : {}),
-      });
-      failureCategory = classifyProductOperationFailure(res);
-      const data = (await res.json()) as
-        | {
-            ok: true;
-            share: {
-              expiresAt: string | null;
-              galleryState: string | null;
-              galleryTitle: string | null;
-              galleryDescription: string | null;
-            };
-          }
-        | { ok: false; error?: string };
-
-      if (!data.ok) throw new Error(data.error ?? "Failed to list in gallery");
-
-      setShare({
-        ...share,
-        expiresInDays: inferExpiryDays(data.share.expiresAt),
-        galleryState: parseGalleryState(data.share.galleryState),
-        galleryTitle: data.share.galleryTitle ?? galleryTitleInput.trim(),
-        galleryDescription:
-          data.share.galleryDescription ?? galleryDescriptionInput.trim(),
-      });
-      setShowGalleryForm(false);
-      trackProductEvent("publication.gallery_published", {
-        projectId: design.id,
-        shareToken: share.shareToken,
-      });
-      toast.success(t("share.success.galleryListed"));
-    } catch {
-      trackProductEvent("operation.failed", {
-        projectId: design.id,
-        shareToken: share.shareToken,
-        properties: {
-          operation: "gallery_publish",
-          category: failureCategory,
-          surface: "gallery",
-        },
-      });
-      toast.error(t("share.errors.galleryListFailed"), {
-        description: t("share.errors.galleryListFailedDescription"),
-      });
-    } finally {
-      setGalleryUpdating(false);
-    }
-  };
-
-  const handleUnlistFromGallery = async () => {
-    if (!share) return;
-    setGalleryUpdating(true);
-    try {
-      const res = await mutateShare(share.shareToken, "PATCH", {
-        action: "unlist",
-      });
-      const data = (await res.json()) as
-        | {
-            ok: true;
-            share: { expiresAt: string | null; galleryState: string | null };
-          }
-        | { ok: false; error?: string };
-
-      if (!data.ok)
-        throw new Error(data.error ?? "Failed to remove from gallery");
-
-      setShare({
-        ...share,
-        expiresInDays:
-          inferExpiryDays(data.share.expiresAt) ?? share.expiresInDays,
-        galleryState: parseGalleryState(data.share.galleryState),
-      });
-      setConfirmRemoveFromGallery(false);
-      toast.success("Track removed from gallery");
-    } catch {
-      toast.error(t("share.errors.galleryRemoveFailed"), {
-        description: t("share.errors.galleryRemoveFailedDescription"),
-      });
-    } finally {
-      setGalleryUpdating(false);
-    }
-  };
-
-  const handleUpdateGalleryMetadata = async () => {
-    if (!share) return;
-    setGalleryUpdating(true);
-    try {
-      const res = await mutateShare(share.shareToken, "PATCH", {
-        action: "update",
-        title: galleryTitleInput.trim(),
-        description: galleryDescriptionInput.trim(),
-      });
-      const data = (await res.json()) as
-        | {
-            ok: true;
-            share: {
-              expiresAt: string | null;
-              galleryState: string | null;
-              galleryTitle: string | null;
-              galleryDescription: string | null;
-            };
-          }
-        | { ok: false; error?: string };
-
-      if (!data.ok) {
-        throw new Error(data.error ?? "Failed to update gallery details");
-      }
-
-      setShare({
-        ...share,
-        expiresInDays:
-          inferExpiryDays(data.share.expiresAt) ?? share.expiresInDays,
-        galleryState: parseGalleryState(data.share.galleryState),
-        galleryTitle: data.share.galleryTitle ?? galleryTitleInput.trim(),
-        galleryDescription:
-          data.share.galleryDescription ?? galleryDescriptionInput.trim(),
-      });
-      setShowGalleryForm(false);
-      toast.success(t("share.success.galleryUpdated"));
-    } catch {
-      toast.error(t("share.errors.galleryUpdateFailed"), {
-        description: t("share.errors.galleryUpdateFailedDescription"),
-      });
-    } finally {
-      setGalleryUpdating(false);
     }
   };
 
@@ -902,69 +594,6 @@ export default function ShareDialog({
       : handleCopy
     : () => handlePublish();
 
-  const galleryStateLabel = !loadDone
-    ? t("share.gallery.status.loading")
-    : share?.galleryState === "featured"
-      ? t("share.gallery.status.featured")
-      : share?.galleryState === "listed"
-        ? t("share.gallery.status.listed")
-        : share?.galleryState === "hidden"
-          ? t("share.gallery.status.hiddenByModeration")
-          : share
-            ? t("share.gallery.status.linkOnly")
-            : t("share.gallery.status.noPublishedLink");
-
-  const galleryStateDesc = !loadDone
-    ? t("share.gallery.descriptions.checking")
-    : share?.galleryState === "featured"
-      ? t("share.gallery.descriptions.featured")
-      : share?.galleryState === "listed"
-        ? t("share.gallery.descriptions.listed")
-        : share?.galleryState === "hidden"
-          ? t("share.gallery.descriptions.hidden")
-          : share
-            ? t("share.gallery.descriptions.linkOnly")
-            : t("share.gallery.descriptions.noLink");
-
-  const galleryVisibilityValue = !loadDone
-    ? t("share.gallery.status.checking")
-    : share?.galleryState === "featured"
-      ? t("share.gallery.status.featured")
-      : share?.galleryState === "listed"
-        ? t("share.gallery.status.listed")
-        : share?.galleryState === "hidden"
-          ? t("share.gallery.status.hiddenByModeration")
-          : share
-            ? t("share.gallery.status.linkOnly")
-            : t("share.gallery.status.noLink");
-  const galleryShareLinkValue = !share
-    ? t("share.gallery.status.noLink")
-    : share.shareType === "published"
-      ? tCommon("status.published")
-      : share.expiresInDays === null
-        ? t("share.gallery.status.noExpiry")
-        : t("share.gallery.status.expiresInDays", {
-            days: share.expiresInDays,
-          });
-  const GalleryStatusIcon = !loadDone
-    ? Loader2
-    : share?.galleryState === "featured"
-      ? Sparkles
-      : share?.galleryState === "listed"
-        ? ImageIcon
-        : share?.galleryState === "hidden"
-          ? EyeOff
-          : Link2;
-  const galleryStatusTone = !loadDone
-    ? "bg-muted text-muted-foreground"
-    : share?.galleryState === "featured"
-      ? "bg-amber-500/10 text-amber-500"
-      : share?.galleryState === "listed"
-        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-        : share?.galleryState === "hidden"
-          ? "bg-destructive/10 text-destructive"
-          : "bg-muted text-muted-foreground";
-
   const navItems: SidebarDialogNavItem[] = existingShareMode
     ? [
         {
@@ -993,15 +622,7 @@ export default function ShareDialog({
               },
             ]
           : []),
-        ...(isAccountProjectShare
-          ? [
-              {
-                id: "gallery",
-                label: t("share.nav.gallery"),
-                icon: <ImageIcon className="size-4" />,
-              },
-            ]
-          : []),
+
         {
           id: "actions",
           label: tCommon("labels.actions"),
@@ -1027,10 +648,7 @@ export default function ShareDialog({
               : t("share.content.share.description.separate")
             : t("share.content.share.description.anonymous"),
     },
-    gallery: {
-      title: t("share.content.gallery.title"),
-      description: t("share.content.gallery.description"),
-    },
+
     embed: {
       title: t("share.content.embed.title"),
       description: t("share.content.embed.description"),
@@ -1045,16 +663,6 @@ export default function ShareDialog({
 
   return (
     <>
-      {!teamId &&
-        isAccountProjectShare &&
-        showGalleryForm &&
-        !isGalleryVisible && (
-          <GalleryPreviewRenderer
-            onCapture={setGalleryPreviewDataUrl}
-            onFailure={handleGalleryPreviewFailure}
-          />
-        )}
-
       <SidebarDialog
         open={open}
         onOpenChange={onOpenChange}
@@ -1080,11 +688,7 @@ export default function ShareDialog({
             <p className="text-muted-foreground text-xs leading-relaxed">
               {t("teamPublication.snapshot")}
             </p>
-            {resolvedTab === "gallery" ? (
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                {t("teamPublication.galleryAudience")}
-              </p>
-            ) : null}
+
             {teamShares.length > 0 && (teamShares.length > 1 || !share) ? (
               <Select
                 value={share?.shareToken ?? ""}
@@ -1101,9 +705,6 @@ export default function ShareDialog({
                     shareToken: token,
                     shareType: selected.shareType,
                     expiresInDays: inferExpiryDays(selected.expiresAt),
-                    galleryState: parseGalleryState(selected.galleryState),
-                    galleryTitle: selected.galleryTitle ?? "",
-                    galleryDescription: selected.galleryDescription ?? "",
                   });
                 }}
               >
@@ -1514,357 +1115,6 @@ export default function ShareDialog({
                 </div>
               </div>
             ) : null}
-          </div>
-        )}
-
-        {resolvedTab === "gallery" && (
-          <div className="space-y-4">
-            <div className="border-border/60 bg-muted/18 space-y-3 rounded-xl border p-3">
-              <div className="flex items-start gap-3">
-                <div
-                  className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-lg",
-                    galleryStatusTone
-                  )}
-                >
-                  <GalleryStatusIcon
-                    className={cn("size-4", !loadDone && "animate-spin")}
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-foreground text-sm font-medium">
-                    {galleryStateLabel}
-                  </p>
-                  <p className="text-muted-foreground mt-1 text-[12px] leading-relaxed">
-                    {galleryStateDesc}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-                <div className="bg-background/55 rounded-lg px-3 py-2">
-                  <p className="text-muted-foreground text-[10px] font-medium tracking-[0.12em] uppercase">
-                    {t("share.gallery.labels.visibility")}
-                  </p>
-                  <p className="text-foreground mt-0.5 text-xs font-medium">
-                    {galleryVisibilityValue}
-                  </p>
-                </div>
-                <div className="bg-background/55 rounded-lg px-3 py-2">
-                  <p className="text-muted-foreground text-[10px] font-medium tracking-[0.12em] uppercase">
-                    {t("share.gallery.labels.shareLink")}
-                  </p>
-                  <p className="text-foreground mt-0.5 text-xs font-medium">
-                    {galleryShareLinkValue}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {!loadDone ? null : !share ? (
-              <div className="border-border/60 bg-muted/12 space-y-3 rounded-xl border p-3">
-                <div>
-                  <p className="text-foreground text-sm font-medium">
-                    {t("share.gallery.publishFirst.title")}
-                  </p>
-                  <p className="text-muted-foreground mt-1 text-[12px] leading-relaxed">
-                    {t("share.gallery.publishFirst.description")}
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  onClick={() => setActiveTab("share")}
-                  className={cn(shareDialogButtonClassName, "w-full")}
-                >
-                  {t("share.gallery.publishFirst.action")}
-                </Button>
-              </div>
-            ) : blockedByModeration ? (
-              <div className="border-destructive/25 bg-destructive/8 space-y-1.5 rounded-xl border p-3">
-                <p className="text-destructive text-sm font-medium">
-                  {t("share.gallery.moderation.title")}
-                </p>
-                <p className="text-destructive text-[11px] leading-relaxed">
-                  {t("share.gallery.moderation.description")}
-                </p>
-              </div>
-            ) : showGalleryForm ? (
-              <div className="space-y-3">
-                <div>
-                  <p className="text-foreground text-sm font-medium">
-                    {isGalleryVisible
-                      ? t("share.gallery.details.title")
-                      : t("share.gallery.list.title")}
-                  </p>
-                  <p className="text-muted-foreground mt-1 text-[12px] leading-relaxed">
-                    {isGalleryVisible
-                      ? t("share.gallery.details.description")
-                      : t(
-                          teamId
-                            ? "teamPublication.galleryDescription"
-                            : "share.gallery.list.description"
-                        )}
-                  </p>
-                </div>
-
-                <label className="block">
-                  <span className="text-muted-foreground mb-1.5 block text-[11px] font-medium">
-                    {tCommon("labels.title")}
-                  </span>
-                  <input
-                    value={galleryTitleInput}
-                    onChange={(e) => setGalleryTitleInput(e.target.value)}
-                    className="border-border bg-background/70 text-foreground focus:ring-ring/40 w-full min-w-0 rounded-lg border px-3 py-2 text-sm outline-hidden focus:ring-1"
-                    placeholder={t("share.gallery.fields.titlePlaceholder")}
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="text-muted-foreground mb-1.5 block text-[11px] font-medium">
-                    {tCommon("labels.description")}
-                  </span>
-                  <textarea
-                    value={galleryDescriptionInput}
-                    onChange={(e) => setGalleryDescriptionInput(e.target.value)}
-                    maxLength={GALLERY_DESCRIPTION_MAX_LENGTH}
-                    rows={3}
-                    className="border-border bg-background/70 text-foreground focus:ring-ring/40 w-full min-w-0 resize-none rounded-lg border px-3 py-2 text-sm outline-hidden focus:ring-1"
-                    placeholder={t(
-                      "share.gallery.fields.descriptionPlaceholder"
-                    )}
-                  />
-                  <span className="text-muted-foreground mt-1 block text-right text-[10px]">
-                    {galleryDescriptionInput.length}/
-                    {GALLERY_DESCRIPTION_MAX_LENGTH}
-                  </span>
-                </label>
-
-                {!isGalleryVisible ? (
-                  <div className="space-y-2">
-                    <p className="text-muted-foreground text-[11px]">
-                      {t("share.gallery.labels.author")}:{" "}
-                      <span
-                        className={displayNameValid ? "" : "text-destructive"}
-                      >
-                        {displayNameValid
-                          ? displayName
-                          : t("share.gallery.fallback.noDisplayName")}
-                      </span>
-                    </p>
-
-                    <div className="flex items-center gap-2">
-                      {teamId ? (
-                        <span className="text-muted-foreground text-[11px]">
-                          {t("teamPublication.galleryPreview")}
-                        </span>
-                      ) : galleryPreviewDataUrl === null ? (
-                        <>
-                          <Loader2 className="text-muted-foreground size-3.5 animate-spin" />
-                          <span className="text-muted-foreground text-[11px]">
-                            {t("share.gallery.preview.generating")}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <Check className="size-3.5 text-emerald-500" />
-                          <span className="text-muted-foreground text-[11px]">
-                            {t("share.gallery.preview.ready")}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ) : null}
-
-                {!isGalleryVisible && shareNeedsRefresh ? (
-                  <p className="text-muted-foreground text-[11px]">
-                    {t("share.gallery.validation.refreshShareFirst")}
-                  </p>
-                ) : !galleryTitleValid ? (
-                  <p className="text-destructive text-[11px]">
-                    {t("share.gallery.validation.titleRequired")}
-                  </p>
-                ) : !galleryDescriptionValid ? (
-                  <p className="text-destructive text-[11px]">
-                    {t("share.gallery.validation.descriptionLength", {
-                      min: GALLERY_DESCRIPTION_MIN_LENGTH,
-                      max: GALLERY_DESCRIPTION_MAX_LENGTH,
-                    })}
-                  </p>
-                ) : !isGalleryVisible && !displayNameValid ? (
-                  <p className="text-destructive text-[11px]">
-                    {t("share.gallery.validation.displayNameRequired")}
-                  </p>
-                ) : isGalleryVisible && !hasGalleryMetadataChanges ? (
-                  <p className="text-muted-foreground text-[11px]">
-                    {t("share.gallery.validation.noMetadataChanges")}
-                  </p>
-                ) : null}
-
-                <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowGalleryForm(false)}
-                    disabled={busy}
-                    className={shareDialogButtonClassName}
-                  >
-                    {tCommon("actions.cancel")}
-                  </Button>
-                  <Button
-                    onClick={
-                      isGalleryVisible
-                        ? handleUpdateGalleryMetadata
-                        : handleListInGallery
-                    }
-                    disabled={
-                      busy ||
-                      (isGalleryVisible
-                        ? !canSubmitGalleryMetadataUpdate
-                        : !canSubmitGalleryListing)
-                    }
-                    className={shareDialogButtonClassName}
-                  >
-                    {isGalleryVisible
-                      ? tCommon("actions.saveChanges")
-                      : t("share.gallery.list.add")}
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="space-y-3">
-                  {isGalleryVisible ? (
-                    <>
-                      <div>
-                        <p className="text-foreground text-sm font-medium">
-                          {t("share.gallery.card.title")}
-                        </p>
-                        <p className="text-muted-foreground mt-1 text-[12px] leading-relaxed">
-                          {t("share.gallery.card.description")}
-                        </p>
-                      </div>
-                      <dl className="space-y-2 text-[12px]">
-                        <div className="space-y-0.5 min-[420px]:grid min-[420px]:grid-cols-[4.5rem_1fr] min-[420px]:gap-3 min-[420px]:space-y-0">
-                          <dt className="text-muted-foreground">
-                            {tCommon("labels.title")}
-                          </dt>
-                          <dd className="text-foreground truncate font-medium">
-                            {share.galleryTitle ||
-                              design.title ||
-                              t("share.gallery.card.untitled")}
-                          </dd>
-                        </div>
-                        <div className="space-y-0.5 min-[420px]:grid min-[420px]:grid-cols-[4.5rem_1fr] min-[420px]:gap-3 min-[420px]:space-y-0">
-                          <dt className="text-muted-foreground">
-                            {tCommon("labels.description")}
-                          </dt>
-                          <dd className="text-muted-foreground line-clamp-2 leading-relaxed">
-                            {share.galleryDescription ||
-                              t("share.gallery.card.noDescription")}
-                          </dd>
-                        </div>
-                      </dl>
-                      <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-                        <Button
-                          onClick={openGalleryForm}
-                          disabled={busy}
-                          className={shareDialogButtonClassName}
-                        >
-                          {t("share.gallery.details.edit")}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className={shareDialogButtonClassName}
-                          asChild
-                        >
-                          <Link href="/gallery" prefetch={false}>
-                            {t("share.gallery.card.viewGallery")}
-                          </Link>
-                        </Button>
-                      </div>
-                      {confirmRemoveFromGallery ? (
-                        <div className="border-border/60 flex flex-col gap-2 border-t pt-3">
-                          <p className="text-muted-foreground text-[11px] leading-relaxed">
-                            {t("share.gallery.remove.confirm")}
-                          </p>
-                          <div className="flex flex-col-reverse gap-2 min-[380px]:flex-row min-[380px]:justify-end">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className={cn(
-                                shareDialogSmallButtonClassName,
-                                "w-full min-[380px]:w-auto"
-                              )}
-                              onClick={() => setConfirmRemoveFromGallery(false)}
-                              disabled={busy}
-                            >
-                              {tCommon("actions.cancel")}
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              className={cn(
-                                shareDialogSmallButtonClassName,
-                                "w-full min-[380px]:w-auto"
-                              )}
-                              onClick={handleUnlistFromGallery}
-                              disabled={busy}
-                            >
-                              <Trash2 className="size-4" />
-                              {tCommon("actions.remove")}
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="border-border/60 flex justify-end border-t pt-3">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setConfirmRemoveFromGallery(true)}
-                            disabled={busy}
-                            className={cn(
-                              shareDialogSmallButtonClassName,
-                              "text-destructive hover:text-destructive"
-                            )}
-                          >
-                            <Trash2 className="size-4" />
-                            {t("share.gallery.remove.action")}
-                          </Button>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <div>
-                        <p className="text-foreground text-sm font-medium">
-                          {t("share.gallery.list.readyTitle")}
-                        </p>
-                        <p className="text-muted-foreground mt-1 text-[12px] leading-relaxed">
-                          {t("share.gallery.list.readyDescription")}
-                        </p>
-                      </div>
-                      {shareNeedsRefresh ? (
-                        <p className="text-muted-foreground text-[11px] leading-relaxed">
-                          {t("share.gallery.validation.refreshShareFirst")}
-                        </p>
-                      ) : null}
-                      <div className="border-border/60 flex border-t pt-3 min-[520px]:justify-end">
-                        <Button
-                          onClick={openGalleryForm}
-                          disabled={busy || shareNeedsRefresh}
-                          className={cn(
-                            shareDialogButtonClassName,
-                            "w-full min-[520px]:w-auto"
-                          )}
-                        >
-                          {t("share.gallery.list.add")}
-                        </Button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         )}
 

@@ -1,6 +1,6 @@
 # Contributing to TrackDraw
 
-TrackDraw is a browser-based FPV race track designer with a landing page, full editor, public gallery, account-backed project flows, exports, and read-only shared views.
+TrackDraw is a browser-based FPV race track designer with a landing page, full editor, account-backed project flows, exports, and read-only shared views.
 
 This document covers contributor workflow: setup, local runtime modes, validation, and PR expectations. For repo ownership boundaries and agent-specific conventions, see [AGENTS.md](AGENTS.md).
 
@@ -11,7 +11,6 @@ Treat these flows as high-risk when changing nearby code:
 - Editing in `/studio`, including selection, transforms, autosave, undo/redo, import, and export
 - Mobile editing and mobile inspector/tool controls
 - Public sharing through `/share/[token]`
-- Gallery publishing and gallery card destinations
 - Read-only embed/share viewing
 - Account, role, dashboard, and API-key flows
 
@@ -47,7 +46,7 @@ This is the fastest mode for:
 - Responsive and mobile UI checks
 - Auth UI styling that does not need real sessions
 
-Use preview mode when the behavior depends on Cloudflare runtime, D1, Better Auth sessions, share ownership, gallery publishing, dashboard authorization, API keys, or deployed-route behavior:
+Use preview mode when the behavior depends on Cloudflare runtime, D1, Better Auth sessions, share ownership, dashboard authorization, API keys, or deployed-route behavior:
 
 ```bash
 npm run migrate:local
@@ -76,7 +75,7 @@ For email template styling in non-production environments, use `/dev/email-previ
 
 ## Team Management Preview
 
-Team management is available to signed-in users after applying migrations through `0036_team_inactivity_succession.sql`. For local validation, run `npm run preview`. Use separate verified accounts; the local non-production email fallback prints invitation URLs. Open `/studio?dialog=account&section=teams` to manage a team. Verify explicit acceptance, wrong-account rejection, resend/revoke, role changes and leaving on desktop/mobile. The Projects dialog includes a personal/team project selector and creation of blank private team projects. Personal owners can explicitly move a synced personal project into a writable team where they are an owner or editor. Apply migration `0037_team_project_move_publications.sql` before validating moves with existing share links or gallery entries. Team projects open read-only and owners/editors explicitly acquire an exclusive editing session. Validate two tabs (including the same account), release/handoff, expiry after a crash, stale saves, role/membership loss, revision conflicts and unsaved JSON recovery against the preview runtime; verify ownership transfer to an accepted member, continued team/publication ownership after creator or former-owner account deletion, and team deletion with a fresh impact review and exact-name confirmation. Team deletion permanently purges its D1 records immediately, revokes public access and cancels sessions/invitations; preview media is queued for the existing hourly cleanup. Check explicit owner/editor sharing, revision conflicts, gallery listing/unlisting, retained links after a move, and outsider/private-metadata isolation. Public snapshots must not change after internal saves. See [personal and team projects](docs/pva/personal-and-team-projects.md).
+Team management is available to signed-in users after applying migrations through `0036_team_inactivity_succession.sql`. For local validation, run `npm run preview`. Use separate verified accounts; the local non-production email fallback prints invitation URLs. Open `/studio?dialog=account&section=teams` to manage a team. Verify explicit acceptance, wrong-account rejection, resend/revoke, role changes and leaving on desktop/mobile. The Projects dialog includes a personal/team project selector and creation of blank private team projects. Personal owners can explicitly move a synced personal project into a writable team where they are an owner or editor. Apply migration `0037_team_project_move_publications.sql` before validating moves with existing share links. Team projects open read-only and owners/editors explicitly acquire an exclusive editing session. Validate two tabs (including the same account), release/handoff, expiry after a crash, stale saves, role/membership loss, revision conflicts and unsaved JSON recovery against the preview runtime; verify ownership transfer to an accepted member, continued team/publication ownership after creator or former-owner account deletion, and team deletion with a fresh impact review and exact-name confirmation. Team deletion permanently purges its D1 records immediately, revokes public access and cancels sessions/invitations; preview media is queued for the existing hourly cleanup. Check explicit owner/editor sharing, revision conflicts, retained links after a move, and outsider/private-metadata isolation. Public snapshots must not change after internal saves. See [personal and team projects](docs/pva/personal-and-team-projects.md).
 
 For inactive-owner succession, read [team ownership recovery](docs/pva/team-ownership-recovery.md). The local preview must use migration 0036; the admin-only Teams directory and member recovery controls share the same server lifecycle.
 
@@ -199,7 +198,6 @@ Run `npm run preview` and validate the relevant flow when touching:
 - Better Auth sessions
 - D1-backed data
 - Share ownership
-- Gallery publishing
 - REST APIs
 - API keys
 - Cloudflare Worker runtime behavior
@@ -229,10 +227,9 @@ Editor changes:
 - Verify selection, drag, rotate, undo/redo, autosave, and inspector updates when relevant.
 - For 3D interaction work, sanity-check direct manipulation controls such as path elevation, ladder elevation, dive gate tilt/elevation, and rotation handles.
 
-Share and gallery changes:
+Share and embed changes:
 
 - Keep `/share/[token]` compatible.
-- Keep gallery cards pointing at the canonical share route.
 - Fail safely on invalid, missing, or oversized share payloads.
 
 Export and serialization changes:

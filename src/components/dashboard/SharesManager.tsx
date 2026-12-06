@@ -16,7 +16,6 @@ import { toast } from "sonner";
 import {
   formatDate,
   getExpectedCleanupDate,
-  getGalleryStateTone,
   getLifecycleDetail,
   getLifecycleState,
   getLifecycleTone,
@@ -149,7 +148,6 @@ export default function DashboardSharesManager({
             ? {
                 ...share,
                 revokedAt: new Date().toISOString(),
-                galleryState: null,
               }
             : share
         )
@@ -159,7 +157,6 @@ export default function DashboardSharesManager({
           ? {
               ...previous,
               revokedAt: new Date().toISOString(),
-              galleryState: null,
             }
           : previous
       );
@@ -465,13 +462,6 @@ export default function DashboardSharesManager({
                   >
                     {t(`typeValues.${inspectShare.shareType}`)}
                   </ToneBadge>
-                  {inspectShare.galleryState ? (
-                    <ToneBadge
-                      tone={getGalleryStateTone(inspectShare.galleryState)}
-                    >
-                      {tCommon(`status.${inspectShare.galleryState}`)}
-                    </ToneBadge>
-                  ) : null}
                 </div>
               </SheetHeader>
 
@@ -522,12 +512,6 @@ export default function DashboardSharesManager({
                     {
                       label: t("panel.fields.cleanup"),
                       value: inspectCleanup ?? t("panel.fields.notScheduled"),
-                    },
-                    {
-                      label: t("table.gallery"),
-                      value: inspectShare.galleryState
-                        ? tCommon(`status.${inspectShare.galleryState}`)
-                        : t("table.notInGallery"),
                     },
                   ]}
                 />

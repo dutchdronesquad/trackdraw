@@ -3,7 +3,6 @@ import { customAlphabet } from "nanoid";
 import { getDatabase } from "./db";
 import { getProjectForActor } from "./projects";
 import { TeamProjectError } from "./team-project-error";
-import { deleteGalleryPreviewImage } from "./gallery-media";
 import { getDesignShapes, serializeDesignForShare } from "@/lib/track/design";
 import { getShareDescription } from "@/lib/share";
 import type { TeamPublicationCommand } from "@/lib/team-projects";
@@ -35,9 +34,8 @@ export async function readTeamPublication(
     throw new TeamProjectError("not_found");
   const rows = await db
     .prepare(
-      `SELECT s.token, s.title, s.share_type AS shareType, s.expires_at AS expiresAt,
-    g.gallery_state AS galleryState, g.gallery_title AS galleryTitle, g.gallery_description AS galleryDescription
-    FROM shares s LEFT JOIN gallery_entries g ON g.share_token=s.token
+      `SELECT s.token, s.title, s.share_type AS shareType, s.expires_at AS expiresAt
+    FROM shares s
     WHERE s.project_id=? AND s.revoked_at IS NULL AND (s.expires_at IS NULL OR julianday(s.expires_at)>julianday('now'))
     AND ${publicationGuard} ORDER BY s.updated_at DESC, s.token LIMIT 101`
     )
@@ -47,9 +45,6 @@ export async function readTeamPublication(
       title: string;
       shareType: "temporary" | "published";
       expiresAt: string | null;
-      galleryState: string | null;
-      galleryTitle: string | null;
-      galleryDescription: string | null;
     }>();
   // Existing projects can have multiple deliberate links; none is hidden from management.
   if (rows.results.length > 100) throw new TeamProjectError("invalid", 400);
@@ -125,14 +120,6 @@ export async function changeTeamPublication(
       )
       .first<{ token: string }>();
     if (!row) throw new TeamProjectError("conflict", 409);
-    // A published snapshot refresh invalidates its old gallery preview; no private canvas upload is accepted here.
-    await db
-      .prepare(
-        `UPDATE gallery_entries SET gallery_preview_image=NULL,updated_at=? WHERE share_token=?
-      AND ${publicationGuard} RETURNING id`
-      )
-      .bind(now, token, ...bindings)
-      .first();
     const published = (
       await readTeamPublication(userId, teamId, projectId)
     ).shares.find((share) => share.token === token);
@@ -149,62 +136,6 @@ export async function changeTeamPublication(
       .bind(now, now, token, projectId, ...bindings)
       .first();
     if (!row) throw new TeamProjectError("not_found");
-    // Revocation hides all public routes immediately; cleanup cannot affect any other token.
-    const deleted = await db
-      .prepare(
-        `DELETE FROM gallery_entries WHERE share_token=?
-      AND EXISTS(SELECT 1 FROM shares WHERE token=? AND revoked_at IS NOT NULL)
-      RETURNING gallery_preview_image AS image`
-      )
-      .bind(token, token)
-      .first<{ image: string | null }>();
-    if (deleted?.image) await deleteGalleryPreviewImage(deleted.image);
     return null;
   }
-  const activeGuard = `EXISTS(SELECT 1 FROM shares WHERE token=? AND project_id=? AND revoked_at IS NULL
-    AND (expires_at IS NULL OR julianday(expires_at)>julianday('now'))) AND ${publicationGuard}`;
-  const activeBindings = [token, projectId, ...bindings];
-  if (command.action === "unlist") {
-    const row = await db
-      .prepare(
-        `DELETE FROM gallery_entries WHERE share_token=? AND gallery_state<>'hidden'
-      AND ${activeGuard} RETURNING gallery_preview_image AS image`
-      )
-      .bind(token, ...activeBindings)
-      .first<{ image: string | null }>();
-    if (!row) throw new TeamProjectError("not_found");
-    if (row.image) await deleteGalleryPreviewImage(row.image);
-  } else {
-    const row = await db
-      .prepare(
-        `INSERT INTO gallery_entries
-      (id,share_token,owner_user_id,gallery_state,gallery_title,gallery_description,gallery_published_at,created_at,updated_at)
-      SELECT ?,?,(SELECT userId FROM team_members WHERE organizationId=? AND role='owner'),'listed',?,?,?,?,? WHERE ${activeGuard}
-      ${command.action === "update" ? `AND EXISTS(SELECT 1 FROM gallery_entries WHERE share_token=? AND gallery_state IN ('listed','featured'))` : ""}
-      ON CONFLICT(share_token) DO UPDATE SET gallery_title=excluded.gallery_title,gallery_description=excluded.gallery_description,
-        gallery_state=CASE WHEN gallery_entries.gallery_state='featured' THEN 'featured' ELSE 'listed' END,
-        gallery_published_at=COALESCE(gallery_entries.gallery_published_at,excluded.gallery_published_at),updated_at=excluded.updated_at
-      WHERE gallery_entries.gallery_state<>'hidden' ${command.action === "update" ? "AND gallery_entries.gallery_state IN ('listed','featured')" : ""}
-      RETURNING id`
-      )
-      .bind(
-        crypto.randomUUID(),
-        token,
-        teamId,
-        command.title,
-        command.description,
-        now,
-        now,
-        now,
-        ...activeBindings,
-        ...(command.action === "update" ? [token] : [])
-      )
-      .first();
-    if (!row) throw new TeamProjectError("not_found");
-  }
-  return (
-    (await readTeamPublication(userId, teamId, projectId)).shares.find(
-      (s) => s.token === token
-    ) ?? null
-  );
 }

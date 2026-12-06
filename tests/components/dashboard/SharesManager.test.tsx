@@ -79,7 +79,6 @@ const activeShare: DashboardShare = {
   ownerUserId: "owner-1",
   ownerName: "Owner One",
   ownerEmail: "owner@trackdraw.local",
-  galleryState: "listed",
 };
 
 const revokedShare: DashboardShare = {
@@ -87,7 +86,6 @@ const revokedShare: DashboardShare = {
   token: "revoked-token",
   title: "Revoked Track",
   revokedAt: "2026-04-21T10:00:00.000Z",
-  galleryState: null,
 };
 
 const anonymousShare: DashboardShare = {
@@ -99,7 +97,6 @@ const anonymousShare: DashboardShare = {
   ownerUserId: null,
   ownerName: null,
   ownerEmail: null,
-  galleryState: null,
 };
 
 describe("DashboardSharesManager", () => {

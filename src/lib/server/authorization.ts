@@ -6,9 +6,6 @@ import type { CurrentUser } from "@/lib/server/auth-session";
 
 export type AuthorizationCapability =
   | "dashboard.overview.read"
-  | "gallery.entries.read"
-  | "gallery.entries.update"
-  | "gallery.entries.delete"
   | "shares.read"
   | "shares.update"
   | "shares.delete"
@@ -24,19 +21,10 @@ export type AuthorizationCapability =
   | "account.delete.assign";
 
 export type DashboardModule =
-  | "overview"
-  | "gallery"
-  | "shares"
-  | "users"
-  | "audit"
-  | "metrics"
-  | "api-keys";
+  "overview" | "shares" | "users" | "audit" | "metrics" | "api-keys";
 
 const capabilityRoles: Record<AuthorizationCapability, AccountRole[]> = {
   "dashboard.overview.read": ["moderator", "admin"],
-  "gallery.entries.read": ["moderator", "admin"],
-  "gallery.entries.update": ["moderator", "admin"],
-  "gallery.entries.delete": ["moderator", "admin"],
   "shares.read": ["moderator", "admin"],
   "shares.update": ["moderator", "admin"],
   "shares.delete": ["admin"],
@@ -70,10 +58,6 @@ export function getVisibleDashboardModules(
 
   if (hasCapability(role, "dashboard.overview.read")) {
     modules.push("overview");
-  }
-
-  if (hasCapability(role, "gallery.entries.read")) {
-    modules.push("gallery");
   }
 
   if (hasCapability(role, "shares.read")) {

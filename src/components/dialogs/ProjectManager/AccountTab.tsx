@@ -380,7 +380,7 @@ export function ProjectManagerAccountTab({
               )
             : "",
         })}
-        description={t("projectManager.account.archive.description")}
+        description={t("projectManager.account.archive.sharingDescription")}
         confirmLabel={t("projectManager.account.archive.action")}
         onConfirm={() => void confirmArchive()}
         busy={archiving}

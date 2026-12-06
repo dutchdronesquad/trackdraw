@@ -166,14 +166,6 @@ describe("team ownership lifecycle", () => {
       projectId: "race",
       revision: 1,
     });
-    await changeTeamPublication("owner", {
-      action: "list",
-      teamId: "club",
-      projectId: "race",
-      token: published!.token,
-      title: "Public race",
-      description: "Public team race",
-    });
     await command("owner", {
       action: "transfer-owner",
       teamId: "club",
@@ -201,13 +193,6 @@ describe("team ownership lifecycle", () => {
         .prepare("SELECT owner_user_id FROM shares WHERE token=?")
         .get(published!.token)
     ).toEqual({ owner_user_id: "viewer" });
-    expect(
-      db
-        .prepare(
-          "SELECT owner_user_id FROM gallery_entries WHERE share_token=?"
-        )
-        .get(published!.token)
-    ).toEqual({ owner_user_id: "viewer" });
   });
   it("reviews deletion impact and rejects stale reviews or incorrect confirmation", async () => {
     const impact = (await getTeamDetails("owner", "club")).deletionImpact!;
@@ -231,20 +216,12 @@ describe("team ownership lifecycle", () => {
     ).rejects.toMatchObject({ code: "impact_changed" });
     expect((await listTeams("owner")).teams).toHaveLength(1);
   });
-  it("deletes only the reviewed team, all public routes, invitations and leases; queues media cleanup", async () => {
-    const published = await changeTeamPublication("owner", {
+  it("deletes only the reviewed team, all public routes, invitations and leases", async () => {
+    await changeTeamPublication("owner", {
       action: "publish",
       teamId: "club",
       projectId: "race",
       revision: 1,
-    });
-    await changeTeamPublication("owner", {
-      action: "list",
-      teamId: "club",
-      projectId: "race",
-      token: published!.token,
-      title: "Public race",
-      description: "Public team race",
     });
     await acquireProjectLease("editor", "club", "race");
     db.prepare(
@@ -256,7 +233,6 @@ describe("team ownership lifecycle", () => {
       members: 3,
       invitations: 1,
       shares: 1,
-      galleryEntries: 1,
       editingSessions: 1,
     });
     await command("owner", {
@@ -265,12 +241,7 @@ describe("team ownership lifecycle", () => {
       confirmation: "club",
       impact,
     });
-    for (const table of [
-      "team_invitations",
-      "project_edit_leases",
-      "shares",
-      "gallery_entries",
-    ])
+    for (const table of ["team_invitations", "project_edit_leases", "shares"])
       expect(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()).toEqual({
         n: 0,
       });
@@ -281,7 +252,7 @@ describe("team ownership lifecycle", () => {
     expect(db.prepare("SELECT id FROM teams").all()).toEqual([{ id: "other" }]);
     expect(
       db.prepare("SELECT count(*) AS n FROM account_deletion_media").get()
-    ).toEqual({ n: 1 });
+    ).toEqual({ n: 0 });
     await expect(
       command("outsider", { action: "accept", invitationId: "invite" })
     ).rejects.toMatchObject({ code: "not_found" });

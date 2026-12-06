@@ -15,7 +15,6 @@ const destination = z.string().refine((value) => {
 const itemKeys = [
   "intro",
   "studio",
-  "gallery",
   "viewer",
   "artwork",
   "instagram",
@@ -42,7 +41,6 @@ export const bioConfig: BioConfig = bioConfigSchema.parse({
   featured: [],
   links: [
     { id: "studio", href: "/studio", primary: true },
-    { id: "gallery", href: "/gallery" },
     { id: "viewer", href: "https://viewer.trackdraw.app" },
     { id: "artwork", href: "https://designer.trackdraw.app" },
   ],

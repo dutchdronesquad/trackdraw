@@ -18,7 +18,6 @@ export const productEventNames = [
   "export.completed",
   "share.viewed",
   "share.created",
-  "publication.gallery_published",
   "acquisition.session_attributed",
   "operation.failed",
   "export.failed",
@@ -75,7 +74,6 @@ export const productEventAcquisitionSources = [
 export const productEventLandingSurfaces = [
   "home",
   "studio",
-  "gallery",
   "share",
   "embed",
   "other",
@@ -86,7 +84,6 @@ export const productEventOperations = [
   "import",
   "export",
   "share_create",
-  "gallery_publish",
   "share_view",
   "project_save",
 ] as const;
@@ -142,7 +139,7 @@ export type ProductEventProperties =
   | {
       operation: ProductEventOperation;
       category: ProductEventFailureCategory;
-      surface: "editor" | "share" | "embed" | "gallery";
+      surface: "editor" | "share" | "embed";
     }
   | {
       format: ProductEventExportFormat;

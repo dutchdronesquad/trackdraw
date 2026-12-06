@@ -22,7 +22,7 @@ vi.mock("@/lib/server/db", () => ({
 vi.mock("@/lib/server/account-deletion", () => ({
   deleteUserAccount: mocks.deleteAccountData,
 }));
-vi.mock("@/lib/server/gallery-media", () => ({
+vi.mock("@/lib/server/deletion-media", () => ({
   flushAccountDeletionMedia: mocks.flushMedia,
 }));
 
@@ -326,7 +326,7 @@ describe("deleteUserAccount", () => {
         role: "user",
         projectCount: 1,
         activeShareCount: 0,
-        galleryEntryCount: 0,
+
         apiKeyCount: 0,
       },
     };

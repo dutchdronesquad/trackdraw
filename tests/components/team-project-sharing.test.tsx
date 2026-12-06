@@ -61,7 +61,6 @@ beforeEach(() => {
               path: "/share/snapshot",
               expiresAt: null,
               shareType: "published",
-              galleryState: null,
             },
           }
         : { ok: true, share: null, shares: [] },
@@ -113,7 +112,6 @@ it("does not publish an existing snapshot when its dialog opens or its embed tab
         token: "stable",
         expiresAt: null,
         shareType: "published",
-        galleryState: null,
       },
       shares: [],
     }),
@@ -135,34 +133,16 @@ it("does not publish an existing snapshot when its dialog opens or its embed tab
   ).toHaveLength(0);
 });
 
-it("lists the stored team snapshot without generating or uploading a private canvas preview", async () => {
-  fetched.mockImplementation(async (_url: string, options?: RequestInit) => ({
+it("keeps share links and embeds available without gallery controls", async () => {
+  fetched.mockResolvedValue({
     ok: true,
     status: 200,
-    json: async () =>
-      options?.method
-        ? {
-            ok: true,
-            share: {
-              token: "stable",
-              expiresAt: null,
-              shareType: "published",
-              galleryState: "listed",
-              galleryTitle: "Gallery race",
-              galleryDescription: "A shared team race",
-            },
-          }
-        : {
-            ok: true,
-            share: {
-              token: "stable",
-              expiresAt: null,
-              shareType: "published",
-              galleryState: null,
-            },
-            shares: [],
-          },
-  }));
+    json: async () => ({
+      ok: true,
+      share: { token: "stable", expiresAt: null, shareType: "published" },
+      shares: [],
+    }),
+  });
   render(
     <ShareDialog
       open
@@ -173,31 +153,11 @@ it("lists the stored team snapshot without generating or uploading a private can
     />
   );
   await screen.findByRole("button", { name: "Copy link" });
-  fireEvent.click(screen.getByRole("button", { name: "Gallery" }));
-  fireEvent.click(screen.getByRole("button", { name: "Add to gallery" }));
-  expect(screen.getByText("Uses the standard TrackDraw image.")).toBeTruthy();
-  expect(screen.queryByText("Generating preview...")).toBeNull();
-  fireEvent.change(screen.getByRole("textbox", { name: /Description/ }), {
-    target: { value: "A shared team race" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Add to gallery" }));
-  await waitFor(() =>
-    expect(
-      fetched.mock.calls.some(([, options]) => options?.method === "POST")
-    ).toBe(true)
-  );
-  const mutation = fetched.mock.calls.find(
-    ([, options]) => options?.method === "POST"
-  );
-  expect(JSON.parse(String(mutation?.[1]?.body))).toMatchObject({
-    action: "list",
-    teamId: "club",
-    projectId: "race",
-    token: "stable",
-    description: "A shared team race",
-  });
-  expect(JSON.parse(String(mutation?.[1]?.body))).not.toHaveProperty(
-    "previewDataUrl"
+  expect(screen.queryByRole("button", { name: "Gallery" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Embed" }));
+  expect(screen.getByDisplayValue(/iframe.*embed\/stable/)).toBeTruthy();
+  expect(fetched.mock.calls.every(([, options]) => !options?.method)).toBe(
+    true
   );
 });
 
@@ -206,7 +166,6 @@ it("keeps a remaining retained link selectable after revoking the selected link"
     title: "Older snapshot",
     expiresAt: null,
     shareType: "published",
-    galleryState: null,
   };
   fetched.mockImplementation(async (_url: string, options?: RequestInit) => ({
     ok: true,

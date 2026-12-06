@@ -734,10 +734,6 @@ export default function DashboardUsersManager({
                           value: inspectData.stats.activeShareCount,
                         },
                         {
-                          label: t("panel.stats.gallery"),
-                          value: inspectData.stats.galleryEntryCount,
-                        },
-                        {
                           label: t("panel.stats.apiKeys"),
                           value: inspectData.stats.apiKeyCount,
                         },
@@ -1111,7 +1107,7 @@ export default function DashboardUsersManager({
           </DialogHeader>
 
           {deleteCandidate && (
-            <div className="grid grid-cols-4 divide-x rounded-md border">
+            <div className="grid grid-cols-3 divide-x rounded-md border">
               {[
                 {
                   label: t("panel.stats.projects"),
@@ -1120,10 +1116,6 @@ export default function DashboardUsersManager({
                 {
                   label: t("panel.stats.shares"),
                   value: deleteStats?.activeShareCount,
-                },
-                {
-                  label: t("panel.stats.gallery"),
-                  value: deleteStats?.galleryEntryCount,
                 },
                 {
                   label: t("panel.stats.apiKeys"),
@@ -1148,10 +1140,6 @@ export default function DashboardUsersManager({
               ))}
             </div>
           )}
-
-          <p className="text-muted-foreground text-sm">
-            {t("deleteDialog.galleryWarning")}
-          </p>
 
           <div className="space-y-2">
             <label

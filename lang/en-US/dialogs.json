@@ -848,7 +848,8 @@
         "aria": "Archive {title}",
         "title": "Archive “{title}”?",
         "description": "This removes the project from Cloud projects and revokes its share links and gallery publication. Copies already saved on your devices remain available. This action cannot be undone in Studio.",
-        "failed": "Could not archive this project. Check your connection and try again."
+        "failed": "Could not archive this project. Check your connection and try again.",
+        "sharingDescription": "This removes the project from Cloud projects and revokes its share links. Copies already saved on your devices remain available. This action cannot be undone in Studio."
       }
     },
     "restore": {
@@ -1152,7 +1153,8 @@
         "shares": "Active public links",
         "galleryEntries": "Gallery entries",
         "editingSessions": "Active editing sessions"
-      }
+      },
+      "deleteSharingDescription": "This permanently deletes the team and all its projects, removes its members and invitations, stops editing sessions and takes its public shares offline. This cannot be undone."
     },
     "succession": {
       "title": "Ownership recovery",
@@ -1200,7 +1202,8 @@
       "pendingNotices": "{count} pending",
       "awaitingDelivery": "Waiting for notice delivery",
       "deliveryPeriod": "The 30-day waiting period starts after notices are delivered."
-    }
+    },
+    "editorSharingHelp": "Can create, edit and publish team tracks, and manage public links."
   },
   "teamLibrary": {
     "library": "Show projects from",
@@ -1274,8 +1277,11 @@
       "warningBody": "Your local device copy and snapshots will be removed.",
       "publicationsTitle": "Public links and gallery entries",
       "publicationsSummary": "Existing published content stays accessible.",
-      "confirm": "Move project"
-    }
+      "confirm": "Move project",
+      "shareLinksTitle": "Public links"
+    },
+    "shareLinkImpact": "Existing access: {shares, plural, one {# active share link} other {# active share links}}.",
+    "shareManagement": "Team owners and editors manage these shares."
   },
   "teamPublication": {
     "audience": "Anyone with the link can view this snapshot.",

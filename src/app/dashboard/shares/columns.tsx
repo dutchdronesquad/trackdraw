@@ -72,21 +72,6 @@ export function getLifecycleTone(share: DashboardShare): DashboardTone {
   return isShareExpiringSoon(share) ? "amber" : "emerald";
 }
 
-export function getGalleryStateTone(
-  state: NonNullable<DashboardShare["galleryState"]>
-): DashboardTone {
-  if (state === "featured") return "amber";
-  if (state === "hidden") return "neutral";
-  return "emerald";
-}
-
-export function getGalleryStateLabel(
-  state: NonNullable<DashboardShare["galleryState"]>,
-  tCommon: Translate
-) {
-  return tCommon(`status.${state}`);
-}
-
 export function formatDate(value: string | null) {
   if (!value) return "—";
 
@@ -310,29 +295,6 @@ export function getSharesColumns({
           </div>
         );
       },
-    },
-    {
-      id: "gallery",
-      accessorFn: (row) => row.galleryState ?? "none",
-      header: t("table.gallery"),
-      meta: { className: "w-32" },
-      cell: ({ row }) =>
-        row.original.galleryState ? (
-          <Badge
-            variant="outline"
-            className={
-              dashboardToneClassNames[
-                getGalleryStateTone(row.original.galleryState)
-              ]
-            }
-          >
-            {getGalleryStateLabel(row.original.galleryState, tCommon)}
-          </Badge>
-        ) : (
-          <span className="text-muted-foreground text-xs">
-            {t("table.notInGallery")}
-          </span>
-        ),
     },
     {
       id: "created",

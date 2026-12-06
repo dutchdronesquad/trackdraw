@@ -34,7 +34,7 @@ describe("bio page", () => {
       </NextIntlClientProvider>
     );
     expect(html).toContain('href="/studio"');
-    expect(html).toContain('href="/gallery"');
+    expect(html).not.toContain('href="/gallery"');
     expect(html).toContain("No account needed.");
     expect(html).not.toContain('target="_blank"');
   });

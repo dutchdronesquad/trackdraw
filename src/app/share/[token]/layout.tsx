@@ -5,7 +5,6 @@ import {
   getShareTitle,
   type ShareTextFallbacks,
 } from "@/lib/share";
-import { isPublicGalleryState } from "@/lib/server/gallery";
 import { getSharePageData } from "@/lib/server/share-page-data";
 import {
   DEFAULT_OG_IMAGE_ALT,
@@ -13,9 +12,7 @@ import {
   DEFAULT_SOCIAL_IMAGE_HEIGHT,
   DEFAULT_SOCIAL_IMAGE_WIDTH,
   SITE_NAME,
-  getSiteMediaUrl,
 } from "@/lib/seo";
-import { formatFieldSize } from "@/lib/track/units";
 
 type ShareTokenLayoutProps = {
   children: React.ReactNode;
@@ -24,39 +21,13 @@ type ShareTokenLayoutProps = {
   }>;
 };
 
-function resolveSocialImageUrl(previewImage: string | null | undefined) {
-  if (!previewImage) return DEFAULT_SOCIAL_IMAGE;
-  if (previewImage.startsWith("http")) return previewImage;
-
-  return getSiteMediaUrl(previewImage);
-}
-
-function buildShareMetadataDescription(params: {
-  description: string;
-  fieldWidth: number;
-  fieldHeight: number;
-  shapeCount: number;
-}) {
-  const base = params.description.trim();
-  const fieldLabel = formatFieldSize(
-    params.fieldWidth,
-    params.fieldHeight,
-    "metric"
-  );
-  const obstacleLabel =
-    params.shapeCount === 1 ? "1 obstacle" : `${params.shapeCount} obstacles`;
-  const detail = `FPV drone race track layout built with TrackDraw on a ${fieldLabel} field with ${obstacleLabel}.`;
-
-  return base ? `${base} ${detail}` : detail;
-}
-
 export async function generateMetadata({
   params,
 }: ShareTokenLayoutProps): Promise<Metadata> {
   const t = await getTranslations("share.metadata");
   const tFallback = await getTranslations("share.fallback");
   const { token } = await params;
-  const { resolvedShare, galleryEntry } = await getSharePageData(token);
+  const { resolvedShare } = await getSharePageData(token);
 
   if (resolvedShare.status === "expired") {
     return {
@@ -103,37 +74,20 @@ export async function generateMetadata({
   }
 
   const design = resolvedShare.design;
-  const isPublicGalleryShare = isPublicGalleryState(galleryEntry?.galleryState);
 
   const shareTextFallbacks: ShareTextFallbacks = {
     untitledTitle: tFallback("untitled"),
     formatDescription: (title) => tFallback("readOnlyDescription", { title }),
   };
-  const title =
-    isPublicGalleryShare && galleryEntry
-      ? `${galleryEntry.galleryTitle} | FPV Drone Race Track`
-      : getShareTitle(design, shareTextFallbacks);
-  const description =
-    isPublicGalleryShare && galleryEntry
-      ? buildShareMetadataDescription({
-          description: galleryEntry.galleryDescription,
-          fieldWidth: design.field.width,
-          fieldHeight: design.field.height,
-          shapeCount: design.shapeOrder.length,
-        })
-      : getShareDescription(design, shareTextFallbacks);
+  const title = getShareTitle(design, shareTextFallbacks);
+  const description = getShareDescription(design, shareTextFallbacks);
   const encodedToken = encodeURIComponent(token);
-  const socialImageUrl = isPublicGalleryShare
-    ? resolveSocialImageUrl(galleryEntry?.galleryPreviewImage)
-    : DEFAULT_SOCIAL_IMAGE;
+  const socialImageUrl = DEFAULT_SOCIAL_IMAGE;
   const socialImage = {
     url: socialImageUrl,
     width: DEFAULT_SOCIAL_IMAGE_WIDTH,
     height: DEFAULT_SOCIAL_IMAGE_HEIGHT,
-    alt:
-      isPublicGalleryShare && galleryEntry
-        ? `${galleryEntry.galleryTitle} track preview`
-        : DEFAULT_OG_IMAGE_ALT,
+    alt: DEFAULT_OG_IMAGE_ALT,
   };
 
   return {
@@ -157,7 +111,7 @@ export async function generateMetadata({
       images: [socialImageUrl],
     },
     robots: {
-      index: isPublicGalleryShare,
+      index: false,
       follow: true,
     },
   };

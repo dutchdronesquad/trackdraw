@@ -52,15 +52,13 @@ function session(expiry: string, id = "pilot") {
     )
     .run(`${id}-session`, id, `${id}-token`, expiry, activityAt, activityAt);
 }
-function ownedData() {
+function ownedData(queueMedia = true) {
   sqlite.exec(`
     INSERT INTO projects (id,owner_user_id,title,design_json,created_at,updated_at,archived_at)
       VALUES ('project','pilot','Archived','{}','2025-01-01','2025-01-01','2025-02-01');
     INSERT INTO shares (id,token,design_json,created_at,updated_at,published_at,owner_user_id,project_id,share_type)
       VALUES ('share','owned-token','{}','2025-01-01','2025-01-01','2025-01-01','pilot','project','published'),
       ('anonymous-share','project-token','{}','2025-01-01','2025-01-01','2025-01-01',NULL,'project','temporary');
-    INSERT INTO gallery_entries (id,share_token,owner_user_id,gallery_state,gallery_title,gallery_description,gallery_preview_image,created_at,updated_at)
-      VALUES ('entry','owned-token','pilot','featured','Public','Track','gallery/previews/entry.webp','2025-01-01','2025-01-01');
     INSERT INTO embed_referrer_daily VALUES ('owned-token','example.test','2026-10-01',1,'2026-10-01','2026-10-01');
     INSERT INTO accounts (id,userId,accountId,providerId,createdAt,updatedAt)
       VALUES ('account','pilot','external','provider','2025-01-01','2025-01-01');
@@ -76,14 +74,17 @@ function ownedData() {
       ('share-event','share.viewed',NULL,NULL,'project-token','2026-10-01');
     INSERT INTO audit_events (id,actor_user_id,target_user_id,event_type,entity_type,entity_id,created_at)
       VALUES ('audit','pilot',NULL,'share.published','share','owned-token','2025-01-01'),
-      ('key-audit',NULL,NULL,'credential.api_key.created','api_key','key','2025-01-01'),
-      ('gallery-audit',NULL,NULL,'gallery.listed','gallery_entry','entry','2025-01-01');
+      ('key-audit',NULL,NULL,'credential.api_key.created','api_key','key','2025-01-01');
     INSERT INTO verifications (id,identifier,value,expiresAt,createdAt,updatedAt)
       VALUES ('magic','hash','{"email":"PILOT@example.test"}','2027-01-01','2025-01-01','2025-01-01'),
       ('delete-verification','delete-account-token','pilot','2027-01-01','2025-01-01','2025-01-01'),
       ('passkey-verification','challenge','{"userData":{"id":"pilot"}}','2027-01-01','2025-01-01','2025-01-01');
   `);
   session("2025-11-01");
+  if (queueMedia)
+    sqlite.exec(
+      "INSERT OR IGNORE INTO account_deletion_media(object_key) VALUES ('gallery/previews/entry.webp')"
+    );
 }
 beforeEach(() => {
   sqlite = createMigratedDatabase();
@@ -136,7 +137,7 @@ describe("account deletion lifecycle", () => {
   });
 
   it("exempts inactive admins from selection and direct retention deletion", async () => {
-    ownedData();
+    ownedData(false);
     sqlite.exec("UPDATE users SET role = 'admin' WHERE id = 'pilot'");
     expect((await run()).meta.changes).toBe(0);
     expect(
@@ -167,23 +168,18 @@ describe("account deletion lifecycle", () => {
       INSERT INTO shares (id,token,design_json,created_at,updated_at,published_at,owner_user_id,share_type)
         VALUES ('other-share','other-token','{}','2026-10-01','2026-10-01','2026-10-01','survivor','published'),
         ('anonymous-unrelated','anonymous-token','{}','2026-10-01','2026-10-01','2026-10-01',NULL,'temporary');
-      INSERT INTO gallery_entries (id,share_token,owner_user_id,gallery_state,gallery_title,gallery_description,gallery_preview_image,created_at,updated_at)
-        VALUES ('other-entry','other-token','survivor','listed','Other','Track','gallery/previews/other-entry.webp','2026-10-01','2026-10-01');
     `);
     await run();
     expect(
       sqlite.prepare("SELECT token FROM shares ORDER BY token").all()
     ).toEqual([{ token: "anonymous-token" }, { token: "other-token" }]);
-    expect(sqlite.prepare("SELECT id FROM gallery_entries").all()).toEqual([
-      { id: "other-entry" },
-    ]);
     expect(bucket.delete).toHaveBeenCalledTimes(1);
     expect(bucket.delete).toHaveBeenCalledWith(["gallery/previews/entry.webp"]);
   });
   it("refuses deletion when the lifecycle migration is incomplete", async () => {
     sqlite.exec("DROP TRIGGER account_deleted_data");
     await expect(deleteUserAccount(db(), "pilot")).rejects.toThrow(
-      "requires migrations 0023 and 0024"
+      "requires migrations through 0040"
     );
     expect(exists()).toBe(true);
   });
@@ -234,7 +230,6 @@ describe("account deletion lifecycle", () => {
     for (const table of [
       "projects",
       "shares",
-      "gallery_entries",
       "apikey",
       "sessions",
       "accounts",
@@ -327,7 +322,7 @@ describe("account deletion lifecycle", () => {
   it.each(["activity", "session", "admin promotion"])(
     "rechecks %s immediately before the destructive statement",
     async (change) => {
-      ownedData();
+      ownedData(false);
       beforeQuery = (query) => {
         if (!query.startsWith("DELETE FROM users AS")) return;
         beforeQuery = undefined;
@@ -351,13 +346,10 @@ describe("account deletion lifecycle", () => {
   it("rolls back every deletion if any part of the lifecycle fails", async () => {
     ownedData();
     sqlite.exec(
-      "CREATE TRIGGER fail_deletion BEFORE DELETE ON projects BEGIN SELECT RAISE(ABORT, 'private database details'); END"
+      "DELETE FROM account_deletion_media; CREATE TRIGGER fail_deletion BEFORE DELETE ON projects BEGIN SELECT RAISE(ABORT, 'private database details'); END"
     );
     await expect(run()).rejects.toThrow("1 failed accounts");
     expect(exists()).toBe(true);
-    expect(sqlite.prepare("SELECT * FROM gallery_entries").all()).toHaveLength(
-      1
-    );
     expect(sqlite.prepare("SELECT * FROM verifications").all()).toHaveLength(3);
     expect(
       sqlite.prepare("SELECT * FROM account_deletion_media").all()

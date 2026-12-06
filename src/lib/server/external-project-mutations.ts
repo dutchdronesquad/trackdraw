@@ -1,5 +1,4 @@
 import "server-only";
-import { deleteGalleryPreviewImage } from "./gallery-media";
 import { z } from "zod";
 import { authenticateApiRequest, apiSuccess } from "./api-v1";
 import {
@@ -188,7 +187,7 @@ export async function archiveExternalProject(
     if (actor.scope.kind === "personal") {
       const db = await getDatabase();
       const access = projectAuthorizationPredicate(actor, "archive");
-      const result = await db.batch<{ gallery_preview_image: string | null }>([
+      const result = await db.batch([
         db
           .prepare(
             `UPDATE projects SET archived_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),revision=revision+1 WHERE id=? AND archived_at IS NULL AND revision=? AND ${access.sql} RETURNING id`
@@ -198,13 +197,12 @@ export async function archiveExternalProject(
       ]);
       if (!result[0].results.length)
         throw new ExternalProjectError("conflict", 409);
-      await cleanArchivedMedia(result.at(-1)?.results ?? []);
       return apiSuccess({ archived: true });
     }
     await inLease(actor, projectId, command.session_id, async (token) => {
       const db = await getDatabase();
       const access = projectAuthorizationPredicate(actor, "archive");
-      const results = await db.batch<{ gallery_preview_image: string | null }>([
+      const results = await db.batch([
         db
           .prepare(
             `DELETE FROM project_edit_leases WHERE project_id=? AND user_id=? AND session_id=? AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') RETURNING project_id`
@@ -219,7 +217,6 @@ export async function archiveExternalProject(
       ]);
       if (!results[1].results.length)
         throw new ExternalProjectError("conflict", 409);
-      await cleanArchivedMedia(results.at(-1)?.results ?? []);
     });
     return apiSuccess({ archived: true });
   } catch (error) {
@@ -239,23 +236,7 @@ function archivedPublicationStatements(
         `UPDATE shares SET revoked_at=COALESCE(revoked_at,strftime('%Y-%m-%dT%H:%M:%fZ','now')) WHERE project_id=? AND ${archived} RETURNING token`
       )
       .bind(id, id, ...access.bindings),
-    db
-      .prepare(
-        `DELETE FROM gallery_entries WHERE share_token IN(SELECT token FROM shares WHERE project_id=? AND revoked_at IS NOT NULL) AND ${archived} RETURNING gallery_preview_image`
-      )
-      .bind(id, id, ...access.bindings),
   ];
-}
-async function cleanArchivedMedia(
-  rows: { gallery_preview_image: string | null }[]
-) {
-  for (const row of rows) {
-    try {
-      await deleteGalleryPreviewImage(row.gallery_preview_image);
-    } catch {
-      console.error("[TrackDraw] Archived gallery media cleanup failed");
-    }
-  }
 }
 export async function createExternalProject(request: Request) {
   try {

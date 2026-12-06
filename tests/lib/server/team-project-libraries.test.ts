@@ -170,14 +170,11 @@ describe("team project libraries", () => {
   });
   it("moves atomically, retains the ID, JSON, creator and publication records, and increments revision", async () => {
     share();
-    db.prepare(
-      "INSERT INTO gallery_entries(id,share_token,owner_user_id,gallery_state,gallery_title,gallery_description,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)"
-    ).run("gallery", "published", "owner", "listed", "Race", "", now, now);
     const before = db
       .prepare("SELECT design_json FROM projects WHERE id='personal'")
       .get();
     const preview = await previewProjectMove("owner", "personal");
-    expect(preview).toMatchObject({ shareCount: 1, galleryCount: 1 });
+    expect(preview).toMatchObject({ shareCount: 1 });
     expect(JSON.stringify(preview)).not.toContain("published");
     const result = await move();
     expect(result.project).toMatchObject({
@@ -192,9 +189,6 @@ describe("team project libraries", () => {
     expect(
       db.prepare("SELECT owner_user_id, project_id FROM shares").get()
     ).toMatchObject({ owner_user_id: "owner", project_id: "personal" });
-    expect(
-      db.prepare("SELECT gallery_state FROM gallery_entries").get()
-    ).toMatchObject({ gallery_state: "listed" });
     expect(result.project.design.shapeById.gate.appearance).toEqual(
       design.shapeById.gate.appearance
     );

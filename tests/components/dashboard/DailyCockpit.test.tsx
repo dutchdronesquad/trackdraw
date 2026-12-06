@@ -38,7 +38,6 @@ function cockpitData({
         }
       : null,
     operations: {
-      missingGalleryPreviews: 0,
       exportFailures: 6,
       publicationFailures: 4,
       unusedApiKeys: 0,
@@ -152,7 +151,7 @@ describe("DailyCockpit", () => {
 
   it("shows one summary count and one actionable panel for current work", async () => {
     const data = cockpitData();
-    data.operations.missingGalleryPreviews = 2;
+    data.operations.apiKeysNearLimit = 2;
 
     render(await DailyCockpit({ data }));
 
@@ -162,10 +161,9 @@ describe("DailyCockpit", () => {
     ).toBeTruthy();
     expect(
       screen.getByRole("link", {
-        name: /Gallery previews 2 Published gallery entries/,
+        name: /API keys near their rate limit 2/,
       })
     ).toBeTruthy();
-    expect(screen.queryByText("2 gallery previews need attention")).toBeNull();
   });
 
   it("surfaces failures when their rate triggers a reliable warning", async () => {

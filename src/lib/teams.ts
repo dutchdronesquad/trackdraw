@@ -9,7 +9,6 @@ export const teamDeletionImpactSchema = z.strictObject({
   members: z.number().int().nonnegative(),
   invitations: z.number().int().nonnegative(),
   shares: z.number().int().nonnegative(),
-  galleryEntries: z.number().int().nonnegative(),
   editingSessions: z.number().int().nonnegative(),
 });
 export type TeamDeletionImpact = z.infer<typeof teamDeletionImpactSchema>;

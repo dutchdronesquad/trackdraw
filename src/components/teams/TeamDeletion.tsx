@@ -47,7 +47,7 @@ export function TeamDeletion({
           {t("lifecycle.deleteTitle")}
         </h3>
         <p className="text-muted-foreground text-sm">
-          {t("lifecycle.deleteDescription")}
+          {t("lifecycle.deleteSharingDescription")}
         </p>
       </div>
       {impact && (
