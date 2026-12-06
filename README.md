@@ -30,7 +30,6 @@
   &middot;
   <a href="https://trackdraw.app/studio"><strong>Open Studio</strong></a>
   &middot;
-  &middot;
   <a href="https://trackdraw.app/contact"><strong>Contact</strong></a>
   &middot;
   <a href="https://github.com/dutchdronesquad/trackdraw/discussions/106"><strong>Roadmap</strong></a>

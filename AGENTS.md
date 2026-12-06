@@ -26,7 +26,7 @@ Use `README.md` for the product overview and `CONTRIBUTING.md` for setup, comman
 - Better Auth for account, passkey, magic-link, role, and API-key flows
 - Konva for the 2D editor
 - Three.js with react-three-fiber for 3D preview
-- OpenNext on Cloudflare with D1
+- vinext on Cloudflare with D1
 
 ## Working Agreement
 
