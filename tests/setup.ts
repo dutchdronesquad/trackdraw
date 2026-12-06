@@ -26,6 +26,31 @@ if (
     void this.finished.catch(() => undefined);
     originalCancel.call(this);
   };
+
+  // Happy DOM invokes onfinish without its Animation receiver. Motion's
+  // native completion handler relies on the browser's this binding.
+  let finishPrototype: object | null = Animation.prototype;
+  while (finishPrototype && !Object.hasOwn(finishPrototype, "onfinish")) {
+    finishPrototype = Object.getPrototypeOf(finishPrototype);
+  }
+  const finishDescriptor = finishPrototype
+    ? Object.getOwnPropertyDescriptor(finishPrototype, "onfinish")
+    : undefined;
+  if (finishDescriptor?.set) {
+    const setOnFinish = finishDescriptor.set;
+    const handlers = new WeakMap<Animation, Animation["onfinish"]>();
+
+    Object.defineProperty(Animation.prototype, "onfinish", {
+      configurable: true,
+      get(this: Animation) {
+        return handlers.get(this) ?? null;
+      },
+      set(this: Animation, handler: Animation["onfinish"]) {
+        handlers.set(this, handler);
+        setOnFinish.call(this, handler?.bind(this) ?? null);
+      },
+    });
+  }
 }
 
 vi.mock("@testing-library/react", async (importOriginal) => {
