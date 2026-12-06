@@ -156,7 +156,7 @@ function GalleryCard({
 
       <div className="flex flex-1 flex-col gap-4 p-4">
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold transition-colors group-hover:text-[--brand-primary]">
+          <h2 className="truncate text-base font-semibold transition-colors group-hover:text-(--brand-primary)">
             {entry.galleryTitle}
           </h2>
           <p className="text-muted-foreground mt-1 truncate text-sm">
@@ -187,7 +187,7 @@ function GalleryCard({
               date: formatDate(entry.galleryPublishedAt, locale, t),
             })}
           </p>
-          <div className="flex shrink-0 items-center gap-1 font-medium text-[--brand-primary]">
+          <div className="flex shrink-0 items-center gap-1 font-medium text-(--brand-primary)">
             {t("open")}
             <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </div>
@@ -238,7 +238,7 @@ export default function PublicGalleryGrid({
         <section className="space-y-5">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-[--brand-secondary]" />
+              <Sparkles className="size-4 text-(--brand-secondary)" />
               <h2 className="text-lg font-semibold">{t("featuredHeading")}</h2>
             </div>
             <p className="text-muted-foreground text-sm sm:text-right">
@@ -269,7 +269,7 @@ export default function PublicGalleryGrid({
         <section className="space-y-5">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div className="flex items-center gap-2">
-              <Clock3 className="size-4 text-[--brand-primary]" />
+              <Clock3 className="size-4 text-(--brand-primary)" />
               <h2 className="text-lg font-semibold">{t("recentHeading")}</h2>
             </div>
             <p className="text-muted-foreground text-sm sm:text-right">
