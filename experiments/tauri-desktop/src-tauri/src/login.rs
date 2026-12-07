@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     io::{BufRead, BufReader, Read, Write},
-    net::{Ipv4Addr, TcpListener, TcpStream},
+    net::{Ipv4Addr, TcpListener},
     path::Path,
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -40,6 +40,8 @@ pub struct DesktopLogin {
 
 #[derive(Deserialize, Serialize)]
 pub struct Account {
+    #[serde(default, rename = "settingsAccess")]
+    settings_access: bool,
     id: String,
     name: Option<String>,
     email: Option<String>,
@@ -270,6 +272,35 @@ impl DesktopLogin {
         body: Option<&serde_json::Value>,
         permitted: impl Fn(&Account) -> bool,
     ) -> Result<serde_json::Value> {
+        let method = if body.is_some() {
+            reqwest::Method::PUT
+        } else {
+            reqwest::Method::GET
+        };
+        self.request_with_method(path, query, body, permitted, method)
+    }
+
+    pub fn settings_request(&self, payload: &serde_json::Value) -> Result<serde_json::Value> {
+        if payload.to_string().len() > 16384 {
+            return Err("unavailable");
+        }
+        self.request_with_method(
+            "/api/desktop/settings",
+            &[],
+            Some(payload),
+            |account| account.settings_access,
+            reqwest::Method::POST,
+        )
+    }
+
+    fn request_with_method(
+        &self,
+        path: &str,
+        query: &[(&str, &str)],
+        body: Option<&serde_json::Value>,
+        permitted: impl Fn(&Account) -> bool,
+        method: reqwest::Method,
+    ) -> Result<serde_json::Value> {
         let _guard = self.busy.lock().map_err(|_| "unavailable")?;
         let mut credential = self.load()?.ok_or("rejected")?;
         if !permitted(&credential.account) {
@@ -293,9 +324,10 @@ impl DesktopLogin {
         };
         let mut url = self.url(path);
         url.query_pairs_mut().extend_pairs(query.iter().copied());
+        let request = http.request(method, url);
         let request = match body {
-            Some(body) => http.put(url).json(body),
-            None => http.get(url),
+            Some(body) => request.json(body),
+            None => request,
         };
         let response = request
             .bearer_auth(token)
@@ -388,12 +420,21 @@ impl DesktopLogin {
     }
 
     pub fn sign_in(&self) -> Result<AccountStatus> {
+        self.sign_in_scope(false)
+    }
+
+    pub fn sign_in_settings(&self) -> Result<AccountStatus> {
+        self.sign_in_scope(true)
+    }
+
+    fn sign_in_scope(&self, settings: bool) -> Result<AccountStatus> {
         let _guard = self.busy.try_lock().map_err(|_| "busy")?;
         self.cancelled.store(false, Ordering::Release);
         let previous = self.load()?;
-        if previous
-            .as_ref()
-            .is_some_and(|credential| credential.account.project_write_access)
+        if !settings
+            && previous
+                .as_ref()
+                .is_some_and(|credential| credential.account.project_write_access)
         {
             return Err("alreadyConnected");
         }
@@ -406,18 +447,27 @@ impl DesktopLogin {
         let state = nonce()?;
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
         let issuer = self.url("/api/auth");
+        let scope = if settings {
+            format!("{SCOPE} desktop:settings:manage")
+        } else {
+            SCOPE.to_owned()
+        };
+        let prompt = "consent";
         let mut authorize = self.url("/api/auth/oauth2/authorize");
         authorize.query_pairs_mut().extend_pairs([
             ("client_id", CLIENT_ID),
             ("response_type", "code"),
-            ("prompt", "consent"),
+            ("prompt", prompt),
             ("redirect_uri", &redirect_uri),
-            ("scope", SCOPE),
+            ("scope", scope.as_str()),
             ("resource", RESOURCE),
             ("state", &state),
             ("code_challenge_method", "S256"),
             ("code_challenge", &challenge),
         ]);
+        if settings {
+            authorize.query_pairs_mut().append_pair("max_age", "300");
+        }
         open::that_detached(authorize.as_str()).map_err(|_| "browser")?;
         let http = self.http()?;
         let deadline = Instant::now() + Duration::from_secs(180);

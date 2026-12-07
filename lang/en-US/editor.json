@@ -684,7 +684,8 @@
       "keychainError": "TrackDraw could not access your system credential store.",
       "browserError": "TrackDraw could not open your default browser.",
       "timeout": "Sign-in timed out. Start a new sign-in from TrackDraw.",
-      "error": "TrackDraw could not connect your account. Try again."
+      "error": "TrackDraw could not connect your account. Try again.",
+      "settingsMenu": "Settings…"
     },
     "onlineResources": "Online resources",
     "onlineResourcesHelp": "This track is editable offline. Its background map or external appearances may be unavailable without a connection.",
@@ -731,6 +732,24 @@
     "recoveryHelp": "Some changes could not be saved on this device. Keep TrackDraw open, retry saving or export a JSON backup. To close without saving locally, first export every unsaved project with its latest changes.",
     "retrySave": "Retry save",
     "exportBackup": "Export JSON backup",
-    "closeWithBackups": "Close with exported backups"
+    "closeWithBackups": "Close with exported backups",
+    "settings": {
+      "title": "Settings",
+      "profile": "Account",
+      "security": "Security",
+      "privacy": "Privacy",
+      "connectedApps": "Integrations",
+      "teams": "Teams",
+      "loading": "Loading settings…",
+      "offline": "Settings need a connection. Local projects remain available and editable.",
+      "signedOut": "Sign in to manage your account. Local projects remain available without signing in.",
+      "permission": "Allow account management to use Settings in this app. Your existing connection keeps its current permissions until you approve.",
+      "reauth": "Sign in again to continue. Sensitive changes keep the same sign-in checks as the website.",
+      "connect": "Connect account settings",
+      "retry": "Check connection",
+      "error": "Settings could not be loaded or saved. Try again.",
+      "noTeams": "You are not a member of any teams.",
+      "menu": "Settings…"
+    }
   }
 }

@@ -36,6 +36,7 @@ type SecurityViewProps = {
   changingEmail: boolean;
   hasEmailChanged: boolean;
   passkeySupported: boolean;
+  passkeyRegistrationSupported?: boolean;
   passkeys: AuthPasskey[];
   passkeysLoading: boolean;
   passkeyLoading: boolean;
@@ -67,6 +68,7 @@ export function AccountSecurityView({
   changingEmail,
   hasEmailChanged,
   passkeySupported,
+  passkeyRegistrationSupported = passkeySupported,
   passkeys,
   passkeysLoading,
   passkeyLoading,
@@ -196,7 +198,7 @@ export function AccountSecurityView({
             disabled={
               passkeyLoading ||
               passkeysLoading ||
-              !passkeySupported ||
+              !passkeyRegistrationSupported ||
               isDevAuthShimEnabled()
             }
             className={cn(
@@ -210,6 +212,11 @@ export function AccountSecurityView({
           </Button>
         </div>
 
+        {passkeySupported && !passkeyRegistrationSupported && (
+          <p className="text-muted-foreground text-sm">
+            {t("account.security.passkeys.nativeRegistrationUnavailable")}
+          </p>
+        )}
         {isDevAuthShimEnabled() ? (
           <div className="bg-muted/20 border-border/60 rounded-2xl border px-4 py-3">
             <p className="text-muted-foreground text-sm leading-relaxed">

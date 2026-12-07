@@ -15,6 +15,7 @@ export function DesktopConsent({
     library: boolean;
     projects: boolean;
     write: boolean;
+    settings: boolean;
   };
 }) {
   const t = useTranslations("login.desktopConsent");
@@ -76,6 +77,11 @@ export function DesktopConsent({
                   : "permission"
           )}
         </p>
+        {request.settings && (
+          <p className="text-muted-foreground mt-3 text-sm">
+            {t("settingsPermission")}
+          </p>
+        )}
         {failed && (
           <p role="alert" className="text-destructive mt-4 text-sm">
             {t("failed")}

@@ -17,6 +17,7 @@ type ProfileUser = {
 };
 
 type ProfileViewProps = {
+  autoSave?: boolean;
   isPending: boolean;
   isMobile: boolean;
   user: ProfileUser | null;
@@ -31,6 +32,7 @@ type ProfileViewProps = {
 };
 
 export function AccountProfileView({
+  autoSave = false,
   isPending,
   isMobile,
   user,
@@ -55,7 +57,7 @@ export function AccountProfileView({
   }
 
   return (
-    <div className="space-y-6">
+    <div className={autoSave ? "desktop-settings-profile" : "space-y-6"}>
       <div className="flex items-center gap-4">
         <span className="bg-foreground text-background flex size-12 shrink-0 items-center justify-center rounded-full text-sm font-medium">
           {user.name?.trim()?.[0]?.toUpperCase() ??
@@ -82,44 +84,54 @@ export function AccountProfileView({
             autoComplete="name"
             value={name}
             onChange={(event) => onNameChange(event.target.value)}
+            onBlur={() => {
+              if (autoSave && hasNameChanged && !saving) onSave();
+            }}
+            onKeyDown={(event) => {
+              if (autoSave && event.key === "Enter") event.currentTarget.blur();
+            }}
+            disabled={saving}
+            aria-busy={saving}
             placeholder={t("account.profile.displayName.placeholder")}
             className="h-9 rounded-lg px-3 shadow-none"
           />
         </label>
 
-        <div
-          className={cn(
-            "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-            isMobile && "flex-col gap-2"
-          )}
-        >
-          <Button
-            type="button"
-            onClick={onSave}
-            disabled={saving || changingEmail || !hasNameChanged}
-            className={cn("h-8 rounded-lg px-2.5", isMobile && "w-full")}
-          >
-            {saving
-              ? t("account.profile.status.saving")
-              : tCommon("actions.saveChanges")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              onNameChange(user.name ?? "");
-              onResetError();
-            }}
-            disabled={saving || changingEmail || !hasNameChanged}
+        {!autoSave && (
+          <div
             className={cn(
-              "h-8 rounded-lg px-2.5",
-              isMobile &&
-                "text-muted-foreground hover:text-foreground w-full border-0 bg-transparent shadow-none"
+              "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+              isMobile && "flex-col gap-2"
             )}
           >
-            {tCommon("actions.reset")}
-          </Button>
-        </div>
+            <Button
+              type="button"
+              onClick={onSave}
+              disabled={saving || changingEmail || !hasNameChanged}
+              className={cn("h-8 rounded-lg px-2.5", isMobile && "w-full")}
+            >
+              {saving
+                ? t("account.profile.status.saving")
+                : tCommon("actions.saveChanges")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onNameChange(user.name ?? "");
+                onResetError();
+              }}
+              disabled={saving || changingEmail || !hasNameChanged}
+              className={cn(
+                "h-8 rounded-lg px-2.5",
+                isMobile &&
+                  "text-muted-foreground hover:text-foreground w-full border-0 bg-transparent shadow-none"
+              )}
+            >
+              {tCommon("actions.reset")}
+            </Button>
+          </div>
+        )}
       </div>
 
       <AccountDialogError error={error} />

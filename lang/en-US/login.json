@@ -12,7 +12,8 @@
     "cancel": "Cancel",
     "pending": "Please wait…",
     "returnToDesktop": "After connecting, return to TrackDraw Desktop.",
-    "failed": "Could not connect the desktop app. Try again."
+    "failed": "Could not connect the desktop app. Try again.",
+    "settingsPermission": "Also allow this app to change your profile and privacy preferences, manage passkeys and API keys, disconnect apps and request account deletion. Sensitive actions keep the existing sign-in and confirmation requirements."
   },
   "metadata": {
     "title": "Sign in",

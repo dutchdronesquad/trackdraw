@@ -33,6 +33,13 @@ window.trackdrawDesktop = Object.freeze({
   projects: (name, payload = null) =>
     invoke("desktop_projects", { name, payload }),
   account: () => invoke("desktop_account"),
+  signInSettings: () => invoke("desktop_sign_in_settings"),
+  settingsRequest: (payload) => invoke("desktop_settings_request", { payload }),
+  openSettings: (view = "profile") => invoke("desktop_open_settings", { view }),
+  resizeSettings: (height) => invoke("desktop_resize_settings", { height }),
+  closeSettings: () => invoke("desktop_close_settings"),
+  onSettingsTab: (callback) => listen("desktop:settings-tab", ({payload}) => callback(payload)),
+  onSettingsUpdated: (callback) => listen("desktop:settings-updated", callback),
   signIn: () => invoke("desktop_sign_in"),
   signOut: () => invoke("desktop_sign_out"),
   library: (scope, teamId = null, after = null) =>
@@ -65,7 +72,8 @@ installNativeDownloads(
   }
 );
 // Storage modules call the bridge on import, so renderer startup follows setup.
-await import("../main.jsx");
+if (new URLSearchParams(location.search).has("settings")) await import("../settings/main.jsx");
+else await import("../main.jsx");
 
 // Activation runs after the bundled UI mounts. The host restores native chrome
 // if the platform cannot supply custom controls; local editing remains usable.

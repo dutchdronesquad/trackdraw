@@ -37,6 +37,22 @@ fn trusted(window: &WebviewWindow) -> Result<(), String> {
     }
     Ok(())
 }
+fn trusted_account(window: &WebviewWindow) -> Result<(), String> {
+    if !matches!(window.label(), "main" | "settings")
+        || !local_url(&window.url().map_err(|e| e.to_string())?)
+    {
+        return Err("Untrusted desktop request".into());
+    }
+    Ok(())
+}
+fn trusted_settings(window: &WebviewWindow) -> Result<(), String> {
+    trusted_account(window)?;
+    if window.label() != "settings" {
+        return Err("Settings window required".into());
+    }
+    Ok(())
+}
+
 fn local_url(url: &tauri::Url) -> bool {
     ((url.scheme() == "tauri" && url.host_str() == Some("localhost"))
         || (matches!(url.scheme(), "http" | "https") && url.host_str() == Some("tauri.localhost")))
@@ -71,7 +87,7 @@ mod navigation_tests {
 }
 #[tauri::command]
 fn desktop_platform(window: WebviewWindow) -> Result<&'static str, String> {
-    trusted(&window)?;
+    trusted_account(&window)?;
     Ok(match std::env::consts::OS {
         "macos" => "darwin",
         "windows" => "win32",
@@ -101,6 +117,9 @@ async fn desktop_projects(
 fn finish_close(window: WebviewWindow, state: State<'_, DesktopState>) -> Result<(), String> {
     trusted(&window)?;
     state.approved_close.store(true, Ordering::SeqCst);
+    if let Some(settings) = window.app_handle().get_webview_window("settings") {
+        let _ = settings.close();
+    }
     window.close().map_err(|e| e.to_string())?;
     if state.quitting.load(Ordering::SeqCst) {
         window.app_handle().exit(0);
@@ -207,7 +226,7 @@ async fn save_export(window: WebviewWindow, payload: ExportSave) -> Result<Optio
 }
 #[tauri::command]
 async fn desktop_activate_decoration(window: WebviewWindow) -> Result<&'static str, String> {
-    trusted(&window)?;
+    trusted_account(&window)?;
     use tauri_plugin_decoration::WebviewWindowExt;
     match window.activate_decoration().await {
         Ok(()) => {
@@ -295,6 +314,13 @@ fn menus(app: &tauri::AppHandle) -> tauri::Result<()> {
     #[cfg(target_os = "macos")]
     let _ = std::marker::PhantomData::<PredefinedMenuItem<tauri::Wry>>;
     menu.insert(&file, if cfg!(target_os = "macos") { 1 } else { 0 })?;
+    let settings = MenuItem::with_id(app, "settings", "Settings…", true, Some("CmdOrCtrl+,"))?;
+    #[cfg(target_os = "macos")]
+    if let Some(MenuItemKind::Submenu(app_menu)) = menu.items()?.first() {
+        app_menu.insert(&settings, 2)?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    file.append(&settings)?;
     app.set_menu(menu)?;
     Ok(())
 }
@@ -310,7 +336,7 @@ async fn run_account_operation(
     state: State<'_, DesktopState>,
     action: fn(&DesktopLogin) -> Result<AccountStatus, &'static str>,
 ) -> Result<AccountStatus, String> {
-    trusted(&window)?;
+    trusted_account(&window)?;
     let login = state.login.clone();
     tauri::async_runtime::spawn_blocking(move || action(&login).map_err(str::to_owned))
         .await
@@ -346,7 +372,7 @@ fn desktop_cancel_sign_in(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
 ) -> Result<(), String> {
-    trusted(&window)?;
+    trusted_account(&window)?;
     state.login.cancel();
     Ok(())
 }
@@ -450,6 +476,112 @@ fn desktop_open_studio(
     state.login.open_studio(target).map_err(str::to_owned)
 }
 
+#[derive(Clone, serde::Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum SettingsView {
+    Profile,
+    Security,
+    Privacy,
+    ConnectedApps,
+    ApiKeys,
+    Teams,
+    Danger,
+}
+
+fn create_settings_window(app: &tauri::AppHandle, view: SettingsView) -> tauri::Result<()> {
+    if let Some(window) = app.get_webview_window("settings") {
+        window.emit("desktop:settings-tab", view)?;
+        window.show()?;
+        window.unminimize()?;
+        window.set_focus()?;
+        return Ok(());
+    }
+    let view = serde_json::to_value(view).unwrap_or_default();
+    let view = view.as_str().unwrap_or("profile");
+    let window = WebviewWindowBuilder::new(
+        app,
+        "settings",
+        WebviewUrl::App(format!("index.html?settings={view}").into()),
+    )
+    .title("Settings")
+    .inner_size(720.0, 480.0)
+    .min_inner_size(640.0, 360.0)
+    .resizable(false);
+    #[cfg(target_os = "macos")]
+    let window = window
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(16.0, 20.0));
+    #[cfg(not(target_os = "macos"))]
+    let window = window.visible(false);
+    let _window = window
+        .data_directory(app.state::<DesktopState>().profile.join("webview"))
+        .on_navigation(local_url)
+        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
+        .on_permission_request(|_, _| tauri::webview::PermissionResponse::Deny)
+        .on_download(|_, _| false)
+        .build()?;
+    #[cfg(not(target_os = "macos"))]
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(8));
+        if _window.is_visible().ok() == Some(false) {
+            let _ = _window.show();
+        }
+    });
+    Ok(())
+}
+#[tauri::command]
+fn desktop_open_settings(window: WebviewWindow, view: SettingsView) -> Result<(), String> {
+    trusted_account(&window)?;
+    create_settings_window(window.app_handle(), view).map_err(|e| e.to_string())
+}
+#[tauri::command]
+fn desktop_resize_settings(window: WebviewWindow, height: u32) -> Result<(), String> {
+    trusted_settings(&window)?;
+    window
+        .set_size(tauri::LogicalSize::new(
+            720.0,
+            height.clamp(360, 850) as f64,
+        ))
+        .map_err(|e| e.to_string())
+}
+#[tauri::command]
+fn desktop_close_settings(window: WebviewWindow) -> Result<(), String> {
+    trusted_settings(&window)?;
+    window.close().map_err(|e| e.to_string())
+}
+#[tauri::command]
+async fn desktop_settings_request(
+    window: WebviewWindow,
+    state: State<'_, DesktopState>,
+    payload: Value,
+) -> Result<Value, String> {
+    trusted_settings(&window)?;
+    let changed = payload["method"].as_str() != Some("GET");
+    let login = state.login.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        login.settings_request(&payload).map_err(str::to_owned)
+    })
+    .await
+    .map_err(|_| "unavailable".to_owned())??;
+    if changed && result["status"].as_u64().is_some_and(|status| status < 300) {
+        let _ = window.app_handle().emit("desktop:settings-updated", ());
+    }
+    Ok(result)
+}
+#[tauri::command]
+async fn desktop_sign_in_settings(
+    window: WebviewWindow,
+    state: State<'_, DesktopState>,
+) -> Result<AccountStatus, String> {
+    let app = window.app_handle().clone();
+    let result = run_account_operation(window, state, DesktopLogin::sign_in_settings).await;
+    if result.is_ok() {
+        let _ = app.emit("desktop:settings-updated", ());
+    }
+    result
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_decoration::init())
@@ -464,6 +596,11 @@ fn main() {
             desktop_projects,
             desktop_platform,
             desktop_activate_decoration,
+            desktop_open_settings,
+            desktop_resize_settings,
+            desktop_close_settings,
+            desktop_settings_request,
+            desktop_sign_in_settings,
             desktop_account,
             desktop_sign_in,
             desktop_sign_out,
@@ -526,8 +663,20 @@ fn main() {
                 return;
             };
             match event.id().as_ref() {
+                "close-tab"
+                    if app
+                        .get_webview_window("settings")
+                        .is_some_and(|settings| settings.is_focused().unwrap_or(false)) =>
+                {
+                    if let Some(settings) = app.get_webview_window("settings") {
+                        let _ = settings.close();
+                    }
+                }
                 "new" | "home" | "open" | "save" | "close-tab" => {
                     let _ = window.emit("desktop:menu", event.id().as_ref());
+                }
+                "settings" => {
+                    let _ = create_settings_window(app, SettingsView::Profile);
                 }
                 "close-window" => {
                     let _ = window.close();
@@ -536,6 +685,15 @@ fn main() {
             }
         })
         .on_window_event(|window, event| {
+            if window.label() == "settings" {
+                if matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
+                    window.state::<DesktopState>().login.cancel();
+                }
+                return;
+            }
+            if window.label() != "main" {
+                return;
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if !window
                     .state::<DesktopState>()
