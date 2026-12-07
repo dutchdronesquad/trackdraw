@@ -191,7 +191,10 @@ export function Settings() {
         >
           {pending ? (
             <p role="status">{t("loading")}</p>
-          ) : !connected || !session.account.settingsAccess || !user || reauth ? (
+          ) : !connected ||
+            !session.account.settingsAccess ||
+            !user ||
+            reauth ? (
             <section className="settings-connection-state">
               {session?.account && (
                 <div className="desktop-settings-group">

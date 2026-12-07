@@ -2,10 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
   "description": "Local workspace and Settings windows can receive native events and use their platform window controls. File/project commands remain restricted to the main window.",
-  "windows": [
-    "main",
-    "settings"
-  ],
+  "windows": ["main", "settings"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
