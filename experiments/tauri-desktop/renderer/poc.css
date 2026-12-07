@@ -1,6 +1,11 @@
 @import "../../../src/app/globals.css";
 @source "../../../src";
 
+/* Shared with the platform controls and the Settings window. */
+:root {
+  --tauri-plugin-decoration-titlebar-height: 40px;
+  --tauri-plugin-decoration-z-index: 40;
+}
 html,
 body,
 #root {
@@ -20,6 +25,7 @@ body,
 .desktop-titlebar {
   height: 40px;
   padding-top: 4px;
+  padding-right: var(--tauri-plugin-decoration-right-clearance, 0px);
   flex-shrink: 0;
   display: flex;
   align-items: stretch;
@@ -737,4 +743,39 @@ body,
 .desktop-save-recovery button:disabled {
   opacity: 0.5;
   cursor: wait;
+}
+
+/* Match the app theme, including when it differs from the operating system. */
+html
+  [data-tauri-plugin-decoration-root]
+  [data-tauri-decoration-platform="windows"]
+  [data-tauri-decoration-control] {
+  width: 46px;
+  height: var(--tauri-plugin-decoration-titlebar-height);
+  color: var(--foreground);
+}
+html
+  [data-tauri-plugin-decoration-root]
+  [data-tauri-decoration-platform="windows"]
+  [data-tauri-decoration-control]:is(:hover, [data-tauri-decoration-hover]) {
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+html
+  [data-tauri-plugin-decoration-root]
+  [data-tauri-decoration-platform="windows"]
+  [data-tauri-decoration-control="close"]:is(
+    :hover,
+    [data-tauri-decoration-hover]
+  ) {
+  background: #c42b1c;
+  color: white;
+}
+@media (forced-colors: active) {
+  html
+    [data-tauri-plugin-decoration-root]
+    [data-tauri-decoration-platform="windows"]
+    [data-tauri-decoration-control] {
+    color: ButtonText;
+    background: ButtonFace;
+  }
 }

@@ -66,3 +66,12 @@ installNativeDownloads(
 );
 // Storage modules call the bridge on import, so renderer startup follows setup.
 await import("../main.jsx");
+
+// Activation runs after the bundled UI mounts. The host restores native chrome
+// if the platform cannot supply custom controls; local editing remains usable.
+if (window.trackdrawDesktop.platform !== "darwin") {
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  document.documentElement.dataset.desktopWindowFrame = await invoke(
+    "desktop_activate_decoration"
+  );
+}
