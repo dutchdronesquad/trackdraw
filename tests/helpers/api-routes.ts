@@ -1,6 +1,5 @@
 import { createDefaultDesign } from "@/lib/track/design";
 import type { AdminUser } from "@/lib/account/admin-users";
-import type { StoredGalleryEntry } from "@/lib/server/gallery";
 import type {
   StoredProject,
   StoredProjectSummary,
@@ -125,25 +124,6 @@ export function createAdminUserFixture(
     projectCount: 0,
     bannedAt: null,
     banReason: null,
-    ...overrides,
-  };
-}
-
-export function createGalleryEntryFixture(
-  overrides: Partial<StoredGalleryEntry> = {}
-): StoredGalleryEntry {
-  return {
-    id: "entry-1",
-    shareToken: "share-token",
-    ownerUserId: "owner-1",
-    galleryState: "listed",
-    galleryTitle: "Track",
-    galleryDescription: "Public description",
-    galleryPreviewImage: "gallery/previews/entry-1.webp",
-    galleryPublishedAt: "2026-04-20T10:00:00.000Z",
-    moderationHiddenAt: null,
-    createdAt: "2026-04-20T09:00:00.000Z",
-    updatedAt: "2026-04-20T10:00:00.000Z",
     ...overrides,
   };
 }

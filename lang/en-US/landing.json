@@ -31,7 +31,8 @@
     "account": "Account",
     "openStudio": "Open Studio",
     "contactNav": "Contact",
-    "contactTooltip": "Get in touch with the TrackDraw team"
+    "contactTooltip": "Get in touch with the TrackDraw team",
+    "siteSectionsAriaLabel": "Homepage and public site sections"
   },
   "hero": {
     "eyebrow": "Built for FPV race directors",
@@ -170,7 +171,8 @@
         "question": "Can I use TrackDraw with an AI assistant?",
         "answer": "Yes. Connect a compatible assistant through MCP to work with cloud projects: prepare material lists, compare tracks, draft layouts or preview edits. You choose the permissions and approve proposed edits before they are applied. The assistant cannot publish tracks or change sharing."
       }
-    ]
+    ],
+    "accountAnswer": "No. Open Studio and start designing, saving on your device, sharing and exporting right away. An account adds cloud projects, teams, durable published links, embeds and connections to compatible AI assistants."
   },
   "pricing": {
     "sectionEyebrow": "Your workspace",

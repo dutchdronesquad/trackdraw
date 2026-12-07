@@ -1,7 +1,7 @@
 import "server-only";
 import { getDatabase } from "./db";
 
-// shares is the mutation table (or the explicit alias in a gallery subquery).
+// shares is the mutation table.
 export function shareManagementPredicate(userId: string) {
   return {
     sql: `((shares.project_id IS NULL AND shares.owner_user_id=?) OR EXISTS (

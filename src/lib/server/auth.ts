@@ -221,7 +221,7 @@ function createAuth(
         },
         afterDelete: async () => {
           const { flushAccountDeletionMedia } =
-            await import("@/lib/server/gallery-media");
+            await import("@/lib/server/deletion-media");
           await flushAccountDeletionMedia();
         },
       },

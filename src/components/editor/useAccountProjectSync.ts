@@ -44,9 +44,6 @@ export type AccountShareItem = {
   expiresAt: string | null;
   projectId: string | null;
   shareType: "temporary" | "published";
-  galleryState: "listed" | "featured" | "hidden" | null;
-  galleryTitle: string | null;
-  galleryDescription: string | null;
   embedReferrers30d: Array<{ hostname: string; views: number }>;
 };
 

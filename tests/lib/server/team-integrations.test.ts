@@ -16,9 +16,6 @@ vi.mock("@/lib/server/api-v1", async (original) => ({
 vi.mock("@/lib/server/api-keys", () => ({
   getApiIdentityFromBearerKey: vi.fn(),
 }));
-vi.mock("@/lib/server/gallery-media", () => ({
-  deleteGalleryPreviewImage: mocks.media,
-}));
 vi.mock("@/lib/server/shares", () => ({ revokeSharesForProject: vi.fn() }));
 import {
   externalProject,
@@ -341,18 +338,11 @@ describe("individual integrations in explicit team context", () => {
     db.prepare(
       "INSERT INTO shares(id,token,design_json,created_at,updated_at,published_at,owner_user_id,project_id) VALUES('share','token',?,'2026','2026','2026','owner','race')"
     ).run(JSON.stringify(serializeDesign(design)));
-    db.exec(
-      "INSERT INTO gallery_entries(id,share_token,owner_user_id,gallery_title,gallery_description,gallery_preview_image,created_at,updated_at) VALUES('gallery','token','owner','Race','','preview.png','2026','2026')"
-    );
     const response = await archiveExternalProject(
       request({ base_revision: 1 }),
       context
     );
     expect(await response.json()).toMatchObject({ data: { archived: true } });
-    expect(mocks.media).toHaveBeenCalledWith("preview.png");
-    expect(
-      db.prepare("SELECT count(*) n FROM gallery_entries").get()
-    ).toMatchObject({ n: 0 });
     expect(
       db.prepare("SELECT revoked_at FROM shares WHERE token='token'").get()
         ?.revoked_at

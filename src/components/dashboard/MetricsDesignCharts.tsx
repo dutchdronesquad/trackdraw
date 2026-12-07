@@ -575,10 +575,8 @@ export function ContentTrend({ points }: { points: ContentGrowthPoint[] }) {
 
 export function SharingHealthGrid({
   shares,
-  gallery,
 }: {
   shares: AdminMetrics["shares"];
-  gallery: AdminMetrics["gallery"];
 }) {
   const { t, number } = useVisualFormats();
   const cells = [
@@ -600,23 +598,16 @@ export function SharingHealthGrid({
       href: "/dashboard/shares",
       warn: false,
     },
-    {
-      key: "missingPreview",
-      value: gallery.missingPreview,
-      href: "/dashboard/gallery",
-      warn: gallery.missingPreview > 0,
-    },
   ];
   return (
-    <div className="grid grid-cols-2">
+    <div className="grid grid-cols-3">
       {cells.map((cell, index) => (
         <Link
           key={cell.key}
           href={cell.href}
           className={cn(
             "hover:bg-muted/40 focus-visible:ring-ring px-4 py-3.5 transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
-            index % 2 === 0 && "border-r",
-            index < 2 && "border-b"
+            index < cells.length - 1 && "border-r"
           )}
         >
           <p

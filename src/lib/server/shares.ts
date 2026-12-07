@@ -9,13 +9,6 @@ import {
   normalizeDesign,
   serializeDesignForShare,
 } from "@/lib/track/design";
-import {
-  createUnlistedGalleryEntry,
-  deleteGalleryEntry,
-  getGalleryEntryByShareToken,
-  parseGalleryState,
-  type GalleryState,
-} from "@/lib/server/gallery";
 import { getShareDescription, getShareTitle } from "@/lib/share";
 import type { SerializedTrackDesign, TrackDesign } from "@/lib/types";
 import { getDatabase } from "@/lib/server/db";
@@ -105,10 +98,7 @@ const USER_SHARE_SELECT = `
   s.created_at,
   s.expires_at,
   s.project_id,
-  s.share_type,
-  g.gallery_state,
-  g.gallery_title,
-  g.gallery_description
+  s.share_type
 `;
 
 const ACTIVE_USER_SHARE_WHERE = `
@@ -130,12 +120,6 @@ function parseNullableNumber(value: number | null) {
 
 function parseShareType(value: string | null): ShareType {
   return value === "published" ? "published" : "temporary";
-}
-
-function parseGalleryMembershipState(value: string | null) {
-  if (!value) return null;
-  const state = parseGalleryState(value);
-  return state === "unlisted" ? null : state;
 }
 
 function mapShareRow(row: ShareRow): StoredShare {
@@ -171,8 +155,6 @@ function mapUserShareRow(
   row: UserShareRow,
   embedReferrers30d: EmbedReferrerSummary[] = []
 ): UserShare {
-  const galleryState = parseGalleryMembershipState(row.gallery_state);
-
   return {
     token: row.token,
     title: row.title ?? "Untitled track",
@@ -181,9 +163,6 @@ function mapUserShareRow(
     expiresAt: row.expires_at,
     projectId: row.project_id,
     shareType: parseShareType(row.share_type),
-    galleryState,
-    galleryTitle: galleryState ? row.gallery_title : null,
-    galleryDescription: galleryState ? row.gallery_description : null,
     embedReferrers30d,
   };
 }
@@ -233,9 +212,6 @@ type UserShareRow = {
   expires_at: string | null;
   project_id: string | null;
   share_type: string | null;
-  gallery_state: string | null;
-  gallery_title: string | null;
-  gallery_description: string | null;
 };
 
 export type UserShare = {
@@ -246,9 +222,6 @@ export type UserShare = {
   expiresAt: string | null;
   projectId: string | null;
   shareType: ShareType;
-  galleryState: "listed" | "featured" | "hidden" | null;
-  galleryTitle: string | null;
-  galleryDescription: string | null;
   embedReferrers30d: EmbedReferrerSummary[];
 };
 
@@ -265,7 +238,6 @@ export async function getSharesByUserId(
         select
           ${USER_SHARE_SELECT}
         from shares s
-        left join gallery_entries g on g.share_token = s.token
         where s.owner_user_id = ?
           and NOT EXISTS (SELECT 1 FROM projects p WHERE p.id=s.project_id AND p.owner_team_id IS NOT NULL)
           and ${ACTIVE_USER_SHARE_WHERE}
@@ -301,20 +273,12 @@ export async function getShareByProjectIdForUser(
         select
           ${USER_SHARE_SELECT}
         from shares s
-        left join gallery_entries g on g.share_token = s.token
         where s.owner_user_id = ?
           and NOT EXISTS (SELECT 1 FROM projects p WHERE p.id=s.project_id AND p.owner_team_id IS NOT NULL)
           and s.project_id = ?
           and s.share_type = 'published'
           and ${ACTIVE_USER_SHARE_WHERE}
         order by
-          case g.gallery_state
-            when 'featured' then 0
-            when 'listed' then 1
-            when 'hidden' then 2
-            when 'unlisted' then 3
-            else 4
-          end,
           s.created_at desc
         limit 1
       `
@@ -344,8 +308,6 @@ export async function revokeShare(token: string, actorUserId?: string) {
     )
     .bind(now, now, token, ...(guard?.bindings ?? []))
     .run();
-
-  await deleteGalleryEntry(token, actorUserId);
 }
 
 export async function purgeRevokedShare(token: string) {
@@ -399,7 +361,6 @@ export async function deleteSharesOwnedByUser(userId: string) {
     .all<{ token: string }>();
 
   for (const row of rows.results ?? []) {
-    await deleteGalleryEntry(row.token);
     await db
       .prepare(
         `
@@ -422,7 +383,6 @@ type DashboardShareRow = {
   owner_user_id: string | null;
   owner_name: string | null;
   owner_email: string | null;
-  gallery_state: string | null;
 };
 
 export type DashboardShare = {
@@ -435,7 +395,6 @@ export type DashboardShare = {
   ownerUserId: string | null;
   ownerName: string | null;
   ownerEmail: string | null;
-  galleryState: Exclude<GalleryState, "unlisted"> | null;
 };
 
 function mapDashboardShareRow(row: DashboardShareRow): DashboardShare {
@@ -449,7 +408,6 @@ function mapDashboardShareRow(row: DashboardShareRow): DashboardShare {
     ownerUserId: row.owner_user_id,
     ownerName: row.owner_name,
     ownerEmail: row.owner_email,
-    galleryState: parseGalleryMembershipState(row.gallery_state),
   };
 }
 
@@ -471,11 +429,9 @@ export async function listSharesForDashboard(
           s.share_type,
           s.owner_user_id,
           coalesce((SELECT t.name FROM teams t JOIN projects p ON p.owner_team_id=t.id WHERE p.id=s.project_id),u.name) as owner_name,
-          u.email as owner_email,
-          g.gallery_state
+          u.email as owner_email
         from shares s
         left join users u on u.id = s.owner_user_id
-        left join gallery_entries g on g.share_token = s.token
         order by s.created_at desc
         limit ?
       `
@@ -689,28 +645,4 @@ export async function createShare(
   }
 
   throw new Error("Failed to generate a unique share token");
-}
-
-export async function getOrCreateGalleryEntryForShare(
-  share: StoredShare,
-  actorUserId?: string
-) {
-  if (!share.ownerUserId) {
-    return null;
-  }
-
-  const existing = await getGalleryEntryByShareToken(share.token);
-  if (existing) {
-    return existing;
-  }
-
-  return createUnlistedGalleryEntry(
-    {
-      shareToken: share.token,
-      ownerUserId: share.ownerUserId,
-      title: share.title,
-      description: share.description,
-    },
-    actorUserId
-  );
 }

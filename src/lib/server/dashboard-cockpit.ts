@@ -17,7 +17,6 @@ import {
 } from "@/lib/server/product-metric-aggregates";
 
 export type DailyCockpitOperations = {
-  missingGalleryPreviews: number;
   exportFailures: number;
   publicationFailures: number;
   unusedApiKeys: number;
@@ -144,30 +143,21 @@ export async function getDailyCockpit(
     now.getTime() + UPCOMING_REMOVAL_WINDOW_MS
   ).toISOString();
 
-  const [series, states, previewRow, apiKeyRow, removalRow] = await Promise.all(
-    [
-      getProductMetricSeries(
-        db,
-        SERIES_RANGES.map(({ metricId, historyDays }) => ({
-          metricId,
-          fromDay: addUtcDays(today, -historyDays),
-          // Operational failures only use completed days.
-          toDayExclusive: metricId === "MTR-010" ? today : toExclusive,
-        })),
-        now
-      ),
-      getProductMetricMeasurementStates(db),
-      db
-        .prepare(
-          `select count(*) as count
-         from gallery_entries
-         where gallery_state in ('listed', 'featured')
-           and (gallery_preview_image is null or trim(gallery_preview_image) = '')`
-        )
-        .first<{ count: number }>(),
-      db
-        .prepare(
-          `select
+  const [series, states, apiKeyRow, removalRow] = await Promise.all([
+    getProductMetricSeries(
+      db,
+      SERIES_RANGES.map(({ metricId, historyDays }) => ({
+        metricId,
+        fromDay: addUtcDays(today, -historyDays),
+        // Operational failures only use completed days.
+        toDayExclusive: metricId === "MTR-010" ? today : toExclusive,
+      })),
+      now
+    ),
+    getProductMetricMeasurementStates(db),
+    db
+      .prepare(
+        `select
            coalesce(sum(case
              when enabled = 1
                and (expiresAt is null or expiresAt > ?)
@@ -188,29 +178,28 @@ export async function getDailyCockpit(
                and requestCount >= rateLimitMax * 0.8
              then 1 else 0 end), 0) as nearLimit
          from apikey`
-        )
-        .bind(
-          now.toISOString(),
-          unusedApiKeyCutoff,
-          now.toISOString(),
-          now.toISOString(),
-          now.toISOString()
-        )
-        .first<{ unused: number; expired: number; nearLimit: number }>(),
-      db
-        .prepare(
-          `select count(*) as count
+      )
+      .bind(
+        now.toISOString(),
+        unusedApiKeyCutoff,
+        now.toISOString(),
+        now.toISOString(),
+        now.toISOString()
+      )
+      .first<{ unused: number; expired: number; nearLimit: number }>(),
+    db
+      .prepare(
+        `select count(*) as count
          from account_retention_notices n
          join users u
            on u.id = n.user_id and u.last_active_at = n.activity_at
          where n.stage = 'first'
            and julianday(n.removal_at) > julianday(?)
            and julianday(n.removal_at) <= julianday(?)`
-        )
-        .bind(now.toISOString(), removalWindowEnd)
-        .first<{ count: number }>(),
-    ]
-  );
+      )
+      .bind(now.toISOString(), removalWindowEnd)
+      .first<{ count: number }>(),
+  ]);
 
   const builtHeadlines = buildCockpitHeadlineMetrics(series, now);
   const headlines = builtHeadlines.map((headline) => {
@@ -254,7 +243,6 @@ export async function getDailyCockpit(
     headlines,
     warning: selectReliableProductWarning(warningSeries, headlines),
     operations: {
-      missingGalleryPreviews: Number(previewRow?.count ?? 0),
       exportFailures: failureCount(failureRows, "export"),
       publicationFailures: failureCount(failureRows, "gallery_publish"),
       unusedApiKeys: Number(apiKeyRow?.unused ?? 0),

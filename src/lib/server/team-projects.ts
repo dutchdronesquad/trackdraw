@@ -20,9 +20,9 @@ const actorFor = (userId: string, teamId: string): ProjectActor => ({
 });
 // Compare the entire publication state inside the ownership UPDATE, including new/revoked links.
 // The client receives a hash, never the tokens used to construct this internal snapshot.
-const publicationsSQL = `(SELECT COALESCE(json_group_array(json_array(token, revoked_at, expires_at, share_updated, gallery_state, gallery_updated)), '[]') FROM
-  (SELECT s.token, s.revoked_at, s.expires_at, s.updated_at AS share_updated, g.gallery_state, g.updated_at AS gallery_updated
-   FROM shares s LEFT JOIN gallery_entries g ON g.share_token=s.token WHERE s.project_id=projects.id ORDER BY s.token))`;
+const publicationsSQL = `(SELECT COALESCE(json_group_array(json_array(token, revoked_at, expires_at, share_updated)), '[]') FROM
+  (SELECT s.token, s.revoked_at, s.expires_at, s.updated_at AS share_updated
+   FROM shares s WHERE s.project_id=projects.id ORDER BY s.token))`;
 async function fingerprint(value: string) {
   const hash = await crypto.subtle.digest(
     "SHA-256",
@@ -119,18 +119,16 @@ async function moveState(userId: string, projectId: string) {
   return db
     .prepare(
       `SELECT id, title, revision, ${publicationsSQL} AS publications,
-    (SELECT count(*) FROM shares WHERE project_id=projects.id AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)) AS shareCount,
-    (SELECT count(*) FROM shares JOIN gallery_entries g ON g.share_token=shares.token WHERE project_id=projects.id AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) AND g.gallery_state IN ('listed','featured')) AS galleryCount
+    (SELECT count(*) FROM shares WHERE project_id=projects.id AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)) AS shareCount
     FROM projects WHERE id=? AND owner_user_id=? AND owner_team_id IS NULL AND archived_at IS NULL`
     )
-    .bind(new Date().toISOString(), new Date().toISOString(), projectId, userId)
+    .bind(new Date().toISOString(), projectId, userId)
     .first<{
       id: string;
       title: string;
       revision: number;
       publications: string;
       shareCount: number;
-      galleryCount: number;
     }>();
 }
 export async function previewProjectMove(
@@ -145,7 +143,6 @@ export async function previewProjectMove(
     revision: row.revision,
     publicationVersion: await fingerprint(row.publications),
     shareCount: row.shareCount,
-    galleryCount: row.galleryCount,
   };
 }
 export async function movePersonalProject(

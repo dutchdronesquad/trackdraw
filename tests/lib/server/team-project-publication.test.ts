@@ -6,14 +6,10 @@ import { createCatalogShapeDraft } from "@/lib/track/elements/catalog";
 vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
   db: vi.fn(),
-  removeMedia: vi.fn(),
   user: vi.fn(),
   trusted: vi.fn(() => true),
 }));
 vi.mock("@/lib/server/db", () => ({ getDatabase: mocks.db }));
-vi.mock("@/lib/server/gallery-media", () => ({
-  deleteGalleryPreviewImage: mocks.removeMedia,
-}));
 vi.mock("@/lib/server/auth-session", () => ({
   getCurrentUserFromHeaders: mocks.user,
 }));
@@ -29,11 +25,6 @@ import {
   resolveStoredShare,
   revokeShare,
 } from "@/lib/server/shares";
-import {
-  deleteGalleryEntry,
-  listPublicGalleryEntries,
-  moveGalleryEntryToListed,
-} from "@/lib/server/gallery";
 import {
   previewProjectMove,
   movePersonalProject,
@@ -108,7 +99,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 const publish = () => changeTeamPublication("owner", command);
-const mutate = (token: string, action: "revoke" | "unlist") =>
+const mutate = (token: string, action: "revoke") =>
   changeTeamPublication("owner", { ...context, action, token });
 async function snapshot() {
   const share = await publish();
@@ -128,7 +119,7 @@ describe("private team publication", () => {
       expect(await getProjectForUser("race", user)).toBeNull();
     }
   );
-  it("lets editors publish, update, list, unlist and revoke team snapshots while retaining team attribution", async () => {
+  it("lets editors publish, update and revoke team snapshots while retaining team attribution", async () => {
     const share = await changeTeamPublication("editor", command);
     if (!share) throw Error("missing");
     expect(await canManageShare("editor", share.token)).toBe(true);
@@ -138,38 +129,13 @@ describe("private team publication", () => {
     expect((await changeTeamPublication("editor", command))?.token).toBe(
       share.token
     );
-    const listing = {
-      ...context,
-      action: "list" as const,
-      token: share.token,
-      title: "Team race",
-      description: "Public team race",
-    };
-    await changeTeamPublication("editor", listing);
-    await changeTeamPublication("editor", {
-      ...listing,
-      action: "update",
-      title: "Updated race",
-    });
-    expect(await listPublicGalleryEntries()).toHaveLength(1);
     expect(db.prepare("SELECT owner_user_id FROM shares").get()).toMatchObject({
       owner_user_id: "owner",
     });
-    expect(
-      db.prepare("SELECT owner_user_id FROM gallery_entries").get()
-    ).toMatchObject({ owner_user_id: "owner" });
-    await changeTeamPublication("editor", {
-      ...context,
-      action: "unlist",
-      token: share.token,
-    });
-    expect(await listPublicGalleryEntries()).toHaveLength(0);
-    await changeTeamPublication("editor", listing);
     db.exec(
       "DELETE FROM team_members WHERE userId='editor'; DELETE FROM users WHERE id='editor'"
     );
     expect((await resolveStoredShare(share.token)).status).toBe("available");
-    expect(await listPublicGalleryEntries()).toHaveLength(1);
     await changeTeamPublication("owner", {
       ...context,
       action: "revoke",
@@ -200,7 +166,7 @@ describe("private team publication", () => {
     const token = await snapshot();
     db.exec("UPDATE team_members SET role='viewer' WHERE userId='editor'");
     expect(await canManageShare("editor", token)).toBe(false);
-    for (const action of ["revoke", "unlist"] as const) {
+    for (const action of ["revoke"] as const) {
       await expect(
         changeTeamPublication("editor", { ...context, action, token })
       ).rejects.toMatchObject({ code: "not_found" });
@@ -280,7 +246,6 @@ describe("private team publication", () => {
     expect(resolved.share.design.shapeById.gate.meta?.catalog).toMatchObject({
       elementId: "multigp-standard-gate-5x5",
     });
-    expect(await listPublicGalleryEntries()).toHaveLength(0);
   });
   it("keeps edits private until explicit revision-checked republish on the same canonical token", async () => {
     const token = await snapshot();
@@ -319,46 +284,33 @@ describe("private team publication", () => {
       n: 0,
     });
   });
-  it("lists only an existing public snapshot and respects moderation, unlisting and revocation", async () => {
-    const token = await snapshot();
-    const list = {
-      ...context,
-      action: "list" as const,
-      token,
-      title: "Public gallery title",
-      description: "Public gallery description",
-    };
-    await changeTeamPublication("owner", list);
-    expect(await listPublicGalleryEntries()).toHaveLength(1);
-    await mutate(token, "unlist");
-    expect(await listPublicGalleryEntries()).toHaveLength(0);
-    expect((await resolveStoredShare(token)).status).toBe("available");
-    await changeTeamPublication("owner", list);
-    db.exec("UPDATE gallery_entries SET gallery_state='hidden'");
-    await expect(changeTeamPublication("owner", list)).rejects.toMatchObject({
-      code: "not_found",
-    });
-    await mutate(token, "revoke");
-    expect((await resolveStoredShare(token)).status).toBe("revoked");
-    expect(await listPublicGalleryEntries()).toHaveLength(0);
-  });
+  it.each(["list", "unlist", "update"])(
+    "rejects the retired gallery action %s",
+    async (action) => {
+      const token = await snapshot();
+      const response = await POST(
+        new Request("http://localhost/api/team-projects/publication", {
+          method: "POST",
+          body: JSON.stringify({
+            ...context,
+            action,
+            token,
+            title: "Gallery",
+            description: "Retired",
+          }),
+        })
+      );
+      expect(response.status).toBe(400);
+      expect((await resolveStoredShare(token)).status).toBe("available");
+    }
+  );
   it.each(["viewer", "outsider"])(
-    "%s cannot mutate any share or gallery through legacy token routes",
+    "%s cannot revoke shares through legacy token routes",
     async (user) => {
       const token = await snapshot();
-      await changeTeamPublication("owner", {
-        ...context,
-        action: "list",
-        token,
-        title: "Gallery race",
-        description: "A public gallery race",
-      });
       expect(await canManageShare(user, token)).toBe(false);
       await revokeShare(token, user);
-      await deleteGalleryEntry(token, user);
-      await moveGalleryEntryToListed(token, user);
       expect((await resolveStoredShare(token)).status).toBe("available");
-      expect(await listPublicGalleryEntries()).toHaveLength(1);
       await expect(
         changeTeamPublication(user, { ...context, action: "revoke", token })
       ).rejects.toMatchObject({ code: "not_found" });
@@ -384,11 +336,8 @@ describe("private team publication", () => {
       ownerUserId: "editor",
       projectId: "race",
     });
-    db.prepare(
-      "INSERT INTO gallery_entries(id,share_token,owner_user_id,gallery_state,gallery_title,gallery_description,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)"
-    ).run("gallery", share.token, "editor", "listed", "Race", "", now, now);
     const preview = await previewProjectMove("editor", "race");
-    expect(preview).toMatchObject({ shareCount: 1, galleryCount: 1 });
+    expect(preview).toMatchObject({ shareCount: 1 });
     await movePersonalProject(
       "editor",
       "club",
@@ -405,11 +354,6 @@ describe("private team publication", () => {
     db.exec(
       "DELETE FROM team_members WHERE userId='editor'; DELETE FROM users WHERE id='editor'"
     );
-    expect(
-      db
-        .prepare("SELECT owner_user_id, gallery_state FROM gallery_entries")
-        .get()
-    ).toMatchObject({ owner_user_id: "owner", gallery_state: "listed" });
     const retained = await resolveStoredShare(share.token);
     expect(retained.status).toBe("available");
     if (retained.status !== "available") throw Error("missing");

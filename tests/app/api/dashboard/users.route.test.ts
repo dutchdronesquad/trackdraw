@@ -486,7 +486,7 @@ describe("dashboard users API routes", () => {
       const stats = {
         projectCount: 2,
         activeShareCount: 1,
-        galleryEntryCount: 3,
+
         apiKeyCount: 0,
       };
 

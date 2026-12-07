@@ -31,7 +31,6 @@ export type ProjectMovePreview = {
   revision: number;
   publicationVersion: string;
   shareCount: number;
-  galleryCount: number;
 };
 export function teamProjectHref(teamId: string, projectId: string) {
   return `/studio?teamId=${encodeURIComponent(teamId)}&teamProject=${encodeURIComponent(projectId)}`;
@@ -70,10 +69,6 @@ export const teamEditingCommandSchema = z.discriminatedUnion("action", [
 export type TeamEditingCommand = z.infer<typeof teamEditingCommandSchema>;
 
 const publicationContext = { teamId: id, projectId: id };
-const publicationMetadata = {
-  title: z.string().trim().min(1).max(120),
-  description: z.string().trim().min(10).max(500),
-};
 export const teamPublicationCommandSchema = z.discriminatedUnion("action", [
   z.strictObject({
     ...publicationContext,
@@ -86,23 +81,6 @@ export const teamPublicationCommandSchema = z.discriminatedUnion("action", [
     ...publicationContext,
     token: id,
     action: z.literal("revoke"),
-  }),
-  z.strictObject({
-    ...publicationContext,
-    token: id,
-    action: z.literal("unlist"),
-  }),
-  z.strictObject({
-    ...publicationContext,
-    token: id,
-    ...publicationMetadata,
-    action: z.literal("list"),
-  }),
-  z.strictObject({
-    ...publicationContext,
-    token: id,
-    ...publicationMetadata,
-    action: z.literal("update"),
   }),
 ]);
 export type TeamPublicationCommand = z.infer<

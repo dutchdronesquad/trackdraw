@@ -170,11 +170,6 @@ export function PricingSection() {
           account: true,
           accountDetail: t("pricing.features.embedsDetail"),
         },
-        {
-          label: t("pricing.features.gallery"),
-          guest: false,
-          account: true,
-        },
       ],
     },
     {

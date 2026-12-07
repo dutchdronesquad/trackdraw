@@ -269,9 +269,7 @@ describe("shares API route", () => {
       expiresAt: null,
       projectId: "project-1",
       shareType: "published",
-      galleryState: null,
-      galleryTitle: null,
-      galleryDescription: null,
+
       embedReferrers30d: [],
     };
     vi.mocked(getCurrentUserFromHeaders).mockResolvedValue(testUser);

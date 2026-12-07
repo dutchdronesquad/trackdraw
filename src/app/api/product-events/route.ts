@@ -112,15 +112,6 @@ const productEventSchema = z.discriminatedUnion("event", [
   z
     .object({
       ...baseFields,
-      event: z.literal("publication.gallery_published"),
-      projectId: projectId.nullable().optional(),
-      shareToken,
-      properties: noProperties,
-    })
-    .strict(),
-  z
-    .object({
-      ...baseFields,
       event: z.literal("acquisition.session_attributed"),
       properties: z
         .object({
@@ -140,7 +131,7 @@ const productEventSchema = z.discriminatedUnion("event", [
         .object({
           operation: z.enum(productEventOperations),
           category: z.enum(productEventFailureCategories),
-          surface: z.enum(["editor", "share", "embed", "gallery"]),
+          surface: z.enum(["editor", "share", "embed"]),
         })
         .strict(),
     })
@@ -203,23 +194,13 @@ export async function POST(request: Request) {
 
     let properties = input.properties;
     let resolvedProjectId = "projectId" in input ? input.projectId : null;
-    if (
-      input.event === "share.viewed" ||
-      input.event === "share.created" ||
-      input.event === "publication.gallery_published"
-    ) {
+    if (input.event === "share.viewed" || input.event === "share.created") {
       const share = await getShareByToken(input.shareToken);
       if (!share) return new Response(null, { status: 204 });
       if (
         input.event !== "share.viewed" &&
         share.ownerUserId !== null &&
         share.ownerUserId !== user?.id
-      ) {
-        return new Response(null, { status: 204 });
-      }
-      if (
-        input.event === "publication.gallery_published" &&
-        (share.shareType !== "published" || share.ownerUserId !== user?.id)
       ) {
         return new Response(null, { status: 204 });
       }

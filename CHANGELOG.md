@@ -6,6 +6,8 @@ This changelog is intentionally concise. GitHub Releases and Release Drafter can
 
 ## [Unreleased]
 
+- Removed the public gallery and showcase publishing. Existing shared tracks, ordinary share links and embeds remain available.
+
 ## [1.20.0]
 
 ### Edit in 2D and 3D side by side

@@ -12,9 +12,6 @@ vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({
   prepare: vi.fn(),
-  createUnlistedGalleryEntry: vi.fn(),
-  deleteGalleryEntry: vi.fn(),
-  getGalleryEntryByShareToken: vi.fn(),
   getEmbedReferrersByOwner: vi.fn(),
 }));
 
@@ -22,23 +19,6 @@ vi.mock("@/lib/server/db", () => ({
   getDatabase: vi.fn(async () => ({
     prepare: mocks.prepare,
   })),
-}));
-
-vi.mock("@/lib/server/gallery", () => ({
-  createUnlistedGalleryEntry: mocks.createUnlistedGalleryEntry,
-  deleteGalleryEntry: mocks.deleteGalleryEntry,
-  getGalleryEntryByShareToken: mocks.getGalleryEntryByShareToken,
-  parseGalleryState: (value: string | null | undefined) => {
-    if (
-      value === "listed" ||
-      value === "featured" ||
-      value === "hidden" ||
-      value === "unlisted"
-    ) {
-      return value;
-    }
-    return "unlisted";
-  },
 }));
 
 vi.mock("@/lib/server/embed-referrers", () => ({
@@ -186,10 +166,9 @@ describe("revokeShare", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-04-25T12:00:00.000Z"));
     mocks.prepare.mockReset();
-    mocks.deleteGalleryEntry.mockReset();
   });
 
-  it("executes an UPDATE query and deletes the gallery entry", async () => {
+  it("executes the share revocation UPDATE", async () => {
     const stmt = createStatement();
     installStatements([stmt]);
 
@@ -201,17 +180,12 @@ describe("revokeShare", () => {
       expect.any(String),
       "tok-revoke"
     );
-    expect(mocks.deleteGalleryEntry).toHaveBeenCalledWith(
-      "tok-revoke",
-      undefined
-    );
   });
 });
 
 describe("deleteSharesOwnedByUser", () => {
   beforeEach(() => {
     mocks.prepare.mockReset();
-    mocks.deleteGalleryEntry.mockReset();
   });
 
   it("does nothing when the user owns no shares", async () => {
@@ -219,11 +193,10 @@ describe("deleteSharesOwnedByUser", () => {
     installStatements([selectStmt]);
 
     await deleteSharesOwnedByUser("user-1");
-
-    expect(mocks.deleteGalleryEntry).not.toHaveBeenCalled();
+    expect(mocks.prepare).toHaveBeenCalledOnce();
   });
 
-  it("deletes the gallery entry and share row for every owned share", async () => {
+  it("deletes every owned share row", async () => {
     const selectStmt = createD1AllStatement([
       { token: "tok-a" },
       { token: "tok-b" },
@@ -235,10 +208,8 @@ describe("deleteSharesOwnedByUser", () => {
     await deleteSharesOwnedByUser("user-1");
 
     expect(selectStmt.bind).toHaveBeenCalledWith("user-1");
-    expect(mocks.deleteGalleryEntry).toHaveBeenNthCalledWith(1, "tok-a");
     expect(deleteA.bind).toHaveBeenCalledWith("tok-a");
     expect(deleteA.run).toHaveBeenCalledOnce();
-    expect(mocks.deleteGalleryEntry).toHaveBeenNthCalledWith(2, "tok-b");
     expect(deleteB.bind).toHaveBeenCalledWith("tok-b");
     expect(deleteB.run).toHaveBeenCalledOnce();
   });
@@ -249,7 +220,6 @@ describe("revokeSharesForProject", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-04-25T12:00:00.000Z"));
     mocks.prepare.mockReset();
-    mocks.deleteGalleryEntry.mockReset();
   });
 
   it("does nothing when the project has no active shares", async () => {
@@ -259,7 +229,6 @@ describe("revokeSharesForProject", () => {
     await revokeSharesForProject("project-1", "user-1");
 
     expect(selectStmt.bind).toHaveBeenCalledWith("project-1", "user-1");
-    expect(mocks.deleteGalleryEntry).not.toHaveBeenCalled();
   });
 
   it("revokes every active share for the project, scoped to the owner", async () => {
@@ -279,20 +248,10 @@ describe("revokeSharesForProject", () => {
       expect.any(String),
       "tok-a"
     );
-    expect(mocks.deleteGalleryEntry).toHaveBeenNthCalledWith(
-      1,
-      "tok-a",
-      undefined
-    );
     expect(revokeB.bind).toHaveBeenCalledWith(
       expect.any(String),
       expect.any(String),
       "tok-b"
-    );
-    expect(mocks.deleteGalleryEntry).toHaveBeenNthCalledWith(
-      2,
-      "tok-b",
-      undefined
     );
   });
 });
@@ -336,7 +295,7 @@ describe("getSharesByUserId", () => {
       shapeCount: 4,
       projectId: "proj-1",
       shareType: "published",
-      galleryState: "listed",
+
       embedReferrers30d: [],
     });
   });
@@ -397,9 +356,6 @@ describe("share server helpers", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-04-25T12:00:00.000Z"));
     mocks.prepare.mockReset();
-    mocks.createUnlistedGalleryEntry.mockReset();
-    mocks.deleteGalleryEntry.mockReset();
-    mocks.getGalleryEntryByShareToken.mockReset();
   });
 
   it("creates anonymous shares as temporary links with an expiry", async () => {
@@ -420,7 +376,6 @@ describe("share server helpers", () => {
     expect(bindArgs.at(-3)).toBeNull();
     expect(bindArgs.at(-2)).toBeNull();
     expect(bindArgs.at(-1)).toBe("temporary");
-    expect(mocks.createUnlistedGalleryEntry).not.toHaveBeenCalled();
   });
 
   it("creates account shares without creating gallery entries", async () => {
@@ -439,7 +394,6 @@ describe("share server helpers", () => {
     expect(bindArgs.at(-3)).toBe("user-1");
     expect(bindArgs.at(-2)).toBeNull();
     expect(bindArgs.at(-1)).toBe("published");
-    expect(mocks.createUnlistedGalleryEntry).not.toHaveBeenCalled();
   });
 
   it("updates and reuses the active published share for an account project", async () => {
@@ -474,39 +428,30 @@ describe("share server helpers", () => {
     expect(share.token).toBe("existing-token");
     expect(share.shareType).toBe("published");
     expect(share.expiresAt).toBeNull();
-    expect(mocks.createUnlistedGalleryEntry).not.toHaveBeenCalled();
   });
 
-  it("exposes absent and staging gallery rows as no gallery membership", async () => {
-    const row = {
-      token: "tok-user",
-      title: "My share",
-      shape_count: 4,
-      created_at: "2026-04-01T00:00:00.000Z",
-      expires_at: null,
-      project_id: "proj-1",
-      share_type: "published",
-      gallery_state: null,
-      gallery_title: null,
-      gallery_description: null,
-    };
+  it("does not return legacy gallery metadata or query gallery storage", async () => {
     const stmt = createD1AllStatement([
-      row,
-      { ...row, token: "tok-staging", gallery_state: "unlisted" },
+      {
+        token: "stable",
+        title: "Retained share",
+        shape_count: 4,
+        created_at: "2026-04-01",
+        expires_at: null,
+        project_id: "project",
+        share_type: "published",
+        gallery_state: "listed",
+        gallery_title: "Old title",
+      },
     ]);
     mocks.prepare.mockReturnValue(stmt);
-
     const result = await getSharesByUserId("user-1");
-
-    expect(
-      result.map((share) => ({
-        galleryState: share.galleryState,
-        galleryTitle: share.galleryTitle,
-        galleryDescription: share.galleryDescription,
-      }))
-    ).toEqual([
-      { galleryState: null, galleryTitle: null, galleryDescription: null },
-      { galleryState: null, galleryTitle: null, galleryDescription: null },
-    ]);
+    expect(result[0]).toMatchObject({
+      token: "stable",
+      title: "Retained share",
+    });
+    expect(result[0]).not.toHaveProperty("galleryState");
+    expect(result[0]).not.toHaveProperty("galleryTitle");
+    expect(mocks.prepare.mock.calls[0][0]).not.toContain("gallery_entries");
   });
 });

@@ -27,9 +27,6 @@ export function getRouteFamily(pathname: string): string {
   }
   if (pathname.startsWith("/share/")) return "share";
   if (pathname.startsWith("/embed/")) return "embed";
-  if (pathname === "/gallery" || pathname.startsWith("/gallery/")) {
-    return "gallery";
-  }
   return "other";
 }
 

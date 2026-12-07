@@ -506,7 +506,7 @@ export const trackdrawOpenApiSchema = {
       delete: projectMutation(
         "archiveProject",
         "Archive a project",
-        "projects:archive. Requires the current revision and exclusive editing lease for teams. Revokes linked public snapshots and gallery listings atomically.",
+        "projects:archive. Requires the current revision and exclusive editing lease for teams. Revokes linked public snapshots atomically.",
         {
           type: "object",
           additionalProperties: false,

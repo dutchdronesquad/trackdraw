@@ -499,7 +499,7 @@
       "sharing": {
         "title": "How are shared tracks viewed?",
         "description": "Public views split between share pages and embeds.",
-        "healthTitle": "Sharing and gallery health",
+        "healthTitle": "Sharing health",
         "healthDescription": "Current lifecycle and publication readiness for shared content.",
         "embedTitle": "Where are tracks embedded?",
         "embedDescription": "Qualifying views by website and track."
@@ -778,8 +778,8 @@
       "conversion": "{step}% from previous · {total}% overall"
     },
     "health": {
-      "title": "Sharing and gallery health",
-      "description": "Current share lifecycle and public gallery readiness.",
+      "title": "Sharing health",
+      "description": "Current share lifecycle.",
       "sharesTitle": "Share lifecycle",
       "galleryTitle": "Gallery entries",
       "active": "Active",
@@ -1218,7 +1218,7 @@
     },
     "deleteDialog": {
       "title": "Delete this account permanently?",
-      "description": "This permanently removes <strong>{name}</strong>, including owned projects, share links, API keys, and gallery entries. Any published gallery tracks and embeds owned by this account will also disappear. This cannot be undone.",
+      "description": "This permanently removes <strong>{name}</strong>, including owned projects, share links, API keys, and embeds. This cannot be undone.",
       "galleryWarning": "Published gallery tracks and embeds owned by this account will be removed along with everything else.",
       "confirmLabel": "Type <strong>{email}</strong> to confirm",
       "cancel": "Cancel",
@@ -1544,7 +1544,7 @@
       "unavailableExpired": "Share has expired"
     },
     "inspect": {
-      "title": "Inspect public gallery readiness and share lifecycle.",
+      "title": "Inspect share lifecycle.",
       "previewReady": "Preview ready",
       "previewMissing": "Preview missing",
       "noPreviewMedia": "No preview media",
@@ -1693,7 +1693,7 @@
     },
     "revokeDialog": {
       "title": "Revoke share?",
-      "description": "This immediately disables <strong>{title}</strong>. The link stops working and any linked gallery listing is removed. This cannot be undone.",
+      "description": "This immediately disables <strong>{title}</strong>. The link and its embeds stop working. This cannot be undone.",
       "fallbackTitle": "this share",
       "owner": "Owner:",
       "cancel": "Cancel",

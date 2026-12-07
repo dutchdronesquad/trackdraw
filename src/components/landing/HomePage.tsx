@@ -123,9 +123,9 @@ export default function Home() {
 
   const faq = (
     t.raw("faq.items") as Array<{ question: string; answer: string }>
-  ).map((item) => ({
+  ).map((item, index) => ({
     q: item.question,
-    a: item.answer,
+    a: index === 5 ? t("faq.accountAnswer") : item.answer,
   }));
 
   const features = [
@@ -517,13 +517,6 @@ export default function Home() {
                         )
                       )}
                     </ul>
-                    <Link
-                      href="/gallery"
-                      className="text-brand-secondary hover:text-brand-secondary/85 mt-6 inline-flex items-center gap-2 text-sm font-medium transition-colors"
-                    >
-                      {t("workflow.handOff.gallery")}
-                      <ArrowRight className="size-3.5" />
-                    </Link>
                   </div>
                   <Screenshot
                     src="/assets/screenshots/shared-mobile-light.jpg"

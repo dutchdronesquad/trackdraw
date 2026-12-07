@@ -141,8 +141,6 @@ const impactQueries = {
     "SELECT count(*) FROM team_invitations WHERE organizationId = teams.id AND status = 'pending' AND expiresAt > strftime('%Y-%m-%dT%H:%M:%fZ','now')",
   shares:
     "SELECT count(*) FROM shares s JOIN projects p ON p.id = s.project_id WHERE p.owner_team_id = teams.id AND s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
-  galleryEntries:
-    "SELECT count(*) FROM gallery_entries g JOIN shares s ON s.token = g.share_token JOIN projects p ON p.id = s.project_id WHERE p.owner_team_id = teams.id",
   editingSessions:
     "SELECT count(*) FROM project_edit_leases l JOIN projects p ON p.id = l.project_id WHERE p.owner_team_id = teams.id AND l.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')",
 } satisfies Record<keyof TeamDeletionImpact, string>;

@@ -16,7 +16,6 @@ export type AdminAccountDeletionAudit = {
     role: string;
     projectCount: number;
     activeShareCount: number;
-    galleryEntryCount: number;
     apiKeyCount: number;
   };
 };
@@ -59,11 +58,11 @@ export async function deleteUserAccount(
 ) {
   const lifecycle = await db
     .prepare(
-      "SELECT count(*) AS count FROM sqlite_master WHERE type = 'trigger' AND name IN ('account_deleted_data', 'gallery_deleted_media', 'account_retention_notice_sent_audit')"
+      "SELECT count(*) AS count FROM sqlite_master WHERE type = 'trigger' AND name IN ('account_deleted_data', 'account_retention_notice_sent_audit')"
     )
     .first<{ count: number }>();
-  if (lifecycle?.count !== 3)
-    throw new Error("Account deletion requires migrations 0023 and 0024");
+  if (lifecycle?.count !== 2)
+    throw new Error("Account deletion requires migrations through 0040");
   const statement = retention
     ? db
         .prepare(

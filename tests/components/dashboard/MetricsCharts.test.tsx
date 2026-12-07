@@ -238,13 +238,6 @@ describe("metrics decision views", () => {
         maxPerUser: 2,
       },
       presets: { total: 3, avgPerUser: 1, maxPerUser: 1 },
-      gallery: {
-        total: 2,
-        listed: 1,
-        featured: 1,
-        hidden: 0,
-        missingPreview: 0,
-      },
       apiKeys: { active: 1, total: 1 },
       userDistribution: [],
     } satisfies AdminMetrics;
@@ -264,7 +257,6 @@ describe("metrics decision views", () => {
       generatedAt: "2026-08-15T12:00:00.000Z",
       warning: null,
       operations: {
-        missingGalleryPreviews: 0,
         exportFailures: 0,
         publicationFailures: 0,
         unusedApiKeys: 0,

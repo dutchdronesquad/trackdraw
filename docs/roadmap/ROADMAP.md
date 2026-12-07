@@ -9,7 +9,7 @@ TrackDraw is now strong in these areas:
 - Core 2D editing with real-scale placement, snapping, transforms, and undo/redo
 - Track path authoring with elevation-aware planning and a live 3D preview
 - Share-first collaboration through read-only links
-- Public gallery discovery through opt-in published shares
+- Direct read-only sharing and embeds; public gallery discovery has been retired
 - Account-published embeds through a dedicated read-only `/embed/[token]` route
 - Real venue alignment through editor-only satellite map references
 - Practical mobile editing for quick venue-side changes

@@ -1495,10 +1495,7 @@ export default function MetricsWorkspace({
               description={t("sharing.healthDescription")}
               bodyClassName="p-0"
             >
-              <SharingHealthGrid
-                shares={metrics.shares}
-                gallery={metrics.gallery}
-              />
+              <SharingHealthGrid shares={metrics.shares} />
             </MetricsSection>
             <MetricsSection
               title={t("sharing.embedTitle")}

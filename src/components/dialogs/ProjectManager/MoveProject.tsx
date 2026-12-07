@@ -172,7 +172,7 @@ export function MoveProject({
               />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">
-                  {t("moveDialog.publicationsTitle")}
+                  {t("moveDialog.shareLinksTitle")}
                 </span>
                 <span className="text-muted-foreground mt-1 block text-xs leading-relaxed">
                   {t("moveDialog.publicationsSummary")}
@@ -185,14 +185,11 @@ export function MoveProject({
             </CollapsibleTrigger>
             <CollapsibleContent className="space-y-2 pt-3 pl-8 text-xs leading-relaxed">
               <p>
-                {t("publicationImpact", {
+                {t("shareLinkImpact", {
                   shares: preview.shareCount,
-                  gallery: preview.galleryCount,
                 })}
               </p>
-              <p className="text-muted-foreground">
-                {t("publicationUnchanged")}
-              </p>
+              <p className="text-muted-foreground">{t("shareManagement")}</p>
             </CollapsibleContent>
           </Collapsible>
         </>

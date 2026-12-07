@@ -8,7 +8,6 @@ import {
   Clock3,
   Eye,
   Gauge,
-  ImageOff,
   KeyRound,
   RefreshCcw,
   ShieldCheck,
@@ -246,16 +245,6 @@ export default async function DailyCockpit({
   const warningValueKind = warningMetric?.valueKind ?? "rate";
   const operations = data
     ? [
-        {
-          key: "previews",
-          icon: ImageOff,
-          count: data.operations.missingGalleryPreviews,
-          available: true,
-          actionable: true,
-          detail: t("operations.previews.detail"),
-          href: "/dashboard/gallery",
-          action: t("operations.previews.action"),
-        },
         {
           key: "rateLimits",
           icon: Gauge,

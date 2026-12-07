@@ -56,15 +56,6 @@ describe("dashboard metrics", () => {
       createD1Statement({
         first: { avg_per_user: 0.5, max_per_user: 2 },
       }),
-      createD1Statement({
-        first: {
-          total: 3,
-          listed: 2,
-          featured: 1,
-          hidden: 0,
-          missing_preview: 1,
-        },
-      }),
       createD1Statement({ first: { active: 1, total: 2 } }),
       createD1AllStatement([{ proj_cnt: 1, share_cnt: 0, preset_cnt: 0 }]),
     ]);
@@ -75,7 +66,6 @@ describe("dashboard metrics", () => {
     expect(metrics.projects.total).toBe(8);
     expect(metrics.shares.total).toBe(9);
     expect(metrics.shares.expired).toBe(1);
-    expect(metrics.gallery.missingPreview).toBe(1);
     const queries = mocks.prepare.mock.calls.map(([query]) => String(query));
     const queryContaining = (fragment: string) => {
       const query = queries.find((candidate) => candidate.includes(fragment));
@@ -90,7 +80,6 @@ describe("dashboard metrics", () => {
       "or exists (\n          select 1 from apikey"
     );
     const shareTotalsQuery = queryContaining("as total_active");
-    const galleryTotalsQuery = queryContaining("as missing_preview");
     const apiKeysQuery = queryContaining(
       "sum(case when enabled = 1 and (expiresAt is null"
     );
@@ -112,8 +101,6 @@ describe("dashboard metrics", () => {
       "expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
     );
     expect(shareTotalsQuery).not.toContain("expires_at > datetime('now')");
-    expect(galleryTotalsQuery).toContain("gallery_state <> 'unlisted'");
-    expect(galleryTotalsQuery.match(/coalesce\(sum\(/g)).toHaveLength(4);
     expect(apiKeysQuery).toContain(
       "expiresAt > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
     );

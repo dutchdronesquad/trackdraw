@@ -35,7 +35,6 @@ const preview = {
   revision: 3,
   publicationVersion: "current",
   shareCount: 2,
-  galleryCount: 1,
 };
 beforeEach(() => {
   mocks.isMobile = false;
@@ -92,12 +91,8 @@ it("explains the move, offers writable destinations and cancels without moving",
     screen.getByText("Your local device copy and snapshots will be removed.")
   ).toBeTruthy();
   await chooseTeam(user);
-  await user.click(
-    screen.getByRole("button", { name: /Public links and gallery entries/ })
-  );
-  expect(
-    await screen.findByText(/2 active share links, 1 public gallery entry/)
-  ).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /Public links/ }));
+  expect(await screen.findByText(/2 active share links/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   expect(cancel).toHaveBeenCalledOnce();
   expect(mocks.projects).toHaveBeenCalledTimes(1);
@@ -208,9 +203,7 @@ it("keeps the chosen team and reviewed details when switching to the mobile draw
   const props = { projectId: "race", userId: "alice", onCancel: vi.fn() };
   const view = render(<MoveProject {...props} />);
   await chooseTeam(user);
-  await user.click(
-    screen.getByRole("button", { name: /Public links and gallery entries/ })
-  );
+  await user.click(screen.getByRole("button", { name: /Public links/ }));
   mocks.isMobile = true;
   view.rerender(<MoveProject {...props} />);
   expect(
@@ -219,9 +212,7 @@ it("keeps the chosen team and reviewed details when switching to the mobile draw
   expect(
     screen.getByRole("combobox", { name: "Destination team" }).textContent
   ).toContain("Drone Club");
-  expect(
-    screen.getByText(/2 active share links, 1 public gallery entry/)
-  ).toBeTruthy();
+  expect(screen.getByText(/2 active share links/)).toBeTruthy();
   expect(mocks.projects).toHaveBeenCalledOnce();
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   expect(props.onCancel).toHaveBeenCalledOnce();

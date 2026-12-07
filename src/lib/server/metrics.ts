@@ -71,14 +71,6 @@ export type PresetMetrics = {
   maxPerUser: number;
 };
 
-export type GalleryMetrics = {
-  total: number;
-  listed: number;
-  featured: number;
-  hidden: number;
-  missingPreview: number;
-};
-
 export type ContentGrowthPoint = {
   period: string;
   projects: number;
@@ -158,7 +150,6 @@ export type AdminMetrics = {
   projects: ProjectMetrics;
   shares: ShareMetrics;
   presets: PresetMetrics;
-  gallery: GalleryMetrics;
   apiKeys: ApiKeyMetrics;
   userDistribution: [number, number, number][]; // [projects, shares, presets] per user
 };
@@ -176,7 +167,6 @@ export async function getAdminMetrics(): Promise<AdminMetrics> {
     sharePerUserRow,
     presetTotalsRow,
     presetPerUserRow,
-    galleryRow,
     apiKeyRow,
     userDistributionResult,
   ] = await Promise.all([
@@ -345,27 +335,6 @@ export async function getAdminMetrics(): Promise<AdminMetrics> {
         `
         select
           count(*) as total,
-          coalesce(sum(case when gallery_state = 'listed' then 1 else 0 end), 0) as listed,
-          coalesce(sum(case when gallery_state = 'featured' then 1 else 0 end), 0) as featured,
-          coalesce(sum(case when gallery_state = 'hidden' then 1 else 0 end), 0) as hidden,
-          coalesce(sum(case when gallery_preview_image is null or trim(gallery_preview_image) = '' then 1 else 0 end), 0) as missing_preview
-        from gallery_entries
-        where gallery_state <> 'unlisted'
-      `
-      )
-      .first<{
-        total: number;
-        listed: number;
-        featured: number;
-        hidden: number;
-        missing_preview: number;
-      }>(),
-
-    db
-      .prepare(
-        `
-        select
-          count(*) as total,
           sum(case when enabled = 1 and (expiresAt is null or expiresAt > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) then 1 else 0 end) as active
         from apikey
       `
@@ -428,13 +397,6 @@ export async function getAdminMetrics(): Promise<AdminMetrics> {
       total: presetTotalsRow?.total ?? 0,
       avgPerUser: presetPerUserRow?.avg_per_user ?? 0,
       maxPerUser: presetPerUserRow?.max_per_user ?? 0,
-    },
-    gallery: {
-      total: galleryRow?.total ?? 0,
-      listed: galleryRow?.listed ?? 0,
-      featured: galleryRow?.featured ?? 0,
-      hidden: galleryRow?.hidden ?? 0,
-      missingPreview: galleryRow?.missing_preview ?? 0,
     },
     apiKeys: {
       active: apiKeyRow?.active ?? 0,

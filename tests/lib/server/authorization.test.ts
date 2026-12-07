@@ -28,12 +28,10 @@ describe("authorization helpers", () => {
     expect(getVisibleDashboardModules("user")).toEqual([]);
     expect(getVisibleDashboardModules("moderator")).toEqual([
       "overview",
-      "gallery",
       "shares",
     ]);
     expect(getVisibleDashboardModules("admin")).toEqual([
       "overview",
-      "gallery",
       "shares",
       "users",
       "metrics",

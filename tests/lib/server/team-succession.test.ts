@@ -182,7 +182,7 @@ it("owner activity cancels the case and stale applications cannot transfer", () 
 });
 it("ordinary deletion stays blocked, automatic deletion detaches team/publications and expires leases", async () => {
   db.exec(
-    "INSERT INTO projects(id,owner_team_id,created_by_user_id,title,design_json,created_at,updated_at) VALUES('project','team','owner','Track','{}','2026-01-01','2026-01-01'); INSERT INTO shares(id,token,design_json,created_at,updated_at,owner_user_id,project_id,published_at) VALUES('share','token','{}','2026-01-01','2026-01-01','owner','project','2026-01-01'); INSERT INTO gallery_entries(id,share_token,owner_user_id,gallery_title,gallery_description,created_at,updated_at) VALUES('gallery','token','owner','Track','Track description','2026-01-01','2026-01-01')"
+    "INSERT INTO projects(id,owner_team_id,created_by_user_id,title,design_json,created_at,updated_at) VALUES('project','team','owner','Track','{}','2026-01-01','2026-01-01'); INSERT INTO shares(id,token,design_json,created_at,updated_at,owner_user_id,project_id,published_at) VALUES('share','token','{}','2026-01-01','2026-01-01','owner','project','2026-01-01')"
   );
   db.exec(
     "INSERT INTO project_edit_leases(project_id,user_id,session_id,expires_at) VALUES('project','editor','lease','2027-01-01')"
@@ -196,11 +196,6 @@ it("ordinary deletion stays blocked, automatic deletion detaches team/publicatio
   ).toBeUndefined();
   expect(
     db.prepare("SELECT owner_user_id FROM shares WHERE id='share'").get()
-  ).toEqual({ owner_user_id: null });
-  expect(
-    db
-      .prepare("SELECT owner_user_id FROM gallery_entries WHERE id='gallery'")
-      .get()
   ).toEqual({ owner_user_id: null });
   expect(
     db.prepare("SELECT id FROM projects WHERE id='project'").get()
@@ -487,9 +482,9 @@ it("allows only an audited administrator retry of a provider-verified unsent not
     })
   );
 });
-it("final recovery cleanup revokes shares, purges only team content and queues gallery media", async () => {
+it("final recovery cleanup revokes shares and purges only team content", async () => {
   db.exec(
-    "INSERT INTO projects(id,owner_team_id,created_by_user_id,title,design_json,created_at,updated_at) VALUES('project','team','owner','Track','{}','2026-01-01','2026-01-01'); INSERT INTO shares(id,token,owner_user_id,project_id,design_json,created_at,updated_at,published_at) VALUES('share','token','owner','project','{}','2026-01-01','2026-01-01','2026-01-01'); INSERT INTO gallery_entries(id,share_token,owner_user_id,gallery_title,gallery_description,created_at,updated_at) VALUES('gallery','token','owner','Track','Description','2026-01-01','2026-01-01')"
+    "INSERT INTO projects(id,owner_team_id,created_by_user_id,title,design_json,created_at,updated_at) VALUES('project','team','owner','Track','{}','2026-01-01','2026-01-01'); INSERT INTO shares(id,token,owner_user_id,project_id,design_json,created_at,updated_at,published_at) VALUES('share','token','owner','project','{}','2026-01-01','2026-01-01','2026-01-01')"
   );
   db.exec(
     "INSERT INTO project_edit_leases(project_id,user_id,session_id,expires_at) VALUES('project','editor','lease','2027-01-01')"
@@ -503,10 +498,10 @@ it("final recovery cleanup revokes shares, purges only team content and queues g
     "UPDATE team_succession_notices SET sent_at=? WHERE event='reminder7'"
   ).run(later(83).toISOString());
   await advanceTeamSuccession(sqliteD1(db), later(90));
-  for (const table of ["teams", "projects", "shares", "gallery_entries"])
+  for (const table of ["teams", "projects", "shares"])
     expect(db.prepare(`SELECT * FROM ${table}`).all()).toEqual([]);
   expect(db.prepare("SELECT * FROM account_deletion_media").all()).toHaveLength(
-    1
+    0
   );
   expect(
     db.prepare("SELECT id FROM users WHERE id='viewer'").get()

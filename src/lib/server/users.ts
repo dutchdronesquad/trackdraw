@@ -8,7 +8,7 @@ import {
   deleteUserAccount as deleteAccountData,
   type AdminAccountDeletionAudit,
 } from "@/lib/server/account-deletion";
-import { flushAccountDeletionMedia } from "@/lib/server/gallery-media";
+import { flushAccountDeletionMedia } from "@/lib/server/deletion-media";
 
 type UserRoleRow = {
   role: string | null;
@@ -21,7 +21,6 @@ type CountRow = {
 export type UserContextStats = {
   projectCount: number;
   activeShareCount: number;
-  galleryEntryCount: number;
   apiKeyCount: number;
 };
 
@@ -323,17 +322,6 @@ export async function getUserContextStats(
     .bind(userId)
     .first<CountRow>();
 
-  const galleryRow = await db
-    .prepare(
-      `
-        select count(*) as count
-        from gallery_entries
-        where owner_user_id = ?
-      `
-    )
-    .bind(userId)
-    .first<CountRow>();
-
   const apiKeyRow = await db
     .prepare(
       `
@@ -350,7 +338,6 @@ export async function getUserContextStats(
   return {
     projectCount: Number(projectRow?.count ?? 0),
     activeShareCount: Number(shareRow?.count ?? 0),
-    galleryEntryCount: Number(galleryRow?.count ?? 0),
     apiKeyCount: Number(apiKeyRow?.count ?? 0),
   };
 }

@@ -9,7 +9,6 @@ import {
   BarChart2,
   Building2,
   Home,
-  Image as ImageIcon,
   KeyRound,
   LayoutDashboard,
   Link2,
@@ -104,13 +103,6 @@ const topNavItems: NavItem[] = [
     icon: LayoutDashboard,
     activePrefix: "/dashboard",
     exact: true,
-  },
-  {
-    key: "gallery",
-    titleKey: "gallery",
-    href: "/dashboard/gallery",
-    icon: ImageIcon,
-    activePrefix: "/dashboard/gallery",
   },
   {
     key: "shares",
@@ -282,7 +274,6 @@ export default function DashboardAppSidebar({
 
   const filteredTopItems = topNavItems.filter((item) => {
     if (item.key === "overview") return visibleModules.includes("overview");
-    if (item.key === "gallery") return visibleModules.includes("gallery");
     if (item.key === "shares") return visibleModules.includes("shares");
     return true;
   });
