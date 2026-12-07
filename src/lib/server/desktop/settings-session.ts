@@ -51,6 +51,7 @@ export async function getDesktopSettingsHeaders(request: Request) {
   return {
     ok: true,
     headers,
+    teamsAccess: account.teamsAccess,
     origin: new URL(getSiteUrl()).origin,
   } as const;
 }

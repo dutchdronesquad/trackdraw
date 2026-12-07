@@ -5,7 +5,7 @@ mod login;
 
 use cloud_repository::CloudRepository;
 
-use login::{AccountStatus, DesktopLogin, StudioTarget};
+use login::{AccountStatus, DesktopLogin};
 use serde::Deserialize;
 use serde_json::Value;
 use std::{
@@ -334,7 +334,7 @@ fn legacy_directory() -> Option<PathBuf> {
 async fn run_account_operation(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
-    action: fn(&DesktopLogin) -> Result<AccountStatus, &'static str>,
+    action: impl FnOnce(&DesktopLogin) -> Result<AccountStatus, &'static str> + Send + 'static,
 ) -> Result<AccountStatus, String> {
     trusted_account(&window)?;
     let login = state.login.clone();
@@ -466,16 +466,6 @@ async fn desktop_save_cloud_project(
     .map_err(|_| "unavailable".to_owned())?
 }
 
-#[tauri::command]
-fn desktop_open_studio(
-    window: WebviewWindow,
-    state: State<'_, DesktopState>,
-    target: StudioTarget,
-) -> Result<(), String> {
-    trusted(&window)?;
-    state.login.open_studio(target).map_err(str::to_owned)
-}
-
 #[derive(Clone, serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum SettingsView {
@@ -573,9 +563,13 @@ async fn desktop_settings_request(
 async fn desktop_sign_in_settings(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
+    teams: Option<bool>,
 ) -> Result<AccountStatus, String> {
     let app = window.app_handle().clone();
-    let result = run_account_operation(window, state, DesktopLogin::sign_in_settings).await;
+    let result = run_account_operation(window, state, move |login| {
+        login.sign_in_settings(teams.unwrap_or(false))
+    })
+    .await;
     if result.is_ok() {
         let _ = app.emit("desktop:settings-updated", ());
     }
@@ -609,7 +603,6 @@ fn main() {
             desktop_project,
             desktop_cloud_cache,
             desktop_save_cloud_project,
-            desktop_open_studio,
             finish_close,
             open_project,
             save_project,

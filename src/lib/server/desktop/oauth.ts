@@ -16,6 +16,7 @@ import {
   DESKTOP_RESOURCE,
   DESKTOP_SCOPE,
   DESKTOP_SETTINGS_SCOPE,
+  DESKTOP_TEAMS_SCOPE,
 } from "@/lib/desktop/oauth-contract";
 
 export async function getDesktopConsentRequest(
@@ -33,18 +34,21 @@ export async function getDesktopConsentRequest(
   const projects = scopes.has(DESKTOP_PROJECT_READ_SCOPE);
   const write = scopes.has(DESKTOP_PROJECT_WRITE_SCOPE);
   const settings = scopes.has(DESKTOP_SETTINGS_SCOPE);
+  const teams = scopes.has(DESKTOP_TEAMS_SCOPE);
   if (
     params.get("client_id") !== DESKTOP_CLIENT_ID ||
     resources.length !== 1 ||
     resources[0] !== DESKTOP_RESOURCE ||
     (projects && !library) ||
     (write && !projects) ||
+    (teams && !settings) ||
     scopes.size !==
       2 +
         Number(library) +
         Number(projects) +
         Number(write) +
-        Number(settings) ||
+        Number(settings) +
+        Number(teams) ||
     !scopes.has(DESKTOP_SCOPE) ||
     !scopes.has("offline_access")
   )
@@ -58,6 +62,7 @@ export async function getDesktopConsentRequest(
         projects,
         write,
         settings,
+        teams,
       }
     : null;
 }
@@ -116,6 +121,7 @@ export async function getDesktopAuthorization(request: Request) {
     ...account,
     sessionId: typeof claims.sid === "string" ? claims.sid : null,
     settingsAccess: can(DESKTOP_SETTINGS_SCOPE),
+    teamsAccess: can(DESKTOP_SETTINGS_SCOPE) && can(DESKTOP_TEAMS_SCOPE),
     libraryAccess,
     projectAccess: libraryAccess && can(DESKTOP_PROJECT_READ_SCOPE),
     projectWriteAccess:

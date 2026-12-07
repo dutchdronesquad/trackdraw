@@ -13,7 +13,8 @@
     "pending": "Please wait…",
     "returnToDesktop": "After connecting, return to TrackDraw Desktop.",
     "failed": "Could not connect the desktop app. Try again.",
-    "settingsPermission": "Also allow this app to change your profile and privacy preferences, manage passkeys and API keys, disconnect apps and request account deletion. Sensitive actions keep the existing sign-in and confirmation requirements."
+    "settingsPermission": "Also allow this app to change your profile and privacy preferences, manage passkeys and API keys, disconnect apps and request account deletion. Sensitive actions keep the existing sign-in and confirmation requirements.",
+    "teamsPermission": "Also allow team management: create teams, manage members and invitations, transfer ownership, leave or delete teams. Your current team role and the existing confirmations still apply."
   },
   "metadata": {
     "title": "Sign in",

@@ -27,6 +27,7 @@ import {
   DESKTOP_RESOURCE,
   DESKTOP_SCOPE,
   DESKTOP_SETTINGS_SCOPE,
+  DESKTOP_TEAMS_SCOPE,
 } from "@/lib/desktop/oauth-contract";
 import {
   GET as desktopProject,
@@ -143,6 +144,13 @@ describe("full auth configuration and database schema", () => {
       projectWriteAccess: true,
       settingsAccess: true,
     },
+    {
+      libraryAccess: true,
+      projectAccess: true,
+      projectWriteAccess: true,
+      settingsAccess: true,
+      teamsAccess: true,
+    },
   ])(
     "rotates and revokes a desktop session and respects its library and project grants (%j)",
     async ({
@@ -150,6 +158,7 @@ describe("full auth configuration and database schema", () => {
       projectAccess,
       projectWriteAccess = false,
       settingsAccess = false,
+      teamsAccess = false,
     }) => {
       const origin = "https://trackdraw.app";
       const auth = await getAuth();
@@ -194,6 +203,7 @@ describe("full auth configuration and database schema", () => {
           DESKTOP_SCOPE,
           "offline_access",
           ...(settingsAccess ? [DESKTOP_SETTINGS_SCOPE] : []),
+          ...(teamsAccess ? [DESKTOP_TEAMS_SCOPE] : []),
           ...(libraryAccess ? [DESKTOP_LIBRARY_SCOPE] : []),
           ...(projectAccess ? [DESKTOP_PROJECT_READ_SCOPE] : []),
           ...(projectWriteAccess ? [DESKTOP_PROJECT_WRITE_SCOPE] : []),
@@ -280,6 +290,7 @@ describe("full auth configuration and database schema", () => {
           projectAccess,
           projectWriteAccess,
           settingsAccess,
+          teamsAccess,
         },
       });
 
@@ -317,9 +328,19 @@ describe("full auth configuration and database schema", () => {
         expect(
           (await settings("/api/team-projects?projectId=private", "GET")).status
         ).toBe(403);
-        expect((await settings("/api/teams?teamId=club", "GET")).status).toBe(
-          403
-        );
+        if (!teamsAccess) {
+          expect((await settings("/api/teams?teamId=club", "GET")).status).toBe(
+            403
+          );
+          expect(
+            (
+              await settings("/api/teams", "POST", {
+                action: "create",
+                name: "Blocked",
+              })
+            ).status
+          ).toBe(403);
+        }
         expect(
           (
             await settings("/api/auth/update-user", "POST", {
@@ -334,6 +355,37 @@ describe("full auth configuration and database schema", () => {
           (await settings("/api/auth/update-user", "POST", { name: user.name }))
             .status
         ).toBe(200);
+        if (teamsAccess) {
+          const consent = database
+            .prepare(
+              "SELECT id, scopes FROM oauthConsent WHERE userId=? AND clientId=?"
+            )
+            .get(user.id, DESKTOP_CLIENT_ID) as { id: string; scopes: string };
+          database
+            .prepare("UPDATE oauthConsent SET scopes=? WHERE id=?")
+            .run(
+              JSON.stringify(
+                JSON.parse(consent.scopes).filter(
+                  (scope: string) => scope !== DESKTOP_TEAMS_SCOPE
+                )
+              ),
+              consent.id
+            );
+          expect(
+            await (await account(first.access_token)).json()
+          ).toMatchObject({ account: { teamsAccess: false } });
+          expect(
+            (
+              await settings("/api/teams", "POST", {
+                action: "create",
+                name: "Blocked",
+              })
+            ).status
+          ).toBe(403);
+          database
+            .prepare("UPDATE oauthConsent SET scopes=? WHERE id=?")
+            .run(consent.scopes, consent.id);
+        }
         database
           .prepare("UPDATE sessions SET createdAt=? WHERE id=?")
           .run("2020-01-01T00:00:00.000Z", session.id);
@@ -343,6 +395,37 @@ describe("full auth configuration and database schema", () => {
         expect(
           database.prepare("SELECT id FROM users WHERE id=?").get(user.id)
         ).toBeTruthy();
+        if (teamsAccess) {
+          const consent = database
+            .prepare(
+              "SELECT id, scopes FROM oauthConsent WHERE userId=? AND clientId=?"
+            )
+            .get(user.id, DESKTOP_CLIENT_ID) as { id: string; scopes: string };
+          database
+            .prepare("UPDATE oauthConsent SET scopes=? WHERE id=?")
+            .run(
+              JSON.stringify(
+                JSON.parse(consent.scopes).filter(
+                  (scope: string) => scope !== DESKTOP_TEAMS_SCOPE
+                )
+              ),
+              consent.id
+            );
+          expect(
+            await (await account(first.access_token)).json()
+          ).toMatchObject({ account: { teamsAccess: false } });
+          expect(
+            (
+              await settings("/api/teams", "POST", {
+                action: "create",
+                name: "Blocked",
+              })
+            ).status
+          ).toBe(403);
+          database
+            .prepare("UPDATE oauthConsent SET scopes=? WHERE id=?")
+            .run(consent.scopes, consent.id);
+        }
         database
           .prepare("UPDATE sessions SET createdAt=? WHERE id=?")
           .run(new Date().toISOString(), session.id);

@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { FolderOpen } from "lucide-react";
+import { ProjectTile } from "./ProjectTile.jsx";
 import {
   cacheCloudProject,
+  cachedCloudProjects,
   cachedCloudPage,
   openCachedCloudProject,
 } from "../storage/cloud-projects.mjs";
 import { openCloudDocument } from "./workspace.mjs";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 export default function CloudLibrary({ account, selection }) {
   const t = useTranslations("editor.desktopWorkspace.cloudLibrary");
-  const format = useFormatter();
   const [page, setPage] = useState(null);
+  const [previews, setPreviews] = useState({});
   const [pending, setPending] = useState(true);
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState("");
@@ -54,6 +55,36 @@ export default function CloudLibrary({ account, selection }) {
       active = false;
     };
   }, [scope, teamId, retry, accountId, offline]);
+
+  useEffect(() => {
+    let active = true;
+    if (window.trackdrawDesktop.cloudCache)
+      cachedCloudProjects(accountId)
+        .then((records) => {
+          if (active)
+            setPreviews(
+              Object.fromEntries(
+                records
+                  .filter(
+                    (record) => (record.team?.id ?? null) === (teamId ?? null)
+                  )
+                  .map((record) => [record.projectId, record.design])
+              )
+            );
+        })
+        .catch(() => {});
+    const refresh = () => {
+      setPage(null);
+      setPending(true);
+      setError("");
+      setRetry((n) => n + 1);
+    };
+    window.addEventListener("trackdraw:team-access-changed", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("trackdraw:team-access-changed", refresh);
+    };
+  }, [accountId, teamId, retry]);
 
   async function loadMore() {
     setPending(true);
@@ -172,28 +203,17 @@ export default function CloudLibrary({ account, selection }) {
         <p className="cloud-library-status">{t("empty")}</p>
       )}
       {page?.projects.length > 0 && (
-        <ul className="cloud-library-list">
+        <div className="project-grid">
           {page.projects.map((project) => (
-            <li key={project.id}>
-              <FolderOpen size={18} aria-hidden="true" />
-              <div className="cloud-library-project">
-                <strong>{project.title}</strong>
-                <span>
-                  {format.dateTime(new Date(project.updatedAt), {
-                    dateStyle: "medium",
-                  })}
-                </span>
-              </div>
-              <button
-                aria-label={t("openTitle", { title: project.title })}
-                disabled={opening !== null}
-                onClick={() => void openProject(project.id)}
-              >
-                {t(opening === project.id ? "opening" : "openProject")}
-              </button>
-            </li>
+            <ProjectTile
+              key={project.id}
+              project={project}
+              design={previews[project.id]}
+              disabled={opening !== null}
+              onOpen={() => void openProject(project.id)}
+            />
           ))}
-        </ul>
+        </div>
       )}
       {page?.nextCursor && !error && (
         <div className="cloud-library-status">

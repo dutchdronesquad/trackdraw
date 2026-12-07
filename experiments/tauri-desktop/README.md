@@ -94,8 +94,12 @@ Export tracks you want to retain before removing the checkout. Generated builds,
 
 ### Native Settings
 
-Open Settings from the account menu or Cmd/Ctrl+,; repeated requests focus the same window. Its Account, Security, Privacy, Integrations and Teams tabs stay separate from the local editor. Profile names save on blur. Existing account, privacy and API-key handlers retain their validation and destructive confirmations. Teams management follows in the next stacked change.
+Open Settings from the account menu or Cmd/Ctrl+,; repeated requests focus the same window. Its Account, Security, Privacy, Integrations and Teams tabs stay separate from the local editor. Profile names save on blur. Existing account, privacy and API-key handlers retain their validation and destructive confirmations. The Teams tab reuses the existing team forms and confirmations. The library sidebar opens the same management screen.
 
 Migration `0042_desktop_settings_scope.sql` registers the optional `desktop:settings:manage` permission without changing existing grants. Connecting Settings asks for explicit consent and a browser session at most five minutes old. An allowlisted server adapter reuses that original session, including its age, only within the request; session cookies and tokens never enter the webview. A revoked grant or expired originating session requires reconnecting. Offline Settings displays the cached identity with a connection notice, while local editing remains available.
 
 Passkey registration requires the website origin and is unavailable in the installed app; existing passkeys can be listed, renamed and removed. Privacy controls change the account preference; the alpha editor still sends no product events. These flows reuse the documented account data categories and do not add collection or a new recipient. Validate actual Windows/Linux window behavior separately from a macOS build.
+
+### Team management
+
+Migration `0043_desktop_teams_scope.sql` registers the separate opt-in `desktop:teams:manage` permission. Settings-only and older grants cannot read team rosters or change memberships. Connecting team management requests both explicit management permissions; every operation still uses the existing team authorization, invitations, owner handoff, deletion impact and member recovery handlers. Staff-only recovery operations are excluded. Cloud and team libraries use the same project tiles as local projects, using locally cached previews when available without downloading project designs merely for thumbnails. Successful management changes refresh the main window’s team list and live access metadata. A lost connection displays a connection notice and leaves local editing available.

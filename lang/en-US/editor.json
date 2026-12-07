@@ -645,7 +645,7 @@
       "opening": "Opening…",
       "openError": "Could not open this project in TrackDraw Desktop.",
       "more": "Load more",
-      "manageTeams": "Manage teams in browser",
+      "manageTeams": "Manage teams…",
       "teamAccess": "{role} · {access}",
       "owner": "Owner",
       "editor": "Editor",
@@ -749,7 +749,9 @@
       "retry": "Check connection",
       "error": "Settings could not be loaded or saved. Try again.",
       "noTeams": "You are not a member of any teams.",
-      "menu": "Settings…"
+      "menu": "Settings…",
+      "teamsPermission": "Connect team management to manage members, invitations and ownership. Your current role still limits each action.",
+      "connectTeams": "Connect team management"
     }
   }
 }

@@ -40,6 +40,8 @@ pub struct DesktopLogin {
 
 #[derive(Deserialize, Serialize)]
 pub struct Account {
+    #[serde(default, rename = "teamsAccess")]
+    teams_access: bool,
     #[serde(default, rename = "settingsAccess")]
     settings_access: bool,
     id: String,
@@ -69,17 +71,6 @@ struct Tokens {
 #[derive(Deserialize)]
 struct Session {
     account: Account,
-}
-
-#[derive(Deserialize)]
-#[serde(
-    tag = "kind",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase"
-)]
-pub enum StudioTarget {
-    Profile,
-    Teams,
 }
 
 #[derive(Serialize)]
@@ -353,17 +344,6 @@ impl DesktopLogin {
         }
     }
 
-    pub fn open_studio(&self, target: StudioTarget) -> Result<()> {
-        let section = match target {
-            StudioTarget::Profile => "profile",
-            StudioTarget::Teams => "teams",
-        };
-        let mut url = self.url("/studio");
-        url.query_pairs_mut()
-            .extend_pairs([("dialog", "account"), ("section", section)]);
-        open::that_detached(url.as_str()).map_err(|_| "browser")
-    }
-
     pub fn restore(&self) -> Result<AccountStatus> {
         let _guard = self.busy.try_lock().map_err(|_| "busy")?;
         let Some(mut credential) = self.load()? else {
@@ -420,14 +400,14 @@ impl DesktopLogin {
     }
 
     pub fn sign_in(&self) -> Result<AccountStatus> {
-        self.sign_in_scope(false)
+        self.sign_in_scope(false, false)
     }
 
-    pub fn sign_in_settings(&self) -> Result<AccountStatus> {
-        self.sign_in_scope(true)
+    pub fn sign_in_settings(&self, teams: bool) -> Result<AccountStatus> {
+        self.sign_in_scope(true, teams)
     }
 
-    fn sign_in_scope(&self, settings: bool) -> Result<AccountStatus> {
+    fn sign_in_scope(&self, settings: bool, teams: bool) -> Result<AccountStatus> {
         let _guard = self.busy.try_lock().map_err(|_| "busy")?;
         self.cancelled.store(false, Ordering::Release);
         let previous = self.load()?;
@@ -447,11 +427,14 @@ impl DesktopLogin {
         let state = nonce()?;
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
         let issuer = self.url("/api/auth");
-        let scope = if settings {
+        let mut scope = if settings {
             format!("{SCOPE} desktop:settings:manage")
         } else {
             SCOPE.to_owned()
         };
+        if teams {
+            scope.push_str(" desktop:teams:manage");
+        }
         let prompt = "consent";
         let mut authorize = self.url("/api/auth/oauth2/authorize");
         authorize.query_pairs_mut().extend_pairs([

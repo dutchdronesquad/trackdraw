@@ -8,11 +8,20 @@ export async function settingsFetch(input, init = {}) {
     (typeof input === "object" ? input.method : undefined) ??
     "GET";
   if (init.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-  const result = await window.trackdrawDesktop.settingsRequest({
-    path: url.pathname + url.search,
-    method,
-    ...(init.body ? { body: JSON.parse(init.body) } : {}),
-  });
+  let result;
+  try {
+    result = await window.trackdrawDesktop.settingsRequest({
+      path: url.pathname + url.search,
+      method,
+      ...(init.body ? { body: JSON.parse(init.body) } : {}),
+    });
+  } catch (reason) {
+    if (reason === "unavailable")
+      window.dispatchEvent(new Event("desktop:settings-offline"));
+    throw reason;
+  }
+  if (result.status >= 500)
+    window.dispatchEvent(new Event("desktop:settings-offline"));
   if (init.signal?.aborted) throw new DOMException("Aborted", "AbortError");
   if (result.status === 401)
     window.dispatchEvent(new Event("desktop:settings-reauth"));

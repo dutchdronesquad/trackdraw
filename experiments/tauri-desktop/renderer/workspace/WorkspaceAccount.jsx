@@ -49,7 +49,10 @@ export function useWorkspaceAccount() {
       bridge
         .account()
         .then((result) => {
-          if (active) setSession(result);
+          if (active) {
+            setSession(result);
+            window.dispatchEvent(new Event("trackdraw:team-access-changed"));
+          }
         })
         .catch(() => {});
     const unlisten = bridge.onSettingsUpdated?.(refresh);
@@ -104,9 +107,9 @@ export function useWorkspaceAccount() {
     }
   }
 
-  async function openStudio(target) {
+  async function openSettings(view) {
     try {
-      await bridge.openStudio(target);
+      await bridge.openSettings(view);
     } catch (reason) {
       setError(reason);
       setOpen(true);
@@ -122,7 +125,7 @@ export function useWorkspaceAccount() {
     error,
     setError,
     run,
-    openStudio,
+    openSettings,
   };
 }
 
