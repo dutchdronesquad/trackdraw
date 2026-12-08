@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { parseStudioDialog } from "@/lib/editor/dialog-links";
 
 const eventName = "desktop-poc:navigation";
 for (const method of ["pushState", "replaceState"]) {
@@ -20,12 +21,16 @@ for (const method of ["pushState", "replaceState"]) {
         return;
       }
       if (
-        requested === "account" &&
+        parseStudioDialog(url.searchParams).dialog === "account" &&
         url.pathname === "/studio" &&
         url.protocol === window.location.protocol &&
         url.host === window.location.host
       ) {
-        window.dispatchEvent(new Event("desktop:account"));
+        window.dispatchEvent(
+          new CustomEvent("desktop:settings", {
+            detail: { view: parseStudioDialog(url.searchParams).accountView },
+          })
+        );
         return;
       }
       if (["share", "feedback"].includes(requested)) {

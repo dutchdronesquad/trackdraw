@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { accountInteractionClassName } from "./interaction-style";
 import type { ApiKeyProjectAccess } from "@/lib/api/project-access";
 
@@ -44,6 +52,7 @@ export default function AccountDialog({
   initialView = "profile",
   view: controlledView,
   onViewChange,
+  embedded = false,
 }: AccountDialogProps) {
   const t = useTranslations("dialogs");
   const tCommon = useTranslations("common");
@@ -219,7 +228,7 @@ export default function AccountDialog({
     try {
       await authClient.updateProfileName(normalizedName);
       toast.success(t("account.success.profileUpdated"));
-      onOpenChange(false);
+      if (!embedded) onOpenChange(false);
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -240,7 +249,8 @@ export default function AccountDialog({
     setError(null);
     try {
       await authClient.deleteUser();
-      window.location.href = "/studio";
+      if (embedded) onOpenChange(false);
+      else window.location.href = "/studio";
     } catch (deleteError) {
       setError(
         deleteError instanceof Error
@@ -335,6 +345,10 @@ export default function AccountDialog({
 
   const handlePasskeyReauthenticate = () => {
     if (typeof window === "undefined") return;
+    if (embedded) {
+      window.dispatchEvent(new Event("desktop:settings-reauth"));
+      return;
+    }
 
     const callbackUrl = new URL(window.location.href);
 
@@ -558,10 +572,13 @@ export default function AccountDialog({
   };
 
   const passkeySupported =
-    typeof window !== "undefined" && typeof PublicKeyCredential !== "undefined";
+    embedded ||
+    (typeof window !== "undefined" &&
+      typeof PublicKeyCredential !== "undefined");
 
   const profileContent = (
     <AccountProfileView
+      autoSave={embedded}
       isPending={isPending}
       isMobile={isMobile}
       user={user}
@@ -586,6 +603,7 @@ export default function AccountDialog({
       changingEmail={changingEmail}
       hasEmailChanged={hasEmailChanged}
       passkeySupported={passkeySupported}
+      passkeyRegistrationSupported={!embedded && passkeySupported}
       passkeys={passkeys}
       passkeysLoading={passkeysLoading}
       passkeyLoading={passkeyLoading}
@@ -746,6 +764,57 @@ export default function AccountDialog({
   };
 
   const current = contentMap[view];
+  const changeView = (next: AccountDialogView) => {
+    if (onViewChange) onViewChange(next);
+    else setView(next);
+    setError(null);
+  };
+
+  if (embedded)
+    return (
+      <TeamDialogState key={userId ?? "signed-out"}>
+        <div className={accountInteractionClassName}>
+          {(view === "apiKeys" || view === "connectedApps") && (
+            <IntegrationNavigation view={view} onViewChange={changeView} />
+          )}
+          {view === "profile" || view === "danger" ? (
+            <>
+              {profileContent}
+              <div className="desktop-settings-danger-row">
+                <span>{t("account.danger.actions.deleteAccount")}</span>
+                <Button
+                  variant="outline"
+                  className="text-destructive"
+                  onClick={() => changeView("danger")}
+                >
+                  {t("account.danger.actions.deleteAccount")}
+                </Button>
+              </div>
+              <Dialog
+                open={view === "danger"}
+                onOpenChange={(next) => {
+                  if (!next && !deleting) changeView("profile");
+                }}
+              >
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>
+                      {t("account.panels.danger.title")}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {t("account.panels.danger.description")}
+                    </DialogDescription>
+                  </DialogHeader>
+                  {dangerContent}
+                </DialogContent>
+              </Dialog>
+            </>
+          ) : (
+            current.content
+          )}
+        </div>
+      </TeamDialogState>
+    );
 
   return (
     <TeamDialogState key={userId ?? "signed-out"}>

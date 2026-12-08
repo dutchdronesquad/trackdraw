@@ -16,6 +16,7 @@ import {
   DESKTOP_PROJECT_WRITE_SCOPE,
   DESKTOP_RESOURCE,
   DESKTOP_SCOPE,
+  DESKTOP_SETTINGS_SCOPE,
 } from "@/lib/desktop/oauth-contract";
 
 export function getMcpOAuthPlugins() {
@@ -27,6 +28,7 @@ export function getMcpOAuthPlugins() {
     scopes: [
       ...MCP_OAUTH_SCOPES,
       DESKTOP_SCOPE,
+      DESKTOP_SETTINGS_SCOPE,
       DESKTOP_LIBRARY_SCOPE,
       DESKTOP_PROJECT_READ_SCOPE,
       DESKTOP_PROJECT_WRITE_SCOPE,
@@ -54,6 +56,7 @@ export function getMcpOAuthPlugins() {
         identifier: DESKTOP_RESOURCE,
         allowedScopes: [
           DESKTOP_SCOPE,
+          DESKTOP_SETTINGS_SCOPE,
           DESKTOP_LIBRARY_SCOPE,
           DESKTOP_PROJECT_READ_SCOPE,
           DESKTOP_PROJECT_WRITE_SCOPE,

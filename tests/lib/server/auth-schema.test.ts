@@ -1,3 +1,4 @@
+import { POST as desktopSettings } from "@/app/api/desktop/settings/route";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -25,6 +26,7 @@ import {
   DESKTOP_PROJECT_WRITE_SCOPE,
   DESKTOP_RESOURCE,
   DESKTOP_SCOPE,
+  DESKTOP_SETTINGS_SCOPE,
 } from "@/lib/desktop/oauth-contract";
 import {
   GET as desktopProject,
@@ -135,9 +137,20 @@ describe("full auth configuration and database schema", () => {
     { libraryAccess: true, projectAccess: false },
     { libraryAccess: true, projectAccess: true },
     { libraryAccess: true, projectAccess: true, projectWriteAccess: true },
+    {
+      libraryAccess: true,
+      projectAccess: true,
+      projectWriteAccess: true,
+      settingsAccess: true,
+    },
   ])(
     "rotates and revokes a desktop session and respects its library and project grants (%j)",
-    async ({ libraryAccess, projectAccess, projectWriteAccess = false }) => {
+    async ({
+      libraryAccess,
+      projectAccess,
+      projectWriteAccess = false,
+      settingsAccess = false,
+    }) => {
       const origin = "https://trackdraw.app";
       const auth = await getAuth();
       const context = await auth.$context;
@@ -164,7 +177,7 @@ describe("full auth configuration and database schema", () => {
       const prepare = database.prepare.bind(database);
       const d1 = sqliteD1({ prepare } as DatabaseSync);
       database.prepare = (sql) =>
-        /^SELECT u.id, u.name, u.email FROM users|SELECT DISTINCT scope.value AS scope|insert into projects|INSERT INTO project_edit_leases|UPDATE project_edit_leases|UPDATE projects SET title|DELETE FROM project_edit_leases WHERE project_id|FROM projects\s+WHERE id = \?|FROM project_edit_leases l JOIN|FROM teams t JOIN team_members m|FROM team_invitations i JOIN teams t|SELECT teams.id, teams.name, team_members.role|AS shapeCount\s+FROM projects|select\s+id,\s+owner_user_id,\s+title/i.test(
+        /^SELECT u.id, u.name, u.email FROM users|SELECT DISTINCT scope.value AS scope|insert into projects|INSERT INTO project_edit_leases|UPDATE project_edit_leases|UPDATE projects SET title|DELETE FROM project_edit_leases WHERE project_id|SELECT token, expiresAt FROM sessions|FROM sessions s|update users set last_active_at|FROM projects\s+WHERE id = \?|FROM project_edit_leases l JOIN|FROM teams t JOIN team_members m|FROM team_invitations i JOIN teams t|SELECT teams.id, teams.name, team_members.role|AS shapeCount\s+FROM projects|select\s+id,\s+owner_user_id,\s+title/i.test(
           sql
         )
           ? (d1.prepare(sql) as unknown as ReturnType<typeof prepare>)
@@ -180,6 +193,7 @@ describe("full auth configuration and database schema", () => {
         scope: [
           DESKTOP_SCOPE,
           "offline_access",
+          ...(settingsAccess ? [DESKTOP_SETTINGS_SCOPE] : []),
           ...(libraryAccess ? [DESKTOP_LIBRARY_SCOPE] : []),
           ...(projectAccess ? [DESKTOP_PROJECT_READ_SCOPE] : []),
           ...(projectWriteAccess ? [DESKTOP_PROJECT_WRITE_SCOPE] : []),
@@ -265,8 +279,74 @@ describe("full auth configuration and database schema", () => {
           libraryAccess,
           projectAccess,
           projectWriteAccess,
+          settingsAccess,
         },
       });
+
+      const settings = async (path: string, method = "GET", body?: unknown) => {
+        const response = await desktopSettings(
+          new Request(origin + "/api/desktop/settings", {
+            method: "POST",
+            headers: {
+              authorization: "Bearer " + first.access_token,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ path, method, body }),
+          })
+        );
+        expect(response.headers.has("set-cookie")).toBe(false);
+        return (await response.json()) as {
+          status: number;
+          body: Record<string, unknown>;
+        };
+      };
+      const settingsProfile = await settings("/api/account/session");
+      expect(settingsProfile.status).toBe(settingsAccess ? 200 : 403);
+      if (settingsAccess) {
+        expect(settingsProfile.body).not.toHaveProperty("session");
+        expect(settingsProfile.body.user).toMatchObject({ id: user.id });
+        expect((await settings("https://example.com/", "POST")).status).toBe(
+          400
+        );
+        expect((await settings("/api/dashboard/users", "GET")).status).toBe(
+          403
+        );
+        expect((await settings("/api/auth/get-session", "GET")).status).toBe(
+          403
+        );
+        expect(
+          (await settings("/api/team-projects?projectId=private", "GET")).status
+        ).toBe(403);
+        expect((await settings("/api/teams?teamId=club", "GET")).status).toBe(
+          403
+        );
+        expect(
+          (
+            await settings("/api/auth/update-user", "POST", {
+              name: "Native settings",
+            })
+          ).status
+        ).toBe(200);
+        expect(
+          database.prepare("SELECT name FROM users WHERE id=?").get(user.id)
+        ).toMatchObject({ name: "Native settings" });
+        expect(
+          (await settings("/api/auth/update-user", "POST", { name: user.name }))
+            .status
+        ).toBe(200);
+        database
+          .prepare("UPDATE sessions SET createdAt=? WHERE id=?")
+          .run("2020-01-01T00:00:00.000Z", session.id);
+        expect((await settings("/api/auth/delete-user", "POST")).status).toBe(
+          400
+        );
+        expect(
+          database.prepare("SELECT id FROM users WHERE id=?").get(user.id)
+        ).toBeTruthy();
+        database
+          .prepare("UPDATE sessions SET createdAt=? WHERE id=?")
+          .run(new Date().toISOString(), session.id);
+      }
 
       const library = (params: string) =>
         desktopLibrary(

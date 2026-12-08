@@ -1,10 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  ChevronDown,
-  CircleUserRound,
-  ExternalLink,
-  LogOut,
-} from "lucide-react";
+import { ChevronDown, CircleUserRound, Settings, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { flushDocuments } from "./workspace.mjs";
 import { Button } from "@/components/ui/button";
@@ -48,10 +43,23 @@ export function useWorkspaceAccount() {
     function showAccount() {
       setOpen(true);
     }
+    const openSettings = (event) =>
+      bridge.openSettings(event.detail?.view ?? "profile").catch(setError);
+    const refresh = () =>
+      bridge
+        .account()
+        .then((result) => {
+          if (active) setSession(result);
+        })
+        .catch(() => {});
+    const unlisten = bridge.onSettingsUpdated?.(refresh);
+    window.addEventListener("desktop:settings", openSettings);
     window.addEventListener("desktop:account", showAccount);
     return () => {
       active = false;
       window.removeEventListener("desktop:account", showAccount);
+      window.removeEventListener("desktop:settings", openSettings);
+      unlisten?.then((fn) => fn());
     };
   }, [bridge]);
 
@@ -171,9 +179,9 @@ export function WorkspaceAccountMenu({ account }) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onSelect={() => account.openStudio({ kind: "profile" })}
+          onSelect={() => window.trackdrawDesktop.openSettings("profile")}
         >
-          <ExternalLink aria-hidden="true" /> {t("profileSettings")}
+          <Settings aria-hidden="true" /> {t("settingsMenu")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => account.setOpen(true)}>
           <CircleUserRound aria-hidden="true" /> {t("title")}

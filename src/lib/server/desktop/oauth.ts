@@ -15,6 +15,7 @@ import {
   DESKTOP_PROJECT_WRITE_SCOPE,
   DESKTOP_RESOURCE,
   DESKTOP_SCOPE,
+  DESKTOP_SETTINGS_SCOPE,
 } from "@/lib/desktop/oauth-contract";
 
 export async function getDesktopConsentRequest(
@@ -31,13 +32,19 @@ export async function getDesktopConsentRequest(
   const library = scopes.has(DESKTOP_LIBRARY_SCOPE);
   const projects = scopes.has(DESKTOP_PROJECT_READ_SCOPE);
   const write = scopes.has(DESKTOP_PROJECT_WRITE_SCOPE);
+  const settings = scopes.has(DESKTOP_SETTINGS_SCOPE);
   if (
     params.get("client_id") !== DESKTOP_CLIENT_ID ||
     resources.length !== 1 ||
     resources[0] !== DESKTOP_RESOURCE ||
     (projects && !library) ||
     (write && !projects) ||
-    scopes.size !== 2 + Number(library) + Number(projects) + Number(write) ||
+    scopes.size !==
+      2 +
+        Number(library) +
+        Number(projects) +
+        Number(write) +
+        Number(settings) ||
     !scopes.has(DESKTOP_SCOPE) ||
     !scopes.has("offline_access")
   )
@@ -50,11 +57,12 @@ export async function getDesktopConsentRequest(
         library,
         projects,
         write,
+        settings,
       }
     : null;
 }
 
-export async function getDesktopAccount(request: Request) {
+export async function getDesktopAuthorization(request: Request) {
   const token = getBearerApiKey(request.headers);
   if (!token || token.length > 4096) return null;
   const auth = await getAuth();
@@ -93,13 +101,6 @@ export async function getDesktopAccount(request: Request) {
   if (!account) return null;
 
   const tokenScopes = new Set(claims.scope.split(" "));
-  if (!tokenScopes.has(DESKTOP_LIBRARY_SCOPE))
-    return {
-      ...account,
-      libraryAccess: false,
-      projectAccess: false,
-      projectWriteAccess: false,
-    };
   const { results } = await db
     .prepare(
       `SELECT DISTINCT scope.value AS scope FROM oauthConsent c JOIN json_each(c.scopes) scope
@@ -113,6 +114,8 @@ export async function getDesktopAccount(request: Request) {
   const libraryAccess = can(DESKTOP_LIBRARY_SCOPE);
   return {
     ...account,
+    sessionId: typeof claims.sid === "string" ? claims.sid : null,
+    settingsAccess: can(DESKTOP_SETTINGS_SCOPE),
     libraryAccess,
     projectAccess: libraryAccess && can(DESKTOP_PROJECT_READ_SCOPE),
     projectWriteAccess:
@@ -120,4 +123,12 @@ export async function getDesktopAccount(request: Request) {
       can(DESKTOP_PROJECT_READ_SCOPE) &&
       can(DESKTOP_PROJECT_WRITE_SCOPE),
   };
+}
+
+/** Public account information never contains the originating browser session. */
+export async function getDesktopAccount(request: Request) {
+  const authorization = await getDesktopAuthorization(request);
+  if (!authorization) return null;
+  const { sessionId: _sessionId, ...account } = authorization;
+  return account;
 }

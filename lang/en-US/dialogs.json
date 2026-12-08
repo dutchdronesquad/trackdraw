@@ -147,7 +147,8 @@
         },
         "rename": {
           "description": "This only changes how the passkey is labeled in your TrackDraw account."
-        }
+        },
+        "nativeRegistrationUnavailable": "New passkeys require the TrackDraw website. You can rename or remove your existing passkeys here."
       }
     },
     "apiKeys": {

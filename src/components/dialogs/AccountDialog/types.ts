@@ -6,6 +6,7 @@ export type AccountDialogProps = {
   view?: AccountDialogView;
   onViewChange?: (view: AccountDialogView) => void;
   mobile?: boolean;
+  embedded?: boolean;
 };
 
 export type AccountDialogView =
