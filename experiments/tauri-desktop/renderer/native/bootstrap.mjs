@@ -33,7 +33,8 @@ window.trackdrawDesktop = Object.freeze({
   projects: (name, payload = null) =>
     invoke("desktop_projects", { name, payload }),
   account: () => invoke("desktop_account"),
-  signInSettings: () => invoke("desktop_sign_in_settings"),
+  signInSettings: (teams = false) =>
+    invoke("desktop_sign_in_settings", { teams }),
   settingsRequest: (payload) => invoke("desktop_settings_request", { payload }),
   openSettings: (view = "profile") => invoke("desktop_open_settings", { view }),
   resizeSettings: (height) => invoke("desktop_resize_settings", { height }),
@@ -51,7 +52,6 @@ window.trackdrawDesktop = Object.freeze({
     invoke("desktop_cloud_cache", { accountId, projectId, teamId, record }),
   saveCloudProject: (accountId, body) =>
     invoke("desktop_save_cloud_project", { accountId, body }),
-  openStudio: (target) => invoke("desktop_open_studio", { target }),
   cancelSignIn: () => invoke("desktop_cancel_sign_in"),
   finishClose: () => invoke("finish_close"),
   openProject: () => invoke("open_project"),

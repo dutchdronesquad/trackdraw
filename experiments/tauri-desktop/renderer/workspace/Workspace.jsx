@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo, useSyncExternalStore } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import {
   Home,
@@ -17,15 +17,12 @@ import {
   Cloud,
   Users,
   Route,
-  Ruler,
   ArrowUpRight,
   Check,
   LoaderCircle,
   TriangleAlert,
 } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
-import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
-import { formatCompactFieldSize } from "@/lib/track/units";
 import {
   Dialog,
   DialogContent,
@@ -43,8 +40,6 @@ import {
 import EditorShell from "@/components/editor/EditorShell";
 import ProjectViewer from "@/components/editor/viewer/EditorShell";
 import { StudioDialogsProvider } from "@/components/editor/StudioDialogsProvider";
-import { designToSvg } from "@/lib/export/exportSvg";
-import { parseDesign } from "@/lib/track/design";
 import {
   getState,
   subscribe,
@@ -57,6 +52,7 @@ import WorkspaceAccount, {
   WorkspaceAccountMenu,
 } from "./WorkspaceAccount.jsx";
 import CloudLibrary from "./CloudLibrary.jsx";
+import { ProjectTile } from "./ProjectTile.jsx";
 import {
   cacheCloudProject,
   cachedCloudTeams,
@@ -82,18 +78,6 @@ import {
   openCloudDocument,
 } from "./workspace.mjs";
 
-function Preview({ design }) {
-  const theme = useTheme();
-  const src = useMemo(
-    () =>
-      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(designToSvg(parseDesign(design), theme))}`,
-    [design, theme]
-  );
-  // Local SVG output from the shared exporter needs no Next image service.
-  // oxlint-disable-next-line nextjs/no-img-element
-  return <img src={src || undefined} alt="" loading="lazy" />;
-}
-
 function Library({
   onNew,
   onImport,
@@ -104,9 +88,7 @@ function Library({
   setSelection,
 }) {
   const t = useTranslations("editor.desktopWorkspace");
-  const locale = useLocale();
   const theme = useTheme();
-  const { unitSystem } = useMeasurementUnitSystem();
   const repository = useSyncExternalStore(subscribe, getState);
   const recentIds = useWorkspace((state) => state.recentIds);
   const [query, setQuery] = useState("");
@@ -125,6 +107,12 @@ function Library({
     canBrowse && selection?.accountId === accountId ? selection : null;
   const [overview, setOverview] = useState(null);
   const [teamRetry, setTeamRetry] = useState(0);
+  useEffect(() => {
+    const refresh = () => setTeamRetry((n) => n + 1);
+    window.addEventListener("trackdraw:team-access-changed", refresh);
+    return () =>
+      window.removeEventListener("trackdraw:team-access-changed", refresh);
+  }, []);
 
   useEffect(() => {
     if (!canBrowse) return;
@@ -265,7 +253,7 @@ function Library({
                 <span className="truncate">{team.name}</span>
               </button>
             ))}
-            <button onClick={() => account.openStudio({ kind: "teams" })}>
+            <button onClick={() => account.openSettings("teams")}>
               <ArrowUpRight size={16} aria-hidden="true" />{" "}
               {cloud("manageTeams")}
             </button>
@@ -320,47 +308,12 @@ function Library({
           {designs.length ? (
             <div className="project-grid">
               {designs.map((design) => (
-                <article className="project-tile" key={design.id}>
-                  <button
-                    className="project-open"
-                    aria-label={t("openProject", { title: design.title })}
-                    onClick={() => run(() => openDocument(design.id))}
-                  >
-                    <div className="project-preview">
-                      <Preview design={design} />
-                      {(design.mapReference ||
-                        design.shapes.some((shape) => shape.appearance)) && (
-                        <span
-                          className="project-online-note"
-                          title={t("onlineResourcesHelp")}
-                        >
-                          <TriangleAlert size={12} aria-hidden="true" />
-                          {t("onlineResources")}
-                        </span>
-                      )}
-                      <span className="project-field-size">
-                        <Ruler size={12} aria-hidden="true" />
-                        {formatCompactFieldSize(
-                          design.field.width,
-                          design.field.height,
-                          unitSystem
-                        )}
-                      </span>
-                      <span className="project-open-hint" aria-hidden="true">
-                        <ArrowUpRight size={18} />
-                      </span>
-                    </div>
-                    <strong>{design.title || t("untitled")}</strong>
-                    <span className="project-details">
-                      {t("projectMetadata", {
-                        count: design.shapes.length,
-                        date: new Date(design.updatedAt).toLocaleDateString(
-                          locale,
-                          { month: "short", day: "numeric" }
-                        ),
-                      })}
-                    </span>
-                  </button>
+                <ProjectTile
+                  key={design.id}
+                  project={design}
+                  design={design}
+                  onOpen={() => run(() => openDocument(design.id))}
+                >
                   <DropdownMenu
                     open={menu === design.id}
                     onOpenChange={(open) => setMenu(open ? design.id : null)}
@@ -416,7 +369,7 @@ function Library({
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </article>
+                </ProjectTile>
               ))}
             </div>
           ) : (

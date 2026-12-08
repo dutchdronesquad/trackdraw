@@ -11,6 +11,8 @@ import * as privacy from "@/app/api/product-events/preference/route";
 import * as projects from "@/app/api/projects/route";
 import * as teamProjects from "@/app/api/team-projects/route";
 import * as teams from "@/app/api/teams/route";
+import * as succession from "@/app/api/teams/succession/route";
+import { teamCommandSchema } from "@/lib/teams";
 
 const inputSchema = z
   .object({
@@ -58,7 +60,8 @@ export async function POST(request: Request) {
     const listingQueries: Readonly<Record<string, readonly string[]>> = {
       "/api/projects": ["after"],
       "/api/team-projects": ["teamId", "after"],
-      "/api/teams": [],
+      "/api/teams": session.teamsAccess ? ["teamId", "invitationId"] : [],
+      "/api/teams/succession": ["teamId", "after"],
     };
     if (
       listingQueries[path] &&
@@ -67,6 +70,28 @@ export async function POST(request: Request) {
       )
     )
       return envelope(403, { ok: false, error: "unsupported_operation" });
+    const teamManagement =
+      (path === "/api/teams" && input.method !== "GET") ||
+      path === "/api/teams/succession";
+    if (teamManagement && !session.teamsAccess)
+      return envelope(403, { ok: false, error: "permission" });
+    // Native team permissions never include staff-only recovery commands.
+    if (
+      path === "/api/teams/succession" &&
+      input.method === "POST" &&
+      (!input.body ||
+        typeof input.body !== "object" ||
+        !["apply", "withdraw"].includes(
+          String((input.body as Record<string, unknown>).action)
+        ))
+    )
+      return envelope(403, { ok: false, error: "unsupported_operation" });
+    if (
+      path === "/api/teams" &&
+      input.method === "POST" &&
+      !teamCommandSchema.safeParse(input.body).success
+    )
+      return envelope(400, { ok: false, code: "invalid" });
     const upstream = new Request(url, {
       method: input.method,
       headers: session.headers,
@@ -143,6 +168,12 @@ export async function POST(request: Request) {
       response = await teamProjects.GET(upstream);
     else if (path === "/api/teams" && input.method === "GET")
       response = await teams.GET(upstream);
+    else if (path === "/api/teams" && input.method === "POST")
+      response = await teams.POST(upstream);
+    else if (path === "/api/teams/succession" && input.method === "GET")
+      response = await succession.GET(upstream);
+    else if (path === "/api/teams/succession" && input.method === "POST")
+      response = await succession.POST(upstream);
     else return envelope(403, { ok: false, error: "unsupported_operation" });
     // Never relay Set-Cookie, redirects, request headers, or session credentials.
     return envelope(response.status, await response.json());

@@ -20,7 +20,7 @@ afterEach(() => {
   if (original) Object.defineProperty(window, "trackdrawDesktop", original);
   else Reflect.deleteProperty(window, "trackdrawDesktop");
 });
-function bridge(status: string, settingsAccess = false) {
+function bridge(status: string, settingsAccess = false, teamsAccess = false) {
   const native = {
     platform: "win32",
     account: vi.fn(async () => ({
@@ -32,6 +32,7 @@ function bridge(status: string, settingsAccess = false) {
               name: "Pilot",
               email: "pilot@example.invalid",
               settingsAccess,
+              teamsAccess,
             },
           }
         : {}),
@@ -130,4 +131,21 @@ it("saves the desktop profile on blur and leaves the form open without a Save bu
   expect(save).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   expect(screen.getByRole("textbox")).toBeTruthy();
+});
+
+it("asks for explicit team access before mounting team management", async () => {
+  window.history.replaceState(null, "", "/?settings=teams");
+  const native = bridge("connected", true);
+  render(<Settings />);
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Connect team management" })
+  );
+  expect(native.signInSettings).toHaveBeenCalledWith(true);
+  expect(screen.queryByText("Settings content: teams")).toBeNull();
+});
+it("opens the shared team management with an opted-in grant", async () => {
+  window.history.replaceState(null, "", "/?settings=teams");
+  bridge("connected", true, true);
+  render(<Settings />);
+  expect(await screen.findByText("Settings content: teams")).toBeTruthy();
 });

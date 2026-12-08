@@ -80,6 +80,9 @@ export function Settings() {
         else unlisten = fn;
       });
     const needsAuth = () => setReauth(true);
+    const needsConnection = () =>
+      setSession((current) => ({ ...current, status: "offline" }));
+    window.addEventListener("desktop:settings-offline", needsConnection);
     const refresh = () => {
       setPending(true);
       setError("");
@@ -92,6 +95,7 @@ export function Settings() {
       stopped = true;
       unlisten?.();
       window.removeEventListener("desktop:settings-reauth", needsAuth);
+      window.removeEventListener("desktop:settings-offline", needsConnection);
       window.removeEventListener("online", refresh);
       window.removeEventListener("offline", refresh);
     };
@@ -121,7 +125,11 @@ export function Settings() {
     setPending(true);
     setError("");
     try {
-      setSession(await window.trackdrawDesktop.signInSettings());
+      setSession(
+        await window.trackdrawDesktop.signInSettings(
+          active === "teams" || session?.account?.teamsAccess === true
+        )
+      );
       setReauth(false);
       setRetry((n) => n + 1);
     } catch (reason) {
@@ -228,8 +236,11 @@ export function Settings() {
             </section>
           ) : active === "privacy" ? (
             <SettingsPrivacy />
-          ) : active === "teams" ? (
-            <TeamsSummary />
+          ) : active === "teams" && !session.account.teamsAccess ? (
+            <section className="settings-connection-state">
+              <p>{t("teamsPermission")}</p>
+              <Button onClick={connect}>{t("connectTeams")}</Button>
+            </section>
           ) : (
             <AccountDialog
               open
@@ -249,41 +260,5 @@ export function Settings() {
         </div>
       </div>
     </main>
-  );
-}
-function TeamsSummary() {
-  const t = useTranslations("editor.desktopWorkspace.settings");
-  const [teams, setTeams] = useState(null);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    let active = true;
-    settingsJson("/api/teams")
-      .then((data) => {
-        if (active) setTeams(data.teams ?? []);
-      })
-      .catch(() => {
-        if (active) setError(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-  return (
-    <section className="desktop-settings-group">
-      {error ? (
-        <p role="alert">{t("error")}</p>
-      ) : teams === null ? (
-        <p role="status">{t("loading")}</p>
-      ) : teams.length ? (
-        teams.map((team) => (
-          <div className="desktop-settings-row" key={team.id}>
-            <strong>{team.name}</strong>
-            <span>{team.role}</span>
-          </div>
-        ))
-      ) : (
-        <p>{t("noTeams")}</p>
-      )}
-    </section>
   );
 }
