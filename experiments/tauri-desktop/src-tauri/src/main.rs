@@ -205,6 +205,27 @@ async fn save_export(window: WebviewWindow, payload: ExportSave) -> Result<Optio
     .await
     .map_err(|e| e.to_string())?
 }
+#[tauri::command]
+async fn desktop_activate_decoration(window: WebviewWindow) -> Result<&'static str, String> {
+    trusted(&window)?;
+    use tauri_plugin_decoration::WebviewWindowExt;
+    match window.activate_decoration().await {
+        Ok(()) => {
+            window.show().map_err(|error| error.to_string())?;
+            Ok("custom")
+        }
+        Err(error) => {
+            // A failed custom frame must never hide the local workspace.
+            let restored = window.restore_decoration().await;
+            let shown = window.show();
+            restored
+                .map_err(|restore| format!("Window frame recovery failed: {error}; {restore}"))?;
+            shown.map_err(|show| show.to_string())?;
+            Ok("native")
+        }
+    }
+}
+
 fn create_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     let state = app.state::<DesktopState>();
     state.approved_close.store(false, Ordering::SeqCst);
@@ -213,6 +234,8 @@ fn create_window(app: &tauri::AppHandle) -> tauri::Result<()> {
         .title("TrackDraw Desktop Alpha")
         .inner_size(1440.0, 960.0)
         .min_inner_size(960.0, 640.0);
+    #[cfg(not(target_os = "macos"))]
+    let window = window.visible(false);
     #[cfg(target_os = "macos")]
     let window = window
         .title_bar_style(tauri::TitleBarStyle::Overlay)
@@ -232,6 +255,17 @@ fn create_window(app: &tauri::AppHandle) -> tauri::Result<()> {
         .on_permission_request(|_, _| tauri::webview::PermissionResponse::Deny)
         .on_download(|_, _| false)
         .build()?;
+    #[cfg(not(target_os = "macos"))]
+    {
+        // A broken renderer must not strand the venue workspace in a hidden window.
+        let recovery_window = window.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(8));
+            if recovery_window.is_visible().ok() == Some(false) {
+                let _ = recovery_window.show();
+            }
+        });
+    }
     Ok(())
 }
 fn menus(app: &tauri::AppHandle) -> tauri::Result<()> {
@@ -418,6 +452,7 @@ fn desktop_open_studio(
 
 fn main() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_decoration::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
@@ -428,6 +463,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             desktop_projects,
             desktop_platform,
+            desktop_activate_decoration,
             desktop_account,
             desktop_sign_in,
             desktop_sign_out,

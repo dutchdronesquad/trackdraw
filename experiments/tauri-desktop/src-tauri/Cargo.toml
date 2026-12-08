@@ -7,7 +7,7 @@ default-run = "trackdraw-desktop"
 [features]
 default = ["desktop", "custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
-desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:tauri-plugin-single-instance", "dep:base64", "dep:getrandom", "dep:keyring", "dep:open", "dep:reqwest"]
+desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:tauri-plugin-single-instance", "dep:base64", "dep:getrandom", "dep:keyring", "dep:open", "dep:reqwest", "dep:tauri-plugin-decoration"]
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true }
@@ -29,6 +29,7 @@ getrandom = { version = "0.4", optional = true }
 keyring = { version = "3.6", optional = true, features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust", "vendored"] }
 open = { version = "5", optional = true }
 reqwest = { version = "0.13", default-features = false, optional = true, features = ["blocking", "form", "json", "rustls"] }
+tauri-plugin-decoration = { version = "=3.0.5", optional = true }
 
 [[bin]]
 name = "repository-cli"
