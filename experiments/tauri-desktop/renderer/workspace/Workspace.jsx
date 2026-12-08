@@ -190,12 +190,37 @@ function Library({
           />
           <span>{t("desktopAlpha")}</span>
         </div>
-        <WorkspaceAccountMenu account={account} />
+        <div className="library-local-views">
+          <p className="library-device">{t("workspace")}</p>
+          <button
+            className={!current && filter === "recent" ? "selected" : ""}
+            aria-pressed={!current && filter === "recent"}
+            onClick={() => {
+              setSelection(null);
+              setFilter("recent");
+            }}
+          >
+            <Home size={16} />
+            {t("recent")}
+          </button>
+          <button
+            className={!current && filter === "all" ? "selected" : ""}
+            aria-pressed={!current && filter === "all"}
+            onClick={() => {
+              setSelection(null);
+              setFilter("all");
+            }}
+          >
+            <FolderOpen size={16} />
+            {t("allProjects")}
+          </button>
+        </div>
         {canBrowse ? (
           <nav
             className="library-contexts"
             aria-label={cloud("projectLocations")}
           >
+            <p className="library-device">{cloud("locations")}</p>
             <button
               className={!current ? "selected" : ""}
               aria-pressed={!current}
@@ -251,32 +276,11 @@ function Library({
             {cloud("connect")}
           </button>
         ) : null}
-        {!current && (
-          <div className="library-local-views">
-            <p className="library-device">{t("workspace")}</p>
-            <button
-              className={filter === "recent" ? "selected" : ""}
-              aria-pressed={filter === "recent"}
-              onClick={() => setFilter("recent")}
-            >
-              <Home size={16} />
-              {t("recent")}
-            </button>
-            <button
-              className={filter === "all" ? "selected" : ""}
-              aria-pressed={filter === "all"}
-              onClick={() => setFilter("all")}
-            >
-              <FolderOpen size={16} />
-              {t("allProjects")}
-            </button>
-          </div>
-        )}
         <div className="library-sidebar-bottom">
           <HardDrive size={18} aria-hidden="true" />
           <strong>{t("localWorkspace")}</strong>
-          <p>{t("offlineSyncNotice")}</p>
         </div>
+        <WorkspaceAccountMenu account={account} />
       </aside>
       {current ? (
         <CloudLibrary
@@ -287,37 +291,32 @@ function Library({
       ) : (
         <main className="library-content">
           <header className="library-heading">
-            <div>
-              <span className="library-eyebrow">{t("workspace")}</span>
-              <h1>{t("libraryTitle")}</h1>
-              <p>{t("description")}</p>
+            <div className="library-title">
+              <h1>{t(filter === "recent" ? "recent" : "allProjects")}</h1>
+              <span className="library-count">
+                {t("projectCount", { count: designs.length })}
+              </span>
             </div>
             <div className="library-actions">
+              <div className="library-search">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  aria-label={t("search")}
+                  placeholder={t("search")}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </div>
               <button onClick={onImport}>
                 <FolderOpen size={16} aria-hidden="true" />
                 {t("import")}
               </button>
               <button className="primary" onClick={onNew}>
-                <Plus size={16} />
+                <Plus size={16} aria-hidden="true" />
                 {t("newProject")}
               </button>
             </div>
           </header>
-          <div className="library-toolbar">
-            <h2>{t(filter === "recent" ? "recent" : "allProjects")}</h2>
-            <span className="library-count">
-              {t("projectCount", { count: designs.length })}
-            </span>
-            <div className="library-search">
-              <Search size={16} aria-hidden="true" />
-              <input
-                aria-label={t("search")}
-                placeholder={t("search")}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </div>
-          </div>
           {designs.length ? (
             <div className="project-grid">
               {designs.map((design) => (
@@ -353,22 +352,13 @@ function Library({
                     </div>
                     <strong>{design.title || t("untitled")}</strong>
                     <span className="project-details">
-                      <Route size={13} aria-hidden="true" />
-                      {t("obstacles", { count: design.shapes.length })}
-                      <span
-                        className="project-detail-separator"
-                        aria-hidden="true"
-                      >
-                        ·
-                      </span>
-                      <span>
-                        {t("updated", {
-                          date: new Date(design.updatedAt).toLocaleDateString(
-                            locale,
-                            { month: "short", day: "numeric" }
-                          ),
-                        })}
-                      </span>
+                      {t("projectMetadata", {
+                        count: design.shapes.length,
+                        date: new Date(design.updatedAt).toLocaleDateString(
+                          locale,
+                          { month: "short", day: "numeric" }
+                        ),
+                      })}
                     </span>
                   </button>
                   <DropdownMenu
@@ -479,7 +469,7 @@ function Library({
                   {t("cancel")}
                 </button>
                 <button
-                  className="primary"
+                  className={dialog.kind === "delete" ? "danger" : "primary"}
                   disabled={
                     working || (dialog.kind === "rename" && !title.trim())
                   }
