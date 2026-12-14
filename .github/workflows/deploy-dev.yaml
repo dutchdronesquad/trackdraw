@@ -70,11 +70,11 @@ jobs:
         env:
           NEXT_PUBLIC_APP_VERSION: "dev-${{ steps.rev.outputs.short_sha }}"
           NEXT_PUBLIC_COMMIT_SHA: "${{ steps.rev.outputs.sha }}"
-        run: npm run build:vinext -- dev
+        run: npm run build:worker -- dev
       - name: Deploy development build
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           NEXT_PUBLIC_APP_VERSION: "dev-${{ steps.rev.outputs.short_sha }}"
           NEXT_PUBLIC_COMMIT_SHA: "${{ steps.rev.outputs.sha }}"
-        run: npm run deploy:vinext -- dev
+        run: npm run deploy:worker -- dev

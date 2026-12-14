@@ -16,7 +16,7 @@ const dryRun = args.length === 1 && args[0] === "--dry-run";
 
 if (!worker || (args.length && !dryRun)) {
   throw new Error(
-    "Usage: npm run deploy:vinext -- <dev|production> [--dry-run]"
+    "Usage: npm run deploy:worker -- <dev|production> [--dry-run]"
   );
 }
 if (!tag) {
@@ -25,6 +25,10 @@ if (!tag) {
 if (JSON.parse(readFileSync(config, "utf8")).name !== worker) {
   throw new Error(`Expected ${config} to target ${worker}.`);
 }
+
+execFileSync(process.execPath, ["scripts/check_worker_package.mjs", target], {
+  stdio: "inherit",
+});
 
 const uploadArgs = [
   "versions",
@@ -41,7 +45,7 @@ const uploadArgs = [
 if (dryRun) {
   execFileSync("wrangler", [...uploadArgs, "--dry-run"], { stdio: "inherit" });
 } else {
-  const directory = mkdtempSync(join(tmpdir(), "trackdraw-vinext-"));
+  const directory = mkdtempSync(join(tmpdir(), "trackdraw-start-"));
   const output = join(directory, "wrangler.jsonl");
 
   try {

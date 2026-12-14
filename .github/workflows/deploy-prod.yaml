@@ -79,11 +79,11 @@ jobs:
         env:
           NEXT_PUBLIC_APP_VERSION: "${{ github.event_name == 'release' && github.event.release.tag_name || inputs.ref || format('sha-{0}', steps.rev.outputs.short_sha) }}"
           NEXT_PUBLIC_COMMIT_SHA: "${{ steps.rev.outputs.sha }}"
-        run: npm run build:vinext -- production
+        run: npm run build:worker -- production
       - name: Deploy production build
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           NEXT_PUBLIC_APP_VERSION: "${{ github.event_name == 'release' && github.event.release.tag_name || inputs.ref || format('sha-{0}', steps.rev.outputs.short_sha) }}"
           NEXT_PUBLIC_COMMIT_SHA: "${{ steps.rev.outputs.sha }}"
-        run: npm run deploy:vinext -- production
+        run: npm run deploy:worker -- production

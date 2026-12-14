@@ -18,7 +18,7 @@ Core editing, autosave, import/export, recovery, and sharing should remain usabl
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22.12+ (CI uses Node 24)
 - npm
 - Wrangler, when validating Cloudflare and D1 behavior
 
@@ -38,7 +38,7 @@ Use `npm run dev` for most local work:
 npm run dev
 ```
 
-This is the fastest mode for:
+It runs Vite and a local Cloudflare Worker with local D1/R2 bindings. It supports:
 
 - Landing page work
 - Editor UI and local editor behavior
@@ -71,7 +71,7 @@ openssl rand -base64 32
 7. Request a magic link.
 8. Use the URL printed in the preview server log.
 
-For email template styling in non-production environments, use `/dev/email-preview` to preview auth mail variants without sending a real message.
+For email template styling, sign in as a local admin and use `/dashboard/email-preview` to preview auth mail variants without sending a real message.
 
 ## Team Management Preview
 
@@ -83,26 +83,10 @@ For inactive-owner succession, read [team ownership recovery](docs/pva/team-owne
 
 Use two modes:
 
-- `npm run dev` for fast dashboard UI work with the local auth shim
+- `npm run dev` for fast dashboard UI work with real local sessions
 - `npm run preview` for real Better Auth sessions and D1-backed authorization behavior
 
-In `npm run dev`, the simulated role is stored in localStorage:
-
-```js
-localStorage.setItem("trackdraw-dev-auth-role", "moderator");
-```
-
-Valid values:
-
-- `user`
-- `moderator`
-- `admin`
-
-Refresh after changing the value. Clear it with:
-
-```js
-localStorage.removeItem("trackdraw-dev-auth-role");
-```
+Both normal development and preview use real local Better Auth sessions. An optional UI fixture remains available only with `VITE_DEV_AUTH_SHIM=true` in Vite development; it cannot authorize server access and is not the normal validation path.
 
 To bootstrap the first admin after migrations, update D1 directly.
 
@@ -144,7 +128,7 @@ npm run migrate:up:production
 
 `npm run lint` runs Oxlint, including its React Compiler checks.
 
-`npm run build` builds Next.js for Vercel previews. `npm run preview` builds and runs the local vinext Worker. Use `npm run build:vinext -- dev` or `npm run build:vinext -- production` for deployment packages. `npm run dev` uses Next.js with Turbopack for local UI work.
+`npm run build` builds the local TanStack Start/Cloudflare package. `npm run preview` builds and runs that package at `http://localhost:8787`; `npm start` starts an existing build. Use `npm run build:worker -- dev` or `npm run build:worker -- production` for hosted-environment packages, followed by `npm run check:worker -- <target>` and `NEXT_PUBLIC_APP_VERSION=<tag> npm run deploy:worker -- <target> --dry-run` before an authorized upload. All modes use the same Vite/Cloudflare path. Node 22.12+ is required.
 
 ## Translation Workflow
 
