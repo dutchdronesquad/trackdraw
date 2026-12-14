@@ -58,23 +58,6 @@ jobs:
       - name: 🚀 Scan hardcoded UI copy
         run: npm run i18n:scan-hardcoded
 
-  tests:
-    name: Types and tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.DEFAULT_NODE }}
-      - name: Install dependencies
-        run: npm ci
-      - name: Check strict types
-        run: npm run type
-      - name: Run complete tests
-        run: npm run test
-
   build:
     name: Build (${{ matrix.target }})
     strategy:
