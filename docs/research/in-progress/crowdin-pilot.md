@@ -108,6 +108,8 @@ If a normal feature branch already contains useful agent-generated target transl
 6. Review the bot-authored `l10n_crowdin` pull request and wait for the normal TrackDraw checks.
 7. After that round trip succeeds, remove the native GitHub integration from Crowdin. Do not remove the Crowdin project, its files, translations, translation memory, or glossary.
 
+The manual export runs `scripts/i18n_prune_retired.mjs` after downloading translations and before opening or updating `l10n_crowdin`. It removes a `retiredSourceKeys` exception only when no mapped target catalog contains that key; missing target namespaces count as absent, and malformed JSON stops the export without changing the policy. Empty retirement namespaces and the empty list are removed as well. Translation changes and policy cleanup are reviewed in the same PR; the cleanup never edits target catalogs.
+
 ## Runtime fallback
 
 Target catalogs are allowed to lag behind English. Server-side development catalogs and generated `public/locales/**` assets recursively merge the target catalog over English. Existing translations win; missing catalog directories, missing namespaces, missing keys, or empty values use English for every supported locale. Arrays such as landing-page bullets and FAQ entries are merged by position.

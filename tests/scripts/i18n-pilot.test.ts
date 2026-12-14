@@ -16,7 +16,9 @@ function writeJson(path: string, value: unknown) {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-function runScript(name: "i18n_check.mjs" | "i18n_sync_assets.mjs") {
+function runScript(
+  name: "i18n_check.mjs" | "i18n_sync_assets.mjs" | "i18n_prune_retired.mjs"
+) {
   return spawnSync(process.execPath, [join(process.cwd(), "scripts", name)], {
     encoding: "utf8",
     env: { ...process.env, TRACKDRAW_I18N_ROOT: fixtureRoot },
@@ -134,6 +136,50 @@ describe("Crowdin pilot catalog scripts", () => {
     expect(rejected.status).toBe(1);
     expect(rejected.stdout).toContain("1 extra key(s)");
     expect(rejected.stdout).toContain("unknown");
+  });
+
+  it("prunes only retirements absent from every mapped target and is idempotent", () => {
+    const policyPath = join(fixtureRoot, "lang", "i18n-policy.json");
+    writeJson(policyPath, {
+      localeDirectories: { en: "en-US", nl: "nl-NL", de: "de-DE", es: "es-ES" },
+      englishOnlyNamespaces: [],
+      retiredSourceKeys: {
+        common: ["oldMenu", "nested.oldHint"],
+        editor: ["oldAction"],
+      },
+    });
+    mkdirSync(join(fixtureRoot, "lang", "de-DE"));
+    const targetPath = join(fixtureRoot, "lang", "de-DE", "common.json");
+    writeJson(targetPath, { nested: { oldHint: "Bleibt" } });
+    const targetBefore = readFileSync(targetPath, "utf8");
+    const result = runScript("i18n_prune_retired.mjs");
+    expect(result.status, result.stderr).toBe(0);
+    expect(
+      JSON.parse(readFileSync(policyPath, "utf8")).retiredSourceKeys
+    ).toEqual({ common: ["nested.oldHint"] });
+    expect(readFileSync(targetPath, "utf8")).toBe(targetBefore);
+    const pruned = readFileSync(policyPath, "utf8");
+    expect(runScript("i18n_prune_retired.mjs").status).toBe(0);
+    expect(readFileSync(policyPath, "utf8")).toBe(pruned);
+
+    writeJson(targetPath, {});
+    expect(runScript("i18n_prune_retired.mjs").status).toBe(0);
+    expect(JSON.parse(readFileSync(policyPath, "utf8"))).not.toHaveProperty(
+      "retiredSourceKeys"
+    );
+    expect(runScript("i18n_check.mjs").status).toBe(0);
+  });
+
+  it("does not write the policy when a target catalog is malformed", () => {
+    const policyPath = join(fixtureRoot, "lang", "i18n-policy.json");
+    writeJson(policyPath, {
+      localeDirectories: { en: "en-US", nl: "nl-NL" },
+      retiredSourceKeys: { common: ["oldMenu"], editor: ["oldAction"] },
+    });
+    writeFileSync(join(fixtureRoot, "lang", "nl-NL", "editor.json"), "{");
+    const original = readFileSync(policyPath, "utf8");
+    expect(runScript("i18n_prune_retired.mjs").status).toBe(1);
+    expect(readFileSync(policyPath, "utf8")).toBe(original);
   });
 
   it("still rejects malformed target namespace files", () => {
