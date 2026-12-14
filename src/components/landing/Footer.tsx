@@ -12,7 +12,7 @@ import {
   ScrollText,
   ShieldCheck,
 } from "lucide-react";
-import { useTranslations } from "use-intl";
+import { useNow, useTranslations } from "use-intl";
 
 function GithubIcon({ className }: { className?: string }) {
   return (
@@ -54,10 +54,9 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 import VersionTag from "@/components/VersionTag";
 
-const currentYear = new Date().getFullYear();
-
 export function Footer() {
   const t = useTranslations("landing");
+  const currentYear = useNow().getUTCFullYear();
   return (
     <footer className="border-border bg-muted/20 border-t">
       <div className="mx-auto max-w-6xl px-6 py-10 md:py-14">

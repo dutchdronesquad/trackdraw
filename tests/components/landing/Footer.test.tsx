@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { IntlProvider } from "use-intl";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import landing from "@lang/en-US/landing.json";
 
 vi.mock("@/components/VersionTag", () => ({
@@ -13,6 +13,20 @@ vi.mock("@/components/VersionTag", () => ({
 import { Footer } from "@/components/landing/Footer";
 
 describe("Footer", () => {
+  afterEach(cleanup);
+  it("uses the request clock instead of a Worker module initialization date", () => {
+    render(
+      <IntlProvider
+        locale="en"
+        timeZone="UTC"
+        now={new Date("2035-01-01T00:00:00Z")}
+        messages={{ landing }}
+      >
+        <Footer />
+      </IntlProvider>
+    );
+    expect(screen.getByText(/© 2035/)).toBeTruthy();
+  });
   it("does not prefetch repeated legal links from persistent public surfaces", () => {
     render(
       <IntlProvider locale="en-US" messages={{ landing }}>

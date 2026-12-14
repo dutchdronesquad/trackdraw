@@ -35,6 +35,7 @@ import ErrorView from "@/app/error";
 export const Route = createRootRouteWithContext<RouteCatalogContext>()({
   beforeLoad: async ({ location, context }) => ({
     i18n: await context.loadCatalog(location.pathname),
+    renderedAt: Date.now(),
   }),
   head: () => ({
     meta: [
@@ -104,10 +105,11 @@ function Document({ children }: { children: React.ReactNode }) {
   );
 }
 function Root() {
-  const { i18n } = Route.useRouteContext();
+  const { i18n, renderedAt } = Route.useRouteContext();
   return (
     <ClientLanguageProvider
       namespaces={Object.keys(i18n.messages) as MessageNamespace[]}
+      initialNow={renderedAt}
       initialLocale={i18n.locale}
       initialMessages={i18n.messages}
     >

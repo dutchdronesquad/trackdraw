@@ -16,6 +16,7 @@ type ClientLanguageProviderProps = {
   namespaces: readonly MessageNamespace[];
   initialMessages: Messages;
   initialLocale?: SupportedLocale;
+  initialNow?: number;
   children: React.ReactNode;
 };
 
@@ -52,6 +53,7 @@ export default function ClientLanguageProvider({
   namespaces,
   initialMessages,
   initialLocale = defaultLocale,
+  initialNow,
   children,
 }: ClientLanguageProviderProps) {
   const rawLocale = useSyncExternalStore(
@@ -103,6 +105,7 @@ export default function ClientLanguageProvider({
     <IntlProvider
       locale={displayCatalog.locale}
       messages={displayCatalog.messages}
+      now={initialNow === undefined ? undefined : new Date(initialNow)}
       timeZone="UTC"
     >
       {children}
