@@ -22,7 +22,7 @@ Base: `33ae3aec` (latest main at migration start). Implementation is on the migr
 - [x] Baseline homepage/Studio browser captures compared with migrated desktop/mobile views. Existing editor header crowding at the tested width is present in the baseline too.
 - [x] All page/layout, HTTP, auth, locale, lazy loading, navigation, Worker and build boundaries migrated.
 - [x] Next/Vinext dependencies, configuration, middleware, generated types, scripts, mocks and unused scaffold assets removed. The old cookie-presence middleware is replaced by live dashboard session checks. The independent `next-themes` library remains; it does not require Next.js.
-- [x] Contributor and deployment/rollback instructions updated; CI validates both Worker targets.
+- [x] Contributor and deployment/rollback instructions updated; both Worker targets were validated locally. Per-PR GitHub CI keeps one production build/package dry run; Vercel independently builds the UI preview.
 
 All inventory entries below are implemented. Layout-only locale providers are consolidated into the root catalog boundary; Studio styling and dashboard composition remain ordinary components. Share/embed errors and metadata live on their Start routes. Source handler filenames remain stable to preserve ownership and tests.
 
@@ -184,7 +184,7 @@ The implementation is ready for code review; no known migration regression remai
 
 The maintainer explicitly requested retaining Vercel for UI previews only. `vercel.json` overrides the old Next.js preset with the dedicated static SPA build. Public pages and local Studio flows reuse the shipped UI; the initial shell includes the public UI catalogs so direct loads need no server RPC. Account sessions remain anonymous, other API requests return 503, and server-backed pages return to Studio. No Cloudflare bindings, secrets, account data or server functions are deployed to Vercel. Telemetry is disabled and preview responses are marked `noindex, nofollow`.
 
-Local static acceptance covered direct Studio entry, 2D/3D, title autosave/reload, EN/NL language switching and the JSON export download event. Final Chrome console errors: zero. The static package boundary checks and targeted catalog tests passed. Vercel UI preview evidence does not replace full Cloudflare acceptance.
+Local static acceptance covered direct Studio entry, 2D/3D, title autosave/reload, EN/NL language switching and the JSON export download event. Final Chrome console errors: zero. The static package boundary checks and targeted catalog tests passed. The Vercel static deployment also completed successfully; hosted browser checks confirmed direct Studio entry, 2D/3D, title persistence after reload and redirecting server-backed pages to Studio, with zero console errors. Vercel UI preview evidence does not replace full Cloudflare acceptance.
 
 ## Architecture sources
 
