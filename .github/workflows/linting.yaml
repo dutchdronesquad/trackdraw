@@ -59,10 +59,7 @@ jobs:
         run: npm run i18n:scan-hardcoded
 
   build:
-    name: Build (${{ matrix.target }})
-    strategy:
-      matrix:
-        target: [dev, production, ui-preview]
+    name: Build
     env:
       NEXT_PUBLIC_APP_VERSION: ci-${{ github.sha }}
     runs-on: ubuntu-latest
@@ -75,12 +72,13 @@ jobs:
           node-version: ${{ env.DEFAULT_NODE }}
       - name: 🏗 Install dependencies
         run: npm ci
+      - name: Build and validate development Worker
+        run: |
+          npm run build:worker -- dev
+          npm run deploy:worker -- dev --dry-run
+      - name: Build and validate production Worker
+        run: |
+          npm run build:worker -- production
+          npm run deploy:worker -- production --dry-run
       - name: Build static UI preview
-        if: matrix.target == 'ui-preview'
         run: npm run build:ui-preview
-      - name: Build TanStack Start for Cloudflare
-        if: matrix.target != 'ui-preview'
-        run: npm run build:worker -- ${{ matrix.target }}
-      - name: Validate Worker package
-        if: matrix.target != 'ui-preview'
-        run: npm run deploy:worker -- ${{ matrix.target }} --dry-run
