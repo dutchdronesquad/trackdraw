@@ -128,13 +128,13 @@ All inventory entries below are implemented. Layout-only locale providers are co
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clean `npm ci`                    | Passed; Next is absent from the installed graph; zero audit vulnerabilities reported                                                                                 |
 | Lint / strict types / formatting  | Passed                                                                                                                                                               |
-| Complete tests                    | 287 files / 1935 tests passed; no tests skipped                                                                                                                      |
+| Complete tests                    | 288 files / 1936 tests passed; no tests skipped                                                                                                                      |
 | Catalog integrity                 | Zero issues, 168 intentional English fallbacks                                                                                                                       |
 | Hardcoded copy scan               | Zero new issues, 32 baseline occurrences                                                                                                                             |
 | Production and development builds | Passed                                                                                                                                                               |
 | Wrangler package dry runs         | Both targets passed; no upload or promotion                                                                                                                          |
-| Development package               | 7433.67 KiB raw / 1648.66 KiB gzip                                                                                                                                   |
-| Production package                | 7433.63 KiB raw / 1648.13 KiB gzip                                                                                                                                   |
+| Development package               | 7433.63 KiB raw / 1648.82 KiB gzip                                                                                                                                   |
+| Production package                | 7433.59 KiB raw / 1648.19 KiB gzip                                                                                                                                   |
 | Platform/repository budget        | Below 3 MiB compressed; Wrangler's dry run is authoritative                                                                                                          |
 | Server/client separation          | Start import protection and client bundle scan passed; explicit public env allowlist, no local/injected secret values or forbidden Worker imports in browser modules |
 
@@ -155,6 +155,8 @@ Disposable local projects/accounts and local mail capture only; existing browser
 - Dashboard: all ten privileged routes returned 200/no-store for a local admin; real browser overview and metrics navigation rendered. Anonymous and nonprivileged loader authorization tests prevent queries before denial.
 - REST: API-key issuance, personal project/track/overlay reads, invalid bearer 401 and immediate revoked-key denial. Opt-in write keys passed real create/update/idempotent repeat/stale-conflict/archive flows; team-scoped editing passed acquire/renew/release, and missing team context was rejected. HEAD/OPTIONS and unsupported-method 405 were checked on the built Worker.
 - Official MCP SDK smoke client: discovery and OAuth consent, read operations, preview/apply/idempotent retry/revision conflict/recovery, refresh rotation, refreshed access and revocation passed against the built local Worker.
+
+Final review on 14 December reproduced and fixed three remaining issues: the read-only viewer also needs to mount 3D when route navigation changes its view; embeds need the dialog catalog used by their feedback control; and HTTP 405 responses must advertise the allowed methods. All three regressions failed before the fixes and passed afterward. The built local Worker rendered a fresh 2D share in 3D after clicking its intro link, displayed translated embed feedback fields without console errors, and returned `Allow` on a real unsupported API method. The complete suite and both Worker build/package dry runs passed again. These final fixes were validated locally; the disposable hosted environment remains deleted.
 
 ### Disposable hosted Cloudflare acceptance (14 December 2026)
 

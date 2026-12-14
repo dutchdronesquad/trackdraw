@@ -192,7 +192,7 @@ export default function EditorShell({
                     showObstacleNumbers={showObstacleNumbers}
                   />
                 </div>
-                {hasVisited3D ? (
+                {hasVisited3D || tab === "3d" ? (
                   <div
                     className="absolute inset-0"
                     style={{ display: tab === "3d" ? "block" : "none" }}

@@ -18,9 +18,16 @@ describe("viewer route catalogs", () => {
     ]);
   });
 
-  it("keeps embed messages scoped to the share namespace", async () => {
+  it("includes the feedback dialog used by the embed viewer", async () => {
     const catalog = await loadRouteCatalog({ data: "/embed/token" });
-    expect(Object.keys(catalog.messages).join(",")).toBe("common,editor,share");
-    expect(pick).toHaveBeenCalledWith("en", ["common", "editor", "share"]);
+    expect(Object.keys(catalog.messages).join(",")).toBe(
+      "common,dialogs,editor,share"
+    );
+    expect(pick).toHaveBeenCalledWith("en", [
+      "common",
+      "dialogs",
+      "editor",
+      "share",
+    ]);
   });
 });

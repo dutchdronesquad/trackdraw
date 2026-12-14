@@ -3,6 +3,9 @@ import { httpMethodFallbacks } from "@/lib/http-route-methods";
 it("returns empty method rejection instead of an HTML success document", async () => {
   const response = httpMethodFallbacks("GET").ANY();
   expect(response.status).toBe(405);
+  expect(new Set(response.headers.get("Allow")?.split(", "))).toEqual(
+    new Set(["OPTIONS", "GET", "HEAD"])
+  );
   expect(response.headers.has("content-type")).toBe(false);
   expect(await response.text()).toBe("");
 });

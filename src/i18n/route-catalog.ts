@@ -19,17 +19,15 @@ export const loadRouteCatalog = createServerFn({ method: "GET" })
         ] as const)
       : pathname.startsWith("/dashboard")
         ? (["common", "dashboard", "dialogs"] as const)
-        : pathname.startsWith("/share/")
+        : /^\/(share|embed)\//.test(pathname)
           ? (["common", "dialogs", "editor", "share"] as const)
-          : pathname.startsWith("/embed/")
-            ? (["common", "editor", "share"] as const)
-            : /^\/(login|mcp)/.test(pathname)
-              ? (["common", "login"] as const)
-              : pathname.startsWith("/teams/")
-                ? (["common", "dialogs"] as const)
-                : /^\/(privacy|terms)/.test(pathname)
-                  ? (["common", "landing", "legal"] as const)
-                  : (["common", "landing"] as const);
+          : /^\/(login|mcp)/.test(pathname)
+            ? (["common", "login"] as const)
+            : pathname.startsWith("/teams/")
+              ? (["common", "dialogs"] as const)
+              : /^\/(privacy|terms)/.test(pathname)
+                ? (["common", "landing", "legal"] as const)
+                : (["common", "landing"] as const);
     return {
       locale,
       messages: await pickCatalogNamespaces(locale, namespaces),
