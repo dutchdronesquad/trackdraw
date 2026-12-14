@@ -158,7 +158,7 @@ export function EditorWorkspace({
               <ElementPlacementControl />
             ) : null}
           </div>
-          {hasVisited3D ? (
+          {hasVisited3D || show3D ? (
             <div
               className="absolute inset-0 overflow-hidden"
               style={{
