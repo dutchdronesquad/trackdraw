@@ -128,19 +128,19 @@ All inventory entries below are implemented. Layout-only locale providers are co
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clean `npm ci`                    | Passed; Next is absent from the installed graph; zero audit vulnerabilities reported                                                                                 |
 | Lint / strict types / formatting  | Passed                                                                                                                                                               |
-| Complete tests                    | 286 files / 1932 tests passed after the hydration regression test; no tests skipped                                                                                  |
+| Complete tests                    | 287 files / 1935 tests passed; no tests skipped                                                                                                                      |
 | Catalog integrity                 | Zero issues, 168 intentional English fallbacks                                                                                                                       |
 | Hardcoded copy scan               | Zero new issues, 32 baseline occurrences                                                                                                                             |
 | Production and development builds | Passed                                                                                                                                                               |
 | Wrangler package dry runs         | Both targets passed; no upload or promotion                                                                                                                          |
-| Development package               | 7432.88 KiB raw / 1648.71 KiB gzip                                                                                                                                   |
-| Production package                | 7432.84 KiB raw / 1647.92 KiB gzip                                                                                                                                   |
+| Development package               | 7433.67 KiB raw / 1648.66 KiB gzip                                                                                                                                   |
+| Production package                | 7433.63 KiB raw / 1648.13 KiB gzip                                                                                                                                   |
 | Platform/repository budget        | Below 3 MiB compressed; Wrangler's dry run is authoritative                                                                                                          |
 | Server/client separation          | Start import protection and client bundle scan passed; explicit public env allowlist, no local/injected secret values or forbidden Worker imports in browser modules |
 
 The five tests specific to the removed filesystem-only static metadata helper were retired with that unused helper; its request-rendered replacement is covered by route/catalog/SSR checks. Existing product/authorization assertions remain. Real write-key acceptance exposed an existing Better Auth 1.7.30 rejection of `permissions` when forwarded headers make its internal call a client request. Opt-in write issuance now uses the documented server-only call path, deriving `userId` from a freshly validated session; fixed permissions and project restrictions are retained. The negative regression prevents issuance without that session. See [Better Auth API-key server calls](https://better-auth.com/docs/plugins/api-key).
 
-Added regression coverage includes real Router dialog history, query-string fidelity, native response headers/status/cookies, per-loader anonymous/nonprivileged denial before database calls, per-Router locale caching and SSR magic-link hydration.
+Added regression coverage includes real Router dialog history, query-string fidelity, native response headers/status/cookies, per-loader anonymous/nonprivileged denial before database calls, per-Router locale caching, SSR magic-link hydration, request-clock footer rendering, shared-viewer feedback catalogs and mounting 3D after route navigation.
 
 ### Built local Worker and browser
 
@@ -156,14 +156,27 @@ Disposable local projects/accounts and local mail capture only; existing browser
 - REST: API-key issuance, personal project/track/overlay reads, invalid bearer 401 and immediate revoked-key denial. Opt-in write keys passed real create/update/idempotent repeat/stale-conflict/archive flows; team-scoped editing passed acquire/renew/release, and missing team context was rejected. HEAD/OPTIONS and unsupported-method 405 were checked on the built Worker.
 - Official MCP SDK smoke client: discovery and OAuth consent, read operations, preview/apply/idempotent retry/revision conflict/recovery, refresh rotation, refreshed access and revocation passed against the built local Worker.
 
+### Disposable hosted Cloudflare acceptance (14 December 2026)
+
+With explicit authorization, a temporary HTTPS Worker used its own new D1 database, R2 bucket, secrets and synthetic version-2 designs/accounts. Production and the existing development environment were excluded from every write. No real mail provider or automatic cron schedule was configured. After testing, all three temporary resources were deleted and their absence verified; production and development deployment histories exactly matched the captured starting state.
+
+- Hosted magic-link verification/session cookies (`Secure`, `HttpOnly`, `SameSite=Lax`), origin rejection, anonymous/outsider denial and normal-user dashboard denial passed. The browser completed the HTTPS confirmation/login flow. Disposable test tokens were retrieved from the isolated database; SMTP delivery was not tested.
+- Personal/team project reads and writes, invitations and explicit acceptance, leases, stale revision conflicts, handoff and immediate membership revocation passed. Share/embed publication, foreign revocation denial and owner revocation passed.
+- REST read/write keys, team editing, conflict/archive behavior and immediate key revocation passed. The repository's official MCP SDK smoke client passed hosted discovery, OAuth consent, preview/apply, idempotent retry, conflict recovery, refresh rotation and token revocation.
+- The isolated R2 binding passed put/read/delete. A gated temporary probe invoked the unchanged daily scheduled handler: all six cleanup tasks succeeded. This establishes handler execution, not automatic schedule delivery or the separate quarter-hour jobs.
+- Real browser checks exposed and fixed a module-initialization clock returning 1970, missing feedback dialog messages on shared tracks, and an unmounted 3D renderer after link navigation. Final Chrome checks rendered the synthetic shared track in 2D and 3D, translated feedback fields and the correct footer year with no console errors. During deployment rollover an asset briefly returned 404; the published asset subsequently returned 200 and final Chrome checks passed.
+- Wrangler Tail captured 153 events: zero uncaught Worker exceptions and zero HTTP 5xx responses; 152 outcomes were `ok`, one was `canceled`. Observed CPU was p50 12 ms, p95 109 ms, maximum 260 ms, including cold starts and several deployed revisions. This small functional sample is not a load test or evidence of lower runtime cost; CPU remains a release observation item.
+
+Temporary probe endpoints, credentials, fixture data and resource identifiers are excluded from committed source and evidence.
+
 ### Remaining external acceptance
 
-The implementation is reviewable but the issue must remain open until the release owner evaluates these environment/device checks. They are not claimed as passed:
+The implementation is reviewable but the issue remains open for release-owner evaluation of these checks. They are not claimed as passed:
 
-1. Physical passkey registration and login on a supported authenticator, including cancellation and a second device. Local RP challenge and server validation are covered; device interaction is not.
+1. Physical passkey registration and login on a supported authenticator, including cancellation and a second device. Local and isolated HTTPS RP challenges and invalid-response handling passed; physical device interaction did not.
 2. Tauri acceptance is not applicable to this migration base. A follow-up inventory on 14 December confirmed that base `33ae3aec` and this branch contain neither `experiments/tauri-desktop`, `/api/desktop/*`, nor the desktop OAuth migrations. The separate desktop integration branch owns those contracts and its future integration must validate native callbacks against the migrated runtime. No native acceptance is claimed here.
-3. Authorized staged/hosted Worker smoke on the actual HTTPS origins: secure cookies, physical passkey RP/origin, real mail provider, R2 media, WAF/rate limits and browser OAuth callback. Local D1/R2 and dry runs cannot establish hosted acceptance.
-4. Observe scheduled cleanup, CPU/errors and asset/request logs after an explicitly authorized release; record the previous Worker version ID before promotion. No deployment, cron mutation or remote migration was performed by this task.
+3. Release checks on the actual existing HTTPS origins: physical passkey RP/origin, real mail provider, custom-domain WAF/rate limits and browser OAuth callbacks. Disposable hosted acceptance does not establish those environment-specific settings.
+4. Observe automatic daily/quarter-hour schedule delivery, CPU/errors and asset/request logs after an authorized release; record the previous Worker version ID before promotion. This task deployed and migrated only the disposable QA environment, then removed it. It did not promote the migration or change production/development deployments or schedules.
 
 ## Architecture sources
 
