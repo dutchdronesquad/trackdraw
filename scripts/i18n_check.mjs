@@ -159,7 +159,12 @@ function checkLocaleIntegrity() {
       const localeKeys = new Set(Object.keys(localeMessages));
 
       const missing = [...baseKeys].filter((k) => !localeKeys.has(k));
-      const extra = [...localeKeys].filter((k) => !baseKeys.has(k));
+      // Source removals reach target catalogs through the next Crowdin export.
+      // Only explicitly retired keys may remain during that synchronization gap.
+      const retired = new Set(i18nPolicy.retiredSourceKeys?.[namespace] ?? []);
+      const extra = [...localeKeys].filter(
+        (k) => !baseKeys.has(k) && !retired.has(k)
+      );
 
       if (missing.length > 0) {
         console.log(

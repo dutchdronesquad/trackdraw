@@ -120,3 +120,75 @@ it("coalesces pointer moves into one frame and commits the release position", ()
   fireEvent.lostPointerCapture(divider, { pointerId: 3 });
   expect(commit).toHaveBeenLastCalledWith((650 / 1200) * 100);
 });
+
+it("supports keyboard bounds, reset gestures and a persisted split preference", () => {
+  window.localStorage.clear();
+  let observerCallback!: ResizeObserverCallback;
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: ResizeObserverCallback) {
+        observerCallback = callback;
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+  function Workspace() {
+    const [ref, split] = useEditorSplitView(true);
+    return (
+      <div ref={ref}>
+        <button onClick={split.open}>Open split</button>
+        <EditorViewDivider canvasAreaRef={ref} split={split} />
+      </div>
+    );
+  }
+  const { getByRole, unmount } = render(<Workspace />);
+  act(() => {
+    observerCallback(
+      [{ contentRect: { width: 1200 } }] as ResizeObserverEntry[],
+      {} as ResizeObserver
+    );
+  });
+  const divider = getByRole("separator");
+  const expectRatio = (ratio: number) => {
+    expect(divider.getAttribute("aria-valuenow")).toBe(String(ratio));
+    expect(window.localStorage.getItem("trackdraw.editorSplitRatio")).toBe(
+      String(ratio)
+    );
+  };
+  fireEvent.keyDown(divider, { key: "ArrowRight" });
+  expectRatio(51);
+  fireEvent.keyDown(divider, { key: "ArrowLeft" });
+  expectRatio(50);
+  fireEvent.keyDown(divider, { key: "ArrowRight", shiftKey: true });
+  expectRatio(55);
+  fireEvent.keyDown(divider, { key: "Home" });
+  expectRatio(34);
+  fireEvent.keyDown(divider, { key: "ArrowLeft" });
+  expectRatio(34);
+  fireEvent.keyDown(divider, { key: "End" });
+  expectRatio(66);
+  fireEvent.keyDown(divider, { key: "ArrowRight" });
+  expectRatio(66);
+  fireEvent.keyDown(divider, { key: "Enter" });
+  expectRatio(50);
+  fireEvent.keyDown(divider, { key: "ArrowLeft" });
+  fireEvent.doubleClick(divider);
+  expectRatio(50);
+  fireEvent.keyDown(divider, { key: "ArrowRight", shiftKey: true });
+  unmount();
+
+  const reopened = render(<Workspace />);
+  act(() => {
+    observerCallback(
+      [{ contentRect: { width: 1200 } }] as ResizeObserverEntry[],
+      {} as ResizeObserver
+    );
+  });
+  fireEvent.click(reopened.getByRole("button", { name: "Open split" }));
+  expect(reopened.getByRole("separator").getAttribute("aria-valuenow")).toBe(
+    "55"
+  );
+  window.localStorage.clear();
+});

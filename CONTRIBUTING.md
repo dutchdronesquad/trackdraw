@@ -150,6 +150,8 @@ Target catalog directories, namespace files, and keys may be absent until Crowdi
 
 This applies to AI-assisted feature work too: coding agents should add or change only the English source messages. TrackDraw does not use paid Crowdin AI or machine translation to fill new target strings. Crowdin may reuse previously approved perfect Translation Memory matches; contributors translate the remaining copy in Crowdin, and missing messages safely fall back to English until then. A maintainer may also request a separate no-cost assisted seeding batch after the English source has reached Crowdin. Such a batch must contain only missing keys, be uploaded to Crowdin as unapproved translations, and return through the normal localization pull request instead of being committed directly. Keeping target editing and approval inside Crowdin preserves its glossary, translation memory, QA history, and human corrections.
 
+When removing English source keys, list their namespace-relative paths under `retiredSourceKeys` in `lang/i18n-policy.json` while Crowdin still exports their target translations. Only those explicit keys may remain. During each translation export, the Crowdin workflow automatically removes retirement entries that are absent from every mapped target catalog and includes that cleanup in the same `l10n_crowdin` pull request. Never delete target translations directly in a feature PR.
+
 New English keys do not need placeholder copies in every target catalog. Missing target messages safely fall back to English in local server catalogs and generated locale assets. Run these checks when changing product copy:
 
 ```bash
