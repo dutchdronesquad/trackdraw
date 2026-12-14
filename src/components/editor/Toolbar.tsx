@@ -1,8 +1,7 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import dynamic from "next/dynamic";
-import Image from "next/image";
-import Link from "next/link";
+import { browserLazy } from "@/lib/browser-lazy";
+import { Link } from "@tanstack/react-router";
 import { getToolbarToolGroups } from "@/components/editor/tool-icons";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -30,12 +29,13 @@ import { useSessionActions, useUiActions } from "@/store/actions";
 import { authClient } from "@/lib/auth-client";
 import { useEffect, useState } from "react";
 import { CircleHelp, Download, FolderOpen, Import } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import type { Translate } from "@/lib/editor/tool-registry";
 
-const AccountMenu = dynamic(() => import("@/components/editor/AccountMenu"), {
-  ssr: false,
-});
+const AccountMenu = browserLazy(
+  createClientOnlyFn(() => import("@/components/editor/AccountMenu")),
+  {}
+);
 
 function TrackDrawIcon({ className }: { className?: string }) {
   return (
@@ -218,8 +218,8 @@ export default function Toolbar({
         {/* Logo header */}
         <SidebarHeader className="border-border/60 flex h-11 items-center justify-center border-b px-3 py-0">
           <Link
-            href="/"
-            prefetch={false}
+            to="/"
+            preload={false}
             className="flex items-center justify-center rounded-md opacity-90 transition-opacity hover:opacity-100"
             aria-label={t("toolbar.homepageLabel")}
           >
@@ -227,12 +227,17 @@ export default function Toolbar({
               <TrackDrawIcon className="text-foreground/80 size-6" />
             ) : (
               <span className="relative block h-7.5 w-34 select-none">
-                <Image
+                <img
                   src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
                   alt="TrackDraw"
-                  fill
-                  unoptimized
-                  style={{ objectFit: "contain" }}
+
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                  }}
                   draggable={false}
                 />
               </span>

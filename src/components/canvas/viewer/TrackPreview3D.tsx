@@ -1,8 +1,8 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { FlagMotion } from "@/components/canvas/preview3d/flag-motion";
 
-import dynamic from "next/dynamic";
+import { browserLazy } from "@/lib/browser-lazy";
 import { OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -50,12 +50,17 @@ import type {
   TrackPreview3DProps,
 } from "@/components/canvas/editor/TrackPreview3D";
 
-const DroneCamera = dynamic(
-  () =>
+const DroneCamera = browserLazy<
+  Parameters<
+    typeof import("@/components/canvas/preview3d/flythrough").DroneCamera
+  >[0]
+>(
+  createClientOnlyFn(() =>
     import("@/components/canvas/preview3d/flythrough").then((mod) => ({
       default: mod.DroneCamera,
-    })),
-  { ssr: false }
+    }))
+  ),
+  {}
 );
 
 const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(

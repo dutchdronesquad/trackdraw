@@ -1,8 +1,7 @@
-"use client";
-
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useCurrentPath } from "@/hooks/use-url-location";
+
+import { useTranslations } from "use-intl";
 import {
   Bug,
   Check,
@@ -44,7 +43,7 @@ export default function FeedbackDialog({
   onOpenChange,
 }: FeedbackDialogProps) {
   const t = useTranslations("dialogs.feedback");
-  const pathname = usePathname();
+  const pathname = useCurrentPath();
   const isMobile = useIsMobile();
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [title, setTitle] = useState("");

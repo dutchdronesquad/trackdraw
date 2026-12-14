@@ -2,7 +2,7 @@
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import * as en from "@lang/en-US";
 import { useStarterExperience } from "@/components/editor/useStarterExperience";
 import { AccountProjectSyncConflictError } from "@/components/editor/useAccountProjectSync";
@@ -46,9 +46,9 @@ function renderStarterExperience(
     blankDesign,
     ...renderHook(() => useStarterExperience(options), {
       wrapper: ({ children }) => (
-        <NextIntlClientProvider locale="en" messages={en}>
+        <IntlProvider locale="en" messages={en}>
           {children}
-        </NextIntlClientProvider>
+        </IntlProvider>
       ),
     }),
   };

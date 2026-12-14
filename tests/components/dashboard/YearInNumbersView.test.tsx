@@ -11,7 +11,12 @@ import userEvent from "@testing-library/user-event";
 import { YearInNumbersView } from "@/components/dashboard/YearInNumbersView";
 import { getYearInNumbers } from "@/lib/year-in-numbers";
 const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../../helpers/router");
+  return { ...actual, ...createRouterDouble({ useRouter: () => ({ push }) }) };
+});
 afterEach(cleanup);
 const report = () =>
   getYearInNumbers(

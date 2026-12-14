@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/auth/[...all]/route";
 import { getAuth } from "@/lib/server/auth";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/auth", () => ({ getAuth: vi.fn() }));
 const handler = vi.fn(async (request: Request) =>
   Response.json({ body: await request.text() })

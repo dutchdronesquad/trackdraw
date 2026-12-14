@@ -1,7 +1,7 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
-import { useTranslations } from "next-intl";
-import Link from "next/link";
+import { useTranslations } from "use-intl";
+import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@/components/ui/button";
 import { LogIn } from "lucide-react";
 
@@ -46,9 +46,9 @@ export function AccountDialogNotSignedIn() {
           <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
             {t("account.shared.signInBody")}
           </p>
-          <Link
+          <Link<RegisteredRouter, string, string>
             href={`/login?${new URLSearchParams({ callbackURL })}`}
-            prefetch={false}
+            preload={false}
             className={buttonVariants({
               variant: "outline",
               className: "mt-3",

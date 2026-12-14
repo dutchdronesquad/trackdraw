@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { passkeyClient } from "@better-auth/passkey/client";
@@ -93,7 +91,7 @@ function getAuthBaseUrl() {
     return new URL("/api/auth", window.location.origin).toString();
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:8787";
   return new URL("/api/auth", siteUrl).toString();
 }
 
@@ -115,7 +113,10 @@ function removeLocalStorageItem(key: string) {
 }
 
 export function isDevAuthShimEnabled() {
-  return process.env.NODE_ENV === "development";
+  return (
+    process.env.NODE_ENV === "development" &&
+    import.meta.env.VITE_DEV_AUTH_SHIM === "true"
+  );
 }
 
 function readDevAuthRole() {

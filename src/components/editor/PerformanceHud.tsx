@@ -1,7 +1,5 @@
-"use client";
-
 import { motion, useReducedMotion } from "framer-motion";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useMemo, useSyncExternalStore } from "react";
 import { useDeveloperMode } from "@/hooks/account/useDeveloperMode";
 import { useTheme } from "@/hooks/useTheme";

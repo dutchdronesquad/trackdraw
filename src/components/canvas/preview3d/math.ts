@@ -1,5 +1,3 @@
-"use client";
-
 import * as THREE from "three";
 
 export const ROTATION_SNAP_STEP_DEG = 5;

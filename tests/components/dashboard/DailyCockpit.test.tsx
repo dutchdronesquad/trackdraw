@@ -118,7 +118,7 @@ function cockpitData({
 
 describe("DailyCockpit", () => {
   it("keeps recorded failures out of the action queue without a reliable warning", async () => {
-    render(await DailyCockpit({ data: cockpitData() }));
+    render(<DailyCockpit data={cockpitData()} />);
 
     expect(screen.getByText("No action needs attention")).toBeTruthy();
     expect(screen.queryByText("30-day returning creators")).toBeNull();
@@ -153,7 +153,7 @@ describe("DailyCockpit", () => {
     const data = cockpitData();
     data.operations.apiKeysNearLimit = 2;
 
-    render(await DailyCockpit({ data }));
+    render(<DailyCockpit data={data} />);
 
     expect(screen.getByText("1 item needs attention")).toBeTruthy();
     expect(
@@ -167,7 +167,7 @@ describe("DailyCockpit", () => {
   });
 
   it("surfaces failures when their rate triggers a reliable warning", async () => {
-    render(await DailyCockpit({ data: cockpitData({ failureWarning: true }) }));
+    render(<DailyCockpit data={cockpitData({ failureWarning: true })} />);
 
     expect(screen.getByText("1 item needs attention")).toBeTruthy();
     expect(screen.getByText("Publication and export attempts")).toBeTruthy();
@@ -192,7 +192,7 @@ describe("DailyCockpit", () => {
       score: 4,
     };
 
-    render(await DailyCockpit({ data }));
+    render(<DailyCockpit data={data} />);
 
     expect(screen.getByText("1 item needs attention")).toBeTruthy();
     expect(screen.getByText("Reliable product warning")).toBeTruthy();
@@ -202,7 +202,7 @@ describe("DailyCockpit", () => {
   it("lists accounts reaching their removal date as an action", async () => {
     const data = cockpitData();
     data.operations.upcomingAccountRemovals = 2;
-    render(await DailyCockpit({ data }));
+    render(<DailyCockpit data={data} />);
 
     expect(screen.getByText("1 item needs attention")).toBeTruthy();
     expect(

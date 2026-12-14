@@ -1,7 +1,5 @@
-"use client";
-
 import { ArrowUpRight, CodeXml, Palette } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { Reveal } from "@/components/landing/Motion";
 
 export function RelatedToolsSection() {

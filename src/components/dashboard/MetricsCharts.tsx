@@ -1,9 +1,7 @@
-"use client";
-
 import { forwardRef, useId, useMemo, useRef, useState } from "react";
 import MetricsTooltipCard from "@/components/dashboard/MetricsTooltipCard";
 import ToneBadge from "@/components/dashboard/ToneBadge";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { CalendarIcon, ChevronRight } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import {

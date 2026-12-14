@@ -1,5 +1,3 @@
-"use client";
-
 import {
   useCallback,
   useId,
@@ -9,7 +7,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Info } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useEditor } from "@/store/editor";
 import {
   getPolylineManeuverDetections,

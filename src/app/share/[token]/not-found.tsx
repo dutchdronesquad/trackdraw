@@ -1,9 +1,9 @@
 import { ArrowRight, RefreshCcw, Unlink } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "use-intl";
 import SharePageStatus from "../SharePageStatus";
 
-export default async function ShareNotFound() {
-  const t = await getTranslations("share");
+export default function ShareNotFound() {
+  const t = useTranslations("share");
 
   return (
     <SharePageStatus

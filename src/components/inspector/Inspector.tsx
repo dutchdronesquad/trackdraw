@@ -1,5 +1,3 @@
-"use client";
-
 import {
   memo,
   useCallback,
@@ -27,7 +25,7 @@ import { selectDesignShapes, selectSelectedShapes } from "@/store/selectors";
 import { shapesToPreset } from "@/lib/planning/layout-presets";
 import { useAccountPresetSync } from "@/store/useAccountPresetSync";
 import { useSavePresetTrigger } from "@/store/save-preset-trigger";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 export interface InspectorProps {
   headerAction?: ReactNode;

@@ -2,14 +2,22 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useLocaleStore } from "@/store/locale";
 import common from "@lang/en-US/common.json";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({ useRouter: () => ({ refresh }) }),
+  };
+});
 
 describe("LanguagePicker", () => {
   beforeEach(() => {
@@ -24,9 +32,9 @@ describe("LanguagePicker", () => {
     async (variant) => {
       const user = userEvent.setup();
       render(
-        <NextIntlClientProvider locale="en" messages={{ common }}>
+        <IntlProvider locale="en" messages={{ common }}>
           <LanguagePicker variant={variant} />
-        </NextIntlClientProvider>
+        </IntlProvider>
       );
       const trigger = screen.getByRole("combobox", { name: "Language" });
       trigger.focus();

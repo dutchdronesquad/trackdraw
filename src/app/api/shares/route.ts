@@ -1,5 +1,4 @@
 import { TeamProjectError } from "@/lib/server/team-project-error";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auditEventTypes } from "@/lib/audit-events";
 import { parseDesign } from "@/lib/track/design";
@@ -23,7 +22,7 @@ export async function GET(request: Request) {
   try {
     const user = await getCurrentUserFromHeaders(request.headers);
     if (!user) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Authentication required" },
         { status: 401 }
       );
@@ -34,14 +33,14 @@ export async function GET(request: Request) {
 
     if (projectId) {
       const share = await getShareByProjectIdForUser(user.id, projectId);
-      return NextResponse.json({ ok: true, share });
+      return Response.json({ ok: true, share });
     }
 
     const shares = await getSharesByUserId(user.id);
-    return NextResponse.json({ ok: true, shares });
+    return Response.json({ ok: true, shares });
   } catch (error) {
     console.error("[TrackDraw] Failed to list shares", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to list shares" },
       { status: 500 }
     );
@@ -59,10 +58,7 @@ const createShareRequestSchema = z.object({
 
 export async function POST(request: Request) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -71,14 +67,14 @@ export async function POST(request: Request) {
 
     const design = parseDesign(body.design);
     if (!design) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid design payload" },
         { status: 400 }
       );
     }
 
     if (body.projectId && !user) {
-      return NextResponse.json(
+      return Response.json(
         {
           ok: false,
           error: "Project-linked publish requires an authenticated user",
@@ -90,7 +86,7 @@ export async function POST(request: Request) {
     if (body.projectId && user) {
       const project = await getProjectForUser(body.projectId, user.id);
       if (!project) {
-        return NextResponse.json(
+        return Response.json(
           { ok: false, error: "Project not found" },
           { status: 404 }
         );
@@ -150,7 +146,7 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json({
+    return Response.json({
       ok: true,
       share: {
         token: share.token,
@@ -163,12 +159,12 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof TeamProjectError)
-      return NextResponse.json(
+      return Response.json(
         { ok: false, code: error.code },
         { status: error.status }
       );
     if (error instanceof ProjectVersionConflictError)
-      return NextResponse.json(
+      return Response.json(
         { ok: false, code: "project_version_conflict", error: error.message },
         { status: 409 }
       );
@@ -177,6 +173,6 @@ export async function POST(request: Request) {
         ? "Invalid share publish payload"
         : "Failed to publish share";
     console.error("[TrackDraw] Failed to publish share", { error });
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return Response.json({ ok: false, error: message }, { status: 500 });
   }
 }

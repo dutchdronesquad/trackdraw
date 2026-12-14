@@ -1,8 +1,6 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { ExternalLink, RefreshCw } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { cn } from "@/lib/utils";
 
 export function ApiKeyActions({
@@ -16,8 +14,8 @@ export function ApiKeyActions({
   return (
     <div className="flex shrink-0 items-center gap-3">
       <Link
-        href="/api/docs"
-        prefetch={false}
+        to="/api/docs"
+        preload={false}
         target="_blank"
         rel="noreferrer"
         className="text-brand-primary inline-flex items-center gap-1 text-xs hover:underline"

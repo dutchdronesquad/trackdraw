@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import type React from "react";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ElevationChart from "@/components/inspector/ElevationChart";
@@ -29,7 +29,7 @@ vi.mock("@/components/AppTooltip", () => ({
 
 function renderElevationChart() {
   render(
-    <NextIntlClientProvider
+    <IntlProvider
       locale="en"
       messages={{
         common: { actions: { close: "Close" } },
@@ -37,7 +37,7 @@ function renderElevationChart() {
       }}
     >
       <ElevationChart />
-    </NextIntlClientProvider>
+    </IntlProvider>
   );
 }
 

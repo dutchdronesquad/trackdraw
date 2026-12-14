@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 
 vi.mock("@/lib/server/auth", () => ({
   getAuth: vi.fn(),
 }));
+
+vi.mock("@/lib/server/auth-session", () => ({
+  getCurrentUserFromHeaders: vi.fn(),
+}));
+import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
 
 vi.mock("@/lib/server/db", () => ({
   getDatabase: vi.fn(),
@@ -227,10 +232,20 @@ describe("API key server helpers", () => {
 });
 
 it("issues mutation permissions only after explicit opt-in, preserving the selected team context", async () => {
-  const createApiKey = vi.fn(async () => ({ ...apiKeyRecord, key: "td_test" }));
+  const createApiKey = vi.fn(async (_options: unknown) => ({
+    ...apiKeyRecord,
+    key: "td_test",
+  }));
   vi.mocked(getAuth).mockResolvedValue({ api: { createApiKey } } as never);
   const headers = new Headers();
   const projectAccess = { mode: "all" as const, teamId: "club" };
+  vi.mocked(getCurrentUserFromHeaders).mockResolvedValue({
+    id: "live-owner",
+    role: "user",
+    name: null,
+    email: null,
+    image: null,
+  });
   await createApiKeyForSession({
     headers,
     name: "Team",
@@ -238,9 +253,11 @@ it("issues mutation permissions only after explicit opt-in, preserving the selec
     projectAccess,
     writeAccess: true,
   });
+  expect(createApiKey.mock.calls[0]?.[0]).not.toHaveProperty("headers");
   expect(createApiKey).toHaveBeenCalledWith(
     expect.objectContaining({
       body: expect.objectContaining({
+        userId: "live-owner",
         metadata: { projectAccess },
         permissions: {
           tracks: ["read"],
@@ -249,6 +266,21 @@ it("issues mutation permissions only after explicit opt-in, preserving the selec
       }),
     })
   );
+});
+
+it("cannot issue server-only mutation permissions without a current session", async () => {
+  const createApiKey = vi.fn();
+  vi.mocked(getAuth).mockResolvedValue({ api: { createApiKey } } as never);
+  vi.mocked(getCurrentUserFromHeaders).mockResolvedValue(null);
+  await expect(
+    createApiKeyForSession({
+      headers: new Headers(),
+      name: "Denied",
+      expiresInDays: 7,
+      writeAccess: true,
+    })
+  ).rejects.toThrow("Authentication required");
+  expect(createApiKey).not.toHaveBeenCalled();
 });
 
 it("updates only scope metadata using the existing session-owned key", async () => {

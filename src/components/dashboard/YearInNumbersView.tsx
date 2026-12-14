@@ -1,8 +1,6 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useNavigate } from "@tanstack/react-router";
+import { useLocale, useTranslations } from "use-intl";
 import {
   ChevronDown,
   Eye,
@@ -48,7 +46,8 @@ export function YearInNumbersView({
 }) {
   const t = useTranslations("dashboard.yearInNumbers");
   const locale = useLocale();
-  const router = useRouter();
+
+  const navigate = useNavigate();
   const [recapOpen, setRecapOpen] = useState(false);
   const format = new Intl.NumberFormat(locale);
   const dateFormat = new Intl.DateTimeFormat(locale, {
@@ -94,7 +93,9 @@ export function YearInNumbersView({
             name="year"
             value={String(report.year)}
             onValueChange={(year) =>
-              router.push(`/dashboard/metrics/year-in-numbers?year=${year}`)
+              navigate({
+                href: `/dashboard/metrics/year-in-numbers?year=${year}`,
+              })
             }
           >
             <SelectTrigger

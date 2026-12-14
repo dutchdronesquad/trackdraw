@@ -1,8 +1,8 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { ArrowRight, Bot, CheckCircle2, Users } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import { Reveal } from "@/components/landing/Motion";
 
 export function CollaborationSection() {
@@ -43,9 +43,9 @@ export function CollaborationSection() {
                 </li>
               ))}
             </ul>
-            <Link
+            <Link<RegisteredRouter, string, string>
               href="/studio?dialog=account&section=teams"
-              prefetch={false}
+              preload={false}
               className="bg-brand-primary mt-7 inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium text-white transition hover:brightness-110"
             >
               {t("teams.action")}

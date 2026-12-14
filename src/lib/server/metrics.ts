@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import type { ProductActivityAnalysis } from "@/lib/metrics-analysis";
 import { getProductActivityAnalysis } from "@/lib/server/metrics-analysis";

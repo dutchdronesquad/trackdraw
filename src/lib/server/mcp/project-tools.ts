@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import { getDesignShapes } from "@/lib/track/design";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";

@@ -244,6 +244,7 @@ export function normalizePreferredLanguage(
 
 export function trackLocalizationDemand(locale: SupportedLocale) {
   if (
+    import.meta.env.VITE_UI_PREVIEW === "true" ||
     typeof window === "undefined" ||
     process.env.NODE_ENV === "test" ||
     getProductAnalyticsDisabled() ||

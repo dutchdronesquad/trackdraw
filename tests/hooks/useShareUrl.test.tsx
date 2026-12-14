@@ -11,9 +11,17 @@ const routeState = vi.hoisted(() => ({
   params: {} as { token?: string },
 }));
 
-vi.mock("next/navigation", () => ({
-  useParams: () => routeState.params,
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      useParams: () => routeState.params,
+    }),
+  };
+});
 
 describe("useShareUrl", () => {
   beforeEach(() => {

@@ -1,8 +1,7 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
-import Image from "next/image";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -51,12 +50,12 @@ function MenuRow({
   isLast: boolean;
   onClick: () => void;
 }) {
-  const MenuLink = href.includes("#") ? "a" : Link;
+  const MenuLink = "a";
 
   return (
     <MenuLink
       href={href}
-      prefetch={href === "/" ? false : undefined}
+
       onClick={onClick}
       className={cn(
         "hover:bg-muted/70 flex items-center gap-3 px-3 py-2.5 transition-colors",
@@ -109,23 +108,37 @@ function BrandLogo({ className = "h-8 w-auto" }: { className?: string }) {
   return (
     <span className={cn("inline-flex", className)}>
       <span className="relative block aspect-17/4 h-full dark:hidden">
-        <Image
+        <img
           src="/assets/brand/trackdraw-logo-color-lightbg.svg"
           alt="TrackDraw"
-          fill
-          priority
-          unoptimized
-          style={{ objectFit: "contain" }}
+
+          fetchPriority="high"
+          loading="eager"
+
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+          }}
         />
       </span>
       <span className="relative hidden aspect-17/4 h-full dark:block">
-        <Image
+        <img
           src="/assets/brand/trackdraw-logo-color-darkbg.svg"
           alt="TrackDraw"
-          fill
-          priority
-          unoptimized
-          style={{ objectFit: "contain" }}
+
+          fetchPriority="high"
+          loading="eager"
+
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+          }}
         />
       </span>
     </span>
@@ -201,8 +214,8 @@ export function PublicSiteHeader({
     <header className="border-border/40 bg-background/75 sticky top-0 z-50 border-b backdrop-blur-xl backdrop-saturate-150">
       <nav className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
         <Link
-          href="/"
-          prefetch={false}
+          to="/"
+          preload={false}
           aria-label={t("header.logoAriaLabel")}
           className="flex items-center"
         >
@@ -216,20 +229,19 @@ export function PublicSiteHeader({
             const isActive =
               (currentPage === "home" && item.key === "home") ||
               (currentPage === "contact" && item.key === "contact");
-            const NavLink = href.includes("#") ? "a" : Link;
 
             return (
-              <NavLink
+              <a
                 key={item.key}
                 href={href}
-                prefetch={href === "/" ? false : undefined}
+
                 className={cn(
                   "hover:text-foreground transition-colors",
                   isActive && "text-foreground"
                 )}
               >
                 {item.label}
-              </NavLink>
+              </a>
             );
           })}
         </div>
@@ -247,9 +259,9 @@ export function PublicSiteHeader({
 
             <div className="flex items-center gap-3">
               {user ? (
-                <Link
+                <Link<RegisteredRouter, string, string>
                   href={accountHref}
-                  prefetch={false}
+                  preload={false}
                   aria-label={t("header.account")}
                   className="text-muted-foreground hover:text-foreground inline-flex h-9 items-center gap-2 rounded-full px-1 transition-colors"
                 >
@@ -261,16 +273,16 @@ export function PublicSiteHeader({
                 </Link>
               ) : (
                 <Link
-                  href="/login"
-                  prefetch={false}
+                  to="/login"
+                  preload={false}
                   className="text-muted-foreground hover:text-foreground inline-flex h-9 items-center px-1 text-sm font-medium transition-colors"
                 >
                   {t("header.login")}
                 </Link>
               )}
               <Link
-                href="/studio"
-                prefetch={false}
+                to="/studio"
+                preload={false}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E93DB] px-4 text-sm font-medium text-white shadow-md shadow-[#1E93DB]/30 transition hover:brightness-110"
               >
                 {t("header.openStudio")} <ArrowRight className="size-3.5" />
@@ -280,9 +292,9 @@ export function PublicSiteHeader({
 
           <div className="flex items-center gap-2 sm:hidden">
             {user ? (
-              <Link
+              <Link<RegisteredRouter, string, string>
                 href={accountHref}
-                prefetch={false}
+                preload={false}
                 aria-label={t("header.account")}
                 className="inline-flex size-8 items-center justify-center"
               >
@@ -294,8 +306,8 @@ export function PublicSiteHeader({
               </Link>
             ) : (
               <Link
-                href="/login"
-                prefetch={false}
+                to="/login"
+                preload={false}
                 aria-label={t("header.login")}
                 className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex size-8 items-center justify-center rounded-md transition-colors"
               >
@@ -378,8 +390,8 @@ export function PublicSiteHeader({
                     </div>
 
                     <Link
-                      href="/studio"
-                      prefetch={false}
+                      to="/studio"
+                      preload={false}
                       onClick={() => setOpenMobileMenu(false)}
                       className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#1E93DB] px-4 text-sm font-medium text-white shadow-md shadow-[#1E93DB]/25 transition hover:brightness-110"
                     >

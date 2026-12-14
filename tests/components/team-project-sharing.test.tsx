@@ -10,15 +10,23 @@ import {
 import { createDefaultDesign } from "@/lib/track/design";
 import { useEditor } from "@/store/editor";
 import { createMemoryStorage } from "../helpers/storage";
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("view=2d"),
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      useSearchParams: () => new URLSearchParams("view=2d"),
+    }),
+  };
+});
 vi.mock("@/lib/auth-client", () => ({
   authClient: {
     useSession: () => ({ data: { user: { id: "owner", name: "Owner" } } }),
   },
 }));
-vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("@/lib/browser-lazy", () => ({ browserLazy: () => () => null }));
 vi.mock("@/components/SidebarDialog", () => ({
   SidebarDialog: ({
     children,

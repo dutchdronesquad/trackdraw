@@ -1,9 +1,9 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { EmailPreviewFrame } from "@/components/dev/EmailPreviewFrame";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -101,10 +101,10 @@ export default function EmailPreviewWorkspace({
                   {flowTemplates.map((template) => {
                     const isActive = template.key === activeKey;
                     return (
-                      <Link
+                      <Link<RegisteredRouter, string, string>
                         key={template.key}
                         href={`/dashboard/email-preview?template=${template.key}`}
-                        prefetch={false}
+                        preload={false}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
                           "flex gap-3 border-l-2 px-4 py-2.5 transition-colors",

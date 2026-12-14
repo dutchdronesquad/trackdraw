@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Plus,
   ArrowDown,
@@ -17,7 +15,7 @@ import {
   Unlock,
   Ungroup,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { authClient } from "@/lib/auth-client";
 import { useSavePresetTrigger } from "@/store/save-preset-trigger";
 import {

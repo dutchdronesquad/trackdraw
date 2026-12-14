@@ -1,28 +1,20 @@
-import { notFound } from "next/navigation";
-import { getSharePageData } from "@/lib/server/share-page-data";
+import { notFound } from "@tanstack/react-router";
 import { parseEditorView } from "@/lib/editor/view";
 import ShareViewer from "../ShareViewer";
 import ShareError from "../ShareError";
 import ShareExpired from "../ShareExpired";
 import ShareRevoked from "../ShareRevoked";
 
-type ShareTokenPageProps = {
-  params: Promise<{
-    token: string;
-  }>;
-  searchParams?: Promise<{
-    view?: string;
-  }>;
-};
-
-export default async function ShareTokenPage({
-  params,
-  searchParams,
-}: ShareTokenPageProps) {
-  const { token } = await params;
-  const resolvedSearchParams = searchParams ? await searchParams : undefined;
-  const { resolvedShare } = await getSharePageData(token);
-
+import type { ResolvedShareView } from "@/lib/server/share-resolution";
+export default function ShareTokenPage({
+  token,
+  view,
+  resolvedShare,
+}: {
+  token: string;
+  view?: string;
+  resolvedShare: ResolvedShareView;
+}) {
   if (resolvedShare.status === "available") {
     return (
       <>
@@ -30,7 +22,7 @@ export default async function ShareTokenPage({
           design={resolvedShare.design}
           shareToken={token}
           studioSeedToken={resolvedShare.studioSeedToken}
-          initialTab={parseEditorView(resolvedSearchParams?.view) ?? "2d"}
+          initialTab={parseEditorView(view) ?? "2d"}
         />
       </>
     );
@@ -48,5 +40,5 @@ export default async function ShareTokenPage({
     return <ShareError />;
   }
 
-  notFound();
+  throw notFound();
 }

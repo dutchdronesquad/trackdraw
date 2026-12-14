@@ -1,9 +1,9 @@
 import { ArrowRight, Clock3, RefreshCcw } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "use-intl";
 import SharePageStatus from "./SharePageStatus";
 
-export default async function ShareExpired() {
-  const t = await getTranslations("share");
+export default function ShareExpired() {
+  const t = useTranslations("share");
 
   return (
     <SharePageStatus

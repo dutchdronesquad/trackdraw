@@ -9,7 +9,7 @@ import {
   MCP_DEFAULT_SCOPES,
 } from "@/lib/server/mcp/oauth-metadata";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const secret = "trackdraw-oauth-test-secret-at-least-32-characters";
 const origin = "https://trackdraw.app";
 let auth: ReturnType<typeof makeAuth>;

@@ -1,7 +1,7 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { browserLazy } from "@/lib/browser-lazy";
+import { useTranslations } from "use-intl";
 import {
   useEffect,
   type ReactNode,
@@ -25,9 +25,9 @@ import type { EditorView } from "@/lib/editor/view";
 import type { RefObject } from "react";
 import { Spinner } from "@/components/ui/spinner";
 
-const TrackCanvas = dynamic<TrackCanvasProps>(
-  () => import("@/components/canvas/editor/TrackCanvas"),
-  { ssr: false }
+const TrackCanvas = browserLazy<TrackCanvasProps>(
+  createClientOnlyFn(() => import("@/components/canvas/editor/TrackCanvas")),
+  {}
 ) as ForwardRefExoticComponent<
   TrackCanvasProps & RefAttributes<TrackCanvasHandle>
 >;
@@ -36,11 +36,10 @@ function loadTrackPreview3D() {
   return import("@/components/canvas/editor/TrackPreview3D");
 }
 
-const TrackPreview3D = dynamic<TrackPreview3DProps>(
-  () => loadTrackPreview3D(),
+const TrackPreview3D = browserLazy<TrackPreview3DProps>(
+  createClientOnlyFn(() => loadTrackPreview3D()),
   {
-    ssr: false,
-    loading: Loading3D,
+    fallback: Loading3D,
   }
 ) as ForwardRefExoticComponent<
   TrackPreview3DProps & RefAttributes<TrackPreview3DHandle>
@@ -159,7 +158,7 @@ export function EditorWorkspace({
               <ElementPlacementControl />
             ) : null}
           </div>
-          {hasVisited3D ? (
+          {hasVisited3D || show3D ? (
             <div
               className="absolute inset-0 overflow-hidden"
               style={{

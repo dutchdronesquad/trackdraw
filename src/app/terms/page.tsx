@@ -1,7 +1,5 @@
-"use client";
-
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import { Footer } from "@/components/landing/Footer";
 import { PublicSiteHeader } from "@/components/landing/PublicSiteHeader";
 
@@ -95,8 +93,8 @@ export default function TermsPage() {
                 {t.rich("terms.seePrivacy", {
                   link: (chunks) => (
                     <Link
-                      href="/privacy"
-                      prefetch={false}
+                      to="/privacy"
+                      preload={false}
                       className="text-brand-primary hover:text-brand-primary/85 font-medium transition-colors"
                     >
                       {chunks}

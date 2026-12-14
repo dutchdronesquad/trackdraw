@@ -1,8 +1,8 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { Fragment, useMemo } from "react";
-import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useLocale, useTranslations } from "use-intl";
 import {
   Bar,
   BarChart,
@@ -602,7 +602,7 @@ export function SharingHealthGrid({
   return (
     <div className="grid grid-cols-3">
       {cells.map((cell, index) => (
-        <Link
+        <Link<RegisteredRouter, string, string>
           key={cell.key}
           href={cell.href}
           className={cn(
@@ -669,7 +669,7 @@ export function EmbedSitesTable({ usage }: { usage: ProductUsageMetrics }) {
                 {referrer.hostname}
               </td>
               <td className={cn(tableClass.cell, "py-2.5")}>
-                <Link
+                <Link<RegisteredRouter, string, string>
                   href={`/share/${referrer.shareToken}`}
                   className="hover:underline hover:underline-offset-4"
                 >

@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { IntlProvider } from "use-intl";
+import dialogs from "@lang/en-US/dialogs.json";
 import { renderToReadableStream } from "react-dom/server";
 import {
   cleanup,
@@ -221,9 +223,11 @@ it("offers a member only their own role and a confirmed leave action", async () 
   );
 });
 it("renders the direct invitation route with its own translations", async () => {
-  const page = await InvitationRoute({
-    params: Promise.resolve({ invitationId: "invite" }),
-  });
+  const page = (
+    <IntlProvider locale="en" messages={{ dialogs }}>
+      <InvitationRoute invitationId="invite" />
+    </IntlProvider>
+  );
   const stream = await renderToReadableStream(page, { onError: () => {} });
   const html = await new Response(stream).text();
   expect(html).toContain("Team invitation");

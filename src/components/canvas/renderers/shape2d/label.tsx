@@ -1,5 +1,3 @@
-"use client";
-
 import { Group, Rect, Text } from "react-konva";
 import type { LabelShape } from "@/lib/types";
 

@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import type { ProjectActor } from "@/lib/server/project-authorization";
 import { TeamProjectError } from "@/lib/server/team-project-error";
 import { z } from "zod";

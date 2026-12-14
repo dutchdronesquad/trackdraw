@@ -1,10 +1,8 @@
 import { getSiteUrl } from "@/lib/seo";
-import { NextResponse } from "next/server";
 import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
 import { getProjectForUser } from "@/lib/server/projects";
 
-// A route handler avoids the intentionally static Studio layout's empty headers.
-export const dynamic = "force-dynamic";
+// Resolve the authenticated opening link before entering the browser editor.
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ projectId: string }> }
@@ -13,10 +11,16 @@ export async function GET(
   const user = await getCurrentUserFromHeaders(request.headers);
   const path = `/studio/open/${encodeURIComponent(projectId)}`;
   if (!user) {
-    const response = NextResponse.redirect(
-      new URL(`/login?callbackURL=${encodeURIComponent(path)}`, getSiteUrl())
-    );
-    response.headers.set("Cache-Control", "no-store");
+    const response = new Response(null, {
+      status: 307,
+      headers: {
+        Location: new URL(
+          `/login?callbackURL=${encodeURIComponent(path)}`,
+          getSiteUrl()
+        ).href,
+        "Cache-Control": "no-store",
+      },
+    });
     return response;
   }
   if (!(await getProjectForUser(projectId, user.id)))
@@ -27,9 +31,14 @@ export async function GET(
         "Content-Type": "text/plain; charset=utf-8",
       },
     });
-  const response = NextResponse.redirect(
-    new URL(`/studio?project=${encodeURIComponent(projectId)}`, getSiteUrl())
-  );
-  response.headers.set("Cache-Control", "no-store");
-  return response;
+  return new Response(null, {
+    status: 307,
+    headers: {
+      Location: new URL(
+        `/studio?project=${encodeURIComponent(projectId)}`,
+        getSiteUrl()
+      ).href,
+      "Cache-Control": "no-store",
+    },
+  });
 }

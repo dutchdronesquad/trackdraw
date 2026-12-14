@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useMemo, useRef } from "react";
 import type { Group as KonvaGroup } from "konva/lib/Group";
 import type { Stage as KonvaStage } from "konva/lib/Stage";

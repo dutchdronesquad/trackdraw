@@ -1,5 +1,3 @@
-"use client";
-
 import { Group, Rect, Text } from "react-konva";
 import { getStartFinish2DShape } from "@/lib/track/shape2d";
 import { getShapeTimingMarker, getTimingMarkerColor } from "@/lib/track/timing";

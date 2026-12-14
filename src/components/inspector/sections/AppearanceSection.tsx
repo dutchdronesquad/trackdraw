@@ -1,13 +1,11 @@
-"use client";
 import { ExternalLink, Info, RotateCw } from "lucide-react";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import Image from "next/image";
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   discoverAppearances,
   loadAppearance,
@@ -112,13 +110,13 @@ export function AppearanceSection(props: AppearanceSectionProps) {
     <Section title={t("title")} defaultOpen>
       <div className="space-y-2">
         {!mixed && resolved?.panels.top ? (
-          <Image
+          <img
             key={resolved.panels.top}
             src={`${OBSTACLE_ASSETS_URL}${resolved.panels.top.slice("/assets/registry".length)}`}
             alt=""
             width={480}
             height={96}
-            unoptimized
+
             className="h-14 w-full rounded-md object-contain lg:h-12"
             onError={(event) => {
               event.currentTarget.hidden = true;

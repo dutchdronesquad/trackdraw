@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMigratedDatabase, sqliteD1 } from "../../helpers/sqlite-d1";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const mocks = vi.hoisted(() => ({ getDatabase: vi.fn() }));
 vi.mock("@/lib/server/db", () => ({ getDatabase: mocks.getDatabase }));
 

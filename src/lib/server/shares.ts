@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import { publicTeamSnapshot } from "@/lib/track/public-snapshot";
 import { shareManagementPredicate } from "./share-management";
 import { TeamProjectError } from "./team-project-error";

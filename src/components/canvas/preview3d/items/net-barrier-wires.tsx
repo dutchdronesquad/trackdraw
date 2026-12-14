@@ -1,5 +1,3 @@
-"use client";
-
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 

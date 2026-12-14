@@ -1,5 +1,3 @@
-"use client";
-
 import { useProjectLibrary } from "@/store/project-library";
 import { TeamLibrary } from "./TeamLibrary";
 import { MoveProject } from "./MoveProject";
@@ -15,7 +13,7 @@ import { ProjectManagerAccountTab } from "./AccountTab";
 import { ProjectManagerRestoreTab } from "./RestoreTab";
 import { ProjectManagerSharesTab } from "./SharesTab";
 import type { ProjectSyncMeta } from "@/components/editor/useAccountProjectSync";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 interface ProjectManagerDialogProps {
   userId?: string;

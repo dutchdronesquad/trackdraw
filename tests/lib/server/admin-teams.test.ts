@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { createMigratedDatabase, sqliteD1 } from "../../helpers/sqlite-d1";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 import {
   correctTeamOwner,
   listAdminTeams,

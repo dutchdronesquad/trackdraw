@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import type { AccountRole } from "@/lib/account/roles";
 import { getAccountRoleLabel } from "@/lib/account/roles";

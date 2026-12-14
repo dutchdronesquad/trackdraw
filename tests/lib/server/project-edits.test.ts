@@ -12,7 +12,7 @@ import {
   saveProjectForUser,
   archiveProjectForUser,
 } from "@/lib/server/projects";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/db", () => ({ getDatabase: vi.fn() }));
 vi.mock("@/lib/server/shares", () => ({ revokeSharesForProject: vi.fn() }));
 let sqlite: ReturnType<typeof createMigratedDatabase>;

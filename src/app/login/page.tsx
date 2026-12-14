@@ -1,9 +1,6 @@
-"use client";
-
 import { FormEvent, useEffect, useState, useSyncExternalStore } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import {
   Cloud,
   Fingerprint,
@@ -140,29 +137,43 @@ export default function LoginPage() {
       <div className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 py-6 sm:px-8 lg:px-10">
         <header className="flex items-center justify-between">
           <Link
-            href="/"
-            prefetch={false}
+            to="/"
+            preload={false}
             className="flex items-center rounded-sm opacity-90 transition-opacity hover:opacity-100"
             aria-label={t("goHome")}
           >
             <span className="relative block h-8 w-36 sm:h-9 sm:w-40">
-              <Image
+              <img
                 src="/assets/brand/trackdraw-logo-mono-lightbg.svg"
                 alt="TrackDraw"
-                fill
-                priority
-                unoptimized
-                style={{ objectFit: "contain" }}
+
+                fetchPriority="high"
+                loading="eager"
+
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                }}
                 className="dark:hidden"
                 draggable={false}
               />
-              <Image
+              <img
                 src="/assets/brand/trackdraw-logo-mono-darkbg.svg"
                 alt="TrackDraw"
-                fill
-                priority
-                unoptimized
-                style={{ objectFit: "contain" }}
+
+                fetchPriority="high"
+                loading="eager"
+
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                }}
                 className="hidden dark:block"
                 draggable={false}
               />
@@ -170,8 +181,8 @@ export default function LoginPage() {
           </Link>
 
           <Link
-            href="/studio"
-            prefetch={false}
+            to="/studio"
+            preload={false}
             className="text-muted-foreground hover:text-foreground text-sm transition-colors"
           >
             {t("backToStudio")}

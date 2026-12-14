@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import { cache } from "react";
 import { resolveShareView } from "@/lib/server/share-resolution";

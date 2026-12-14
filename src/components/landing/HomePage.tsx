@@ -1,6 +1,4 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   DEFAULT_LANDING_DEMO_POSTER,
   SITE_AUTHOR,
@@ -10,7 +8,7 @@ import {
   getSiteUrl,
   serializeJsonLd,
 } from "@/lib/seo";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { Footer } from "@/components/landing/Footer";
 import { PublicSiteHeader } from "@/components/landing/PublicSiteHeader";
 import VersionTag from "@/components/VersionTag";
@@ -279,8 +277,8 @@ export default function Home() {
                 className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
               >
                 <Link
-                  href="/studio"
-                  prefetch={false}
+                  to="/studio"
+                  preload={false}
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#1E93DB] px-6 text-sm font-medium text-white shadow-lg shadow-[#1E93DB]/25 transition hover:brightness-110"
                 >
                   {t("hero.ctaStudio")} <ArrowRight className="size-3.5" />

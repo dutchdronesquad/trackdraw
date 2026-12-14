@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import { registerTeamTools } from "./team-tools";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";

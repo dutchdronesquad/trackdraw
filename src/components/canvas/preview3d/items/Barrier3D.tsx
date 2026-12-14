@@ -1,5 +1,3 @@
-"use client";
-
 import * as THREE from "three";
 import { NetBarrierWires } from "./net-barrier-wires";
 import { useMemo } from "react";

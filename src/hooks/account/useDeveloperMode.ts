@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 const DEVELOPER_MODE_STORAGE_KEY = "trackdraw:developer-mode";

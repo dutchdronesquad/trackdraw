@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
 import { isTrustedRequest } from "@/lib/server/csrf";
 import { readBoundedRequestBody } from "@/lib/server/bounded-request-body";
@@ -12,7 +11,7 @@ import {
   saveTeamProject,
 } from "@/lib/server/team-project-leases";
 const json = (body: unknown, status = 200) =>
-  NextResponse.json(body, {
+  Response.json(body, {
     status,
     headers: { "Cache-Control": "no-store", Vary: "Cookie" },
   });

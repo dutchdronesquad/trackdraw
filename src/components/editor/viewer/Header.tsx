@@ -1,9 +1,8 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { CircleHelp, Hash, Share2, Tag } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   Tooltip,
   TooltipContent,
@@ -46,18 +45,23 @@ export default function Header({
     <header className="border-border bg-sidebar relative z-20 flex h-12 shrink-0 items-center gap-2 border-b px-3 select-none lg:h-11">
       <div className="flex min-w-0 flex-1 shrink-0 items-center gap-2">
         <Link
-          href="/"
-          prefetch={false}
+          to="/"
+          preload={false}
           aria-label={t("toolbar.homepageLabel")}
           className="hidden shrink-0 items-center rounded-xs opacity-90 transition-opacity hover:opacity-100 lg:flex"
         >
           <span className="relative block h-7 w-37">
-            <Image
+            <img
               src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
               alt="TrackDraw"
-              fill
-              unoptimized
-              style={{ objectFit: "contain" }}
+
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+              }}
               draggable={false}
             />
           </span>
@@ -73,18 +77,23 @@ export default function Header({
 
       <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
         <Link
-          href="/"
-          prefetch={false}
+          to="/"
+          preload={false}
           aria-label={t("toolbar.homepageLabel")}
           className="flex items-center rounded-xs opacity-90 transition-opacity hover:opacity-100"
         >
           <span className="relative block h-9 w-36 sm:w-40">
-            <Image
+            <img
               src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
               alt="TrackDraw"
-              fill
-              unoptimized
-              style={{ objectFit: "contain" }}
+
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+              }}
               draggable={false}
             />
           </span>
@@ -162,9 +171,9 @@ export default function Header({
                 <span>{t("header.share")}</span>
               </button>
             ) : null}
-            <Link
+            <Link<RegisteredRouter, string, string>
               href={studioHref}
-              prefetch={false}
+              preload={false}
               className="border-brand-primary/30 bg-brand-primary/8 text-brand-primary hover:bg-brand-primary/12 hidden h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors sm:inline-flex sm:h-7 sm:px-2.5"
             >
               {t("header.makeEditableCopy")}

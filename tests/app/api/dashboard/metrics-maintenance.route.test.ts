@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   aggregateYearNumbers: vi.fn(),
 }));
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/year-in-numbers", () => ({
   aggregateYearNumbers: mocks.aggregateYearNumbers,
 }));

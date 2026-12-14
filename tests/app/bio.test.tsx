@@ -2,26 +2,14 @@
 
 import { render, screen, cleanup } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import landing from "@lang/en-US/landing.json";
 import BioPage from "@/components/bio/BioPage";
 import { bioConfig, bioConfigSchema } from "@/lib/bio";
 
-vi.mock("next/dynamic", () => ({
-  default: () => () => <section aria-label="Interactive track" />,
-}));
-
-vi.mock("next/image", () => ({
-  default: ({
-    priority: _priority,
-    alt,
-    ...props
-  }: React.ImgHTMLAttributes<HTMLImageElement> & { priority?: boolean }) => (
-    // A plain image keeps this test independent of Next image optimization.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img {...props} alt={alt ?? ""} />
-  ),
+vi.mock("@/lib/browser-lazy", () => ({
+  browserLazy: () => () => <section aria-label="Interactive track" />,
 }));
 
 afterEach(cleanup);
@@ -29,9 +17,9 @@ afterEach(cleanup);
 describe("bio page", () => {
   it("includes useful destinations in server HTML without a client fetch", () => {
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={{ landing }}>
+      <IntlProvider locale="en" messages={{ landing }}>
         <BioPage config={bioConfig} />
-      </NextIntlClientProvider>
+      </IntlProvider>
     );
     expect(html).toContain('href="/studio"');
     expect(html).not.toContain('href="/gallery"');

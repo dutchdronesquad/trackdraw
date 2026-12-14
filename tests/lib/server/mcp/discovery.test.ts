@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const mocks = vi.hoisted(() => ({ getAuth: vi.fn() }));
 vi.mock("@/lib/server/auth", () => ({ getAuth: mocks.getAuth }));
 import { GET } from "@/app/.well-known/[...discovery]/route";

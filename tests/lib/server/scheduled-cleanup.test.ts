@@ -8,7 +8,7 @@ import {
   type ScheduledCleanupTask,
 } from "@/lib/server/scheduled-cleanup";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/year-in-numbers", () => ({
   aggregateYearNumbers: vi.fn(async () => {}),
 }));

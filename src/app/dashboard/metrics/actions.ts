@@ -1,32 +1,22 @@
-"use server";
-
-import { z } from "zod";
-import { headers } from "next/headers";
-import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
-import { hasCapability } from "@/lib/server/authorization";
-import { getProductInsights } from "@/lib/server/metrics";
-import { getLocalizationDemandMetrics } from "@/lib/server/localization-demand";
+import { createServerFn } from "@tanstack/react-start";
 import type { GrowthCustomRange } from "@/lib/metrics-growth";
-
-export async function loadLocalizationDemand(range: GrowthCustomRange) {
-  const user = await getCurrentUserFromHeaders(new Headers(await headers()));
-  if (!user || !hasCapability(user.role, "admin.metrics.read")) {
-    throw new Error("Forbidden");
-  }
-  const parsed = z
-    .object({ from: z.string(), to: z.string() })
-    .strict()
-    .parse(range);
-  return getLocalizationDemandMetrics(new Date(), parsed);
+const localization = createServerFn({ method: "GET" })
+  .validator((range: GrowthCustomRange) => range)
+  .handler(async ({ data: range }) => {
+    const { readLocalizationDemand } =
+      await import("@/lib/server/dashboard-metrics-actions");
+    return readLocalizationDemand(range);
+  });
+const insights = createServerFn({ method: "GET" })
+  .validator((range: GrowthCustomRange) => range)
+  .handler(async ({ data: range }) => {
+    const { readProductInsights } =
+      await import("@/lib/server/dashboard-metrics-actions");
+    return readProductInsights(range);
+  });
+export function loadLocalizationDemand(range: GrowthCustomRange) {
+  return localization({ data: range });
 }
-
-export async function loadProductInsights(range: GrowthCustomRange) {
-  const user = await getCurrentUserFromHeaders(new Headers(await headers()));
-  if (!user || !hasCapability(user.role, "admin.metrics.read"))
-    throw new Error("Forbidden");
-  const parsed = z
-    .object({ from: z.string(), to: z.string() })
-    .strict()
-    .parse(range);
-  return getProductInsights(parsed);
+export function loadProductInsights(range: GrowthCustomRange) {
+  return insights({ data: range });
 }

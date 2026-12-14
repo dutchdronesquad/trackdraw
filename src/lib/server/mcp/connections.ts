@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { getAuth } from "@/lib/server/auth";

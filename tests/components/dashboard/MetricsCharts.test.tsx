@@ -33,9 +33,17 @@ vi.mock("@/app/dashboard/metrics/actions", () => ({
   loadProductInsights: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: () => {} }),
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      useRouter: () => ({ refresh: () => {} }),
+    }),
+  };
+});
 
 const growthData = {
   bucket: "month" as const,

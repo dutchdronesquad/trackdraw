@@ -8,15 +8,14 @@
     "builtin": true
   },
   "ignorePatterns": [
-    ".next/**",
     "out/**",
     "build/**",
-    "next-env.d.ts",
-    ".open-next/**",
     ".wrangler/**",
     "coverage/**",
     "cloudflare-env.d.ts",
-    "src/components/ui/**"
+    "src/components/ui/**",
+    "dist/**",
+    "src/routeTree.gen.ts"
   ],
   "rules": {},
   "overrides": [
@@ -57,27 +56,6 @@
         "jsx-a11y/prefer-tag-over-role": "off",
         "jsx-a11y/role-has-required-aria-props": "warn",
         "jsx-a11y/role-supports-aria-props": "warn",
-        "nextjs/google-font-display": "warn",
-        "nextjs/google-font-preconnect": "warn",
-        "nextjs/next-script-for-ga": "warn",
-        "nextjs/no-async-client-component": "warn",
-        "nextjs/no-before-interactive-script-outside-document": "warn",
-        "nextjs/no-css-tags": "warn",
-        "nextjs/no-head-element": "warn",
-        "nextjs/no-html-link-for-pages": "warn",
-        "nextjs/no-img-element": "warn",
-        "nextjs/no-page-custom-font": "warn",
-        "nextjs/no-styled-jsx-in-document": "warn",
-        "nextjs/no-sync-scripts": "warn",
-        "nextjs/no-title-in-document-head": "warn",
-        "nextjs/no-typos": "warn",
-        "nextjs/no-unwanted-polyfillio": "warn",
-        "nextjs/inline-script-id": "error",
-        "nextjs/no-assign-module-variable": "error",
-        "nextjs/no-document-import-in-page": "error",
-        "nextjs/no-duplicate-head": "error",
-        "nextjs/no-head-import-in-document": "error",
-        "nextjs/no-script-component-in-head": "error",
         "react/rules-of-hooks": "error",
         "react/exhaustive-deps": "warn"
       },
@@ -90,7 +68,7 @@
         "sampleRate": "readonly",
         "WorkletGlobalScope": "readonly"
       },
-      "plugins": ["react", "nextjs", "import", "jsx-a11y"],
+      "plugins": ["react", "import", "jsx-a11y"],
       "env": {
         "browser": true,
         "node": true

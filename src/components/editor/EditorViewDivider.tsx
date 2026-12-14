@@ -1,8 +1,6 @@
-"use client";
-
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { GripVertical } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import type { useEditorSplitView } from "@/hooks/editor/useEditorSplitView";
 
 const CENTER_SNAP_PX = 10;
@@ -51,6 +49,8 @@ export function EditorViewDivider({
   const hintId = useId();
   const resizeHint = t("splitResizeHint");
 
+  // A keyboard-resizable window splitter is an interactive separator (WAI-ARIA APG).
+  /* oxlint-disable jsx-a11y/no-noninteractive-tabindex */
   return (
     <div
       role="separator"

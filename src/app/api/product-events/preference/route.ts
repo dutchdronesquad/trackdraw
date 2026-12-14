@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auditEventTypes } from "@/lib/audit-events";
 import { recordAuditEvent } from "@/lib/server/audit";
@@ -19,7 +18,7 @@ const preferenceSchema = z
 
 export async function GET(request: Request) {
   const user = await getCurrentUserFromHeaders(request.headers);
-  return NextResponse.json({
+  return Response.json({
     ok: true,
     enabled: user?.productAnalyticsEnabled ?? true,
     authenticated: Boolean(user),
@@ -28,10 +27,7 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -59,10 +55,10 @@ export async function PUT(request: Request) {
       });
     }
 
-    return NextResponse.json({ ok: true, enabled: input.enabled });
+    return Response.json({ ok: true, enabled: input.enabled });
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid preference" },
         { status: 400 }
       );
@@ -70,7 +66,7 @@ export async function PUT(request: Request) {
     console.error("[TrackDraw] Failed to update product analytics preference", {
       category: "storage",
     });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to update preference" },
       { status: 500 }
     );

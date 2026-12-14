@@ -1,7 +1,7 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import { ArrowRight, File, LockKeyhole, Plus, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TeamAvatar } from "@/components/teams/TeamAvatar";
@@ -334,8 +334,8 @@ function TeamProjectList({
       <ul className="divide-border/40 border-border/40 divide-y border-t">
         {projects.map((project) => (
           <li key={project.id}>
-            <Link
-              prefetch={false}
+            <Link<RegisteredRouter, string, string>
+              preload={false}
               href={teamProjectHref(team.id, project.id)}
               className="hover:bg-muted/30 focus-visible:ring-ring flex min-h-16 items-center gap-3 px-1 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset lg:gap-4"
             >

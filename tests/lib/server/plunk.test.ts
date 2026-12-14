@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 import { createPlunkMailer } from "@/lib/email/plunk-client";
 import { sendPlunkMail } from "@/lib/server/plunk";
 

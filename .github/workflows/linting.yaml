@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 env:
-  DEFAULT_NODE: 24
+  DEFAULT_NODE: 26
 
 jobs:
   oxlint:
@@ -60,6 +60,8 @@ jobs:
 
   build:
     name: Build
+    env:
+      NEXT_PUBLIC_APP_VERSION: ci-${{ github.sha }}
     runs-on: ubuntu-latest
     steps:
       - name: ⤵️ Check out code from GitHub
@@ -70,9 +72,7 @@ jobs:
           node-version: ${{ env.DEFAULT_NODE }}
       - name: 🏗 Install dependencies
         run: npm ci
-      - name: Build vinext for Cloudflare
-        run: npm run build:vinext -- production
-      - name: Validate production Worker package
-        env:
-          NEXT_PUBLIC_APP_VERSION: ci-${{ github.sha }}
-        run: npm run deploy:vinext -- production --dry-run
+      - name: Build and validate production Worker
+        run: |
+          npm run build:worker -- production
+          npm run deploy:worker -- production --dry-run

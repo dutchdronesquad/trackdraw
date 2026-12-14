@@ -7,7 +7,7 @@ import {
   testUser,
 } from "../../helpers/api-routes";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 
 const mocks = vi.hoisted(() => {
   class MockProjectVersionConflictError extends Error {

@@ -1,6 +1,4 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import type { TeamSummary } from "@/lib/teams";
 import { TeamAvatar } from "./TeamAvatar";
 

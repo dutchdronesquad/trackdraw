@@ -1,40 +1,18 @@
-import type { Metadata } from "next";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
 import { Link2 } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "use-intl";
 import DashboardPageIntro from "@/components/dashboard/PageIntro";
 import DashboardSharesManager from "@/components/dashboard/SharesManager";
 import DashboardSiteHeader from "@/components/dashboard/SiteHeader";
-import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
-import { hasCapability } from "@/lib/server/authorization";
-import { listSharesForDashboard } from "@/lib/server/shares";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("dashboard");
-  const tCommon = await getTranslations("common");
-
-  return {
-    title: `${tCommon("labels.dashboard")} ${t("pages.shares")}`,
-    robots: {
-      index: false,
-      follow: false,
-    },
-  };
-}
-
-export default async function DashboardSharesPage() {
-  const requestHeaders = new Headers(await headers());
-  const currentUser = await getCurrentUserFromHeaders(requestHeaders);
-
-  if (!currentUser || !hasCapability(currentUser.role, "shares.read")) {
-    notFound();
-  }
-
-  const shares = await listSharesForDashboard();
-  const t = await getTranslations("dashboard");
-  const tCommon = await getTranslations("common");
-
+import type { loadPage } from "@/page-loaders/dashboard-shares";
+export default function Page({
+  data,
+}: {
+  data: Awaited<ReturnType<typeof loadPage>>;
+}) {
+  const { shares, currentUser } = data;
+  const t = useTranslations("dashboard");
+  const tCommon = useTranslations("common");
   return (
     <>
       <DashboardSiteHeader

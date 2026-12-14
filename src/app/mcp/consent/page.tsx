@@ -1,29 +1,16 @@
-import { headers } from "next/headers";
-import { getTranslations } from "next-intl/server";
-import Link from "next/link";
-import { getConsentRequest } from "@/lib/server/mcp/connections";
+import { useTranslations } from "use-intl";
+import { Link } from "@tanstack/react-router";
 import { McpConsent } from "@/components/mcp/consent";
 
-export const dynamic = "force-dynamic";
-
-export default async function ConsentPage({
-  searchParams,
+import type { loadConsent } from "@/page-loaders/mcp";
+export default function ConsentPage({
+  request,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  request: Awaited<ReturnType<typeof loadConsent>>;
 }) {
-  const values = await searchParams;
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) {
-    for (const entry of Array.isArray(value)
-      ? value
-      : value === undefined
-        ? []
-        : [value])
-      query.append(key, entry);
-  }
-  const request = await getConsentRequest(query.toString(), await headers());
+  const t = useTranslations("login.mcp");
   if (request) return <McpConsent request={request} />;
-  const t = await getTranslations("login.mcp");
+
   return (
     <main className="bg-background text-foreground flex min-h-screen items-center justify-center px-6 py-12">
       <div className="max-w-md space-y-5">
@@ -32,8 +19,8 @@ export default async function ConsentPage({
           {t("invalidBody")}
         </p>
         <Link
-          href="/studio"
-          prefetch={false}
+          to="/studio"
+          preload={false}
           className="text-brand-primary text-sm"
         >
           {t("backToStudio")}

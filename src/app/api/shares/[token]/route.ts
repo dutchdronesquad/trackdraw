@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { auditEventTypes } from "@/lib/audit-events";
 import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
 import { canManageShare } from "@/lib/server/share-management";
@@ -20,7 +19,7 @@ async function authorizeOwnedShare(
 
   if (!token.trim()) {
     return {
-      error: NextResponse.json(
+      error: Response.json(
         { ok: false, error: "Missing share token" },
         { status: 400 }
       ),
@@ -30,7 +29,7 @@ async function authorizeOwnedShare(
   const resolved = await resolveStoredShare(token);
   if (resolved.status === "missing") {
     return {
-      error: NextResponse.json(
+      error: Response.json(
         { ok: false, error: "Share not found" },
         { status: 404 }
       ),
@@ -41,17 +40,14 @@ async function authorizeOwnedShare(
 
   if (!share.ownerUserId) {
     return {
-      error: NextResponse.json(
-        { ok: false, error: "Forbidden" },
-        { status: 403 }
-      ),
+      error: Response.json({ ok: false, error: "Forbidden" }, { status: 403 }),
     };
   }
 
   const user = await getCurrentUserFromHeaders(request.headers);
   if (!user) {
     return {
-      error: NextResponse.json(
+      error: Response.json(
         { ok: false, error: "Authentication required" },
         { status: 401 }
       ),
@@ -60,10 +56,7 @@ async function authorizeOwnedShare(
 
   if (!(await canManageShare(user.id, token))) {
     return {
-      error: NextResponse.json(
-        { ok: false, error: "Forbidden" },
-        { status: 403 }
-      ),
+      error: Response.json({ ok: false, error: "Forbidden" }, { status: 403 }),
     };
   }
 
@@ -75,10 +68,7 @@ export async function DELETE(
   context: ShareTokenRouteContext
 ) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -99,10 +89,10 @@ export async function DELETE(
         projectId: authorized.share.projectId,
       },
     });
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (error) {
     console.error("[TrackDraw] Failed to revoke share", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to revoke share" },
       { status: 500 }
     );

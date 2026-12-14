@@ -1,15 +1,15 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import dynamic from "next/dynamic";
+import { browserLazy } from "@/lib/browser-lazy";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import type { InspectorProps } from "@/components/inspector/Inspector";
 import { usePersistentBoolean } from "@/hooks/usePersistentBoolean";
 import { cn } from "@/lib/utils";
 
-const Inspector = dynamic<InspectorProps>(
-  () => import("@/components/inspector/Inspector"),
-  { ssr: false }
+const Inspector = browserLazy<InspectorProps>(
+  createClientOnlyFn(() => import("@/components/inspector/Inspector")),
+  {}
 );
 
 const INSPECTOR_COLLAPSED_STORAGE_KEY = "trackdraw.inspectorCollapsed";

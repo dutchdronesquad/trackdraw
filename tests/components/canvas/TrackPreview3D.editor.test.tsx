@@ -12,8 +12,8 @@ import { useEditor } from "@/store/editor";
 
 const previewTestState = vi.hoisted(() => ({ isMobile: false }));
 
-vi.mock("next/dynamic", () => ({
-  default: () =>
+vi.mock("@/lib/browser-lazy", () => ({
+  browserLazy: () =>
     function MockDroneCamera() {
       return <div data-testid="drone-camera" />;
     },

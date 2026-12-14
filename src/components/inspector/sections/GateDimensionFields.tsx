@@ -1,11 +1,9 @@
-"use client";
-
 import { MeasurementNum, Row } from "@/components/inspector/shared";
 import { RACEGOW_GATE_SIZE_METERS } from "@/lib/track/elements/catalog";
 import { getGateVisualSpec } from "@/lib/track/elements/visual";
 import type { MeasurementUnitSystem } from "@/lib/track/units";
 import type { GateShape, Shape } from "@/lib/types";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 export function GateDimensionFields({
   shape,

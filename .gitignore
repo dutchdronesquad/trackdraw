@@ -19,10 +19,8 @@
 __pycache__/
 *.py[cod]
 
-# next.js
-/.next/
+# build artifacts
 /out/
-/.open-next/
 
 # production
 /build
@@ -50,9 +48,7 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 cloudflare-env.d.ts
 
-# vinext
-/.vinext/
+# Worker build output
 /dist/

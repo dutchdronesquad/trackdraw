@@ -1,5 +1,3 @@
-"use client";
-
 export interface PerfMetric {
   avgMs: number;
   count: number;

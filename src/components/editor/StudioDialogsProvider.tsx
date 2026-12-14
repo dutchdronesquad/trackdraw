@@ -1,5 +1,3 @@
-"use client";
-
 import {
   createContext,
   useCallback,
@@ -8,7 +6,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
+import { useUrlSearchParams } from "@/hooks/use-url-location";
+
 import type { AccountDialogView } from "@/components/dialogs/AccountDialog/types";
 import {
   parseStudioDialog,
@@ -23,29 +23,44 @@ type StudioDialogs = ReturnType<typeof parseStudioDialog> & {
 const StudioDialogsContext = createContext<StudioDialogs | null>(null);
 
 export function StudioDialogsProvider({ children }: { children: ReactNode }) {
-  const searchParams = useSearchParams();
+  const searchParams = useUrlSearchParams();
+  const router = useRouter();
   const { dialog, accountView } = parseStudioDialog(
     new URLSearchParams(searchParams.toString())
   );
-  const setDialog = useCallback((name: StudioDialogName, open: boolean) => {
-    const current = parseStudioDialog(
-      new URLSearchParams(window.location.search)
-    );
-    if ((!open && current.dialog !== name) || (open && current.dialog === name))
-      return;
-    const url = studioDialogUrl(window.location.href, open ? name : null);
-    // Native history is integrated with Next's search params and does not reload the editor.
-    // Closing replaces the entry, including when arriving from an external link.
-    if (open && !current.dialog) window.history.pushState(null, "", url);
-    else window.history.replaceState(null, "", url);
-  }, []);
-  const setAccountView = useCallback((view: AccountDialogView) => {
-    window.history.replaceState(
-      null,
-      "",
-      studioDialogUrl(window.location.href, "account", view)
-    );
-  }, []);
+  const setDialog = useCallback(
+    (name: StudioDialogName, open: boolean) => {
+      const current = parseStudioDialog(
+        new URLSearchParams(router.history.location.search)
+      );
+      if (
+        (!open && current.dialog !== name) ||
+        (open && current.dialog === name)
+      )
+        return;
+      const url = studioDialogUrl(
+        new URL(router.history.location.href, window.location.origin).href,
+        open ? name : null
+      );
+      // Router history updates query subscribers without reloading the editor.
+      // Closing replaces the entry, including when arriving from an external link.
+      if (open && !current.dialog) router.history.push(url);
+      else router.history.replace(url);
+    },
+    [router]
+  );
+  const setAccountView = useCallback(
+    (view: AccountDialogView) => {
+      router.history.replace(
+        studioDialogUrl(
+          new URL(router.history.location.href, window.location.origin).href,
+          "account",
+          view
+        )
+      );
+    },
+    [router]
+  );
   const value = useMemo(
     () => ({ dialog, accountView, setDialog, setAccountView }),
     [dialog, accountView, setDialog, setAccountView]

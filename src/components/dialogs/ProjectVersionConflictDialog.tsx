@@ -1,9 +1,7 @@
-"use client";
-
 import { Button } from "@/components/ui/button";
 import { DesktopModal } from "@/components/DesktopModal";
 import { MobileDrawer } from "@/components/MobileDrawer";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { create24HourDateTimeFormatter } from "@/lib/date-time";
 
 type ProjectVersionConflictDialogProps = {

@@ -1,8 +1,6 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { nanoid } from "nanoid";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { getDesignShapes } from "@/lib/track/design";
 import {

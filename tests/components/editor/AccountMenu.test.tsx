@@ -20,20 +20,6 @@ const sessionState = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-    href: string;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
-
 vi.mock("@/lib/auth-client", () => ({
   authClient: {
     useSession: () => sessionState.session,

@@ -96,5 +96,10 @@
     "pending": "Pending",
     "published": "Published",
     "revoked": "Revoked"
+  },
+  "uiPreview": {
+    "notice": "UI preview · Local editing only · Server features unavailable",
+    "description": "Sign-in, cloud projects and published links are unavailable. Your edits stay in this browser.",
+    "backendUnavailable": "Server features are unavailable in this UI preview."
   }
 }

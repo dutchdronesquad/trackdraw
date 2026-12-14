@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import Image from "next/image";
+import { Link } from "@tanstack/react-router";
 import {
   Bug,
   Coffee,
@@ -15,7 +12,7 @@ import {
   ScrollText,
   ShieldCheck,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useNow, useTranslations } from "use-intl";
 
 function GithubIcon({ className }: { className?: string }) {
   return (
@@ -57,10 +54,9 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 import VersionTag from "@/components/VersionTag";
 
-const currentYear = new Date().getFullYear();
-
 export function Footer() {
   const t = useTranslations("landing");
+  const currentYear = useNow().getUTCFullYear();
   return (
     <footer className="border-border bg-muted/20 border-t">
       <div className="mx-auto max-w-6xl px-6 py-10 md:py-14">
@@ -69,21 +65,31 @@ export function Footer() {
             <div className="flex items-center gap-2.5">
               <span className="inline-flex">
                 <span className="relative block h-8 w-35 dark:hidden">
-                  <Image
+                  <img
                     src="/assets/brand/trackdraw-logo-mono-lightbg.svg"
                     alt="TrackDraw"
-                    fill
-                    unoptimized
-                    style={{ objectFit: "contain" }}
+
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                    }}
                   />
                 </span>
                 <span className="relative hidden h-8 w-35 dark:block">
-                  <Image
+                  <img
                     src="/assets/brand/trackdraw-logo-mono-darkbg.svg"
                     alt="TrackDraw"
-                    fill
-                    unoptimized
-                    style={{ objectFit: "contain" }}
+
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                    }}
                   />
                 </span>
               </span>
@@ -102,8 +108,8 @@ export function Footer() {
               <ul className="space-y-2.5 text-sm">
                 <li>
                   <Link
-                    href="/studio"
-                    prefetch={false}
+                    to="/studio"
+                    preload={false}
                     className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
                   >
                     <Pencil className="size-4 shrink-0" />
@@ -164,8 +170,8 @@ export function Footer() {
               <ul className="space-y-2.5 text-sm">
                 <li>
                   <Link
-                    href="/privacy"
-                    prefetch={false}
+                    to="/privacy"
+                    preload={false}
                     className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
                   >
                     <ShieldCheck className="size-4 shrink-0" />
@@ -174,8 +180,8 @@ export function Footer() {
                 </li>
                 <li>
                   <Link
-                    href="/terms"
-                    prefetch={false}
+                    to="/terms"
+                    preload={false}
                     className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
                   >
                     <FileText className="size-4 shrink-0" />
@@ -192,8 +198,8 @@ export function Footer() {
               <ul className="space-y-2.5 text-sm">
                 <li>
                   <Link
-                    href="/contact"
-                    prefetch={false}
+                    to="/contact"
+                    preload={false}
                     className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
                   >
                     <Mail aria-hidden="true" className="size-4 shrink-0" />

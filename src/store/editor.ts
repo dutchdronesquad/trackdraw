@@ -1,5 +1,3 @@
-"use client";
-
 import { create } from "zustand";
 import { temporal } from "zundo";
 import { immer } from "zustand/middleware/immer";

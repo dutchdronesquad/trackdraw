@@ -1,5 +1,3 @@
-"use client";
-
 import { Plus, PlusCircle, X } from "lucide-react";
 import { ListPanel } from "@/components/inspector/views/list-panel";
 import { MeasurementNum } from "@/components/inspector/shared";
@@ -10,7 +8,7 @@ import {
 } from "@/lib/inspector/single/view-model";
 import { formatMeasurement } from "@/lib/track/units";
 import type { PolylinePoint, PolylineShape } from "@/lib/types";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 interface PolylineWaypointListProps {
   appendPolylinePoint: (id: string, point: PolylinePoint) => void;

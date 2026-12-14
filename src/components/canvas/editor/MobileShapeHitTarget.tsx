@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useRef } from "react";
 import { Group, Rect } from "react-konva";
 import type { Vector2d } from "konva/lib/types";

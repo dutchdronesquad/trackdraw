@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TrackDraw is a browser-based FPV race track designer built with Next.js, React, Zustand, Konva, and Three.js.
+TrackDraw is a browser-based FPV race track designer built with TanStack Start, React, Zustand, Konva, and Three.js.
 
 Agents should optimize for product safety and clear ownership. The editor is already feature-rich, and small regressions in selection, transforms, autosave, sharing, export, mobile flows, or read-only viewing are expensive.
 
@@ -18,7 +18,7 @@ Use `README.md` for the product overview and `CONTRIBUTING.md` for setup, comman
 
 ## Stack
 
-- Next.js 16 App Router
+- TanStack Start and TanStack Router, with Vite and the official Cloudflare plugin
 - React 19
 - TypeScript
 - Tailwind CSS 4
@@ -26,7 +26,7 @@ Use `README.md` for the product overview and `CONTRIBUTING.md` for setup, comman
 - Better Auth for account, passkey, magic-link, role, and API-key flows
 - Konva for the 2D editor
 - Three.js with react-three-fiber for 3D preview
-- vinext on Cloudflare with D1
+- Cloudflare Workers with D1 and R2
 
 ## Working Agreement
 
@@ -57,7 +57,9 @@ Use `README.md` for the product overview and `CONTRIBUTING.md` for setup, comman
 
 ## Ownership Map
 
-- `src/app`: route entry points and page-level metadata
+- `src/routes`: TanStack route entry points, loaders and page metadata
+- `src/app`: page presentation and reusable HTTP handlers
+- `src/page-loaders`: typed Start server functions; every privileged function retains its own live authorization
 - `src/components/editor`: authenticated/anonymous editor shell, toolbar, dialogs, mobile panels
 - `src/components/canvas/editor`: interactive 2D/3D editor canvas behavior
 - `src/components/canvas/viewer`: read-only/share/embed canvas behavior
@@ -129,10 +131,14 @@ When adding new persistent client state, default to Zustand `persist` if any of 
 
 ## Link Prefetching
 
-- Keep the default Next.js prefetch behavior for stable, low-cardinality primary navigation where warming the destination materially improves the next interaction.
-- Set `prefetch={false}` for links in frequently updating editor/viewer shells, repeated or data-driven lists, dialogs, and links that open another tab. These surfaces can otherwise create unnecessary or repeated production-preview requests.
-- Use native anchors for same-page hash navigation instead of `next/link`.
+- Use explicit TanStack `preload="intent"` for stable, low-cardinality primary navigation where warming the destination materially improves the next interaction.
+- Set `preload={false}` for links in frequently updating editor/viewer shells, repeated or data-driven lists, dialogs, and links that open another tab. These surfaces can otherwise create unnecessary or repeated production-preview requests.
+- Use native anchors for same-page hash navigation instead of Router links.
 - Recheck production-preview request logs when adding a persistent app-shell link or a large collection of links.
+
+Router preloading is disabled by default. Use native anchors for external URLs. Fully built internal URLs use Router `href` with explicit dynamic target typing; structured route links use `to`/`params`/`search`. Preserve repeated query strings and numeric-looking IDs through the shared URL parser.
+
+Use `createClientOnlyFn` around lazy browser imports and the Start server-only marker for data services. Request-rendered HTML and Start RPC responses must stay `no-store`; never move live authorization into a browser guard.
 
 ## Design Schema
 

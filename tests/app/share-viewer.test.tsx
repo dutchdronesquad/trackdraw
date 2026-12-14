@@ -1,14 +1,13 @@
 // @vitest-environment happy-dom
 
-import type React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ShareViewer from "@/app/share/ShareViewer";
 import { createDefaultDesign } from "@/lib/track/design";
 
-vi.mock("next/dynamic", () => ({
-  default: () =>
+vi.mock("@/lib/browser-lazy", () => ({
+  browserLazy: () =>
     function MockEditorShell({
       existingShareMode,
       initialTab,
@@ -32,24 +31,18 @@ vi.mock("next/dynamic", () => ({
     },
 }));
 
-vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-    href: string;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/share/share-token",
-  useSearchParams: () => new URLSearchParams("view=3d"),
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      usePathname: () => "/share/share-token",
+      useSearchParams: () => new URLSearchParams("view=3d"),
+    }),
+  };
+});
 
 describe("ShareViewer", () => {
   beforeEach(() => {

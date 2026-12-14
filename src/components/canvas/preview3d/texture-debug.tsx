@@ -1,5 +1,3 @@
-"use client";
-
 import { useSyncExternalStore } from "react";
 import type { TexturePanelEdge } from "@/lib/track/elements/catalog";
 

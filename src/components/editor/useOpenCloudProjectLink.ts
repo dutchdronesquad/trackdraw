@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useRef } from "react";
 
 /** Reuse the cloud opener, which snapshots the current design before replacement. */

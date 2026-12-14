@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useRef, useState } from "react";
 import { useEditor } from "@/store/editor";
 import { useProjectLibrary } from "@/store/project-library";

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { apiKeyProjectAccessSchema } from "@/lib/api/project-access";
 import { validateApiKeyProjectAccess } from "@/lib/server/api-key-project-access";
-import { NextResponse } from "next/server";
 import { auditEventTypes } from "@/lib/audit-events";
 import {
   deleteApiKeyForSession,
@@ -20,14 +19,14 @@ type ApiKeyRouteContext = {
 };
 
 function unauthorizedResponse() {
-  return NextResponse.json(
+  return Response.json(
     { ok: false, error: "Authentication required" },
     { status: 401 }
   );
 }
 
 function forbiddenResponse() {
-  return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+  return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
 }
 
 function isBetterAuthNotFound(error: unknown): boolean {
@@ -53,7 +52,7 @@ export async function DELETE(request: Request, context: ApiKeyRouteContext) {
 
     const { keyId } = await context.params;
     if (!keyId.trim()) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Missing API key id" },
         { status: 400 }
       );
@@ -73,7 +72,7 @@ export async function DELETE(request: Request, context: ApiKeyRouteContext) {
       keyStart = existing?.start ?? null;
     } catch (lookupError) {
       if (isBetterAuthNotFound(lookupError)) {
-        return NextResponse.json(
+        return Response.json(
           { ok: false, error: "API key not found" },
           { status: 404 }
         );
@@ -85,7 +84,7 @@ export async function DELETE(request: Request, context: ApiKeyRouteContext) {
       await deleteApiKeyForSession({ headers: request.headers, keyId });
     } catch (deleteError) {
       if (isBetterAuthNotFound(deleteError)) {
-        return NextResponse.json(
+        return Response.json(
           { ok: false, error: "API key not found" },
           { status: 404 }
         );
@@ -106,10 +105,10 @@ export async function DELETE(request: Request, context: ApiKeyRouteContext) {
       },
     });
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (error) {
     console.error("[TrackDraw API keys] Failed to revoke API key", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to revoke API key" },
       { status: 500 }
     );
@@ -127,20 +126,20 @@ export async function PATCH(request: Request, context: ApiKeyRouteContext) {
     if (!user) return unauthorizedResponse();
     const { keyId } = await context.params;
     if (!keyId.trim())
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Missing API key id" },
         { status: 400 }
       );
     if (
       !(request.headers.get("content-type") ?? "").includes("application/json")
     )
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Content-Type must be application/json" },
         { status: 415 }
       );
     const text = await request.text();
     if (new TextEncoder().encode(text).byteLength > 16384)
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Request body too large" },
         { status: 413 }
       );
@@ -148,14 +147,14 @@ export async function PATCH(request: Request, context: ApiKeyRouteContext) {
     try {
       body = JSON.parse(text);
     } catch {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid JSON body" },
         { status: 400 }
       );
     }
     const parsed = updateScopeSchema.safeParse(body);
     if (!parsed.success)
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid API key payload" },
         { status: 400 }
       );
@@ -165,7 +164,7 @@ export async function PATCH(request: Request, context: ApiKeyRouteContext) {
       keyId,
     });
     if (!existing)
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "API key not found" },
         { status: 404 }
       );
@@ -174,10 +173,7 @@ export async function PATCH(request: Request, context: ApiKeyRouteContext) {
       parsed.data.projectAccess
     );
     if (accessError)
-      return NextResponse.json(
-        { ok: false, error: accessError },
-        { status: 400 }
-      );
+      return Response.json({ ok: false, error: accessError }, { status: 400 });
     const updated = await updateApiKeyProjectAccessForSession({
       headers: request.headers,
       keyId,
@@ -193,17 +189,17 @@ export async function PATCH(request: Request, context: ApiKeyRouteContext) {
       entityId: keyId,
       metadata: { name: apiKey.name, projectAccess: apiKey.projectAccess },
     });
-    return NextResponse.json({ ok: true, apiKey });
+    return Response.json({ ok: true, apiKey });
   } catch (error) {
     if (isBetterAuthNotFound(error))
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "API key not found" },
         { status: 404 }
       );
     console.error("[TrackDraw API keys] Failed to update project access", {
       error,
     });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to update project access" },
       { status: 500 }
     );

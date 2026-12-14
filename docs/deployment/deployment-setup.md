@@ -8,16 +8,24 @@ TrackDraw uses a split runtime setup:
 
 ## Runtime split
 
-- `npm run dev` runs Next.js for local UI work.
-- `npm run preview` builds vinext and starts a local Cloudflare Worker.
+- `npm run dev` runs TanStack Start/Vite inside the local Cloudflare runtime.
+- `npm run preview` builds TanStack Start and starts a local Cloudflare Worker.
 - `wrangler.jsonc` defines the production Worker at the root and the development Worker under `env.dev`.
 - GitHub Actions deploys development from `main` using `cf-dev`. Production releases use `cf-prod`.
 
 ### Build and deploy
 
-Run `npm run build:vinext -- dev` or `npm run build:vinext -- production` to generate the corresponding Worker config in `dist/server/wrangler.json`. Both workflows run `npm run deploy:vinext -- <dev|production>` to upload and promote the version on the existing Worker. The command verifies the target, keeps existing variables and secrets, and leaves the Cloudflare trigger configuration in place. Add `--dry-run` to inspect the Worker package without uploading it. Use a Cloudflare version override to smoke-test a staged version with the environment's actual bindings.
+Run `npm run build:worker -- dev` or `npm run build:worker -- production` to generate the corresponding Worker config in `dist/server/wrangler.json`. Both workflows run `npm run deploy:worker -- <dev|production>` to upload and promote the version on the existing Worker. The command validates the generated Worker name, canonical origin, D1/R2 bindings, cron expressions, observability and public-variable separation, checks the compressed package budget, keeps existing variables and secrets, and leaves the Cloudflare trigger configuration in place. Add `--dry-run` to inspect the Worker package without uploading it. Use a Cloudflare version override to smoke-test a staged version with the environment's actual bindings.
 
-Public pages render on request in vinext. The browser loads versioned JavaScript and CSS from Workers Static Assets. Share, embed, dashboard and auth routes continue to resolve data at request time. Compare Worker CPU and errors against the previous production version when releasing the migration.
+Public pages render on request in TanStack Start. The browser loads versioned JavaScript and CSS from Workers Static Assets. Share, embed, dashboard and auth routes continue to resolve data at request time. Compare Worker CPU and errors against the previous production version when releasing the migration.
+
+### Rendering and runtime boundaries
+
+Public pages deliberately use request-time SSR. Studio renders a light document and loads Konva, Three.js and exports through client-only lazy boundaries. This choice does not claim static hosting or lower CPU costs. HTML and Start RPC remain `no-store` with locale/session variation. Public catalogs load selected namespaces from Static Assets and are cached only inside each Router; private loaders always recheck sessions, permissions and live ownership. The public environment names retain their existing `NEXT_PUBLIC_` spelling for deployment compatibility, but Vite substitutes only an explicit allowlist. Secrets remain Worker bindings; no blanket `process.env` replacement is allowed. `npm run dev` uses local bindings and real auth at port 8787; no Next development server is needed.
+
+### Rollback
+
+Before a release, record the currently deployed Worker version ID for the selected environment. Upload and promotion remain separate Wrangler version operations inside the deployment command. To roll back application code, run `wrangler versions deploy <previous-version-id>@100% --name <existing-worker> --yes` using the intended environment and its recorded version. This migration adds no schema migration, resource, secret, domain or billing change. Worker rollback does not roll back D1/R2 data; do not run remote migrations as part of this framework cutover. Recheck session, share and OAuth contracts on the rolled-back version. Local dry runs do not establish hosted acceptance.
 
 ### Auth schema checks
 
@@ -61,7 +69,7 @@ Local Cloudflare preview does not need a database connection string anymore.
 
 Use these local files as needed:
 
-- no env file is required for ordinary `npm run dev`
+- no env file is required for anonymous `npm run dev`
 - `.dev.vars` is used for Wrangler preview overrides
 - `.dev.vars.example` shows the minimum preview-auth setup
 
@@ -133,7 +141,7 @@ Keep non-secret mail configuration in [`wrangler.jsonc`](../../wrangler.jsonc) s
 
 TrackDraw should protect the Worker both in code and at Cloudflare's edge.
 
-The repository-level guard in [`worker.ts`](../../src/lib/server/worker.ts) rejects unsafe non-API page methods before requests reach vinext. This specifically protects against invalid Server Action probes such as `POST /studio` with a bogus `next-action` header. TrackDraw does not use Server Actions, and page routes are expected to be `GET`, `HEAD`, or `OPTIONS` only. Legitimate writes should go through `/api/*`.
+The repository-level guard in [`worker.ts`](../../src/lib/server/worker.ts) rejects unsafe non-API page methods before requests reach TanStack Start. This specifically protects against invalid Server Action probes such as `POST /studio` with a bogus `next-action` header. TrackDraw uses Start server functions only under `/api/_server/`, and page routes are expected to be `GET`, `HEAD`, or `OPTIONS` only. Legitimate writes should go through `/api/*`.
 
 Recommended Cloudflare dashboard setup:
 
@@ -199,7 +207,7 @@ Rule settings:
     or starts_with(http.request.uri.path, "/embed/")
   )
   ```
-- Scope: covers shared tracks and embeds. Studio is served as a static asset and does not need a Worker CPU rate limit. Add new route families here only when they render user/content-heavy pages.
+- Scope: covers shared tracks and embeds. Studio has a request-rendered shell; its heavy editor remains browser-only. Assess actual Worker CPU before changing the existing rate-limit scope. Add new route families here only when they render user/content-heavy pages.
 - Characteristics: use `IP`.
 - Threshold: `120 requests` per `10 seconds`.
 - Action: `Block`.
@@ -300,7 +308,7 @@ Migration `0022_account_retention_notices.sql` adds durable first/final account 
 
 Migration `0023_account_deletion.sql` installs the shared account-deletion lifecycle and durable media cleanup work list. Apply it before deploying automatic deletion. The same database trigger handles admin deletion, Better Auth self-deletion, and cron deletion atomically.
 
-Mail rendering and the Plunk client are shared runtime-independent modules. The custom Worker supplies mail configuration through its bindings; the Next.js adapter retains `server-only` and reads server environment variables. Worker bundling needs no alias for the Next.js marker.
+Mail rendering and the Plunk client are shared runtime-independent modules. The custom Worker supplies mail configuration through its bindings; the Start adapter retains `@tanstack/react-start/server-only` and reads server environment variables. Worker bundling needs no alias for the old framework marker.
 
 Migration `0024_account_lifecycle_audit.sql` adds durable account lifecycle events to the dashboard audit log. Apply it before deploying the audited warning/deletion owners. Existing attempts and provider acknowledgments are backfilled only when their notice rows still exist, using their original timestamps; previously removed history cannot be reconstructed.
 
@@ -384,13 +392,13 @@ Migration `0029_mcp_project_edits.sql` adds a monotonic project revision and ser
 
 OAuth uses authorization codes with S256 PKCE and explicit consent. Access tokens expire after 15 minutes; refresh tokens expire after 30 days and rotate. REST keys are not accepted by MCP. The resource handler verifies live provider state, canonical issuer/audience, scope, consent and account on every request. Disconnecting an owned app removes its consent and tokens atomically. See the [MCP technical reference](../mcp-validation.md#technical-reference) for authorization and client behavior, and the [connection guide](../mcp.md) for user setup.
 
-Keep `NEXT_PUBLIC_SITE_URL` consistent between build and runtime. It determines the canonical resource/issuer, allowed browser origin and cookie security. Hosted environments require HTTPS; local preview may explicitly use a loopback HTTP origin. The custom Worker serves `/.well-known/oauth-protected-resource` (including `/api/mcp`) and `/.well-known/oauth-authorization-server/api/auth` directly from shared public configuration; the Next discovery route uses the same helper. These GET/HEAD documents contain no credentials and remain `no-store`. Exact provider-parity tests guard the metadata contract on development and production origins; unknown well-known routes retain the auth-handler fallback. Auth engines are reused per database binding and configuration, while session/token/consent/ownership checks remain live on every request. Schema-validation gates always use a fresh engine. Keep OAuth POST routes under `/api/*` so the Worker page-method guard does not reject them; preserve the early `next-action` rejection.
+Keep `NEXT_PUBLIC_SITE_URL` consistent between build and runtime. It determines the canonical resource/issuer, allowed browser origin and cookie security. Hosted environments require HTTPS; local preview may explicitly use a loopback HTTP origin. The custom Worker serves `/.well-known/oauth-protected-resource` (including `/api/mcp`) and `/.well-known/oauth-authorization-server/api/auth` directly from shared public configuration; the route handler uses the same helper. These GET/HEAD documents contain no credentials and remain `no-store`. Exact provider-parity tests guard the metadata contract on development and production origins; unknown well-known routes retain the auth-handler fallback. Auth engines are reused per database binding and configuration, while session/token/consent/ownership checks remain live on every request. Schema-validation gates always use a fresh engine. Keep OAuth POST routes under `/api/*` so the Worker page-method guard does not reject them; preserve the early `next-action` rejection.
 
 MCP and OAuth POSTs have a 16 KiB streamed body limit. OAuth provider endpoints have durable per-IP limits, and MCP allows 600 HTTP requests/hour per account/client with an atomic D1 claim. Token rotation does not reset that budget. These are separate from public-page WAF limits and REST API-key budgets. All MCP responses and connection-management responses are `no-store`; never edge-cache authorization decisions or consent pages.
 
-The custom Worker also rejects invalid MCP origins/query strings and returns missing-credential 401 challenges through a shared lightweight guard before Next. Supplied credentials always continue to live OAuth verification and request budgeting. Paged track reads serialize only the selected shapes/points, while design loading/normalization and authorization remain per request.
+The custom Worker also rejects invalid MCP origins/query strings and returns missing-credential 401 challenges through a shared lightweight guard before Start. Supplied credentials always continue to live OAuth verification and request budgeting. Paged track reads serialize only the selected shapes/points, while design loading/normalization and authorization remain per request.
 
-MCP requests reaching the Next handler log only `event: "mcp_request"`, method, status and duration. Keep tokens, codes, verifiers, consent queries, private identity output and raw exceptions out of logs. Protect the existing Better Auth secret: it secures signed consent queries and encrypted confidential-client secrets. Public native clients use PKCE without a client secret.
+MCP requests reaching the Start handler log only `event: "mcp_request"`, method, status and duration. Keep tokens, codes, verifiers, consent queries, private identity output and raw exceptions out of logs. Protect the existing Better Auth secret: it secures signed consent queries and encrypted confidential-client secrets. Public native clients use PKCE without a client secret.
 
 Run local migrations and the official SDK smoke client against Cloudflare preview, then validate browser consent, refresh, expiry, request budgets and owned disconnect. No remote binding is needed. The verified client uses the MCP 2025-11-25 OAuth profile with DCR; CIMD is not advertised. Local validation is not evidence of production availability or compatibility with untested clients. Record per-client, per-milestone results using the [MCP validation and release checklist](../mcp-validation.md), including failed checks and the exact deployed commit. The MCP issue and epic can close after their merged code passes the intended development-runtime acceptance; track production availability separately through the normal release process.
 
@@ -448,7 +456,7 @@ Keep reads, writes, Worker CPU, requests and storage separate when investigating
 
 | Surface                      | Resource controls                                                                                                                                                                                                                                     |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public site and Studio shell | Static assets bypass the Worker; hashed `/_next/static/` files use immutable browser caching. Local editing, autosave and restore points stay in the browser.                                                                                         |
+| Public site and Studio shell | Versioned assets bypass the Worker; document shells render per request and remain no-store. Hashed `/assets/` files use immutable browser caching. Local editing, autosave and restore points stay in the browser.                                    |
 | Dashboard                    | Product metric series read completed days from stored aggregates. The explorer does not calculate unused live values. The cockpit computes its three visible live metrics together once per request.                                                  |
 | Share pages                  | Metadata and content share request-scoped resolution and design serialization. Every new request rechecks the current share state; revocation and expiry must not depend on a persistent page-data cache.                                             |
 | Authenticated APIs           | Authorization and API-key rate limits remain authoritative on every request. Do not cache account responses or share access decisions publicly to reduce reads.                                                                                       |
@@ -473,3 +481,7 @@ Apply `0035_team_ownership_lifecycle.sql` before deploying ownership transfer/de
 ### Team ownership recovery rollout
 
 Apply migration `0036_team_inactivity_succession.sql` before deploying inactive-owner succession, and announce the policy first. Existing owner notice records are reset for a full new warning cycle; migration itself does not delete content. The existing hourly cron expression includes minute 45, with no additional trigger or binding. Read [team ownership recovery](../pva/team-ownership-recovery.md) for administrator owner corrections, notice reconciliation, query budgets, reminder holds and irreversible cleanup. The new authenticated routes are `/api/teams/succession` (private member/admin data and trusted-origin commands) and `/api/admin/teams` (administrator directory and trusted-origin owner corrections), plus `/dashboard/teams` (admin only); retain existing auth/API WAF protections. No anonymous or published-share access is granted by a recovery URL.
+
+## Static UI preview target
+
+Vercel is configured through `vercel.json` as a static UI preview using `npm run build:ui-preview` and `dist/client`. It overrides the former Next.js preset for this repository without changing Cloudflare deployment configuration. SPA fallback supports direct public/Studio URLs. The preview has no server functions, D1/R2 access or account sessions; unavailable API routes return 503. See [Static UI previews](../../CONTRIBUTING.md#static-ui-previews) for supported flows and validation boundaries.

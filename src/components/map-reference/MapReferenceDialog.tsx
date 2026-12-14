@@ -1,5 +1,3 @@
-"use client";
-
 /* oxlint-disable nextjs/no-img-element */
 
 import {
@@ -11,7 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { LocateFixed, Minus, Plus, RotateCcw, Search, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { DesktopModal } from "@/components/DesktopModal";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import { Button } from "@/components/ui/button";

@@ -1,8 +1,7 @@
-"use client";
 import { MeasurementNum, Row } from "@/components/inspector/shared";
 import type { MeasurementUnitSystem } from "@/lib/track/units";
 import type { BarrierShape, Shape } from "@/lib/types";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 export function BarrierDimensionFields({
   shape,

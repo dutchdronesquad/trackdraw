@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { createMigratedDatabase, sqliteD1 } from "../../helpers/sqlite-d1";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const mocks = vi.hoisted(() => ({ db: vi.fn() }));
 vi.mock("@/lib/server/db", () => ({ getDatabase: mocks.db }));
 import { GET } from "@/app/api/team-projects/route";

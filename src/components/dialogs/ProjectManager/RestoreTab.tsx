@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Clock, RotateCcw, Trash2 } from "lucide-react";
@@ -7,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Kbd } from "@/components/ui/kbd";
 import type { RestorePointMeta } from "@/lib/projects";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   CurrentBadge,
   EmptyState,

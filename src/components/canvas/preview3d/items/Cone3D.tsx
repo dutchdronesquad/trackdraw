@@ -1,5 +1,3 @@
-"use client";
-
 import * as THREE from "three";
 import type { ConeShape } from "@/lib/types";
 

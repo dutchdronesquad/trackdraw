@@ -30,6 +30,7 @@ vi.mock("@/app/embed/EmbedUnavailable", () => ({
   ),
 }));
 
+import { loadEmbed } from "@/page-loaders/public-share";
 import EmbedTokenPage from "@/app/embed/[token]/page";
 import { resolveStoredShare } from "@/lib/server/shares";
 import { createDefaultDesign } from "@/lib/track/design";
@@ -60,10 +61,11 @@ function createShare(overrides: Partial<StoredShare> = {}): StoredShare {
   };
 }
 
-function pageProps(view?: string) {
+async function pageProps(view?: string) {
   return {
-    params: Promise.resolve({ token: "share-token" }),
-    searchParams: Promise.resolve(view ? { view } : {}),
+    token: "share-token",
+    view,
+    data: await loadEmbed({ data: "share-token" }),
   };
 }
 
@@ -82,7 +84,7 @@ describe("embed token page", () => {
       share: createShare(),
     });
 
-    render(await EmbedTokenPage(pageProps("3d")));
+    render(<EmbedTokenPage {...await pageProps("3d")} />);
 
     expect(
       screen.getByTestId("embed-viewer").getAttribute("data-initial-tab")
@@ -101,7 +103,7 @@ describe("embed token page", () => {
       }),
     });
 
-    render(await EmbedTokenPage(pageProps("2d")));
+    render(<EmbedTokenPage {...await pageProps("2d")} />);
 
     expect(screen.queryByTestId("embed-viewer")).toBeNull();
     expect(
@@ -121,7 +123,7 @@ describe("embed token page", () => {
       status === "missing" ? { status } : { status, share: createShare() }
     );
 
-    render(await EmbedTokenPage(pageProps()));
+    render(<EmbedTokenPage {...await pageProps()} />);
 
     expect(screen.queryByTestId("embed-viewer")).toBeNull();
     expect(

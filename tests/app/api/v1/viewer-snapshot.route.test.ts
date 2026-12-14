@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { viewerSnapshotFromApi } from "@trackdraw/schema/snapshot/api";
 import {
@@ -10,7 +9,7 @@ import {
   routeContext,
 } from "../../../helpers/api-routes";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/cloudflare-bindings", () => ({
   getWorkerBindings: vi.fn(),
 }));
@@ -89,7 +88,7 @@ describe("viewer snapshot API", () => {
     async (status) => {
       vi.mocked(authenticateApiRequest).mockResolvedValue({
         ok: false,
-        response: new NextResponse(null, { status }),
+        response: new Response(null, { status }),
       });
       expect((await GET(request(), context())).status).toBe(status);
       expect(getProjectForUser).not.toHaveBeenCalled();

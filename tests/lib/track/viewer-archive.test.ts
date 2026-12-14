@@ -18,7 +18,7 @@ import { OBSTACLE_ASSETS_URL } from "@trackdraw/schema/assets/asset-url";
 import type { LadderShape } from "@/lib/types";
 import type { StoredProject } from "@/lib/server/projects";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 
 function designFixture() {
   const design = createDefaultDesign();

@@ -1,5 +1,3 @@
-"use client";
-
 import { useSyncExternalStore } from "react";
 import { Languages } from "lucide-react";
 import { useLocaleStore } from "@/store/locale";
@@ -9,9 +7,9 @@ import {
   supportedLocales,
   type SupportedLocale,
 } from "@/lib/i18n/locales";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   Select,
   SelectContent,
@@ -59,6 +57,7 @@ export function LanguagePicker({
   const locale = isValidLocale(rawLocale) ? rawLocale : defaultLocale;
   const setLocale = useLocaleStore((s) => s.setLocale);
   const router = useRouter();
+
   const t = useTranslations("common");
   const config = localeConfig[locale];
 
@@ -66,7 +65,7 @@ export function LanguagePicker({
     if (value === locale) return;
     if (!isValidLocale(value)) return;
     setLocale(value);
-    router.refresh();
+    router.invalidate();
   }
 
   return (

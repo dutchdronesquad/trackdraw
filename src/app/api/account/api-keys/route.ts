@@ -1,6 +1,5 @@
 import { apiKeyProjectAccessSchema } from "@/lib/api/project-access";
 import { validateApiKeyProjectAccess } from "@/lib/server/api-key-project-access";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auditEventTypes } from "@/lib/audit-events";
 import {
@@ -32,14 +31,14 @@ const createApiKeyRequestSchema = z.object({
 });
 
 function unauthorizedResponse() {
-  return NextResponse.json(
+  return Response.json(
     { ok: false, error: "Authentication required" },
     { status: 401 }
   );
 }
 
 function forbiddenResponse() {
-  return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+  return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
 }
 
 export async function GET(request: Request) {
@@ -50,14 +49,14 @@ export async function GET(request: Request) {
     }
 
     const result = await listApiKeysForSession(request.headers);
-    return NextResponse.json({
+    return Response.json({
       ok: true,
       apiKeys: result.apiKeys.map(normalizeApiKeyRecord),
       total: result.total,
     });
   } catch (error) {
     console.error("[TrackDraw API keys] Failed to list API keys", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to list API keys" },
       { status: 500 }
     );
@@ -77,7 +76,7 @@ export async function POST(request: Request) {
 
     const contentType = request.headers.get("content-type") ?? "";
     if (!contentType.includes("application/json")) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Content-Type must be application/json" },
         { status: 415 }
       );
@@ -85,7 +84,7 @@ export async function POST(request: Request) {
 
     const contentLength = Number(request.headers.get("content-length") ?? "0");
     if (contentLength > MAX_BODY_BYTES) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Request body too large" },
         { status: 413 }
       );
@@ -95,7 +94,7 @@ export async function POST(request: Request) {
     try {
       rawBody = await request.json();
     } catch {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid JSON body" },
         { status: 400 }
       );
@@ -103,7 +102,7 @@ export async function POST(request: Request) {
 
     const parseResult = createApiKeyRequestSchema.safeParse(rawBody);
     if (!parseResult.success) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid API key payload" },
         { status: 400 }
       );
@@ -115,10 +114,7 @@ export async function POST(request: Request) {
       body.projectAccess ?? { mode: "all" }
     );
     if (accessError)
-      return NextResponse.json(
-        { ok: false, error: accessError },
-        { status: 400 }
-      );
+      return Response.json({ ok: false, error: accessError }, { status: 400 });
     const apiKey = await createApiKeyForSession({
       headers: request.headers,
       name: body.name,
@@ -144,7 +140,7 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json(
+    return Response.json(
       {
         ok: true,
         apiKey: normalizedApiKey,
@@ -153,7 +149,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("[TrackDraw API keys] Failed to create API key", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to create API key" },
       { status: 500 }
     );

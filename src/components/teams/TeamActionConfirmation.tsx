@@ -1,6 +1,4 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { ConfirmationDialog } from "@/components/dialogs/ConfirmationDialog";
 import type { TeamCommand, TeamDetails } from "@/lib/teams";
 import { useTeamDialogState } from "./TeamDialogState";

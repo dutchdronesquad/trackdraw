@@ -1,18 +1,19 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import Image from "next/image";
-import Link from "next/link";
-import dynamic from "next/dynamic";
+import { Link } from "@tanstack/react-router";
+import { browserLazy } from "@/lib/browser-lazy";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import type { BioConfig } from "@/lib/bio";
 import { cn } from "@/lib/utils";
 
 // Keep the package's bundled rendering runtime out of the OpenNext Worker.
-const BioTrackViewer = dynamic(() => import("./BioTrackViewer"), {
-  ssr: false,
-  loading: BioTrackPlaceholder,
-});
+const BioTrackViewer = browserLazy(
+  createClientOnlyFn(() => import("./BioTrackViewer")),
+  {
+    fallback: BioTrackPlaceholder,
+  }
+);
 
 function BioTrackPlaceholder() {
   const t = useTranslations("landing.bio.track");
@@ -47,20 +48,22 @@ export default function BioPage({ config }: { config: BioConfig }) {
     <main className="bg-background text-foreground min-h-svh px-5 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto w-full max-w-md">
         <header className="mb-7 text-center">
-          <Image
+          <img
             src="/assets/brand/trackdraw-logo-color-lightbg.svg"
             alt=""
             width={1027}
             height={200}
-            priority
+            fetchPriority="high"
+            loading="eager"
             className="mx-auto h-auto w-48 dark:hidden"
           />
-          <Image
+          <img
             src="/assets/brand/trackdraw-logo-color-darkbg.svg"
             alt=""
             width={1027}
             height={200}
-            priority
+            fetchPriority="high"
+            loading="eager"
             className="mx-auto hidden h-auto w-48 dark:block"
           />
           <h1 className="sr-only">{t("name")}</h1>
@@ -72,10 +75,10 @@ export default function BioPage({ config }: { config: BioConfig }) {
         {config.links
           .filter((item) => item.primary)
           .map((item) => (
-            <Link
+            <a
               key={item.id}
               href={item.href}
-              prefetch={false}
+
               className={cn(
                 "bg-primary text-primary-foreground hover:bg-primary/90 flex min-h-16 items-center justify-between gap-4 rounded-xl px-5 py-4",
                 focus
@@ -90,7 +93,7 @@ export default function BioPage({ config }: { config: BioConfig }) {
                 </span>
               </span>
               <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
-            </Link>
+            </a>
           ))}
 
         <BioTrackViewer />
@@ -123,9 +126,9 @@ export default function BioPage({ config }: { config: BioConfig }) {
                 .filter((item) => !item.primary)
                 .map((item) => (
                   <li key={item.id}>
-                    <Link
+                    <a
                       href={item.href}
-                      prefetch={false}
+
                       className={cn(
                         "hover:text-brand-primary flex min-h-16 items-center justify-between gap-4 py-4",
                         focus
@@ -143,7 +146,7 @@ export default function BioPage({ config }: { config: BioConfig }) {
                         aria-hidden="true"
                         className="size-5 shrink-0"
                       />
-                    </Link>
+                    </a>
                   </li>
                 ))}
             </ul>
@@ -172,8 +175,8 @@ export default function BioPage({ config }: { config: BioConfig }) {
         )}
         <footer className="mt-5 text-center">
           <Link
-            href="/"
-            prefetch={false}
+            to="/"
+            preload={false}
             className={cn(
               "text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-xs underline underline-offset-4",
               focus

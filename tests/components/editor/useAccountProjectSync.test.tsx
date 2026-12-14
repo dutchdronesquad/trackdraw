@@ -3,7 +3,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { toast } from "sonner";
 import * as en from "@lang/en-US";
 import { createDefaultDesign } from "@/lib/track/design";
@@ -39,9 +39,9 @@ vi.mock("sonner", () => ({
 type HookOptions = Parameters<typeof useAccountProjectSync>[0];
 
 const intlWrapper = ({ children }: { children: ReactNode }) => (
-  <NextIntlClientProvider locale="en-US" messages={en}>
+  <IntlProvider locale="en-US" messages={en}>
     {children}
-  </NextIntlClientProvider>
+  </IntlProvider>
 );
 
 function renderAccountProjectSync(
@@ -278,7 +278,7 @@ describe("useAccountProjectSync", () => {
 
   it("reads header status copy from the active message catalog", () => {
     const localizedWrapper = ({ children }: { children: ReactNode }) => (
-      <NextIntlClientProvider
+      <IntlProvider
         locale="nl-NL"
         messages={{
           editor: {
@@ -289,7 +289,7 @@ describe("useAccountProjectSync", () => {
         }}
       >
         {children}
-      </NextIntlClientProvider>
+      </IntlProvider>
     );
 
     const { result } = renderAccountProjectSync(

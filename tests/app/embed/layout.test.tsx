@@ -1,38 +1,33 @@
-// @vitest-environment happy-dom
-
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("@/i18n/LanguageProvider", () => ({
-  default: ({
-    namespaces,
-    children,
-  }: {
-    namespaces: readonly string[];
-    children: React.ReactNode;
-  }) => (
-    <div data-testid="language-provider" data-namespaces={namespaces.join(",")}>
-      {children}
-    </div>
-  ),
-}));
-
-import EmbedLayout from "@/app/embed/layout";
-
-describe("embed layout", () => {
-  afterEach(() => {
-    cleanup();
+import { describe, expect, it, vi } from "vitest";
+const pick = vi.hoisted(() =>
+  vi.fn(async (_locale: string, namespaces: readonly string[]) =>
+    Object.fromEntries(namespaces.map((namespace) => [namespace, {}]))
+  )
+);
+vi.mock("@/i18n/catalogs", () => ({ pickCatalogNamespaces: pick }));
+vi.mock("@/i18n/server", () => ({ getLocale: async () => "en" }));
+import { loadRouteCatalog } from "@/i18n/route-catalog";
+describe("viewer route catalogs", () => {
+  it("includes feedback dialog translations on shared tracks", async () => {
+    const catalog = await loadRouteCatalog({ data: "/share/token" });
+    expect(Object.keys(catalog.messages)).toEqual([
+      "common",
+      "dialogs",
+      "editor",
+      "share",
+    ]);
   });
 
-  it("keeps embed messages scoped to the share namespace", () => {
-    render(
-      <EmbedLayout>
-        <div>Embed content</div>
-      </EmbedLayout>
+  it("includes the feedback dialog used by the embed viewer", async () => {
+    const catalog = await loadRouteCatalog({ data: "/embed/token" });
+    expect(Object.keys(catalog.messages).join(",")).toBe(
+      "common,dialogs,editor,share"
     );
-
-    expect(
-      screen.getByTestId("language-provider").getAttribute("data-namespaces")
-    ).toBe("common,editor,share");
+    expect(pick).toHaveBeenCalledWith("en", [
+      "common",
+      "dialogs",
+      "editor",
+      "share",
+    ]);
   });
 });

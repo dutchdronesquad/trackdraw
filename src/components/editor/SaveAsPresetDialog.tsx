@@ -1,9 +1,7 @@
-"use client";
-
 import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { Bookmark, Shapes } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { DesktopModal } from "@/components/DesktopModal";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import { Button } from "@/components/ui/button";

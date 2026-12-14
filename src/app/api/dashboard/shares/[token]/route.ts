@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { auditEventTypes } from "@/lib/audit-events";
 import { z } from "zod";
 import { createAuditEvent } from "@/lib/server/audit";
@@ -22,14 +21,14 @@ const updateShareActionSchema = z.object({
 });
 
 function unauthorizedResponse() {
-  return NextResponse.json(
+  return Response.json(
     { ok: false, error: "Authentication required" },
     { status: 401 }
   );
 }
 
 function forbiddenResponse(error: string) {
-  return NextResponse.json({ ok: false, error }, { status: 403 });
+  return Response.json({ ok: false, error }, { status: 403 });
 }
 
 export async function PATCH(
@@ -37,10 +36,7 @@ export async function PATCH(
   context: DashboardShareRouteContext
 ) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -57,7 +53,7 @@ export async function PATCH(
     const { token } = await context.params;
 
     if (!token.trim()) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Missing share token" },
         { status: 400 }
       );
@@ -65,7 +61,7 @@ export async function PATCH(
 
     const resolved = await resolveStoredShare(token);
     if (resolved.status === "missing") {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Share not found" },
         { status: 404 }
       );
@@ -84,14 +80,14 @@ export async function PATCH(
       });
     }
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (error) {
     const message =
       error instanceof z.ZodError
         ? "Invalid share action payload"
         : "Failed to update share";
     console.error("[TrackDraw] Failed to update share", { error });
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return Response.json({ ok: false, error: message }, { status: 500 });
   }
 }
 
@@ -100,10 +96,7 @@ export async function DELETE(
   context: DashboardShareRouteContext
 ) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -119,7 +112,7 @@ export async function DELETE(
     const { token } = await context.params;
 
     if (!token.trim()) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Missing share token" },
         { status: 400 }
       );
@@ -127,14 +120,14 @@ export async function DELETE(
 
     const resolved = await resolveStoredShare(token);
     if (resolved.status === "missing") {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Share not found" },
         { status: 404 }
       );
     }
 
     if (resolved.status !== "revoked") {
-      return NextResponse.json(
+      return Response.json(
         {
           ok: false,
           error: "Only revoked shares can be permanently deleted",
@@ -154,10 +147,10 @@ export async function DELETE(
       metadata: { initiatedBy: "operator" },
     });
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (error) {
     console.error("[TrackDraw] Failed to purge share", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to permanently delete share" },
       { status: 500 }
     );

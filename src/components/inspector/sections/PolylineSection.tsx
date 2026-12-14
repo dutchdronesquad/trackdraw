@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import ElevationChart from "@/components/inspector/ElevationChart";
 import { PolylineWaypointList } from "@/components/inspector/views/polyline/PolylineWaypointList";
 import { MeasurementNum, Row, Section } from "@/components/inspector/shared";

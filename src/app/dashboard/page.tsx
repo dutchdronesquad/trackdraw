@@ -1,6 +1,7 @@
-import Link from "next/link";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import type { loadPage } from "@/page-loaders/dashboard-index";
+import { useTranslations, useLocale } from "use-intl";
+import { Link } from "@tanstack/react-router";
+
 import {
   ArrowRight,
   Eye,
@@ -16,24 +17,20 @@ import {
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
+
 import { Reveal, RevealListItem } from "@/components/motion/Reveal";
 import DailyCockpit from "@/components/dashboard/DailyCockpit";
 import DashboardSiteHeader from "@/components/dashboard/SiteHeader";
-import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
-import { hasCapability } from "@/lib/server/authorization";
-import { listAuditEvents, type AuditEvent } from "@/lib/server/audit";
-import { getOverviewStats, type RecentUser } from "@/lib/server/metrics";
-import { getDailyCockpit } from "@/lib/server/dashboard-cockpit";
-import { create24HourDateTimeFormatter } from "@/lib/date-time";
 
-// --- Helpers ---
+import { type AuditEvent } from "@/lib/server/audit";
+import { type RecentUser } from "@/lib/server/metrics";
 
 function formatRelativeTime(
   dateStr: string,
-  t: (key: string, values: Record<string, number>) => string
+  t: (key: string, values: Record<string, number>) => string,
+  currentTime: number
 ): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
+  const diff = currentTime - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60_000);
   if (mins < 60) return t("relativeTime.minutes", { count: mins });
   const hrs = Math.floor(mins / 60);
@@ -41,17 +38,12 @@ function formatRelativeTime(
   const days = Math.floor(hrs / 24);
   return t("relativeTime.days", { count: days });
 }
-
 function actorLabel(actor: AuditEvent["actor"], systemLabel: string): string {
   if (actor?.name) return actor.name;
   if (actor?.email) return actor.email;
   return systemLabel;
 }
-
-// --- Event type config ---
-
 type EventConfig = { icon: LucideIcon; labelKey: string; tone: string };
-
 const EVENT_CONFIG: Record<string, EventConfig> = {
   "account.role.changed": {
     icon: ShieldCheck,
@@ -94,17 +86,14 @@ const EVENT_CONFIG: Record<string, EventConfig> = {
     tone: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
   },
 };
-
 const DEFAULT_EVENT_CONFIG: EventConfig = {
   icon: TrendingUp,
   labelKey: "",
   tone: "bg-muted text-muted-foreground",
 };
-
 function eventConfig(eventType: string): EventConfig {
   return EVENT_CONFIG[eventType] ?? DEFAULT_EVENT_CONFIG;
 }
-
 function humanEventLabel(
   eventType: string,
   t: (key: string) => string
@@ -113,12 +102,10 @@ function humanEventLabel(
   if (cfg) return t(`events.${cfg.labelKey}`);
   return eventType.replace(/[._]/g, " ");
 }
-
-// --- Components ---
-
 function createDayLabel(
   locale: string,
-  labels: { today: string; yesterday: string }
+  labels: { today: string; yesterday: string },
+  now: number
 ) {
   const timeZone = "Europe/Amsterdam";
   const dayFormatter = new Intl.DateTimeFormat(locale, {
@@ -128,7 +115,6 @@ function createDayLabel(
     month: "long",
   });
   const keyFormatter = new Intl.DateTimeFormat("en-CA", { timeZone });
-  const now = Date.now();
   const todayKey = keyFormatter.format(new Date(now));
   const yesterdayKey = keyFormatter.format(new Date(now - 86_400_000));
   return (value: string) => {
@@ -138,17 +124,18 @@ function createDayLabel(
     return dayFormatter.format(new Date(value));
   };
 }
-
 function RecentChanges({
   events,
   users,
   t,
   dayLabel,
+  currentTime,
 }: {
   events: AuditEvent[];
   users: RecentUser[];
   t: (key: string, values?: Record<string, unknown>) => string;
   dayLabel: (value: string) => string;
+  currentTime: number;
 }) {
   const changes = [
     ...events.map((event) => ({
@@ -197,7 +184,7 @@ function RecentChanges({
             </p>
           </div>
           <time className="text-muted-foreground shrink-0 text-xs tabular-nums">
-            {formatRelativeTime(change.createdAt, t)}
+            {formatRelativeTime(change.createdAt, t, currentTime)}
           </time>
         </RevealListItem>
       );
@@ -225,7 +212,7 @@ function RecentChanges({
           </p>
         </div>
         <time className="text-muted-foreground shrink-0 text-xs tabular-nums">
-          {formatRelativeTime(change.createdAt, t)}
+          {formatRelativeTime(change.createdAt, t, currentTime)}
         </time>
       </RevealListItem>
     );
@@ -249,49 +236,33 @@ function RecentChanges({
     </ul>
   );
 }
-
-// --- Page ---
-
-export default async function DashboardPage() {
-  const requestHeaders = new Headers(await headers());
-  const actor = await getCurrentUserFromHeaders(requestHeaders);
-
-  if (!actor || !hasCapability(actor.role, "dashboard.overview.read")) {
-    notFound();
-  }
-
-  const canReadAudit = hasCapability(actor.role, "audit.read");
-  const canReadUsers = hasCapability(actor.role, "admin.users.read");
-  const canReadMetrics = hasCapability(actor.role, "admin.metrics.read");
-  const cockpitPromise = canReadMetrics
-    ? getDailyCockpit().catch((error: unknown) => {
-        console.error("Dashboard daily focus unavailable", error);
-        return null;
-      })
-    : Promise.resolve(null);
-
-  const [overviewStats, recentAuditEvents, cockpit] = await Promise.all([
-    getOverviewStats(),
-    canReadAudit ? listAuditEvents({ limit: 6 }) : Promise.resolve([]),
-    cockpitPromise,
-  ]);
-
-  const t = await getTranslations("dashboard.overview");
-  const tPages = await getTranslations("dashboard.pages");
-  const locale = await getLocale();
+export default function DashboardPage({
+  data,
+}: {
+  data: Awaited<ReturnType<typeof loadPage>>;
+}) {
+  const {
+    generatedAt,
+    canReadAudit,
+    canReadUsers,
+    canReadMetrics,
+    overviewStats,
+    recentAuditEvents,
+    cockpit,
+    updatedAt,
+  } = data;
+  const t = useTranslations("dashboard.overview");
+  const tPages = useTranslations("dashboard.pages");
+  const locale = useLocale();
   const number = new Intl.NumberFormat(locale);
-  const dayLabel = createDayLabel(locale, {
-    today: t("days.today"),
-    yesterday: t("days.yesterday"),
-  });
-  const updatedAt = cockpit
-    ? create24HourDateTimeFormatter(locale, {
-        timeZone: "Europe/Amsterdam",
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(new Date(cockpit.generatedAt))
-    : null;
-
+  const dayLabel = createDayLabel(
+    locale,
+    {
+      today: t("days.today"),
+      yesterday: t("days.yesterday"),
+    },
+    generatedAt
+  );
   return (
     <>
       <DashboardSiteHeader title={tPages("overview")} />
@@ -355,8 +326,8 @@ export default async function DashboardPage() {
               </h2>
               {canReadAudit ? (
                 <Link
-                  href="/dashboard/audit"
-                  prefetch={false}
+                  to="/dashboard/audit"
+                  preload={false}
                   className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
                   {t("actions.viewAll")}
@@ -365,6 +336,7 @@ export default async function DashboardPage() {
               ) : null}
             </div>
             <RecentChanges
+              currentTime={generatedAt}
               events={recentAuditEvents}
               users={canReadUsers ? overviewStats.recentUsers : []}
               t={t as (key: string, values?: Record<string, unknown>) => string}

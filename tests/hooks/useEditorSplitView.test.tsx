@@ -56,7 +56,7 @@ it("previews fractional divider movement without rerendering the editor shell", 
   expect(controls.ratio).toBe(51.375);
 });
 
-vi.mock("next-intl", () => ({
+vi.mock("use-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 

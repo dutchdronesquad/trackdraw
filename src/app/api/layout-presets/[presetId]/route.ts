@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
 import { isTrustedRequest } from "@/lib/server/csrf";
@@ -12,7 +11,7 @@ const renamePresetRequestSchema = z.object({
 });
 
 function unauthorizedResponse() {
-  return NextResponse.json(
+  return Response.json(
     { ok: false, error: "Authentication required." },
     { status: 401 }
   );
@@ -23,10 +22,7 @@ export async function PATCH(
   { params }: { params: Promise<{ presetId: string }> }
 ) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -37,16 +33,16 @@ export async function PATCH(
     const body = renamePresetRequestSchema.parse(await request.json());
     await renameLayoutPresetForUser(presetId, user.id, body.name);
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid payload." },
         { status: 400 }
       );
     }
     console.error("[TrackDraw] Failed to rename layout preset", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to rename layout preset." },
       { status: 500 }
     );
@@ -58,10 +54,7 @@ export async function DELETE(
   { params }: { params: Promise<{ presetId: string }> }
 ) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -71,10 +64,10 @@ export async function DELETE(
     const { presetId } = await params;
     await deleteLayoutPresetForUser(presetId, user.id);
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (error) {
     console.error("[TrackDraw] Failed to delete layout preset", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to delete layout preset." },
       { status: 500 }
     );

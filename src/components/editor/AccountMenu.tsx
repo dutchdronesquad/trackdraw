@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { LayoutDashboard, LogIn, LogOut, UserRound } from "lucide-react";
 import AccountDialog from "@/components/dialogs/AccountDialog";
@@ -14,7 +12,7 @@ import {
 } from "@/components/ui/popover";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 function canAccessDashboard(user: unknown): boolean {
   return (
@@ -84,8 +82,8 @@ export default function AccountMenu({ collapsed = false }: AccountMenuProps) {
   if (!user) {
     return (
       <Link
-        href="/login"
-        prefetch={false}
+        to="/login"
+        preload={false}
         className={cn(
           buttonVariants({ variant: "ghost", size: "sm" }),
           collapsed
@@ -173,8 +171,8 @@ export default function AccountMenu({ collapsed = false }: AccountMenuProps) {
           </button>
           {canAccessDashboard(user) ? (
             <Link
-              href="/dashboard"
-              prefetch={false}
+              to="/dashboard"
+              preload={false}
               onClick={() => setMenuOpen(false)}
               className={accountMenuItemClassName}
             >

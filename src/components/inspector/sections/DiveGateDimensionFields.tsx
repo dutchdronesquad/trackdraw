@@ -1,5 +1,3 @@
-"use client";
-
 import { MeasurementNum, Num, Row } from "@/components/inspector/shared";
 import {
   getDiveGateElevationMax,
@@ -8,7 +6,7 @@ import {
 import { resolveDiveGateElevation } from "@/lib/track/render3d-layout";
 import type { MeasurementUnitSystem } from "@/lib/track/units";
 import type { DiveGateShape, Shape } from "@/lib/types";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 export function DiveGateDimensionFields({
   shape,

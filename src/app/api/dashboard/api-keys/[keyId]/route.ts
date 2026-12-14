@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { auditEventTypes } from "@/lib/audit-events";
 import { revokeApiKeyForAdmin } from "@/lib/server/api-keys";
 import { createAuditEvent } from "@/lib/server/audit";
@@ -17,23 +16,20 @@ export async function DELETE(
   context: DashboardApiKeyRouteContext
 ) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
     const actor = await getCurrentUserFromHeaders(request.headers);
     if (!actor) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Authentication required" },
         { status: 401 }
       );
     }
 
     if (!hasCapability(actor.role, "admin.api-keys.update")) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Only admins can revoke API keys." },
         { status: 403 }
       );
@@ -41,7 +37,7 @@ export async function DELETE(
 
     const { keyId } = await context.params;
     if (!keyId.trim()) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Missing API key id" },
         { status: 400 }
       );
@@ -49,7 +45,7 @@ export async function DELETE(
 
     const revoked = await revokeApiKeyForAdmin(keyId);
     if (!revoked) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "API key not found" },
         { status: 404 }
       );
@@ -68,12 +64,12 @@ export async function DELETE(
       },
     });
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (error) {
     console.error("[TrackDraw dashboard] Failed to revoke API key", {
       error,
     });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to revoke API key" },
       { status: 500 }
     );

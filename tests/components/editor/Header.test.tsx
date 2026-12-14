@@ -10,51 +10,21 @@ const undoMock = vi.fn();
 const redoMock = vi.fn();
 const useUndoRedoMock = vi.fn();
 
-vi.mock("next/image", () => ({
-  default: ({
-    fill: _fill,
-    unoptimized: _unoptimized,
-    priority: _priority,
-    quality: _quality,
-    loader: _loader,
-    blurDataURL: _blurDataURL,
-    placeholder: _placeholder,
-    ...props
-  }: React.ImgHTMLAttributes<HTMLImageElement> & {
-    fill?: boolean;
-    unoptimized?: boolean;
-    priority?: boolean;
-    quality?: number;
-    loader?: unknown;
-    blurDataURL?: string;
-    placeholder?: string;
-  }) => (
-    // oxlint-disable-next-line nextjs/no-img-element
-    <img {...props} alt={props.alt ?? ""} />
-  ),
-}));
-
-vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-    href: string;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/studio",
-  useRouter: () => ({
-    replace: vi.fn(),
-  }),
-  useSearchParams: () => new URLSearchParams(),
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      usePathname: () => "/studio",
+      useRouter: () => ({
+        replace: vi.fn(),
+      }),
+      useSearchParams: () => new URLSearchParams(),
+    }),
+  };
+});
 
 vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
@@ -232,7 +202,9 @@ describe("Header", () => {
     expect(screen.queryByRole("button", { name: "Feedback" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Open app menu" }));
-    await user.click(screen.getByRole("button", { name: "Mobile feedback" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Mobile feedback" })
+    );
 
     expect(onFeedback).toHaveBeenCalledTimes(1);
   });

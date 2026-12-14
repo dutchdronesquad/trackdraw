@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 export class TeamProjectError extends Error {
   constructor(

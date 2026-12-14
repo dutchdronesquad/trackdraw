@@ -1,5 +1,3 @@
-"use client";
-
 import {
   useTrackCanvasShortcuts,
   type TrackCanvasShortcutsParams,

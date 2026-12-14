@@ -1,4 +1,3 @@
-"use client";
 import { accountInteractionClassName } from "@/components/dialogs/AccountDialog/interaction-style";
 import type { ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";

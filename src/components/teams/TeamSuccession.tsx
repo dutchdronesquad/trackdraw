@@ -1,6 +1,5 @@
-"use client";
 import { useEffect, useState, useRef, useCallback } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { ChevronDown, Circle, CircleDot, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";

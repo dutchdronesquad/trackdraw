@@ -1,5 +1,3 @@
-"use client";
-
 import { useRef, useState, useCallback } from "react";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import { DesktopModal } from "@/components/DesktopModal";
@@ -12,7 +10,7 @@ import { formatFieldSize } from "@/lib/track/units";
 import { Upload, FileJson, AlertCircle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import type { TrackDesign } from "@/lib/types";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { trackProductEvent } from "@/lib/product-events";
 
 interface ImportDialogProps {

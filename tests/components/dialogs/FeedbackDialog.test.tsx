@@ -5,9 +5,17 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FeedbackDialog from "@/components/dialogs/FeedbackDialog";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/share/secret-share-token",
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      usePathname: () => "/share/secret-share-token",
+    }),
+  };
+});
 
 vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => false,

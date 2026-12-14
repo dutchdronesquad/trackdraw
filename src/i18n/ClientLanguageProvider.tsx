@@ -1,7 +1,5 @@
-"use client";
-
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { NextIntlClientProvider } from "next-intl";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { IntlProvider } from "use-intl";
 import {
   defaultLocale,
   getLocaleDirectory,
@@ -17,6 +15,8 @@ type Messages = Record<string, unknown>;
 type ClientLanguageProviderProps = {
   namespaces: readonly MessageNamespace[];
   initialMessages: Messages;
+  initialLocale?: SupportedLocale;
+  initialNow?: number;
   children: React.ReactNode;
 };
 
@@ -52,71 +52,63 @@ async function loadMessages(
 export default function ClientLanguageProvider({
   namespaces,
   initialMessages,
+  initialLocale = defaultLocale,
+  initialNow,
   children,
 }: ClientLanguageProviderProps) {
   const rawLocale = useSyncExternalStore(
     useLocaleStore.subscribe,
     () => useLocaleStore.getState().locale,
-    () => defaultLocale
+    () => initialLocale
   );
   const requestedLocale = normalizeLocale(rawLocale);
   const [activeCatalog, setActiveCatalog] = useState({
-    locale: defaultLocale,
+    locale: initialLocale,
     messages: initialMessages,
   });
-  const initialMessagesRef = useRef(initialMessages);
   const namespacesKey = namespaces.join(",");
-
+  const displayCatalog =
+    requestedLocale === initialLocale
+      ? { locale: initialLocale, messages: initialMessages }
+      : activeCatalog;
   useEffect(() => {
     let cancelled = false;
-    const namespaceList = namespacesKey.split(",") as MessageNamespace[];
-
-    if (requestedLocale === defaultLocale) {
-      setActiveCatalog({
-        locale: defaultLocale,
-        messages: initialMessagesRef.current,
-      });
-      return () => {
-        cancelled = true;
-      };
+    if (requestedLocale === initialLocale) {
+      return;
     }
-
     void loadMessages(
       requestedLocale,
-      namespaceList,
-      initialMessagesRef.current
+      namespacesKey.split(",") as MessageNamespace[],
+      initialMessages
     ).then(
       (messages) => {
-        if (!cancelled) {
-          setActiveCatalog({ locale: requestedLocale, messages });
-        }
+        if (!cancelled) setActiveCatalog({ locale: requestedLocale, messages });
       },
       () => {
-        if (!cancelled) {
+        if (!cancelled)
           setActiveCatalog({
-            locale: defaultLocale,
-            messages: initialMessagesRef.current,
+            locale: initialLocale,
+            messages: initialMessages,
           });
-        }
       }
     );
-
     return () => {
       cancelled = true;
     };
-  }, [namespacesKey, requestedLocale]);
+  }, [namespacesKey, requestedLocale, initialLocale, initialMessages]);
 
   useEffect(() => {
-    document.documentElement.lang = activeCatalog.locale;
-  }, [activeCatalog.locale]);
+    document.documentElement.lang = displayCatalog.locale;
+  }, [displayCatalog.locale]);
 
   return (
-    <NextIntlClientProvider
-      locale={activeCatalog.locale}
-      messages={activeCatalog.messages}
+    <IntlProvider
+      locale={displayCatalog.locale}
+      messages={displayCatalog.messages}
+      now={initialNow === undefined ? undefined : new Date(initialNow)}
       timeZone="UTC"
     >
       {children}
-    </NextIntlClientProvider>
+    </IntlProvider>
   );
 }

@@ -1,8 +1,6 @@
-"use client";
-
 import { Num, Row, Section } from "@/components/inspector/shared";
 import type { LabelShape, Shape } from "@/lib/types";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 export function LabelTransformField({
   shape,

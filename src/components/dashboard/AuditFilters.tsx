@@ -1,4 +1,4 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
 import {
   useCallback,
@@ -9,8 +9,8 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "@tanstack/react-router";
+
 import {
   Check,
   ChevronsUpDown,
@@ -390,7 +390,7 @@ export default function AuditFilters({
   activeFilters: ActiveAuditFilter[];
   locale: string;
 }) {
-  const router = useRouter();
+  const navigateRoute = useNavigate();
   const [, startTransition] = useTransition();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState(values.search ?? "");
@@ -428,9 +428,11 @@ export default function AuditFilters({
 
   const navigate = useCallback(
     (nextValues: AuditFilterValues) => {
-      startTransition(() => router.push(auditFiltersHref(nextValues)));
+      startTransition(() => {
+        void navigateRoute({ href: auditFiltersHref(nextValues) });
+      });
     },
-    [router]
+    [navigateRoute]
   );
 
   useEffect(() => {
@@ -522,7 +524,7 @@ export default function AuditFilters({
           </h2>
           {activeFilters.length > 0 ? (
             <Button asChild variant="ghost" size="sm">
-              <Link href="/dashboard/audit" prefetch={false}>
+              <Link to="/dashboard/audit" preload={false}>
                 {labels.clearAll}
               </Link>
             </Button>
@@ -679,10 +681,10 @@ export default function AuditFilters({
       {activeFilters.length > 0 ? (
         <div className="flex flex-wrap gap-2" aria-label={labels.title}>
           {activeFilters.map((filter) => (
-            <Link
+            <Link<RegisteredRouter, string, string>
               key={filter.key}
               href={filter.href}
-              prefetch={false}
+              preload={false}
               aria-label={`${labels.removeFilter}: ${filter.label}`}
               className="bg-muted text-muted-foreground hover:bg-muted/70 focus-visible:ring-ring inline-flex max-w-full items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium outline-none focus-visible:ring-2"
             >

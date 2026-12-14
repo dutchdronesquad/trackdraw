@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useRef, useState } from "react";
 import { teamRequest } from "@/components/teams/team-client";
 import { teamProjectRequest } from "@/components/teams/team-project-client";

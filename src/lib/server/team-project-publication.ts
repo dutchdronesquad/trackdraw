@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import { customAlphabet } from "nanoid";
 import { getDatabase } from "./db";
 import { getProjectForActor } from "./projects";

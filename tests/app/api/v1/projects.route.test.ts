@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextResponse } from "next/server";
 import type {
   StoredProject,
   StoredProjectSummary,
@@ -10,7 +9,7 @@ import {
   routeContext,
 } from "../../../helpers/api-routes";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 
 vi.mock("@/lib/server/api-keys", () => ({
   trackReadPermission: { tracks: ["read"] },
@@ -492,7 +491,7 @@ describe("v1 project API routes", () => {
   });
 
   it("returns auth failures before reading project data", async () => {
-    const authResponse = NextResponse.json(
+    const authResponse = Response.json(
       {
         title: "Unauthorized",
         status: 401,

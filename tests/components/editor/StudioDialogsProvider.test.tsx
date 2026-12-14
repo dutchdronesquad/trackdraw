@@ -11,19 +11,27 @@ import {
 import { useEditorDialogs } from "@/components/editor/useEditorDialogs";
 
 // Model Next's native History API integration without mocking the dialog state.
-vi.mock("next/navigation", () => ({
-  useSearchParams: () =>
-    new URLSearchParams(
-      useSyncExternalStore(
-        (notify) => {
-          window.addEventListener("popstate", notify);
-          return () => window.removeEventListener("popstate", notify);
-        },
-        () => window.location.search,
-        () => ""
-      )
-    ),
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      useSearchParams: () =>
+        new URLSearchParams(
+          useSyncExternalStore(
+            (notify) => {
+              window.addEventListener("popstate", notify);
+              return () => window.removeEventListener("popstate", notify);
+            },
+            () => window.location.search,
+            () => ""
+          )
+        ),
+    }),
+  };
+});
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <StudioDialogsProvider>{children}</StudioDialogsProvider>

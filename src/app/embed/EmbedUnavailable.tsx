@@ -1,7 +1,7 @@
-import Image from "next/image";
-import Link from "next/link";
+import type { RegisteredRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { LockKeyhole, Unlink } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "use-intl";
 
 type EmbedUnavailableReason = "temporary" | "expired" | "revoked" | "missing";
 
@@ -15,14 +15,14 @@ const messageKeyByReason: Record<
   missing: { title: "missingTitle", description: "missingDescription" },
 };
 
-export default async function EmbedUnavailable({
+export default function EmbedUnavailable({
   reason,
   shareHref,
 }: {
   reason: EmbedUnavailableReason;
   shareHref?: string;
 }) {
-  const t = await getTranslations("share.embedUnavailable");
+  const t = useTranslations("share.embedUnavailable");
   const messageKeys = messageKeyByReason[reason];
   const copy = {
     title: t(messageKeys.title),
@@ -39,22 +39,36 @@ export default async function EmbedUnavailable({
           </div>
           <div className="min-w-0 flex-1">
             <div className="relative h-6 w-28">
-              <Image
+              <img
                 src="/assets/brand/trackdraw-logo-color-lightbg.svg"
                 alt="TrackDraw"
-                fill
-                priority
-                unoptimized
-                style={{ objectFit: "contain" }}
+
+                fetchPriority="high"
+                loading="eager"
+
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                }}
                 className="dark:hidden"
               />
-              <Image
+              <img
                 src="/assets/brand/trackdraw-logo-color-darkbg.svg"
                 alt="TrackDraw"
-                fill
-                priority
-                unoptimized
-                style={{ objectFit: "contain" }}
+
+                fetchPriority="high"
+                loading="eager"
+
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                }}
                 className="hidden dark:block"
               />
             </div>
@@ -64,9 +78,9 @@ export default async function EmbedUnavailable({
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {shareHref ? (
-                <Link
+                <Link<RegisteredRouter, string, string>
                   href={shareHref}
-                  prefetch={false}
+                  preload={false}
                   target="_blank"
                   className="border-border text-foreground hover:bg-muted inline-flex h-9 items-center rounded-lg border px-3 text-xs font-medium transition-colors"
                 >
@@ -74,16 +88,16 @@ export default async function EmbedUnavailable({
                 </Link>
               ) : null}
               <Link
-                href="/login"
-                prefetch={false}
+                to="/login"
+                preload={false}
                 target="_blank"
                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-lg px-3 text-xs font-medium transition-colors"
               >
                 {t("signIn")}
               </Link>
               <Link
-                href="/"
-                prefetch={false}
+                to="/"
+                preload={false}
                 target="_blank"
                 className="border-border text-foreground hover:bg-muted inline-flex h-9 items-center rounded-lg border px-3 text-xs font-medium transition-colors"
               >

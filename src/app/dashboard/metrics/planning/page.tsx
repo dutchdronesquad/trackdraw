@@ -1,37 +1,19 @@
-import type { Metadata } from "next";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import type { loadPage } from "@/page-loaders/dashboard-metrics-planning";
+import { useTranslations } from "use-intl";
+
 import ToneBadge from "@/components/dashboard/ToneBadge";
 import DashboardSiteHeader from "@/components/dashboard/SiteHeader";
 import { PlanLimitSimulator } from "@/components/dashboard/MetricsChartsLoader";
-import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
-import { hasCapability } from "@/lib/server/authorization";
-import { getAdminMetrics } from "@/lib/server/metrics";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("dashboard.metrics.planningPage");
-  return {
-    title: t("metadataTitle"),
-    robots: { index: false, follow: false },
-  };
-}
-
-export default async function MetricsPlanningPage() {
-  const requestHeaders = new Headers(await headers());
-  const currentUser = await getCurrentUserFromHeaders(requestHeaders);
-
-  if (!currentUser || !hasCapability(currentUser.role, "admin.metrics.read")) {
-    notFound();
-  }
-
-  const metrics = await getAdminMetrics();
-  const t = await getTranslations("dashboard");
-  const tCommon = await getTranslations("common");
-  const tMetrics = await getTranslations("dashboard.metrics");
-  const accountsWithContent = metrics.userDistribution.filter(
-    ([projects, shares, presets]) => projects > 0 || shares > 0 || presets > 0
-  ).length;
+export default function MetricsPlanningPage({
+  data,
+}: {
+  data: Awaited<ReturnType<typeof loadPage>>;
+}) {
+  const { metrics, accountsWithContent } = data;
+  const t = useTranslations("dashboard");
+  const tCommon = useTranslations("common");
+  const tMetrics = useTranslations("dashboard.metrics");
 
   return (
     <>

@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { useHistorySession } from "@/hooks/account/useHistorySession";

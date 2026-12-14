@@ -1,4 +1,3 @@
-"use client";
 import {
   inspectorSelectTriggerClass,
   inspectorSelectItemClass,
@@ -20,7 +19,7 @@ import {
   type TrackElementCatalogIdentity,
 } from "@/lib/track/elements/catalog";
 import { Section } from "@/components/inspector/shared";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import type { Translate } from "@/lib/track/items/registry";
 
 interface CatalogTypeSectionProps {

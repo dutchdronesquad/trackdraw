@@ -1,5 +1,3 @@
-"use client";
-
 import {
   ContentTrend,
   EditorSplit,
@@ -17,8 +15,8 @@ import {
   loadLocalizationDemand,
   loadProductInsights,
 } from "@/app/dashboard/metrics/actions";
-import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@tanstack/react-router";
+import { useLocale, useTranslations } from "use-intl";
 import { toast } from "sonner";
 import {
   ChevronRight,
@@ -311,6 +309,7 @@ function QualityLabel({
 function RunMetricMaintenanceButton() {
   const t = useTranslations("dashboard.metrics.maintenance");
   const router = useRouter();
+
   const [pending, setPending] = useState(false);
 
   const run = async () => {
@@ -327,7 +326,7 @@ function RunMetricMaintenanceButton() {
         throw new Error(payload.error ?? t("failed"));
       }
       toast.success(t("success"));
-      router.refresh();
+      router.invalidate();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("failed"));
     } finally {

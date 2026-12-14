@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "main": "./vinext-worker.ts",
+  "main": "./src/server.ts",
   "upload_source_maps": true,
   "keep_vars": true,
   "name": "trackdraw",
@@ -22,7 +22,7 @@
   },
   "assets": {
     "binding": "ASSETS",
-    "run_worker_first": ["/*", "!/_next/static/*"],
+    "run_worker_first": ["/*", "!/assets/*", "!/locales/*", "!/favicon.ico"],
   },
   "r2_buckets": [
     {

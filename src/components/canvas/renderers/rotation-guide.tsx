@@ -1,5 +1,3 @@
-"use client";
-
 import { Circle, Group, Line, Rect, Text } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 
