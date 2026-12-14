@@ -6,5 +6,13 @@
     "zh-CN": "zh-CN",
     "es": "es-ES"
   },
-  "englishOnlyNamespaces": ["dashboard", "legal"]
+  "englishOnlyNamespaces": ["dashboard", "legal"],
+  "retiredSourceKeys": {
+    "editor": [
+      "viewModeSwitch.viewOptions",
+      "viewModeSwitch.splitMore2d",
+      "viewModeSwitch.splitBalanced",
+      "viewModeSwitch.splitMore3d"
+    ]
+  }
 }

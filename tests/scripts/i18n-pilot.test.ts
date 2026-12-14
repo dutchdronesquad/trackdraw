@@ -114,6 +114,28 @@ describe("Crowdin pilot catalog scripts", () => {
     expect(result.stdout).toContain("3 English fallback(s)");
   });
 
+  it("allows explicitly retired source keys until Crowdin removes target translations", () => {
+    writeJson(join(fixtureRoot, "lang", "i18n-policy.json"), {
+      localeDirectories: { en: "en-US", nl: "nl-NL" },
+      englishOnlyNamespaces: [],
+      retiredSourceKeys: { common: ["oldMenu"] },
+    });
+    writeJson(join(fixtureRoot, "lang", "nl-NL", "common.json"), {
+      oldMenu: "Oud menu",
+    });
+    const allowed = runScript("i18n_check.mjs");
+    expect(allowed.status, allowed.stdout + allowed.stderr).toBe(0);
+
+    writeJson(join(fixtureRoot, "lang", "nl-NL", "common.json"), {
+      oldMenu: "Oud menu",
+      unknown: "Niet toegestaan",
+    });
+    const rejected = runScript("i18n_check.mjs");
+    expect(rejected.status).toBe(1);
+    expect(rejected.stdout).toContain("1 extra key(s)");
+    expect(rejected.stdout).toContain("unknown");
+  });
+
   it("still rejects malformed target namespace files", () => {
     writeFileSync(join(fixtureRoot, "lang", "nl-NL", "common.json"), "{");
     const result = runScript("i18n_check.mjs");

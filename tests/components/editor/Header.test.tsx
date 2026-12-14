@@ -112,6 +112,24 @@ describe("Header", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
+  it("keeps the active split view without a ratio preset menu", () => {
+    render(
+      <Header
+        tab="2d"
+        onTabChange={vi.fn()}
+        title="A long course title"
+        splitView={{ active: true, available: true, onSelect: vi.fn() }}
+      />
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "Side by side" })
+        .getAttribute("aria-pressed")
+    ).toBe("true");
+    expect(screen.getByText("A long course title")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "View options" })).toBeNull();
+  });
+
   it("switches tabs and toggles obstacle numbers", async () => {
     const user = userEvent.setup();
     const onTabChange = vi.fn();

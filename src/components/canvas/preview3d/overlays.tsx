@@ -348,7 +348,7 @@ export function TrackPreview3DHintOverlays({
 
       {!flyMode && !isMobile && !selectedPolyline && !hasSelectedRotatable ? (
         <CanvasHintPill icon={<Move3D className="size-3" />}>
-          {t("orbitHint")}
+          <span className="whitespace-nowrap">{t("orbitHint")}</span>
         </CanvasHintPill>
       ) : null}
 

@@ -30,21 +30,12 @@ import {
   Save,
   Hash,
   Tag,
-  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/useTheme";
 import ViewModeSwitch, {
   type SplitViewOption,
 } from "@/components/editor/ViewModeSwitch";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
 const MobileAppMenu = browserLazy(
   createClientOnlyFn(() => import("@/components/editor/MobileAppMenu")),
   {}
@@ -77,15 +68,10 @@ const LanguagePicker = browserLazy<
   {}
 );
 
-const INSPECTOR_WIDTH = "21.25rem";
-
 interface HeaderProps {
   tab: "2d" | "3d";
   onTabChange: (t: "2d" | "3d") => void;
-  splitView?: SplitViewOption & {
-    ratio: number;
-    onRatioChange: (ratio: number) => void;
-  };
+  splitView?: SplitViewOption;
   onShare?: () => void;
   onExport?: () => void;
   onImport?: () => void;
@@ -135,7 +121,6 @@ export default function Header({
 }: HeaderProps) {
   const t = useTranslations("editor.header");
   const tToolbar = useTranslations("editor.toolbar");
-  const tView = useTranslations("editor.viewModeSwitch");
   const resolvedTitle = title ?? t("untitledTitle");
   const { undo, redo, canUndo, canRedo } = useUndoRedo();
   const theme = useTheme();
@@ -230,6 +215,13 @@ export default function Header({
           <div className="flex items-center gap-2 lg:hidden">
             {mobileTabToggle}
           </div>
+          {!readOnly && (
+            <div className="pointer-events-none hidden min-w-0 flex-1 items-center justify-center px-6 xl:flex">
+              <span className="text-foreground/70 max-w-md truncate text-center text-sm">
+                {resolvedTitle}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
@@ -257,51 +249,9 @@ export default function Header({
           </Link>
         </div>
 
-        {!readOnly && (
-          <div
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden items-center justify-center xl:flex"
-            style={{ right: INSPECTOR_WIDTH }}
-          >
-            <div className="flex max-w-md items-center gap-2 px-6">
-              <span className="text-foreground/70 truncate text-center text-sm">
-                {resolvedTitle}
-              </span>
-            </div>
-          </div>
-        )}
-
         <div className="ml-auto flex h-full shrink-0 items-center gap-1">
           <div className="mr-1 hidden items-center gap-0.5 lg:flex">
             {viewToggle}
-            {splitView?.active && (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  aria-label={tView("viewOptions")}
-                  title={tView("viewOptions")}
-                  className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex h-7 w-6 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2"
-                >
-                  <ChevronDown className="size-3.5" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuRadioGroup
-                    value={String(splitView.ratio)}
-                    onValueChange={(value) =>
-                      splitView.onRatioChange(Number(value))
-                    }
-                  >
-                    <DropdownMenuRadioItem value="60">
-                      {tView("splitMore2d")}
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="50">
-                      {tView("splitBalanced")}
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="40">
-                      {tView("splitMore3d")}
-                    </DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
           </div>
 
           <div className="bg-border/80 mx-1 hidden h-4 w-px lg:block" />

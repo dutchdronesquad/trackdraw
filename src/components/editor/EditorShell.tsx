@@ -711,8 +711,6 @@ export default function EditorShell({
                       active: split.active,
                       available: split.available,
                       onSelect: openSplitView,
-                      ratio: split.ratio,
-                      onRatioChange: split.commit,
                     }
                   : undefined
               }
