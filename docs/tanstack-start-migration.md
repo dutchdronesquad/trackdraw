@@ -128,13 +128,13 @@ All inventory entries below are implemented. Layout-only locale providers are co
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clean `npm ci`                    | Passed; Next is absent from the installed graph; zero audit vulnerabilities reported                                                                                 |
 | Lint / strict types / formatting  | Passed                                                                                                                                                               |
-| Complete tests                    | 288 files / 1936 tests passed; no tests skipped                                                                                                                      |
-| Catalog integrity                 | Zero issues, 168 intentional English fallbacks                                                                                                                       |
+| Complete tests                    | 289 files / 1939 tests passed; no tests skipped                                                                                                                      |
+| Catalog integrity                 | Zero issues, 180 intentional English fallbacks                                                                                                                       |
 | Hardcoded copy scan               | Zero new issues, 32 baseline occurrences                                                                                                                             |
 | Production and development builds | Passed                                                                                                                                                               |
 | Wrangler package dry runs         | Both targets passed; no upload or promotion                                                                                                                          |
-| Development package               | 7433.63 KiB raw / 1648.82 KiB gzip                                                                                                                                   |
-| Production package                | 7433.59 KiB raw / 1648.19 KiB gzip                                                                                                                                   |
+| Development package               | 7434.01 KiB raw / 1648.99 KiB gzip                                                                                                                                   |
+| Production package                | 7433.97 KiB raw / 1648.38 KiB gzip                                                                                                                                   |
 | Platform/repository budget        | Below 3 MiB compressed; Wrangler's dry run is authoritative                                                                                                          |
 | Server/client separation          | Start import protection and client bundle scan passed; explicit public env allowlist, no local/injected secret values or forbidden Worker imports in browser modules |
 
@@ -179,6 +179,12 @@ The implementation is ready for code review; no known migration regression remai
 2. Tauri acceptance is not applicable to this migration base. A follow-up inventory on 14 December confirmed that base `33ae3aec` and this branch contain neither `experiments/tauri-desktop`, `/api/desktop/*`, nor the desktop OAuth migrations. The separate desktop integration branch owns those contracts and its future integration must validate native callbacks against the migrated runtime. No native acceptance is claimed here.
 3. Release checks on the actual existing HTTPS origins: physical passkey RP/origin, real mail provider, custom-domain WAF/rate limits and browser OAuth callbacks. Disposable hosted acceptance does not establish those environment-specific settings.
 4. Observe automatic daily/quarter-hour schedule delivery, CPU/errors and asset/request logs after an authorized release; record the previous Worker version ID before promotion. This task deployed and migrated only the disposable QA environment, then removed it. It did not promote the migration or change production/development deployments or schedules.
+
+## Static Vercel UI preview
+
+The maintainer explicitly requested retaining Vercel for UI previews only. `vercel.json` overrides the old Next.js preset with the dedicated static SPA build. Public pages and local Studio flows reuse the shipped UI; the initial shell includes the public UI catalogs so direct loads need no server RPC. Account sessions remain anonymous, other API requests return 503, and server-backed pages return to Studio. No Cloudflare bindings, secrets, account data or server functions are deployed to Vercel. Telemetry is disabled and preview responses are marked `noindex, nofollow`.
+
+Local static acceptance covered direct Studio entry, 2D/3D, title autosave/reload, EN/NL language switching and the JSON export download event. Final Chrome console errors: zero. The static package boundary checks and targeted catalog tests passed. Vercel UI preview evidence does not replace full Cloudflare acceptance.
 
 ## Architecture sources
 

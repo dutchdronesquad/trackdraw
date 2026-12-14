@@ -1,3 +1,5 @@
+import { uiPreviewNamespaces } from "@/ui-preview/namespaces";
+import { getRouteNamespaces } from "./route-namespaces";
 import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 export const loadRouteCatalog = createServerFn({ method: "GET" })
@@ -6,28 +8,10 @@ export const loadRouteCatalog = createServerFn({ method: "GET" })
     const { getLocale } = await import("./server");
     const { pickCatalogNamespaces } = await import("./catalogs");
     const locale = await getLocale();
-    const namespaces = pathname.startsWith("/studio")
-      ? ([
-          "common",
-          "dialogs",
-          "editor",
-          "exportPdf",
-          "inspector",
-          "login",
-          "setupEstimate",
-          "shapes",
-        ] as const)
-      : pathname.startsWith("/dashboard")
-        ? (["common", "dashboard", "dialogs"] as const)
-        : /^\/(share|embed)\//.test(pathname)
-          ? (["common", "dialogs", "editor", "share"] as const)
-          : /^\/(login|mcp)/.test(pathname)
-            ? (["common", "login"] as const)
-            : pathname.startsWith("/teams/")
-              ? (["common", "dialogs"] as const)
-              : /^\/(privacy|terms)/.test(pathname)
-                ? (["common", "landing", "legal"] as const)
-                : (["common", "landing"] as const);
+    const namespaces =
+      import.meta.env.VITE_UI_PREVIEW === "true"
+        ? uiPreviewNamespaces
+        : getRouteNamespaces(pathname);
     return {
       locale,
       messages: await pickCatalogNamespaces(locale, namespaces),
@@ -46,7 +30,10 @@ export function createRouteCatalogLoader(): RouteCatalogContext["loadCatalog"] {
     ReturnType<RouteCatalogContext["loadCatalog"]>
   >();
   return (pathname) => {
-    const group = pathname.split("/")[1] || "landing";
+    const group =
+      import.meta.env.VITE_UI_PREVIEW === "true"
+        ? "ui-preview"
+        : pathname.split("/")[1] || "landing";
     const locale =
       typeof document === "undefined"
         ? "request"
@@ -55,7 +42,13 @@ export function createRouteCatalogLoader(): RouteCatalogContext["loadCatalog"] {
     const key = `${group}:${locale}`;
     let pending = cache.get(key);
     if (!pending) {
-      pending = loadRouteCatalog({ data: pathname });
+      pending =
+        import.meta.env.VITE_UI_PREVIEW === "true" &&
+        typeof document !== "undefined"
+          ? import("./ui-preview-catalog").then(({ loadUiPreviewCatalog }) =>
+              loadUiPreviewCatalog(pathname)
+            )
+          : loadRouteCatalog({ data: pathname });
       cache.set(key, pending);
       void pending.catch(() => {
         if (cache.get(key) === pending) cache.delete(key);

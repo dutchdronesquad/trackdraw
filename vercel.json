@@ -1,0 +1,46 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build:ui-preview",
+  "outputDirectory": "dist/client",
+  "routes": [
+    {
+      "src": "/.*",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      },
+      "continue": true
+    },
+    {
+      "src": "/api/auth/get-session",
+      "dest": "/ui-preview/session.json",
+      "methods": ["GET", "HEAD"]
+    },
+    {
+      "src": "/api/.*",
+      "dest": "/ui-preview/unavailable.json",
+      "status": 503
+    },
+    {
+      "src": "/(?:dashboard|mcp|teams|share|embed)(?:/.*)?",
+      "status": 307,
+      "headers": {
+        "Location": "/studio"
+      }
+    },
+    {
+      "src": "/studio/open/.*",
+      "status": 307,
+      "headers": {
+        "Location": "/studio"
+      }
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/.*",
+      "dest": "/_shell.html"
+    }
+  ]
+}

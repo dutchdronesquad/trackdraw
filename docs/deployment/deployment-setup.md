@@ -481,3 +481,7 @@ Apply `0035_team_ownership_lifecycle.sql` before deploying ownership transfer/de
 ### Team ownership recovery rollout
 
 Apply migration `0036_team_inactivity_succession.sql` before deploying inactive-owner succession, and announce the policy first. Existing owner notice records are reset for a full new warning cycle; migration itself does not delete content. The existing hourly cron expression includes minute 45, with no additional trigger or binding. Read [team ownership recovery](../pva/team-ownership-recovery.md) for administrator owner corrections, notice reconciliation, query budgets, reminder holds and irreversible cleanup. The new authenticated routes are `/api/teams/succession` (private member/admin data and trusted-origin commands) and `/api/admin/teams` (administrator directory and trusted-origin owner corrections), plus `/dashboard/teams` (admin only); retain existing auth/API WAF protections. No anonymous or published-share access is granted by a recovery URL.
+
+## Static UI preview target
+
+Vercel is configured through `vercel.json` as a static UI preview using `npm run build:ui-preview` and `dist/client`. It overrides the former Next.js preset for this repository without changing Cloudflare deployment configuration. SPA fallback supports direct public/Studio URLs. The preview has no server functions, D1/R2 access or account sessions; unavailable API routes return 503. See [Static UI previews](../../CONTRIBUTING.md#static-ui-previews) for supported flows and validation boundaries.

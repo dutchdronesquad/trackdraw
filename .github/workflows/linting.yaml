@@ -62,7 +62,7 @@ jobs:
     name: Build (${{ matrix.target }})
     strategy:
       matrix:
-        target: [dev, production]
+        target: [dev, production, ui-preview]
     env:
       NEXT_PUBLIC_APP_VERSION: ci-${{ github.sha }}
     runs-on: ubuntu-latest
@@ -75,7 +75,12 @@ jobs:
           node-version: ${{ env.DEFAULT_NODE }}
       - name: 🏗 Install dependencies
         run: npm ci
+      - name: Build static UI preview
+        if: matrix.target == 'ui-preview'
+        run: npm run build:ui-preview
       - name: Build TanStack Start for Cloudflare
+        if: matrix.target != 'ui-preview'
         run: npm run build:worker -- ${{ matrix.target }}
       - name: Validate Worker package
+        if: matrix.target != 'ui-preview'
         run: npm run deploy:worker -- ${{ matrix.target }} --dry-run

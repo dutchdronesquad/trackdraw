@@ -3,6 +3,7 @@ import {
   HeadContent,
   Outlet,
   Scripts,
+  redirect,
 } from "@tanstack/react-router";
 import ThemeBootstrap from "@/components/ThemeBootstrap";
 import { MotionProvider } from "@/components/motion/MotionProvider";
@@ -31,12 +32,23 @@ import { IntlProvider } from "use-intl";
 import common from "@lang/en-US/common.json";
 import landing from "@lang/en-US/landing.json";
 import ErrorView from "@/app/error";
+import { UiPreviewNotice } from "@/ui-preview/Notice";
 
 export const Route = createRootRouteWithContext<RouteCatalogContext>()({
-  beforeLoad: async ({ location, context }) => ({
-    i18n: await context.loadCatalog(location.pathname),
-    renderedAt: Date.now(),
-  }),
+  beforeLoad: async ({ location, context }) => {
+    if (
+      import.meta.env.VITE_UI_PREVIEW === "true" &&
+      /^(?:\/(?:dashboard|mcp|teams|share|embed)(?:\/|$)|\/studio\/open\/)/.test(
+        location.pathname
+      )
+    ) {
+      throw redirect({ href: "/studio" });
+    }
+    return {
+      i18n: await context.loadCatalog(location.pathname),
+      renderedAt: Date.now(),
+    };
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -114,7 +126,11 @@ function Root() {
       initialMessages={i18n.messages}
     >
       <ThemeBootstrap />
-      <ProductAnalyticsLifecycle />
+      {import.meta.env.VITE_UI_PREVIEW === "true" ? (
+        <UiPreviewNotice />
+      ) : (
+        <ProductAnalyticsLifecycle />
+      )}
       <MotionProvider>
         <TooltipProvider delayDuration={500}>
           <Outlet />

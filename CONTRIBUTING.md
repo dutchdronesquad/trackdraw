@@ -130,6 +130,12 @@ npm run migrate:up:production
 
 `npm run build` builds the local TanStack Start/Cloudflare package. `npm run preview` builds and runs that package at `http://localhost:8787`; `npm start` starts an existing build. Use `npm run build:worker -- dev` or `npm run build:worker -- production` for hosted-environment packages, followed by `npm run check:worker -- <target>` and `NEXT_PUBLIC_APP_VERSION=<tag> npm run deploy:worker -- <target> --dry-run` before an authorized upload. All modes use the same Vite/Cloudflare path. Node 22.12+ is required.
 
+## Static UI previews
+
+Vercel uses `npm run build:ui-preview` and the repository `vercel.json` to publish a static TanStack SPA shell and client assets. It does not host the application backend. The preview supports public pages and local Studio editing, browser persistence, 2D/3D and local exports. A visible notice identifies the preview; sign-in, cloud projects, stored share/embed links, dashboard, teams and MCP are unavailable. Server-backed routes return to Studio, session requests remain anonymous and other API requests receive 503. Product telemetry is disabled. Preview pages are marked `noindex, nofollow`.
+
+This target builds the same UI components, with all public UI catalogs available to the initial SPA shell. Cloudflare builds retain selective per-route catalogs and their existing SSR, bindings, auth and schedules. The temporary Node server bundle used to prerender the shell is removed before publication; only `dist/client` is deployed. The build checks that no server imports, secrets or source maps enter that directory. This is UI evidence only, not auth, API or Cloudflare acceptance.
+
 ## Translation Workflow
 
 <a href="https://crowdin.com/project/trackdraw"><picture>

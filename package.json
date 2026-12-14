@@ -26,7 +26,8 @@
     "format:check": "prettier --check .",
     "build:worker": "node scripts/build_start.mjs",
     "deploy:worker": "node scripts/deploy_start.mjs",
-    "check:worker": "node scripts/check_worker_package.mjs"
+    "check:worker": "node scripts/check_worker_package.mjs",
+    "build:ui-preview": "node scripts/build_ui_preview.mjs"
   },
   "dependencies": {
     "@better-auth/api-key": "^1.6.9",
