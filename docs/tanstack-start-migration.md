@@ -161,7 +161,7 @@ Disposable local projects/accounts and local mail capture only; existing browser
 The implementation is reviewable but the issue must remain open until the release owner evaluates these environment/device checks. They are not claimed as passed:
 
 1. Physical passkey registration and login on a supported authenticator, including cancellation and a second device. Local RP challenge and server validation are covered; device interaction is not.
-2. Installed Tauri desktop login/deep-link callback round trip. Callback validation and URL preservation are tested locally; no native desktop build was run here.
+2. Tauri acceptance is not applicable to this migration base. A follow-up inventory on 14 December confirmed that base `33ae3aec` and this branch contain neither `experiments/tauri-desktop`, `/api/desktop/*`, nor the desktop OAuth migrations. The separate desktop integration branch owns those contracts and its future integration must validate native callbacks against the migrated runtime. No native acceptance is claimed here.
 3. Authorized staged/hosted Worker smoke on the actual HTTPS origins: secure cookies, physical passkey RP/origin, real mail provider, R2 media, WAF/rate limits and browser OAuth callback. Local D1/R2 and dry runs cannot establish hosted acceptance.
 4. Observe scheduled cleanup, CPU/errors and asset/request logs after an explicitly authorized release; record the previous Worker version ID before promotion. No deployment, cron mutation or remote migration was performed by this task.
 
