@@ -207,6 +207,10 @@ Component tests can opt into a browser-like environment per file:
 // @vitest-environment happy-dom
 ```
 
+Tests that exercise console-sensitive flows can use `expectCleanConsole` from `tests/helpers/console.ts`. It fails on unexpected warnings/errors; deliberately tested failures must register their exact arguments. It does not change logging outside the opting-in test files. Keep server-rendering tests in the Node environment and client interactions in Happy DOM so they do not share context providers across React renderers. Scene tests use the React Three test renderer rather than rendering Three elements into the HTML DOM.
+
+Coverage generates both `coverage-summary.json` and `coverage-final.json`; CI verifies these artifacts before publishing the PR coverage report. Keep file isolation enabled unless a separately measured change proves that shared modules do not leak test state.
+
 Keep tests under `tests/`, grouped by product area or module. Prefer shared helpers from `tests/helpers` before adding new local mock factories.
 
 ## Flow-Specific Checks

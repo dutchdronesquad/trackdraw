@@ -4,8 +4,18 @@ import path from "node:path";
 export default defineConfig({
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "src"),
-      "@lang": path.resolve(__dirname, "lang"),
+      "@": path.resolve(import.meta.dirname, "src"),
+      "@lang": path.resolve(import.meta.dirname, "lang"),
+      // These packages publish separate CJS/ESM entries. Use ESM consistently
+      // with the application and Three.js in scene tests.
+      "@react-three/test-renderer": path.resolve(
+        import.meta.dirname,
+        "node_modules/@react-three/test-renderer/dist/react-three-test-renderer.esm.js"
+      ),
+      "@react-three/fiber": path.resolve(
+        import.meta.dirname,
+        "node_modules/@react-three/fiber/dist/react-three-fiber.esm.js"
+      ),
     },
   },
   test: {
@@ -25,7 +35,7 @@ export default defineConfig({
         "src/**/test-utils/**",
         "src/components/ui/**",
       ],
-      reporter: ["text", "html", "json-summary"],
+      reporter: ["text", "html", "json", "json-summary"],
       reportsDirectory: "./coverage",
     },
   },

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { expectCleanConsole } from "../helpers/console";
 import { act } from "react";
 import { IntlProvider } from "use-intl";
 import login from "@lang/en-US/login.json";
@@ -15,7 +16,10 @@ vi.mock("@/lib/auth-client", () => ({
   authClient: { magicLink: { verify: vi.fn() } },
 }));
 import { MagicLinkConfirm } from "@/app/login/magic-link/MagicLinkConfirm";
+
+expectCleanConsole();
 it("hydrates the server confirmation before reading a browser auto-verification marker", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
   const container = document.createElement("div");
   document.body.append(container);
@@ -27,8 +31,9 @@ it("hydrates the server confirmation before reading a browser auto-verification 
   container.innerHTML = renderToString(view);
   expect(container.textContent).toContain("Continue to TrackDraw");
   const onRecoverableError = vi.fn();
-  const root = hydrateRoot(container, view, {
-    onRecoverableError,
+  let root!: ReturnType<typeof hydrateRoot>;
+  await act(async () => {
+    root = hydrateRoot(container, view, { onRecoverableError });
   });
   try {
     await act(async () => {});
@@ -38,5 +43,6 @@ it("hydrates the server confirmation before reading a browser auto-verification 
     await act(async () => root.unmount());
     container.remove();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   }
 });

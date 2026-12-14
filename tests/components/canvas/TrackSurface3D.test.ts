@@ -1,8 +1,7 @@
-// @vitest-environment happy-dom
-
+import { expectCleanConsole } from "../../helpers/console";
 import React from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { create } from "@react-three/test-renderer";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import {
   clampOrbitTargetAboveGround,
@@ -11,15 +10,9 @@ import {
 } from "@/components/canvas/preview3d/shared-scene";
 import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
 
-const gridRender = vi.hoisted(() => vi.fn());
+const expectedConsole = expectCleanConsole();
 
-vi.mock("@react-three/fiber", () => ({
-  useFrame: vi.fn(),
-  useThree: vi.fn(() => ({
-    camera: { position: { distanceTo: vi.fn(() => 10) } },
-    gl: { domElement: {} },
-  })),
-}));
+const gridRender = vi.hoisted(() => vi.fn());
 
 vi.mock("@react-three/drei", () => ({
   Grid: (props: Record<string, unknown>) => {
@@ -32,10 +25,23 @@ vi.mock("@react-three/drei", () => ({
   ),
 }));
 
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+});
+
 afterEach(() => {
-  cleanup();
+  vi.unstubAllGlobals();
   gridRender.mockClear();
 });
+
+async function createSurface(element: React.ReactNode) {
+  // Fiber 9 constructs Three.Clock internally. Assert its exact upstream
+  // deprecation per scene root; all other scene warnings still fail the test.
+  expectedConsole.warn(
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  );
+  return create(element);
+}
 
 describe("track surface texture", () => {
   it("lifts a panned orbit target and camera back to ground level", () => {
@@ -111,11 +117,9 @@ describe("track surface texture", () => {
     texture.dispose();
   });
 
-  it("keeps all surface rings clickable and disposes owned GPU resources", () => {
-    const geometryDispose = vi.spyOn(THREE.BufferGeometry.prototype, "dispose");
-    const textureDispose = vi.spyOn(THREE.Texture.prototype, "dispose");
+  it("keeps all surface rings clickable and disposes owned GPU resources", async () => {
     const onGroundClick = vi.fn();
-    const view = render(
+    const view = await createSurface(
       React.createElement(TrackSurface3D, {
         field: { width: 60, height: 40, gridStep: 1 },
         onGroundClick,
@@ -123,25 +127,36 @@ describe("track surface texture", () => {
       })
     );
 
-    const surfaces = view.container.querySelectorAll("mesh");
+    const surfaces = view.scene.findAllByType("Mesh");
+    const terrain = surfaces[0].instance as THREE.Mesh;
+    const border = surfaces[1].instance as THREE.Mesh;
+    const floor = surfaces[2].instance as THREE.Mesh<
+      THREE.PlaneGeometry,
+      THREE.MeshStandardMaterial
+    >;
+    const terrainDispose = vi.spyOn(terrain.geometry, "dispose");
+    const borderDispose = vi.spyOn(border.geometry, "dispose");
+    const textureDispose = vi.spyOn(floor.material.map!, "dispose");
     expect(surfaces).toHaveLength(3);
-    surfaces.forEach((surface) => fireEvent.click(surface));
+    for (const surface of surfaces) await view.fireEvent(surface, "click");
     expect(onGroundClick).toHaveBeenCalledTimes(3);
 
-    view.unmount();
-    expect(geometryDispose).toHaveBeenCalledTimes(2);
+    await view.unmount();
+    expect(terrainDispose).toHaveBeenCalled();
+    expect(borderDispose).toHaveBeenCalled();
     expect(textureDispose).toHaveBeenCalledTimes(1);
-    geometryDispose.mockRestore();
+    terrainDispose.mockRestore();
+    borderDispose.mockRestore();
     textureDispose.mockRestore();
   });
 
   it.each(["dark", "light"] as const)(
     "passes the configured %s minor and five-cell section hierarchy to the grid",
-    (themeName) => {
+    async (themeName) => {
       const theme = SCENE_3D_THEME[themeName];
       const field = { width: 75, height: 45, gridStep: 0.5 };
 
-      const view = render(
+      const view = await createSurface(
         React.createElement(TrackSurface3D, { field, theme })
       );
 
@@ -163,7 +178,7 @@ describe("track surface texture", () => {
         theme.gridCellThickness
       );
 
-      view.unmount();
+      await view.unmount();
     }
   );
 });

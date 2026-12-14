@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 
+import { expectCleanConsole } from "../helpers/console";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MobileDrawer } from "@/components/MobileDrawer";
+
+expectCleanConsole();
 
 vi.mock("vaul", async () => {
   const React = await import("react");
@@ -20,9 +23,17 @@ vi.mock("vaul", async () => {
   );
   const Primitive = React.forwardRef<
     HTMLDivElement,
-    React.HTMLAttributes<HTMLDivElement>
-  >(({ children, ...props }, ref) => (
-    <div ref={ref} {...props}>
+    React.HTMLAttributes<HTMLDivElement> & {
+      onEscapeKeyDown?: (event: KeyboardEvent) => void;
+    }
+  >(({ children, onEscapeKeyDown, ...props }, ref) => (
+    <div
+      ref={ref}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onEscapeKeyDown?.(event.nativeEvent);
+      }}
+      {...props}
+    >
       {children}
     </div>
   ));

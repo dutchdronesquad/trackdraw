@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 
+import { expectCleanConsole } from "../../helpers/console";
+import type React from "react";
 import {
   act,
   cleanup,
@@ -27,6 +29,18 @@ import type {
   ProductInsights,
 } from "@/lib/server/metrics";
 import type { DailyCockpitData } from "@/lib/server/dashboard-cockpit";
+
+expectCleanConsole();
+
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    ResponsiveContainer: (
+      props: React.ComponentProps<typeof actual.ResponsiveContainer>
+    ) => <actual.ResponsiveContainer {...props} width={640} height={320} />,
+  };
+});
 
 vi.mock("@/app/dashboard/metrics/actions", () => ({
   loadLocalizationDemand: vi.fn(),

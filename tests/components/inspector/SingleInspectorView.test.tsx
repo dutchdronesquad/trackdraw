@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { expectCleanConsole } from "../../helpers/console";
 import type React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,6 +12,16 @@ import {
   RACEGOW_GATE_ELEMENT_ID,
 } from "@/lib/track/elements/catalog";
 import type { GateShape, Shape, StartFinishShape } from "@/lib/types";
+
+expectCleanConsole();
+
+vi.mock("@trackdraw/schema/appearance/registry", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@trackdraw/schema/appearance/registry")
+  >()),
+  discoverAppearances: vi.fn().mockResolvedValue([]),
+  loadAppearance: vi.fn().mockResolvedValue(undefined),
+}));
 
 const gate: GateShape = {
   id: "gate-1",

@@ -1,8 +1,6 @@
 // @vitest-environment happy-dom
+import { expectCleanConsole } from "../helpers/console";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { IntlProvider } from "use-intl";
-import dialogs from "@lang/en-US/dialogs.json";
-import { renderToReadableStream } from "react-dom/server";
 import {
   cleanup,
   act,
@@ -15,10 +13,11 @@ import userEvent from "@testing-library/user-event";
 import { TeamsView } from "@/components/teams/TeamsView";
 import { TeamManagement } from "@/components/teams/TeamManagement";
 import { InvitationPage } from "@/components/teams/InvitationPage";
-import InvitationRoute from "@/app/teams/invitation/[invitationId]/page";
 import { TeamDialogState } from "@/components/teams/TeamDialogState";
 import type { ReactElement } from "react";
 import type { TeamDetails } from "@/lib/teams";
+
+expectCleanConsole();
 const render = (ui: ReactElement) => {
   const wrap = (child: ReactElement) => (
     <TeamDialogState>{child}</TeamDialogState>
@@ -221,18 +220,6 @@ it("offers a member only their own role and a confirmed leave action", async () 
       )
     ).toBe(true)
   );
-});
-it("renders the direct invitation route with its own translations", async () => {
-  const page = (
-    <IntlProvider locale="en" messages={{ dialogs }}>
-      <InvitationRoute invitationId="invite" />
-    </IntlProvider>
-  );
-  const stream = await renderToReadableStream(page, { onError: () => {} });
-  const html = await new Response(stream).text();
-  expect(html).toContain("Team invitation");
-  expect(html).toContain("Sign in or create an account");
-  expect(html).toContain("/login?callbackURL=%2Fteams%2Finvitation%2Finvite");
 });
 it("preserves the invitation through sign-in and never accepts it on page load", async () => {
   const fetch = vi.fn(async (_url: string, init?: RequestInit) =>

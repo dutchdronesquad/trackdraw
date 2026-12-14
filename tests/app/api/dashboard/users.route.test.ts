@@ -1,3 +1,4 @@
+import { expectCleanConsole } from "../../../helpers/console";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start/server-only", () => ({}));
@@ -88,6 +89,8 @@ describe("dashboard users API routes", () => {
   beforeEach(() => {
     vi.resetAllMocks();
   });
+
+  const expectedConsole = expectCleanConsole();
 
   describe("GET /api/dashboard/users", () => {
     it("returns 401 when the actor is missing", async () => {
@@ -310,6 +313,12 @@ describe("dashboard users API routes", () => {
     });
 
     it("returns 500 when the ban reason is missing", async () => {
+      expectedConsole.error(
+        "[TrackDraw] Failed to update user",
+        expect.objectContaining({
+          error: expect.objectContaining({ name: "ZodError" }),
+        })
+      );
       vi.mocked(getCurrentUserFromHeaders).mockResolvedValue(adminActor);
 
       const response = await PATCH(patchBanRequest(""), userContext());
