@@ -1,6 +1,6 @@
 # TanStack Start migration (#1179)
 
-Base: `33ae3aec` (latest main at migration start). Implementation is local to the migration branch. Delivery is a draft PR; merge, deployment, remote migrations and billing changes remain outside the authorization.
+Base: `33ae3aec` (latest main at migration start). Implementation is on the migration branch and ready for review. The authorized disposable hosted QA environment has been removed. Merge, deployment to production/existing development, mutations to their data and billing changes remain outside the authorization.
 
 ## Decisions and ownership
 
@@ -169,9 +169,9 @@ With explicit authorization, a temporary HTTPS Worker used its own new D1 databa
 
 Temporary probe endpoints, credentials, fixture data and resource identifiers are excluded from committed source and evidence.
 
-### Remaining external acceptance
+### Remaining release acceptance
 
-The implementation is reviewable but the issue remains open for release-owner evaluation of these checks. They are not claimed as passed:
+The implementation is ready for code review; no known migration regression remains. The following device/environment checks remain explicit release acceptance items, not reasons to keep the PR in draft. The issue stays open for release-owner evaluation; these checks are not claimed as passed:
 
 1. Physical passkey login, cancellation and a second device remain unconfirmed. The user confirmed successful physical passkey registration in the prepared local browser test on 14 December 2026. Local and isolated HTTPS RP challenges and invalid-response handling also passed; registration on the actual release origin still needs release acceptance.
 2. Tauri acceptance is not applicable to this migration base. A follow-up inventory on 14 December confirmed that base `33ae3aec` and this branch contain neither `experiments/tauri-desktop`, `/api/desktop/*`, nor the desktop OAuth migrations. The separate desktop integration branch owns those contracts and its future integration must validate native callbacks against the migrated runtime. No native acceptance is claimed here.
