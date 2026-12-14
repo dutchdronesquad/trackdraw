@@ -7,7 +7,17 @@ const pick = vi.hoisted(() =>
 vi.mock("@/i18n/catalogs", () => ({ pickCatalogNamespaces: pick }));
 vi.mock("@/i18n/server", () => ({ getLocale: async () => "en" }));
 import { loadRouteCatalog } from "@/i18n/route-catalog";
-describe("embed layout", () => {
+describe("viewer route catalogs", () => {
+  it("includes feedback dialog translations on shared tracks", async () => {
+    const catalog = await loadRouteCatalog({ data: "/share/token" });
+    expect(Object.keys(catalog.messages)).toEqual([
+      "common",
+      "dialogs",
+      "editor",
+      "share",
+    ]);
+  });
+
   it("keeps embed messages scoped to the share namespace", async () => {
     const catalog = await loadRouteCatalog({ data: "/embed/token" });
     expect(Object.keys(catalog.messages).join(",")).toBe("common,editor,share");
