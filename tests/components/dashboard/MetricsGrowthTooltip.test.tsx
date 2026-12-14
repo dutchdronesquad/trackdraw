@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
 
+import { expectCleanConsole } from "../../helpers/console";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GrowthByRange } from "@/lib/server/metrics";
 import { UserGrowthCard } from "@/components/dashboard/MetricsCharts";
+
+expectCleanConsole();
 
 vi.mock("recharts", async () => {
   const React = await import("react");
@@ -13,7 +16,8 @@ vi.mock("recharts", async () => {
 
   return {
     ResponsiveContainer: Passthrough,
-    ComposedChart: Passthrough,
+    ComposedChart: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement("svg", null, children),
     Area: Empty,
     Bar: Empty,
     CartesianGrid: Empty,

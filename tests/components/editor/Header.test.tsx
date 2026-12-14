@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 
+import { expectCleanConsole } from "../../helpers/console";
 import type React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Header from "@/components/editor/Header";
+
+expectCleanConsole();
 
 const undoMock = vi.fn();
 const redoMock = vi.fn();
@@ -46,6 +49,10 @@ vi.mock("@/components/editor/MobileAppMenu", () => ({
   ),
 }));
 
+vi.mock("@/components/dialogs/AccountDialog", () => ({
+  default: () => null,
+}));
+
 vi.mock("@/components/ThemeToggle", () => ({
   ThemeToggle: () => <div data-testid="theme-toggle" />,
 }));
@@ -78,9 +85,15 @@ vi.mock("@/hooks/editor/useUndoRedo", () => ({
 describe("Header", () => {
   afterEach(() => {
     cleanup();
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new Error("Unexpected header network request"))
+    );
     undoMock.mockReset();
     redoMock.mockReset();
     useUndoRedoMock.mockReset();

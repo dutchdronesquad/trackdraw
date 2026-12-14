@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { expectCleanConsole } from "../../helpers/console";
 import type React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,6 +9,12 @@ import {
   CanvasContextMenuContent,
   type ContextMenuData,
 } from "@/components/canvas/editor/CanvasContextMenu";
+
+expectCleanConsole();
+
+vi.mock("@/lib/auth-client", () => ({
+  authClient: { useSession: () => ({ data: null, isPending: false }) },
+}));
 
 vi.mock("@/components/ui/context-menu", () => {
   function PassthroughDiv({

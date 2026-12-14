@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { expectCleanConsole } from "../../helpers/console";
 import type { ComponentType, ReactNode } from "react";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +20,8 @@ import {
 } from "@/lib/projects";
 import type { TrackDesign } from "@/lib/types";
 import { createMemoryStorage } from "../../helpers/storage";
+
+const expectedConsole = expectCleanConsole();
 
 vi.mock("nanoid", () => ({
   nanoid: () => "local-copy-id",
@@ -655,6 +658,10 @@ describe("useAccountProjectSync", () => {
     });
 
     it("degrades gracefully and only attempts once when auto-promote fails", async () => {
+      expectedConsole.error(
+        "[TrackDraw auto-promote]",
+        expect.objectContaining({ message: "Network unavailable" })
+      );
       const design = createDefaultDesign();
       design.id = "draft-3";
       design.updatedAt = "2026-04-20T10:05:00.000Z";

@@ -1,8 +1,9 @@
+import { expectCleanConsole } from "../../helpers/console";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { createHmac } from "node:crypto";
-import { createMigratedDatabase } from "../../helpers/sqlite-d1";
+import { createMigratedDatabase, sqliteD1 } from "../../helpers/sqlite-d1";
 
 vi.mock("@tanstack/react-start/server-only", () => ({}));
 const mocks = vi.hoisted(() => ({ getDatabase: vi.fn() }));
@@ -15,6 +16,8 @@ vi.mock("@/lib/server/mcp/oauth-provider", async (importOriginal) => {
 import { getMcpOAuthPlugins } from "@/lib/server/mcp/oauth-provider";
 import { getMcpDiscoveryResponse } from "@/lib/server/mcp/oauth-metadata";
 import { getAuth } from "@/lib/server/auth";
+
+expectCleanConsole();
 
 let database: DatabaseSync;
 let queries: string[];
@@ -44,10 +47,15 @@ beforeEach(() => {
   }
   queries = [];
   vi.mocked(getMcpOAuthPlugins).mockClear();
+  const d1 = sqliteD1(database);
   const prepare = database.prepare.bind(database);
   database.prepare = (query) => {
     queries.push(query);
-    return prepare(query);
+    const statement = prepare(query);
+    // Better Auth uses node:sqlite; TrackDraw activity bookkeeping uses D1.
+    return Object.assign(statement, {
+      bind: (...values: unknown[]) => d1.prepare(query).bind(...values),
+    });
   };
   mocks.getDatabase.mockResolvedValue(database);
 });
@@ -56,6 +64,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+async function getInitializedAuth(options?: Parameters<typeof getAuth>[0]) {
+  const auth = await getAuth(options);
+  await auth.$context;
+  return auth;
+}
+
 const metadataQueries = () =>
   queries.filter((sql) =>
     /sqlite_schema|sqlite_master|pragma_table_info/i.test(sql)
@@ -63,14 +77,14 @@ const metadataQueries = () =>
 
 describe("full auth configuration and database schema", () => {
   it("validates all configured auth and plugin tables before deployment", async () => {
-    const auth = await getAuth({ validateSchema: true });
+    const auth = await getInitializedAuth({ validateSchema: true });
     expect(await auth.api.getSession({ headers: new Headers() })).toBeNull();
     expect(metadataQueries().length).toBeGreaterThan(0);
   });
 
   it("rejects a target schema missing an auth column", async () => {
     database.exec("ALTER TABLE users DROP COLUMN image");
-    const auth = await getAuth({ validateSchema: true });
+    const auth = await getInitializedAuth({ validateSchema: true });
     await expect(
       auth.api.getSession({ headers: new Headers() })
     ).rejects.toThrow(/image/);
@@ -103,18 +117,20 @@ describe("full auth configuration and database schema", () => {
         "__Secure-better-auth.session_token=" +
         encodeURIComponent("schema-token." + signature),
     });
-    const auth = await getAuth();
+    const auth = await getInitializedAuth();
     expect((await auth.api.getSession({ headers }))?.user.id).toBe(
       "schema-user"
     );
     database.exec("DELETE FROM sessions WHERE id = 'schema-session'");
-    expect(await (await getAuth()).api.getSession({ headers })).toBeNull();
+    expect(
+      await (await getInitializedAuth()).api.getSession({ headers })
+    ).toBeNull();
     expect(metadataQueries()).toHaveLength(0);
   });
 
   it("initializes auth plugins once across repeated real discovery requests", async () => {
     for (let index = 0; index < 3; index++) {
-      const auth = await getAuth();
+      const auth = await getInitializedAuth();
       const response = await auth.handler(
         new Request(
           "https://trackdraw.app/.well-known/oauth-protected-resource/api/mcp"
@@ -129,12 +145,10 @@ describe("full auth configuration and database schema", () => {
   });
 
   it("reinitializes when the configured OAuth origin changes", async () => {
-    await (
-      await getAuth()
-    ).$context;
+    await getInitializedAuth();
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://dev.trackdraw.app");
     const response = await (
-      await getAuth()
+      await getInitializedAuth()
     ).handler(
       new Request(
         "https://dev.trackdraw.app/.well-known/oauth-protected-resource/api/mcp"
@@ -151,7 +165,7 @@ describe("full auth configuration and database schema", () => {
     "keeps lightweight discovery identical to the provider on %s",
     async (origin) => {
       vi.stubEnv("NEXT_PUBLIC_SITE_URL", origin);
-      const auth = await getAuth();
+      const auth = await getInitializedAuth();
       for (const path of [
         "/.well-known/oauth-authorization-server",
         "/.well-known/oauth-authorization-server/api/auth",
@@ -172,35 +186,35 @@ describe("full auth configuration and database schema", () => {
   );
 
   it("isolates initialized auth engines by database binding", async () => {
-    const first = await getAuth();
+    const first = await getInitializedAuth();
     const secondDatabase = createMigratedDatabase();
     try {
       mocks.getDatabase.mockResolvedValue(secondDatabase);
-      const second = await getAuth();
+      const second = await getInitializedAuth();
       expect(second.options.database).toBe(secondDatabase);
       expect(first.options.database).toBe(database);
       expect(second).not.toBe(first);
       mocks.getDatabase.mockResolvedValue(database);
-      expect(await getAuth()).toBe(first);
+      expect(await getInitializedAuth()).toBe(first);
     } finally {
       secondDatabase.close();
     }
   });
 
   it("refreshes initialized configuration after secret rotation", async () => {
-    const first = await getAuth();
+    const first = await getInitializedAuth();
     vi.stubEnv(
       "BETTER_AUTH_SECRET",
       "rotated-auth-schema-test-secret-at-least-32-characters"
     );
-    const second = await getAuth();
+    const second = await getInitializedAuth();
     expect(second).not.toBe(first);
     expect(second.options.secret).toBe(process.env.BETTER_AUTH_SECRET);
   });
 
   it("does not introspect the database on ordinary auth requests", async () => {
     for (let index = 0; index < 2; index++) {
-      const auth = await getAuth();
+      const auth = await getInitializedAuth();
       expect(await auth.api.getSession({ headers: new Headers() })).toBeNull();
     }
     expect(metadataQueries()).toHaveLength(0);

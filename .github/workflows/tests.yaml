@@ -28,6 +28,16 @@ jobs:
         run: npm run type
       - name: 🚀 Run Vitest with coverage
         run: npm run test:coverage
+      - name: Verify coverage artifacts
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+          const detail = JSON.parse(readFileSync("coverage/coverage-final.json", "utf8"));
+          const summary = JSON.parse(readFileSync("coverage/coverage-summary.json", "utf8"));
+          assert(Object.keys(detail).length > 0, "Detailed coverage must contain source files");
+          assert(summary.total.lines.total > 0, "Coverage summary must contain measured lines");
+          JS
       - name: 📊 Upload Vitest coverage report
         uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0 # v2.13.2
         if: always()
