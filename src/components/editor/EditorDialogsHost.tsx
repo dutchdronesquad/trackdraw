@@ -1,8 +1,8 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import dynamic from "next/dynamic";
+import { browserLazy } from "@/lib/browser-lazy";
 import { useState, type RefObject } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import type { TrackCanvasHandle } from "@/components/canvas/editor/TrackCanvas";
 import type { TrackPreview3DHandle } from "@/components/canvas/editor/TrackPreview3D";
 import type { ExportDialogProps } from "@/components/dialogs/ExportDialog";
@@ -15,51 +15,63 @@ import type {
 } from "./useAccountProjectSync";
 import type { AuthUser } from "@/lib/auth-client";
 
-const ShareDialog = dynamic(() => import("@/components/dialogs/ShareDialog"), {
-  ssr: false,
-});
-
-const ImportDialog = dynamic(
-  () => import("@/components/dialogs/ImportDialog"),
-  { ssr: false }
+const ShareDialog = browserLazy(
+  createClientOnlyFn(() => import("@/components/dialogs/ShareDialog")),
+  {}
 );
 
-const ExportDialog = dynamic<ExportDialogProps>(
-  () => import("@/components/dialogs/ExportDialog"),
-  { ssr: false }
+const ImportDialog = browserLazy(
+  createClientOnlyFn(() => import("@/components/dialogs/ImportDialog")),
+  {}
 );
 
-const KeyboardShortcutsDialog = dynamic(
-  () => import("@/components/dialogs/KeyboardShortcutsDialog"),
-  { ssr: false }
+const ExportDialog = browserLazy<ExportDialogProps>(
+  createClientOnlyFn(() => import("@/components/dialogs/ExportDialog")),
+  {}
 );
 
-const CompleteProfileDialog = dynamic(
-  () => import("@/components/dialogs/CompleteProfileDialog"),
-  { ssr: false }
+const KeyboardShortcutsDialog = browserLazy(
+  createClientOnlyFn(
+    () => import("@/components/dialogs/KeyboardShortcutsDialog")
+  ),
+  {}
 );
 
-const ProjectVersionConflictDialog = dynamic(
-  () => import("@/components/dialogs/ProjectVersionConflictDialog"),
-  { ssr: false }
+const CompleteProfileDialog = browserLazy(
+  createClientOnlyFn(
+    () => import("@/components/dialogs/CompleteProfileDialog")
+  ),
+  {}
 );
 
-const ProjectManagerDialog = dynamic(
-  () => import("@/components/dialogs/ProjectManager"),
-  { ssr: false }
+const ProjectVersionConflictDialog = browserLazy(
+  createClientOnlyFn(
+    () => import("@/components/dialogs/ProjectVersionConflictDialog")
+  ),
+  {}
 );
 
-const NewProjectDialog = dynamic(
-  () => import("@/components/dialogs/NewProjectDialog"),
-  { ssr: false }
+const ProjectManagerDialog = browserLazy(
+  createClientOnlyFn(() => import("@/components/dialogs/ProjectManager")),
+  {}
 );
 
-const LayoutPresetPicker = dynamic(
-  () =>
+const NewProjectDialog = browserLazy(
+  createClientOnlyFn(() => import("@/components/dialogs/NewProjectDialog")),
+  {}
+);
+
+const LayoutPresetPicker = browserLazy<
+  Parameters<
+    typeof import("@/components/editor/LayoutPresetPicker").LayoutPresetPicker
+  >[0]
+>(
+  createClientOnlyFn(() =>
     import("@/components/editor/LayoutPresetPicker").then((mod) => ({
       default: mod.LayoutPresetPicker,
-    })),
-  { ssr: false }
+    }))
+  ),
+  {}
 );
 
 export interface EditorDialogsHostProps {

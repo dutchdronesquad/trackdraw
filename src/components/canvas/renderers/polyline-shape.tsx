@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Arrow, Circle, Group, Line } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";

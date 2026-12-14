@@ -1,6 +1,6 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   ArrowUpDown,
@@ -354,9 +354,9 @@ export function getSharesColumns({
                       className="hover:bg-muted hover:text-foreground size-7"
                       asChild
                     >
-                      <Link
+                      <Link<RegisteredRouter, string, string>
                         href={`/share/${share.token}`}
-                        prefetch={false}
+                        preload={false}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${t("actions.open")} ${share.title}`}
@@ -421,9 +421,9 @@ export function getSharesColumns({
                       {t("actions.copyLink")}
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link
+                      <Link<RegisteredRouter, string, string>
                         href={`/share/${share.token}`}
-                        prefetch={false}
+                        preload={false}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

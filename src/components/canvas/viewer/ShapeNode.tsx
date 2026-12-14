@@ -1,5 +1,3 @@
-"use client";
-
 import { memo } from "react";
 import { Group } from "react-konva";
 import { m2px } from "@/lib/track/units";

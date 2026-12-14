@@ -1,8 +1,6 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { CheckIcon, PlusCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

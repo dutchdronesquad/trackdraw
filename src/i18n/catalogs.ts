@@ -1,5 +1,6 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
+import { getSiteUrl } from "@/lib/seo";
 import i18nPolicy from "@lang/i18n-policy.json";
 import {
   defaultLocale,
@@ -23,6 +24,14 @@ const catalogNamespaces = [
   "share",
 ] as const;
 
+export type CatalogValue =
+  | string
+  | number
+  | boolean
+  | null
+  | CatalogValue[]
+  | { [key: string]: CatalogValue };
+
 export type MessageNamespace = (typeof catalogNamespaces)[number];
 
 type AssetsBinding = {
@@ -44,7 +53,6 @@ const catalogCache = new Map<
 const namespaceCache = new Map<string, Promise<unknown>>();
 let cloudflareAssetsBindingPromise: Promise<AssetsBinding | undefined> | null =
   null;
-const ASSET_REQUEST_ORIGIN = "https://assets.local";
 
 async function getCloudflareAssetsBinding() {
   if (cloudflareAssetsBindingPromise) {
@@ -72,7 +80,7 @@ async function readNamespaceFromCloudflareAssets(assetPath: string) {
 
   try {
     const response = await assets.fetch(
-      new Request(`${ASSET_REQUEST_ORIGIN}/${assetPath}`)
+      new Request(`${getSiteUrl()}/${assetPath}`)
     );
     if (!response.ok) return undefined;
     return (await response.json()) as unknown;
@@ -204,7 +212,7 @@ export async function pickCatalogNamespaces(
     await Promise.all(
       namespaces.map(async (namespace) => [
         namespace,
-        await getNamespaceMessages(locale, namespace),
+        (await getNamespaceMessages(locale, namespace)) as CatalogValue,
       ])
     )
   );

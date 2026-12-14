@@ -1,37 +1,50 @@
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, Compass, Home } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "use-intl";
 
 function TrackDrawLogo({ alt }: { alt: string }) {
   return (
     <div className="inline-flex">
       <div className="relative h-8 w-34 dark:hidden">
-        <Image
+        <img
           src="/assets/brand/trackdraw-logo-color-lightbg.svg"
           alt={alt}
-          fill
-          priority
-          unoptimized
-          style={{ objectFit: "contain" }}
+
+          fetchPriority="high"
+          loading="eager"
+
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+          }}
         />
       </div>
       <div className="relative hidden h-8 w-34 dark:block">
-        <Image
+        <img
           src="/assets/brand/trackdraw-logo-color-darkbg.svg"
           alt={alt}
-          fill
-          priority
-          unoptimized
-          style={{ objectFit: "contain" }}
+
+          fetchPriority="high"
+          loading="eager"
+
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+          }}
         />
       </div>
     </div>
   );
 }
 
-export default async function NotFound() {
-  const t = await getTranslations("landing.notFound");
+export default function NotFound() {
+  const t = useTranslations("landing.notFound");
 
   return (
     <main className="bg-background text-foreground relative min-h-screen overflow-hidden">
@@ -88,14 +101,14 @@ export default async function NotFound() {
 
             <div className="grid max-w-xl gap-3 sm:grid-cols-2">
               <Link
-                href="/"
+                to="/"
                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-medium transition-colors"
               >
                 <Home className="size-4" />
                 {t("goHome")}
               </Link>
               <Link
-                href="/studio"
+                to="/studio"
                 className="border-border/50 bg-muted/18 text-foreground hover:bg-muted/28 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-5 text-sm font-medium transition-colors"
               >
                 <ArrowRight className="size-4" />

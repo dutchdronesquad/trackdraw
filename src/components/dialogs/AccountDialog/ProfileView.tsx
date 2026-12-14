@@ -9,7 +9,7 @@ import {
 } from "./shared";
 import { getDisplayName } from "./utils";
 import { LanguagePicker } from "@/components/LanguagePicker";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 type ProfileUser = {
   email?: string | null;

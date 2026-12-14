@@ -1,6 +1,5 @@
-"use client";
 import { accountInteractionClassName } from "@/components/dialogs/AccountDialog/interaction-style";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   Select,
   SelectTrigger,

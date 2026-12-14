@@ -1,8 +1,6 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { type SortingState, useTable } from "@tanstack/react-table";
 import {
   Ban,
@@ -979,7 +977,7 @@ export default function DashboardUsersManager({
 
               <div className="border-t px-6 py-4">
                 <Button asChild variant="outline" className="w-full" size="sm">
-                  <Link href="/dashboard/audit" prefetch={false}>
+                  <Link to="/dashboard/audit" preload={false}>
                     <ExternalLink className="size-3.5" />
                     {t("panel.actions.viewFullAuditTrail")}
                   </Link>

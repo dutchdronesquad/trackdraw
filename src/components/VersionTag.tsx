@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   Tooltip,
   TooltipContent,
@@ -29,9 +26,9 @@ export default function VersionTag({ className }: { className?: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Link
+        <a
           href={releaseHref}
-          prefetch={false}
+
           target="_blank"
           rel="noreferrer"
           className={cn(
@@ -42,7 +39,7 @@ export default function VersionTag({ className }: { className?: string }) {
           <span className="inline-flex h-3 items-center leading-none">
             {version}
           </span>
-        </Link>
+        </a>
       </TooltipTrigger>
       <TooltipContent sideOffset={4}>
         {sha

@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import {
   apiKeyProjectAccess,
@@ -6,6 +6,7 @@ import {
 } from "@/lib/api/project-access";
 
 import { getAuth } from "@/lib/server/auth";
+import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
 import { getDatabase } from "@/lib/server/db";
 import { recordAuthenticatedAccountActivity } from "@/lib/server/account-activity";
 
@@ -143,9 +144,16 @@ export async function createApiKeyForSession(options: {
   writeAccess?: boolean;
 }) {
   const auth = await getAuth();
+  // Better Auth accepts custom permissions only on its server-only call path.
+  // Derive that identity from a live session, never from a caller-supplied user ID.
+  const user = options.writeAccess
+    ? await getCurrentUserFromHeaders(options.headers)
+    : null;
+  if (options.writeAccess && !user) throw new Error("Authentication required");
   return auth.api.createApiKey({
-    headers: options.headers,
+    ...(user ? {} : { headers: options.headers }),
     body: {
+      ...(user ? { userId: user.id } : {}),
       name: options.name,
       expiresIn: options.expiresInDays * 24 * 60 * 60,
       metadata: { projectAccess: options.projectAccess ?? { mode: "all" } },

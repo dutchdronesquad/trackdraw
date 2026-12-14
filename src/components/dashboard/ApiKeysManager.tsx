@@ -1,7 +1,5 @@
-"use client";
-
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { type SortingState, useTable } from "@tanstack/react-table";
 import { Ban, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";

@@ -1,5 +1,3 @@
-"use client";
-
 import { DesktopModal } from "@/components/DesktopModal";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -9,7 +7,7 @@ import {
   starterLayouts,
 } from "@/lib/planning/starter-layouts";
 import { Box, ChevronRight, Download, FilePlus, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 interface NewProjectDialogProps {
   open: boolean;

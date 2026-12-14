@@ -1,9 +1,9 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Info, Minus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { Reveal } from "@/components/landing/Motion";
 import {
   Popover,
@@ -282,9 +282,9 @@ export function PricingSection() {
                   <p className="text-muted-foreground mt-2 text-sm leading-6">
                     {plan.description}
                   </p>
-                  <Link
+                  <Link<RegisteredRouter, string, string>
                     href={plan.href}
-                    prefetch={false}
+                    preload={false}
                     className={
                       plan.highlighted
                         ? "mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-full bg-[#1E93DB] px-5 text-sm font-medium text-white shadow-md shadow-[#1E93DB]/25 transition hover:brightness-110"

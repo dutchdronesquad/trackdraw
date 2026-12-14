@@ -1,5 +1,3 @@
-"use client";
-
 import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, type Ref } from "react";

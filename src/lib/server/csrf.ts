@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 function getTrustedOrigins(): string[] {
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;

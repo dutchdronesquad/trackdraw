@@ -1,5 +1,3 @@
-"use client";
-
 import {
   memo,
   useCallback,
@@ -43,7 +41,7 @@ import type {
   TrackCanvasProps,
 } from "@/components/canvas/editor/TrackCanvas";
 import { ShapeNode } from "./ShapeNode";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 const TrackCanvas = memo(
   forwardRef<TrackCanvasHandle, TrackCanvasProps>(function TrackCanvas(

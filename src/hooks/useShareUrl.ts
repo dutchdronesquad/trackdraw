@@ -1,13 +1,11 @@
-"use client";
-
 import { useEffect } from "react";
 import { useEditor } from "@/store/editor";
 import { decodeDesign } from "@/lib/share";
-import { useParams } from "next/navigation";
+import { useParams } from "@tanstack/react-router";
 
 export function useShareUrl() {
   const replaceDesign = useEditor((s) => s.replaceDesign);
-  const params = useParams<{ token?: string }>();
+  const params = useParams({ strict: false });
 
   useEffect(() => {
     const token = params?.token;

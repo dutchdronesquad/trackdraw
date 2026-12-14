@@ -1,6 +1,6 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -15,7 +15,7 @@ import {
   MessageSquare,
   type LucideIcon,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Footer } from "@/components/landing/Footer";
 import { PublicSiteHeader } from "@/components/landing/PublicSiteHeader";
@@ -189,8 +189,8 @@ export default function ContactPage() {
                 ))}
               </ul>
               <Link
-                href="/studio"
-                prefetch={false}
+                to="/studio"
+                preload={false}
                 className={`${linkClassName} mt-4`}
               >
                 {t("studio.action")}
@@ -249,9 +249,9 @@ export default function ContactPage() {
                         {label}
                       </a>
                     ) : (
-                      <Link
+                      <Link<RegisteredRouter, string, string>
                         href={href}
-                        prefetch={false}
+                        preload={false}
                         className={`${linkClassName} relative mt-auto min-h-8`}
                       >
                         {label}

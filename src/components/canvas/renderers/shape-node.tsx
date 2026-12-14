@@ -1,5 +1,3 @@
-"use client";
-
 import { memo, useEffect, useRef } from "react";
 import { Group, Rect } from "react-konva";
 import type { Group as KonvaGroup } from "konva/lib/Group";

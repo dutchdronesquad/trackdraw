@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import { isAPIError } from "better-auth/api";
 import { toAccountIdentitySummary } from "@/lib/server/api-identity";

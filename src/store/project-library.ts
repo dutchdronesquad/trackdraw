@@ -1,4 +1,3 @@
-"use client";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 // Only the selected library is persisted. Private team content never enters device drafts.

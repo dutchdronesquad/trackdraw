@@ -1,8 +1,9 @@
-"use client";
-import dynamic from "next/dynamic";
+import { createClientOnlyFn } from "@tanstack/react-start";
+import type { RegisteredRouter } from "@tanstack/react-router";
+import { browserLazy } from "@/lib/browser-lazy";
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "@tanstack/react-router";
+
 import {
   CheckCircle2,
   ChevronLeft,
@@ -15,7 +16,7 @@ import {
   PencilLine,
   Share2,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { authClient } from "@/lib/auth-client";
 import { useEditor } from "@/store/editor";
 import { serializeDesign } from "@/lib/track/design";
@@ -26,16 +27,19 @@ import { Button } from "@/components/ui/button";
 import { StudioDialogsProvider } from "@/components/editor/StudioDialogsProvider";
 import { useTeamProjectEditing } from "./useTeamProjectEditing";
 
-const ShareDialog = dynamic(() => import("@/components/dialogs/ShareDialog"), {
-  ssr: false,
-});
+const ShareDialog = browserLazy(
+  createClientOnlyFn(() => import("@/components/dialogs/ShareDialog")),
+  {}
+);
 
-const Viewer = dynamic(() => import("@/components/editor/viewer/EditorShell"), {
-  ssr: false,
-});
-const Editor = dynamic(() => import("@/components/editor/EditorShell"), {
-  ssr: false,
-});
+const Viewer = browserLazy(
+  createClientOnlyFn(() => import("@/components/editor/viewer/EditorShell")),
+  {}
+);
+const Editor = browserLazy(
+  createClientOnlyFn(() => import("@/components/editor/EditorShell")),
+  {}
+);
 export default function TeamProjectWorkspace({
   teamId,
   projectId,
@@ -46,7 +50,8 @@ export default function TeamProjectWorkspace({
   initialTab: EditorView;
 }) {
   const t = useTranslations("dialogs.teamLibrary");
-  const router = useRouter();
+
+  const navigate = useNavigate();
   const [shareOpen, setShareOpen] = useState(false);
   const { data: session, isPending } = authClient.useSession();
   const userId = session?.user.id;
@@ -61,9 +66,9 @@ export default function TeamProjectWorkspace({
   };
   const back =
     !editing && !recovery ? (
-      <Link
+      <Link<RegisteredRouter, string, string>
         href="/studio?dialog=projects"
-        prefetch={false}
+        preload={false}
         className="text-sm underline underline-offset-4"
       >
         {t("back")}
@@ -86,8 +91,8 @@ export default function TeamProjectWorkspace({
                 : t("loading")}
         </p>
         {!isPending && !userId ? (
-          <Link
-            prefetch={false}
+          <Link<RegisteredRouter, string, string>
+            preload={false}
             href={`/login?callbackURL=${encodeURIComponent(`/studio?teamId=${encodeURIComponent(teamId)}&teamProject=${encodeURIComponent(projectId)}`)}`}
           >
             {t("signInAction")}
@@ -125,7 +130,7 @@ export default function TeamProjectWorkspace({
       : t("viewer");
   const goBack = async () => {
     if (recovery || (editing && !(await current.release()))) return;
-    router.push("/studio?dialog=projects");
+    navigate({ href: "/studio?dialog=projects" });
   };
   return (
     <div className="bg-background flex h-dvh flex-col">

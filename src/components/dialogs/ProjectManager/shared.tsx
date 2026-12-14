@@ -1,8 +1,6 @@
-"use client";
-
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,

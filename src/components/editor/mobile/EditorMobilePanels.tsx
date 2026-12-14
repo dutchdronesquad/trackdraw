@@ -1,7 +1,7 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import {
   ArrowDown,
@@ -22,7 +22,7 @@ import {
   Trash2,
   Unlock,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import Inspector from "@/components/inspector/Inspector";
 import { MultiSelectOverlay } from "@/components/editor/mobile/MultiSelectOverlay";
 import { PathBuilderOverlay } from "@/components/editor/mobile/PathBuilderOverlay";
@@ -615,9 +615,9 @@ export function EditorMobilePanels({
               <Share2 className="size-3.5" />
               <span className="max-w-full truncate">{t("nav.share")}</span>
             </button>
-            <Link
+            <Link<RegisteredRouter, string, string>
               href={studioHref}
-              prefetch={false}
+              preload={false}
               className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white"
             >
               <ArrowRight className="size-3.5" />

@@ -1,5 +1,3 @@
-"use client";
-
 import { type RefObject, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useHistorySession } from "@/hooks/account/useHistorySession";

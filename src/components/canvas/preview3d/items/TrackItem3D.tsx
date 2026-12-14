@@ -1,5 +1,3 @@
-"use client";
-
 import { getTowerTopY, Tower3D } from "./Tower3D";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { memo, useRef, type Ref, type RefObject } from "react";

@@ -1,11 +1,11 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
-import dynamic from "next/dynamic";
-import Image from "next/image";
-import Link from "next/link";
+import { browserLazy } from "@/lib/browser-lazy";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useStudioDialog, useStudioDialogs } from "./StudioDialogsProvider";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useUndoRedo } from "@/hooks/editor/useUndoRedo";
 import {
   Tooltip,
@@ -45,34 +45,36 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const MobileAppMenu = dynamic(
-  () => import("@/components/editor/MobileAppMenu"),
-  {
-    ssr: false,
-  }
+const MobileAppMenu = browserLazy(
+  createClientOnlyFn(() => import("@/components/editor/MobileAppMenu")),
+  {}
 );
 
-const AccountDialog = dynamic(
-  () => import("@/components/dialogs/AccountDialog"),
-  {
-    ssr: false,
-  }
+const AccountDialog = browserLazy(
+  createClientOnlyFn(() => import("@/components/dialogs/AccountDialog")),
+  {}
 );
 
-const ThemeToggle = dynamic(
-  () =>
+const ThemeToggle = browserLazy<
+  Parameters<typeof import("@/components/ThemeToggle").ThemeToggle>[0]
+>(
+  createClientOnlyFn(() =>
     import("@/components/ThemeToggle").then((mod) => ({
       default: mod.ThemeToggle,
-    })),
-  { ssr: false }
+    }))
+  ),
+  {}
 );
 
-const LanguagePicker = dynamic(
-  () =>
+const LanguagePicker = browserLazy<
+  Parameters<typeof import("@/components/LanguagePicker").LanguagePicker>[0]
+>(
+  createClientOnlyFn(() =>
     import("@/components/LanguagePicker").then((mod) => ({
       default: mod.LanguagePicker,
-    })),
-  { ssr: false }
+    }))
+  ),
+  {}
 );
 
 const INSPECTOR_WIDTH = "21.25rem";
@@ -186,18 +188,23 @@ export default function Header({
         <div className="flex min-w-0 flex-1 shrink-0 items-center gap-2">
           {readOnly && (
             <Link
-              href="/"
-              prefetch={false}
+              to="/"
+              preload={false}
               aria-label={tToolbar("homepageLabel")}
               className="hidden shrink-0 items-center rounded-xs opacity-90 transition-opacity hover:opacity-100 lg:flex"
             >
               <span className="relative block h-7 w-37">
-                <Image
+                <img
                   src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
                   alt="TrackDraw"
-                  fill
-                  unoptimized
-                  style={{ objectFit: "contain" }}
+
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                  }}
                   draggable={false}
                 />
               </span>
@@ -227,18 +234,23 @@ export default function Header({
 
         <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
           <Link
-            href="/"
-            prefetch={false}
+            to="/"
+            preload={false}
             aria-label={tToolbar("homepageLabel")}
             className="flex items-center rounded-xs opacity-90 transition-opacity hover:opacity-100"
           >
             <span className="relative block h-9 w-36 sm:w-40">
-              <Image
+              <img
                 src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
                 alt="TrackDraw"
-                fill
-                unoptimized
-                style={{ objectFit: "contain" }}
+
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                }}
                 draggable={false}
               />
             </span>
@@ -331,9 +343,9 @@ export default function Header({
                 {t("sharedReviewBadge")}
               </span>
               <div className="bg-border/80 mx-1 hidden h-4 w-px sm:block" />
-              <Link
+              <Link<RegisteredRouter, string, string>
                 href={studioHref}
-                prefetch={false}
+                preload={false}
                 className="text-muted-foreground hover:bg-muted hover:text-foreground hidden h-8 items-center gap-1.5 rounded-md px-2 text-xs transition-colors sm:inline-flex sm:h-7 sm:px-2.5"
               >
                 {t("makeEditableCopy")}

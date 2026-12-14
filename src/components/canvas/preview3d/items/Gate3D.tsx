@@ -1,4 +1,3 @@
-"use client";
 import { PanelTextureBoundary } from "./PanelTextureBoundary";
 
 import { useTexture } from "@react-three/drei";

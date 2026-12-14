@@ -1,28 +1,34 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import dynamic from "next/dynamic";
+import { browserLazy } from "@/lib/browser-lazy";
 import { Box, Route, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import { ContextOverlayCard } from "./ContextOverlayCard";
 import { Button } from "@/components/ui/button";
 import type { EditorTool } from "@/lib/editor/tool-registry";
 import type { EditorView } from "@/lib/editor/view";
 
-const StarterSteps = dynamic(
-  () =>
+const StarterSteps = browserLazy<
+  Parameters<typeof import("@/components/editor/StarterFlow").StarterSteps>[0]
+>(
+  createClientOnlyFn(() =>
     import("@/components/editor/StarterFlow").then((mod) => ({
       default: mod.StarterSteps,
-    })),
-  { ssr: false }
+    }))
+  ),
+  {}
 );
 
-const StarterActions = dynamic(
-  () =>
+const StarterActions = browserLazy<
+  Parameters<typeof import("@/components/editor/StarterFlow").StarterActions>[0]
+>(
+  createClientOnlyFn(() =>
     import("@/components/editor/StarterFlow").then((mod) => ({
       default: mod.StarterActions,
-    })),
-  { ssr: false }
+    }))
+  ),
+  {}
 );
 
 interface EditorStarterOverlayProps {

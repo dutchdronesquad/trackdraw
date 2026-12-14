@@ -1,5 +1,3 @@
-"use client";
-
 import { useEditor } from "@/store/editor";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import {
@@ -8,7 +6,7 @@ import {
 } from "@/lib/track/polyline-derived";
 import { formatMeasurement } from "@/lib/track/units";
 import { selectPrimaryPolyline } from "@/store/selectors";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 const W = 260;
 const H = 80;

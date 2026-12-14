@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect } from "react";
 import { useSessionActions } from "@/store/actions";
 import { useEditor } from "@/store/editor";

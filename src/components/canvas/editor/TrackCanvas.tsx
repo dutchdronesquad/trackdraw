@@ -1,6 +1,6 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import dynamic from "next/dynamic";
+import { browserLazy } from "@/lib/browser-lazy";
 import {
   memo,
   useCallback,
@@ -72,7 +72,7 @@ import {
 import { CanvasRuler, RULER_SIZE } from "@/components/canvas/CanvasRuler";
 import { useTheme } from "@/hooks/useTheme";
 import { useIsMobile, useIsTouchDevice } from "@/hooks/use-mobile";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   getShapeDisplayLabel,
   type Translate,
@@ -88,22 +88,31 @@ import type { ContextMenuData } from "@/components/canvas/editor/CanvasContextMe
 import { Scan } from "lucide-react";
 import { MobileShapeHitTarget } from "@/components/canvas/editor/MobileShapeHitTarget";
 
-const TrackCanvasShortcuts = dynamic(
-  () => import("@/components/canvas/editor/TrackCanvasShortcuts"),
-  { ssr: false }
+const TrackCanvasShortcuts = browserLazy(
+  createClientOnlyFn(
+    () => import("@/components/canvas/editor/TrackCanvasShortcuts")
+  ),
+  {}
 );
 
-const CanvasContextMenuContent = dynamic(
-  () =>
+const CanvasContextMenuContent = browserLazy<
+  Parameters<
+    typeof import("@/components/canvas/editor/CanvasContextMenu").CanvasContextMenuContent
+  >[0]
+>(
+  createClientOnlyFn(() =>
     import("@/components/canvas/editor/CanvasContextMenu").then((mod) => ({
       default: mod.CanvasContextMenuContent,
-    })),
-  { ssr: false }
+    }))
+  ),
+  {}
 );
 
-const TrackCanvasEditorOverlays = dynamic(
-  () => import("@/components/canvas/editor/TrackCanvasEditorOverlays"),
-  { ssr: false }
+const TrackCanvasEditorOverlays = browserLazy(
+  createClientOnlyFn(
+    () => import("@/components/canvas/editor/TrackCanvasEditorOverlays")
+  ),
+  {}
 );
 
 export interface TrackCanvasHandle {

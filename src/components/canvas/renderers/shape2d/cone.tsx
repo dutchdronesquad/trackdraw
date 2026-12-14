@@ -1,5 +1,3 @@
-"use client";
-
 import { Circle } from "react-konva";
 import { getCone2DShape } from "@/lib/track/shape2d";
 import type { ConeShape } from "@/lib/types";

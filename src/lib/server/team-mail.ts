@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import { buildEmailShell } from "@/lib/email/email-shell";
 import { getSiteUrl } from "@/lib/seo";
 import { isPlunkConfigured, sendPlunkMail } from "@/lib/server/plunk";

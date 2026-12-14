@@ -1,13 +1,11 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Home, RotateCcw } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 export default function Error({
   reset,
 }: {
-  error: Error & { digest?: string };
+  error: unknown;
   reset: () => void;
 }) {
   const t = useTranslations("common.runtimeError");
@@ -39,7 +37,7 @@ export default function Error({
             {t("tryAgain")}
           </button>
           <Link
-            href="/studio"
+            to="/studio"
             className="border-border/50 bg-muted/18 text-foreground hover:bg-muted/28 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-5 text-sm font-medium transition-colors"
           >
             <Home className="size-4" />

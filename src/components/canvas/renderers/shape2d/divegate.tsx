@@ -1,5 +1,3 @@
-"use client";
-
 import { Circle, Line, Rect, Shape as KonvaShape } from "react-konva";
 import {
   getDiveGateArchPanelPath,

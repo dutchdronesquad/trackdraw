@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useMemo, type Ref } from "react";
 import * as THREE from "three";
 import {

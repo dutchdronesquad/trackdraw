@@ -1,7 +1,8 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import dynamic from "next/dynamic";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { browserLazy } from "@/lib/browser-lazy";
+import { useCurrentPath, useUrlSearchParams } from "@/hooks/use-url-location";
+import { useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
   useEffect,
@@ -10,7 +11,7 @@ import {
   type ForwardRefExoticComponent,
   type RefAttributes,
 } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import type {
   TrackCanvasHandle,
   TrackCanvasProps,
@@ -39,37 +40,41 @@ function Loading3DPlaceholder() {
   );
 }
 
-const TrackPreview3D = dynamic<TrackPreview3DProps>(
-  () => loadTrackPreview3D(),
+const TrackPreview3D = browserLazy<TrackPreview3DProps>(
+  createClientOnlyFn(() => loadTrackPreview3D()),
   {
-    ssr: false,
-    loading: Loading3DPlaceholder,
+    fallback: Loading3DPlaceholder,
   }
 ) as ForwardRefExoticComponent<
   TrackPreview3DProps & RefAttributes<TrackPreview3DHandle>
 >;
 
-const TrackCanvas = dynamic<TrackCanvasProps>(
-  () => import("@/components/canvas/viewer/TrackCanvas"),
-  { ssr: false }
+const TrackCanvas = browserLazy<TrackCanvasProps>(
+  createClientOnlyFn(() => import("@/components/canvas/viewer/TrackCanvas")),
+  {}
 ) as ForwardRefExoticComponent<
   TrackCanvasProps & RefAttributes<TrackCanvasHandle>
 >;
 
-const ShareDialog = dynamic(() => import("@/components/dialogs/ShareDialog"), {
-  ssr: false,
-});
-
-const FeedbackDialog = dynamic(
-  () => import("@/components/dialogs/FeedbackDialog"),
-  { ssr: false }
+const ShareDialog = browserLazy(
+  createClientOnlyFn(() => import("@/components/dialogs/ShareDialog")),
+  {}
 );
 
-const Header = dynamic(() => import("./Header"), {
-  ssr: false,
-});
+const FeedbackDialog = browserLazy(
+  createClientOnlyFn(() => import("@/components/dialogs/FeedbackDialog")),
+  {}
+);
 
-const MobilePanels = dynamic(() => import("./MobilePanels"), { ssr: false });
+const Header = browserLazy(
+  createClientOnlyFn(() => import("./Header")),
+  {}
+);
+
+const MobilePanels = browserLazy(
+  createClientOnlyFn(() => import("./MobilePanels")),
+  {}
+);
 
 export default function EditorShell({
   initialTab = "2d",
@@ -93,9 +98,9 @@ export default function EditorShell({
   const designTitle = useEditor((state) => state.track.design.title);
   const effectiveTitle = title ?? (designTitle || t("untitledTrack"));
   const isMobile = useIsMobile();
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const navigate = useNavigate();
+  const pathname = useCurrentPath();
+  const searchParams = useUrlSearchParams();
   const canvasRef = useRef<TrackCanvasHandle>(null);
   const preview3DRef = useRef<TrackPreview3DHandle>(null);
   const [tab, setTab] = useSyncedEditorView(initialTab);
@@ -147,9 +152,9 @@ export default function EditorShell({
       params.set("view", nextTab);
       const nextQuery = params.toString();
       const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
-      router.replace(nextUrl, { scroll: false });
+      navigate({ href: nextUrl, replace: true, resetScroll: false });
     },
-    [pathname, router, searchParams, setTab, tab]
+    [pathname, navigate, searchParams, setTab, tab]
   );
 
   return (

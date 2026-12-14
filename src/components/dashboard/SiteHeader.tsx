@@ -1,7 +1,7 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -42,7 +42,10 @@ export default function DashboardSiteHeader({
               <>
                 <BreadcrumbItem className="hidden md:block">
                   <BreadcrumbLink asChild>
-                    <Link href={parent.href} prefetch={false}>
+                    <Link<RegisteredRouter, string, string>
+                      href={parent.href}
+                      preload={false}
+                    >
                       {parent.label}
                     </Link>
                   </BreadcrumbLink>
@@ -54,7 +57,7 @@ export default function DashboardSiteHeader({
               <>
                 <BreadcrumbItem className="hidden md:block">
                   <BreadcrumbLink asChild>
-                    <Link href="/dashboard" prefetch={false}>
+                    <Link to="/dashboard" preload={false}>
                       {tCommon("labels.dashboard")}
                     </Link>
                   </BreadcrumbLink>

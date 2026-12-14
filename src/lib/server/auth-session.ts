@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import { getSessionCookie } from "better-auth/cookies";
 import { parseAccountRole, type AccountRole } from "@/lib/account/roles";

@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import { getAuthEmailPreviewContent } from "@/lib/server/auth-email";
 import { buildAccountRetentionEmail } from "@/lib/email/account-retention-email";

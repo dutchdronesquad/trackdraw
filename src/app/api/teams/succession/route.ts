@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
 import { getDatabase } from "@/lib/server/db";
 import { isTrustedRequest } from "@/lib/server/csrf";
@@ -9,7 +8,7 @@ import {
   SuccessionError,
 } from "@/lib/server/team-succession";
 const json = (body: unknown, status = 200) =>
-  NextResponse.json(body, {
+  Response.json(body, {
     status,
     headers: { "Cache-Control": "no-store", Vary: "Cookie" },
   });

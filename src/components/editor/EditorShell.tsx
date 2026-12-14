@@ -1,10 +1,11 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import dynamic from "next/dynamic";
+import { browserLazy } from "@/lib/browser-lazy";
 import { motion, useReducedMotion } from "framer-motion";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCurrentPath, useUrlSearchParams } from "@/hooks/use-url-location";
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { useAccountProjectSync } from "./useAccountProjectSync";
 import { useStudioDialog } from "./StudioDialogsProvider";
 import { useEditorDialogs } from "./useEditorDialogs";
@@ -62,31 +63,45 @@ import { trackProductEvent } from "@/lib/product-events";
 import { trackLocalizationDemand } from "@/lib/localization-demand";
 import type { SupportedLocale } from "@/lib/i18n/locales";
 
-const Header = dynamic(() => import("./Header"), { ssr: false });
-const SharedHeader = dynamic(() => import("./viewer/Header"), { ssr: false });
-const FeedbackDialog = dynamic(
-  () => import("@/components/dialogs/FeedbackDialog"),
-  { ssr: false }
+const Header = browserLazy(
+  createClientOnlyFn(() => import("./Header")),
+  {}
 );
-const Toolbar = dynamic(() => import("./Toolbar"), { ssr: false });
-const PerformanceHud = dynamic(() => import("./PerformanceHud"), {
-  ssr: false,
-});
-const CommandPalette = dynamic(() => import("./CommandPalette"), {
-  ssr: false,
-});
+const SharedHeader = browserLazy(
+  createClientOnlyFn(() => import("./viewer/Header")),
+  {}
+);
+const FeedbackDialog = browserLazy(
+  createClientOnlyFn(() => import("@/components/dialogs/FeedbackDialog")),
+  {}
+);
+const Toolbar = browserLazy(
+  createClientOnlyFn(() => import("./Toolbar")),
+  {}
+);
+const PerformanceHud = browserLazy(
+  createClientOnlyFn(() => import("./PerformanceHud")),
+  {}
+);
+const CommandPalette = browserLazy(
+  createClientOnlyFn(() => import("./CommandPalette")),
+  {}
+);
 
-const EditorMobilePanels = dynamic(
-  () =>
+const EditorMobilePanels = browserLazy<
+  Parameters<typeof import("@/components/editor/mobile/Panels").Panels>[0]
+>(
+  createClientOnlyFn(() =>
     import("@/components/editor/mobile/Panels").then((mod) => ({
       default: mod.Panels,
-    })),
-  { ssr: false }
+    }))
+  ),
+  {}
 );
 
-const SharedMobilePanels = dynamic(
-  () => import("@/components/editor/viewer/MobilePanels"),
-  { ssr: false }
+const SharedMobilePanels = browserLazy(
+  createClientOnlyFn(() => import("@/components/editor/viewer/MobilePanels")),
+  {}
 );
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = "trackdraw.sidebarCollapsed";
@@ -198,9 +213,9 @@ export default function EditorShell({
   const prefersReducedMotion = useReducedMotion();
   const { data: authSession } = authClient.useSession();
   const authUser = authSession?.user ?? null;
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const navigate = useNavigate();
+  const pathname = useCurrentPath();
+  const searchParams = useUrlSearchParams();
   const canvasRef = useRef<TrackCanvasHandle>(null);
   const preview3DRef = useRef<TrackPreview3DHandle>(null);
   const [tab, setTab] = useSyncedEditorView(initialTab);
@@ -281,14 +296,18 @@ export default function EditorShell({
     params.delete("token");
     const nextQuery = params.toString();
     const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
-    router.replace(nextUrl, { scroll: false });
-  }, [pathname, router, searchParams]);
+    navigate({ href: nextUrl, replace: true, resetScroll: false });
+  }, [pathname, navigate, searchParams]);
 
   const openAccountSettings = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("account", "profile");
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }, [pathname, router, searchParams]);
+    navigate({
+      href: `${pathname}?${params.toString()}`,
+      replace: true,
+      resetScroll: false,
+    });
+  }, [pathname, navigate, searchParams]);
 
   const {
     projects,
@@ -362,10 +381,12 @@ export default function EditorShell({
   const handleCloudLinkOpened = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("project");
-    router.replace(params.size ? `${pathname}?${params}` : pathname, {
-      scroll: false,
+    navigate({
+      href: params.size ? `${pathname}?${params}` : pathname,
+      replace: true,
+      resetScroll: false,
     });
-  }, [pathname, router, searchParams]);
+  }, [pathname, navigate, searchParams]);
   useOpenCloudProjectLink({
     projectId:
       readOnly || managedProject || seedToken
@@ -428,9 +449,17 @@ export default function EditorShell({
         params.delete("dialog");
       const nextQuery = params.toString();
       const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
-      router.replace(nextUrl, { scroll: false });
+      navigate({ href: nextUrl, replace: true, resetScroll: false });
     },
-    [design.id, pathname, router, searchParams, setSplitRequested, setTab, tab]
+    [
+      design.id,
+      pathname,
+      navigate,
+      searchParams,
+      setSplitRequested,
+      setTab,
+      tab,
+    ]
   );
 
   const openSplitView = () => {

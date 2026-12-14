@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supportedLocales } from "@/lib/i18n/locales";
 import { normalizePreferredLanguage } from "@/lib/localization-demand";
@@ -20,15 +19,12 @@ function isLikelyBot(userAgent: string | null) {
 
 export async function POST(request: Request) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (contentLength > MAX_BODY_BYTES) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Request body too large" },
       { status: 413 }
     );
@@ -37,7 +33,7 @@ export async function POST(request: Request) {
   try {
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Request body too large" },
         { status: 413 }
       );
@@ -62,7 +58,7 @@ export async function POST(request: Request) {
     return new Response(null, { status: 204 });
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid localization metric" },
         { status: 400 }
       );
@@ -70,7 +66,7 @@ export async function POST(request: Request) {
     console.error("[TrackDraw] Failed to record localization demand", {
       category: "storage",
     });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to record localization metric" },
       { status: 500 }
     );

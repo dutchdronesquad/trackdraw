@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   AccountDialogError,
   AccountDialogLoading,

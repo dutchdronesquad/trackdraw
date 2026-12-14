@@ -1,9 +1,9 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { LoaderCircle, Plug } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { ConfirmationDialog } from "@/components/dialogs/ConfirmationDialog";
 import { Button } from "@/components/ui/button";
 import { McpConnectionGuideLink } from "./connection-guide-link";
@@ -209,9 +209,9 @@ export function McpConnections({
   return (
     <main className="bg-background text-foreground min-h-screen px-6 py-12">
       <section className="mx-auto max-w-xl">
-        <Link
+        <Link<RegisteredRouter, string, string>
           href="/studio?dialog=account&section=connected-apps"
-          prefetch={false}
+          preload={false}
           className="text-muted-foreground text-sm"
         >
           {t("backToStudio")}

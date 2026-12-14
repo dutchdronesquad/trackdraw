@@ -1,6 +1,4 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { Spinner } from "@/components/ui/spinner";
 import { TrackDrawLogo } from "./SharePageStatus";
 

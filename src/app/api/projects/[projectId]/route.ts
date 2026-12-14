@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { parseKnownProjectRevision } from "@/lib/api/project-revision";
 import { auditEventTypes } from "@/lib/audit-events";
 import { recordAuditEvent } from "@/lib/server/audit";
@@ -17,7 +16,7 @@ type ProjectRouteContext = {
 };
 
 function json(body: unknown, options?: ResponseInit) {
-  return NextResponse.json(body, {
+  return Response.json(body, {
     ...options,
     headers: { "Cache-Control": "no-store", Vary: "Cookie" },
   });

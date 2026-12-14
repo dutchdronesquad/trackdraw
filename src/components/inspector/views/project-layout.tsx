@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Eye, EyeOff, MapPinned, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -50,7 +48,7 @@ import {
   type DesignMetaPatch,
   ItemOverviewList,
 } from "./list-panel";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 function MapReferenceSection({
   design,

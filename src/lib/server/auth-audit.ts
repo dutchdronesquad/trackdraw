@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import { auditEventTypes } from "@/lib/audit-events";
 import { recordAuditEvent } from "@/lib/server/audit";

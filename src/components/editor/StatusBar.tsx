@@ -1,5 +1,3 @@
-"use client";
-
 import { useEditor } from "@/store/editor";
 import { useUiActions } from "@/store/actions";
 import { selectShapeRecordMap } from "@/store/selectors";
@@ -18,7 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/AppTooltip";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 interface StatusBarProps {
   cursorPos?: { x: number; y: number } | null;

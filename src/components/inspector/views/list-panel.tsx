@@ -1,8 +1,6 @@
-"use client";
-
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Reorder, useDragControls } from "framer-motion";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { getShapeKindLabel, type Translate } from "@/lib/track/items/registry";

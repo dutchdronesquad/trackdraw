@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import {
@@ -12,7 +10,7 @@ import {
   Wind,
 } from "lucide-react";
 import type { QuaternionState } from "./shared-scene";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 function CanvasHintPill({
   icon,

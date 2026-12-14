@@ -1,10 +1,12 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { browserLazy } from "@/lib/browser-lazy";
+import { Link } from "@tanstack/react-router";
+import { useCurrentPath, useUrlSearchParams } from "@/hooks/use-url-location";
+
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useEditor } from "@/store/editor";
 import { ContextOverlayCard } from "@/components/editor/ContextOverlayCard";
 import { getShareTitle } from "@/lib/share";
@@ -14,11 +16,10 @@ import type { TrackDesign } from "@/lib/types";
 import { trackProductEvent } from "@/lib/product-events";
 import ShareViewerLoading from "./ShareViewerLoading";
 
-const EditorShell = dynamic(
-  () => import("@/components/editor/viewer/EditorShell"),
+const EditorShell = browserLazy(
+  createClientOnlyFn(() => import("@/components/editor/viewer/EditorShell")),
   {
-    ssr: false,
-    loading: () => <ShareViewerLoading />,
+    fallback: () => <ShareViewerLoading />,
   }
 );
 
@@ -67,8 +68,8 @@ export default function ShareViewer({
   const tFallback = useTranslations("share.fallback");
   const tViewMode = useTranslations("editor.viewModeSwitch");
   const replaceDesign = useEditor((s) => s.replaceDesign);
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
+  const searchParams = useUrlSearchParams();
+  const pathname = useCurrentPath();
   const [dismissedThisVisit, setDismissedThisVisit] = useState(false);
   // Server snapshot hides the intro so returning visitors never see it flash.
   const storedIntroDismissed = useSyncExternalStore(
@@ -127,16 +128,16 @@ export default function ShareViewer({
             variant="subtle"
             action={
               <div className="flex flex-wrap items-center gap-2">
-                <Link
+                <Link<RegisteredRouter, string, string>
                   href={`${pathname}?view=${alternateView}`}
-                  prefetch={false}
+                  preload={false}
                   className="border-border bg-background hover:bg-muted text-foreground inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors"
                 >
                   {t("openView", { view: alternateViewLabel })}
                 </Link>
-                <Link
+                <Link<RegisteredRouter, string, string>
                   href={studioHref}
-                  prefetch={false}
+                  preload={false}
                   className="border-border bg-background hover:bg-muted text-foreground inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors"
                 >
                   {t("makeEditableCopy")}

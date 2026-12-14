@@ -1,5 +1,3 @@
-"use client";
-
 import { Component, Suspense, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";

@@ -1,5 +1,3 @@
-"use client";
-
 import { Circle, Shape as KonvaShape } from "react-konva";
 import { getFlag2DShape } from "@/lib/track/shape2d";
 import type { FlagShape } from "@/lib/types";

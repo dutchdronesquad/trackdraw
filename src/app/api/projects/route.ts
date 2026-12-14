@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auditEventTypes } from "@/lib/audit-events";
 import { parseDesign } from "@/lib/track/design";
@@ -23,7 +22,7 @@ const saveProjectRequestSchema = z.object({
 });
 
 function unauthorizedResponse() {
-  return NextResponse.json(
+  return Response.json(
     {
       ok: false,
       error:
@@ -34,7 +33,7 @@ function unauthorizedResponse() {
 }
 
 function invalidProjectPayloadResponse() {
-  return NextResponse.json(
+  return Response.json(
     { ok: false, error: "Invalid project payload" },
     { status: 400 }
   );
@@ -72,10 +71,10 @@ export async function GET(request: Request) {
       shapeCount: project.shapeCount,
     }));
 
-    return NextResponse.json({ ok: true, projects });
+    return Response.json({ ok: true, projects });
   } catch (error) {
     console.error("[TrackDraw] Failed to list projects", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to list projects" },
       { status: 500 }
     );
@@ -84,10 +83,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -99,7 +95,7 @@ export async function POST(request: Request) {
     const body = saveProjectRequestSchema.parse(await request.json());
     const design = parseDesign(body.design);
     if (!design) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid design payload" },
         { status: 400 }
       );
@@ -144,11 +140,11 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json({ ok: true, project });
+    return Response.json({ ok: true, project });
   } catch (error) {
     if (error instanceof ProjectVersionConflictError) {
       const cloudProject = error.cloudProject;
-      return NextResponse.json(
+      return Response.json(
         {
           ok: false,
           code: "project_version_conflict",
@@ -181,7 +177,7 @@ export async function POST(request: Request) {
       `[TrackDraw] Failed to save project: ${errorDetails.name}: ${errorDetails.message}`,
       errorDetails
     );
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to save project" },
       { status: 500 }
     );

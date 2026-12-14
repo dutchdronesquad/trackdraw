@@ -1,5 +1,3 @@
-"use client";
-
 import * as THREE from "three";
 
 export const FPV_CAMERA_FOV = 72;

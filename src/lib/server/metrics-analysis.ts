@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import {
   TIME_TO_RESULT_BUCKETS,

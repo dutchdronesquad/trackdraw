@@ -1,4 +1,3 @@
-"use client";
 import type { TeamProjectCommand } from "@/lib/team-projects";
 export class TeamProjectRequestError extends Error {
   constructor(readonly code: string) {

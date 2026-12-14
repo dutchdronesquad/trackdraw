@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -7,7 +5,7 @@ import {
   ChevronDown,
   CircleDashed,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { getShapeKindLabel, type Translate } from "@/lib/track/items/registry";
 import type {
   TrackPreflightIssue,

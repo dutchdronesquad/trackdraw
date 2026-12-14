@@ -1,5 +1,3 @@
-"use client";
-
 import { Rect } from "react-konva";
 import { getLadder2DShape } from "@/lib/track/shape2d";
 import { m2px } from "@/lib/track/units";

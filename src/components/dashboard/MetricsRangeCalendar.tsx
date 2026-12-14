@@ -1,5 +1,3 @@
-"use client";
-
 import type * as React from "react";
 import { Calendar as BaseCalendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";

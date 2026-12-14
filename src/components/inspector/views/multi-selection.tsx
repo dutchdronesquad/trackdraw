@@ -1,4 +1,3 @@
-"use client";
 import {
   inspectorSelectTriggerClass,
   inspectorSelectItemClass,
@@ -57,7 +56,7 @@ import {
   TooltipTrigger,
 } from "@/components/AppTooltip";
 import { InspectorLead, InspectorScrollBody } from "./layout";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 export interface MultiInspectorViewProps {
   selectedShapes: Shape[];

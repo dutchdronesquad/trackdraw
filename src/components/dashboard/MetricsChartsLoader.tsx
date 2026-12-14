@@ -1,12 +1,17 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
-import dynamic from "next/dynamic";
+import { browserLazy } from "@/lib/browser-lazy";
 
-export const PlanLimitSimulator = dynamic(
-  () => import("./MetricsCharts").then((m) => m.PlanLimitSimulator),
-  { ssr: false }
+export const PlanLimitSimulator = browserLazy<
+  Parameters<typeof import("./MetricsCharts").PlanLimitSimulator>[0]
+>(
+  createClientOnlyFn(() =>
+    import("./MetricsCharts").then((m) => ({ default: m.PlanLimitSimulator }))
+  ),
+  {}
 );
 
-export const MetricsWorkspace = dynamic(() => import("./MetricsWorkspace"), {
-  ssr: false,
-});
+export const MetricsWorkspace = browserLazy(
+  createClientOnlyFn(() => import("./MetricsWorkspace")),
+  {}
+);

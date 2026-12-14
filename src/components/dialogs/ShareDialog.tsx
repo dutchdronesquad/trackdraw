@@ -1,9 +1,8 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
-import { useSearchParams } from "next/navigation";
+import { useUrlSearchParams } from "@/hooks/use-url-location";
+
 import {
   SidebarDialog,
   type SidebarDialogNavItem,
@@ -153,7 +152,7 @@ export default function ShareDialog({
   const t = useTranslations("dialogs");
   const tCommon = useTranslations("common");
   const design = useEditor((s) => s.track.design);
-  const searchParams = useSearchParams();
+  const searchParams = useUrlSearchParams();
   const { data: session } = authClient.useSession();
 
   const isAuthenticated = !!session?.user;

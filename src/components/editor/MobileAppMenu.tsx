@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   Download,
@@ -14,7 +12,7 @@ import {
   Share2,
   UserRound,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import AccountDialog from "@/components/dialogs/AccountDialog";
 import { MobileDrawerHeader } from "@/components/MobileDrawer";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -244,8 +242,8 @@ export default function MobileAppMenu({
                   </button>
                 ) : (
                   <Link
-                    href="/login"
-                    prefetch={false}
+                    to="/login"
+                    preload={false}
                     onClick={() => setMenuOpen(false)}
                     className="hover:bg-muted/70 flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 transition-colors"
                   >
@@ -284,8 +282,8 @@ export default function MobileAppMenu({
                     />
                     {canAccessDashboard(user) ? (
                       <Link
-                        href="/dashboard"
-                        prefetch={false}
+                        to="/dashboard"
+                        preload={false}
                         onClick={() => setMenuOpen(false)}
                         className="hover:bg-muted/70 flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors"
                       >

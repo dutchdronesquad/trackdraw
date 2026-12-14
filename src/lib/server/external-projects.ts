@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import { apiKeyProjectAccess } from "@/lib/api/project-access";
 import type { ApiIdentity } from "./api-keys";
 import {

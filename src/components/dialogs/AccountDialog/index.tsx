@@ -1,5 +1,3 @@
-"use client";
-
 import { accountInteractionClassName } from "./interaction-style";
 import type { ApiKeyProjectAccess } from "@/lib/api/project-access";
 
@@ -14,7 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { authClient, type AuthPasskey } from "@/lib/auth-client";
 import { TeamAccountDialog } from "@/components/teams/TeamAccountDialog";
 import { useIsMobile } from "@/hooks/use-mobile";

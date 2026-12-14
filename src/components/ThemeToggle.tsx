@@ -1,7 +1,5 @@
-"use client";
-
 import { useSyncExternalStore } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { Sun, Moon, Monitor } from "lucide-react";
 import {
   Tooltip,

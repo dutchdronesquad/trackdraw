@@ -1,5 +1,3 @@
-"use client";
-
 import { useMeasurementUnitStore } from "@/store/measurement-unit";
 import type { MeasurementUnitSystem } from "@/lib/track/units";
 

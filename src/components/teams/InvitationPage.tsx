@@ -1,7 +1,7 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import { authClient } from "@/lib/auth-client";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { TeamInvitation, TeamErrorCode } from "@/lib/teams";
@@ -80,9 +80,9 @@ export function InvitationPage({ invitationId }: { invitationId: string }) {
   return (
     <main className="bg-background text-foreground min-h-screen px-6 py-12">
       <section className="mx-auto max-w-xl">
-        <Link
+        <Link<RegisteredRouter, string, string>
           href="/studio?dialog=account&section=teams"
-          prefetch={false}
+          preload={false}
           className="text-muted-foreground text-sm underline underline-offset-4"
         >
           {t("back")}
@@ -119,9 +119,9 @@ export function InvitationPage({ invitationId }: { invitationId: string }) {
             <InvitationForAccount key={data.user.id} id={invitationId} />
           </>
         ) : (
-          <Link
+          <Link<RegisteredRouter, string, string>
             href={`/login?${new URLSearchParams({ callbackURL })}`}
-            prefetch={false}
+            preload={false}
             className={buttonVariants({ className: "mt-6" })}
           >
             {t("signIn")}

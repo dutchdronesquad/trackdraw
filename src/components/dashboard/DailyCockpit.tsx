@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
+import type { RegisteredRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+import { useLocale, useTranslations } from "use-intl";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -58,7 +59,7 @@ function formatValue(
 function metricWarningLabel(
   metricId: string,
   dimension: string,
-  t: Awaited<ReturnType<typeof getTranslations>>
+  t: Awaited<ReturnType<typeof useTranslations>>
 ) {
   if (metricId !== "MTR-010") return t(`kpis.${metricId}.label`);
   const operation = dimension.split(":", 1)[0];
@@ -120,7 +121,7 @@ function MetricCell({
   number: Intl.NumberFormat;
   percent: Intl.NumberFormat;
   date: Intl.DateTimeFormat;
-  t: Awaited<ReturnType<typeof getTranslations>>;
+  t: Awaited<ReturnType<typeof useTranslations>>;
   isLast: boolean;
 }) {
   const Icon = METRIC_ICONS[id];
@@ -164,9 +165,9 @@ function MetricCell({
         : t("kpis.collecting");
 
   return (
-    <Link
+    <Link<RegisteredRouter, string, string>
       href={metric?.drilldown ?? METRIC_DRILLDOWNS[id]}
-      prefetch={false}
+      preload={false}
       className={cn(
         "hover:bg-muted/35 focus-visible:ring-ring group flex min-w-0 flex-col gap-1 border-b p-4 transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none sm:border-r xl:border-b-0",
         isLast && "border-b-0 sm:border-r-0"
@@ -223,13 +224,13 @@ function MetricCell({
   );
 }
 
-export default async function DailyCockpit({
+export default function DailyCockpit({
   data,
 }: {
   data: DailyCockpitData | null;
 }) {
-  const t = await getTranslations("dashboard.cockpit");
-  const locale = await getLocale();
+  const t = useTranslations("dashboard.cockpit");
+  const locale = useLocale();
   const number = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
@@ -408,9 +409,9 @@ export default async function DailyCockpit({
               const Icon = operation.icon;
               return (
                 <li key={operation.key}>
-                  <Link
+                  <Link<RegisteredRouter, string, string>
                     href={operation.href}
-                    prefetch={false}
+                    preload={false}
                     className="hover:bg-muted/35 focus-visible:ring-ring group flex items-center gap-3 px-4 py-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                   >
                     <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300">
@@ -486,8 +487,8 @@ export default async function DailyCockpit({
             </p>
           </div>
           <Link
-            href="/dashboard/metrics"
-            prefetch={false}
+            to="/dashboard/metrics"
+            preload={false}
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring hidden min-h-11 shrink-0 items-center gap-1 rounded-md text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none sm:inline-flex"
           >
             {t("headlines.viewAnalytics")}

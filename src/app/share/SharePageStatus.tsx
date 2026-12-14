@@ -1,6 +1,6 @@
+import type { RegisteredRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 
 type SharePageStatusAction = {
@@ -24,23 +24,37 @@ export function TrackDrawLogo() {
   return (
     <div className="inline-flex">
       <div className="relative h-8 w-34 dark:hidden">
-        <Image
+        <img
           src="/assets/brand/trackdraw-logo-color-lightbg.svg"
           alt="TrackDraw"
-          fill
-          priority
-          unoptimized
-          style={{ objectFit: "contain" }}
+
+          fetchPriority="high"
+          loading="eager"
+
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+          }}
         />
       </div>
       <div className="relative hidden h-8 w-34 dark:block">
-        <Image
+        <img
           src="/assets/brand/trackdraw-logo-color-darkbg.svg"
           alt="TrackDraw"
-          fill
-          priority
-          unoptimized
-          style={{ objectFit: "contain" }}
+
+          fetchPriority="high"
+          loading="eager"
+
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+          }}
         />
       </div>
     </div>
@@ -104,14 +118,14 @@ export default function SharePageStatus({
             </div>
 
             <div className="grid max-w-xl gap-3 sm:grid-cols-2">
-              <Link
+              <Link<RegisteredRouter, string, string>
                 href={primaryAction.href}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 text-sm font-medium transition-colors"
               >
                 <PrimaryIcon className="size-4" />
                 {primaryAction.label}
               </Link>
-              <Link
+              <Link<RegisteredRouter, string, string>
                 href={secondaryAction.href}
                 className="border-border/50 bg-muted/18 text-foreground hover:bg-muted/28 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border px-5 text-sm font-medium transition-colors"
               >

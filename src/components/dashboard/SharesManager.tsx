@@ -1,7 +1,7 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { useCallback, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { type SortingState, useTable } from "@tanstack/react-table";
 import {
   Ban,
@@ -11,7 +11,7 @@ import {
   Loader2,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
   formatDate,
@@ -481,11 +481,11 @@ export default function DashboardSharesManager({
                   </Button>
                   {inspectState !== "revoked" ? (
                     <Button asChild size="sm" variant="outline">
-                      <Link
+                      <Link<RegisteredRouter, string, string>
                         href={`/share/${inspectShare.token}`}
                         target="_blank"
                         rel="noreferrer"
-                        prefetch={false}
+                        preload={false}
                       >
                         <ExternalLink />
                         {t("actions.open")}

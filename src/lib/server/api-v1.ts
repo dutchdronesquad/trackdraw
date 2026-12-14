@@ -1,16 +1,15 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
-import { NextResponse } from "next/server";
 import { getApiIdentityFromBearerKey } from "@/lib/server/api-keys";
 import type { ApiIdentity, ApiKeyPermissionSet } from "@/lib/server/api-keys";
 
 const API_VERSION = "v1";
 
 export type ApiAuthResult =
-  { ok: true; identity: ApiIdentity } | { ok: false; response: NextResponse };
+  { ok: true; identity: ApiIdentity } | { ok: false; response: Response };
 
 export function apiSuccess<T>(data: T, init?: ResponseInit) {
-  return NextResponse.json(
+  return Response.json(
     {
       data,
       meta: {
@@ -36,7 +35,7 @@ export function apiListSuccess<T>(
   },
   init?: ResponseInit
 ) {
-  return NextResponse.json(
+  return Response.json(
     {
       data,
       pagination,
@@ -65,7 +64,7 @@ export function apiProblem(options: {
   headers.set("Cache-Control", "no-store");
   headers.set("content-type", "application/problem+json");
 
-  return NextResponse.json(
+  return Response.json(
     {
       title: options.title,
       status: options.status,

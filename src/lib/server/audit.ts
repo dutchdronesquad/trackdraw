@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import type { AuditActorKind, AuditEventCategory } from "@/lib/audit-events";
 import { getDatabase } from "@/lib/server/db";

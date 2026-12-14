@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { Group, Line, Rect, Text } from "react-konva";
 import { useTheme } from "@/hooks/useTheme";

@@ -1,9 +1,7 @@
-"use client";
-
 import { type CSSProperties, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   Popover,
   PopoverContent,

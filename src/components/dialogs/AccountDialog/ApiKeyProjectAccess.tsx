@@ -1,9 +1,7 @@
-"use client";
-
 import { accountInteractionClassName } from "./interaction-style";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Search, UserRound, Users } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   Select,
   SelectContent,

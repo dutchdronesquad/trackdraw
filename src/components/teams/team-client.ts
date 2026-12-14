@@ -1,4 +1,3 @@
-"use client";
 import {
   teamErrorCodes,
   type TeamCommand,

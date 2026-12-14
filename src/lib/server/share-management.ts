@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import { getDatabase } from "./db";
 
 // shares is the mutation table.

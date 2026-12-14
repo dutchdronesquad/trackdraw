@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auditEventTypes } from "@/lib/audit-events";
 import { accountRoles } from "@/lib/account/roles";
@@ -45,14 +44,14 @@ const patchUserSchema = z.union([
 ]);
 
 function unauthorizedResponse() {
-  return NextResponse.json(
+  return Response.json(
     { ok: false, error: "Authentication required" },
     { status: 401 }
   );
 }
 
 function forbiddenResponse(error?: string) {
-  return NextResponse.json(
+  return Response.json(
     {
       ok: false,
       error: error ?? "You do not have permission to perform this action.",
@@ -78,7 +77,7 @@ export async function GET(
 
     const { userId } = await context.params;
     if (!userId.trim()) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Missing user id" },
         { status: 400 }
       );
@@ -86,7 +85,7 @@ export async function GET(
 
     const user = await getAdminUserById(userId);
     if (!user) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "User not found" },
         { status: 404 }
       );
@@ -97,10 +96,10 @@ export async function GET(
       listAuditEventsForUser(userId, 5),
     ]);
 
-    return NextResponse.json({ ok: true, user, stats, recentEvents });
+    return Response.json({ ok: true, user, stats, recentEvents });
   } catch (error) {
     console.error("[TrackDraw] Failed to load user context", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to load user context" },
       { status: 500 }
     );
@@ -112,10 +111,7 @@ export async function PATCH(
   context: DashboardUserRouteContext
 ) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -129,7 +125,7 @@ export async function PATCH(
     const { userId } = await context.params;
 
     if (!userId.trim()) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Missing user id" },
         { status: 400 }
       );
@@ -141,7 +137,7 @@ export async function PATCH(
       }
 
       if (actor.id === userId) {
-        return NextResponse.json(
+        return Response.json(
           { ok: false, error: "You cannot ban your own account." },
           { status: 403 }
         );
@@ -149,7 +145,7 @@ export async function PATCH(
 
       const existingUser = await getAdminUserById(userId);
       if (!existingUser) {
-        return NextResponse.json(
+        return Response.json(
           { ok: false, error: "User not found" },
           { status: 404 }
         );
@@ -158,7 +154,7 @@ export async function PATCH(
       if (existingUser.role === "admin") {
         const adminCount = await countUsersByRole("admin");
         if (adminCount <= 1) {
-          return NextResponse.json(
+          return Response.json(
             {
               ok: false,
               error: "TrackDraw must always keep at least one admin account.",
@@ -170,7 +166,7 @@ export async function PATCH(
 
       const updatedUser = await banUser(userId, body.reason);
       if (!updatedUser) {
-        return NextResponse.json(
+        return Response.json(
           { ok: false, error: "Failed to ban user" },
           { status: 500 }
         );
@@ -186,7 +182,7 @@ export async function PATCH(
         metadata: { reason: body.reason },
       });
 
-      return NextResponse.json({ ok: true, user: updatedUser });
+      return Response.json({ ok: true, user: updatedUser });
     }
 
     if ("action" in body && body.action === "unban") {
@@ -196,7 +192,7 @@ export async function PATCH(
 
       const existingUser = await getAdminUserById(userId);
       if (!existingUser) {
-        return NextResponse.json(
+        return Response.json(
           { ok: false, error: "User not found" },
           { status: 404 }
         );
@@ -204,7 +200,7 @@ export async function PATCH(
 
       const updatedUser = await unbanUser(userId);
       if (!updatedUser) {
-        return NextResponse.json(
+        return Response.json(
           { ok: false, error: "Failed to unban user" },
           { status: 500 }
         );
@@ -220,11 +216,11 @@ export async function PATCH(
         metadata: null,
       });
 
-      return NextResponse.json({ ok: true, user: updatedUser });
+      return Response.json({ ok: true, user: updatedUser });
     }
 
     if (!("role" in body)) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Invalid role update payload" },
         { status: 400 }
       );
@@ -235,7 +231,7 @@ export async function PATCH(
     }
 
     if (actor.id === userId) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "You cannot change your own role." },
         { status: 403 }
       );
@@ -243,7 +239,7 @@ export async function PATCH(
 
     const existingUser = await getAdminUserById(userId);
     if (!existingUser) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "User not found" },
         { status: 404 }
       );
@@ -252,7 +248,7 @@ export async function PATCH(
     if (existingUser.role === "admin" && body.role !== "admin") {
       const adminCount = await countUsersByRole("admin");
       if (adminCount <= 1) {
-        return NextResponse.json(
+        return Response.json(
           {
             ok: false,
             error: "TrackDraw must always keep at least one admin account.",
@@ -263,12 +259,12 @@ export async function PATCH(
     }
 
     if (existingUser.role === body.role) {
-      return NextResponse.json({ ok: true, user: existingUser });
+      return Response.json({ ok: true, user: existingUser });
     }
 
     const updatedUser = await updateUserRole(userId, body.role);
     if (!updatedUser) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Failed to update user role" },
         { status: 500 }
       );
@@ -287,14 +283,14 @@ export async function PATCH(
       },
     });
 
-    return NextResponse.json({ ok: true, user: updatedUser });
+    return Response.json({ ok: true, user: updatedUser });
   } catch (error) {
     const message =
       error instanceof z.ZodError
         ? "Invalid user update payload"
         : "Failed to update user";
     console.error("[TrackDraw] Failed to update user", { error });
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return Response.json({ ok: false, error: message }, { status: 500 });
   }
 }
 
@@ -303,10 +299,7 @@ export async function DELETE(
   context: DashboardUserRouteContext
 ) {
   if (!isTrustedRequest(request)) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden" },
-      { status: 403 }
-    );
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
   try {
@@ -325,14 +318,14 @@ export async function DELETE(
     const { userId } = await context.params;
 
     if (!userId.trim()) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "Missing user id" },
         { status: 400 }
       );
     }
 
     if (actor.id === userId) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "You cannot delete your own account." },
         { status: 403 }
       );
@@ -340,7 +333,7 @@ export async function DELETE(
 
     const existingUser = await getAdminUserById(userId);
     if (!existingUser) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, error: "User not found" },
         { status: 404 }
       );
@@ -349,7 +342,7 @@ export async function DELETE(
     if (existingUser.role === "admin") {
       const adminCount = await countUsersByRole("admin");
       if (adminCount <= 1) {
-        return NextResponse.json(
+        return Response.json(
           {
             ok: false,
             error: "TrackDraw must always keep at least one admin account.",
@@ -369,13 +362,13 @@ export async function DELETE(
       },
     });
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (error) {
     if (
       error instanceof Error &&
       error.message.includes("team_owner_required")
     ) {
-      return NextResponse.json(
+      return Response.json(
         {
           ok: false,
           error:
@@ -385,7 +378,7 @@ export async function DELETE(
       );
     }
     console.error("[TrackDraw] Failed to delete user", { error });
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: "Failed to permanently delete user" },
       { status: 500 }
     );

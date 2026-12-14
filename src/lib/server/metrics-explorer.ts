@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import { buildMetricsExplorerData } from "@/lib/metrics-explorer";
 import type { MetricsExplorerFailureAttempt } from "@/lib/metrics-explorer";

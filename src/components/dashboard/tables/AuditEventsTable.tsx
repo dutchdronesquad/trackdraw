@@ -1,8 +1,8 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { useState } from "react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import {
   Copy,
   ExternalLink,
@@ -314,7 +314,10 @@ export default function DashboardAuditEventsTable({
         <div className="flex gap-2">
           {previousHref ? (
             <Button asChild variant="outline" size="sm">
-              <Link href={previousHref} prefetch={false}>
+              <Link<RegisteredRouter, string, string>
+                href={previousHref}
+                preload={false}
+              >
                 {t("pagination.previous")}
               </Link>
             </Button>
@@ -325,7 +328,10 @@ export default function DashboardAuditEventsTable({
           )}
           {nextHref ? (
             <Button asChild variant="outline" size="sm">
-              <Link href={nextHref} prefetch={false}>
+              <Link<RegisteredRouter, string, string>
+                href={nextHref}
+                preload={false}
+              >
                 {t("pagination.next")}
               </Link>
             </Button>
@@ -480,7 +486,11 @@ export default function DashboardAuditEventsTable({
               <DetailSection className="flex flex-wrap gap-2">
                 {entityHref ? (
                   <Button asChild variant="outline" size="sm">
-                    <Link href={entityHref} target="_blank" prefetch={false}>
+                    <Link<RegisteredRouter, string, string>
+                      href={entityHref}
+                      target="_blank"
+                      preload={false}
+                    >
                       {t("detail.openEntity")}
                       <ExternalLink className="size-3.5" />
                     </Link>
@@ -488,9 +498,9 @@ export default function DashboardAuditEventsTable({
                 ) : null}
                 {inspectEvent.actorUserId ? (
                   <Button asChild variant="outline" size="sm">
-                    <Link
+                    <Link<RegisteredRouter, string, string>
                       href={`/dashboard/audit?actor=${encodeURIComponent(inspectEvent.actorUserId)}&range=all`}
-                      prefetch={false}
+                      preload={false}
                     >
                       {t("detail.viewActorHistory")}
                     </Link>
@@ -498,9 +508,9 @@ export default function DashboardAuditEventsTable({
                 ) : null}
                 {inspectEvent.targetUserId ? (
                   <Button asChild variant="outline" size="sm">
-                    <Link
+                    <Link<RegisteredRouter, string, string>
                       href={`/dashboard/audit?target=${encodeURIComponent(inspectEvent.targetUserId)}&range=all`}
-                      prefetch={false}
+                      preload={false}
                     >
                       {t("detail.viewTargetHistory")}
                     </Link>
@@ -509,9 +519,9 @@ export default function DashboardAuditEventsTable({
                 {inspectEvent.entityType === "account_lifecycle" &&
                 inspectEvent.entityId ? (
                   <Button asChild variant="outline" size="sm">
-                    <Link
+                    <Link<RegisteredRouter, string, string>
                       href={`/dashboard/audit?q=${encodeURIComponent(inspectEvent.entityId)}&range=all`}
-                      prefetch={false}
+                      preload={false}
                     >
                       {t("detail.viewAccountLifecycle")}
                     </Link>

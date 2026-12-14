@@ -1,5 +1,4 @@
-"use client";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useTeamDialogState } from "./TeamDialogState";
 import { TeamRoleSelect } from "./TeamRoleSelect";

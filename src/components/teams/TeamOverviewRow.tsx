@@ -1,7 +1,5 @@
-"use client";
-
 import { ChevronRight, FolderOpen } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import type { TeamOverview } from "@/lib/teams";
 import { TeamAvatar } from "./TeamAvatar";
 import { TeamMembersPreview } from "./TeamMembersPreview";

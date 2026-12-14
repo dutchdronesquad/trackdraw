@@ -1,5 +1,3 @@
-"use client";
-
 import { Line as DreiLine } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";

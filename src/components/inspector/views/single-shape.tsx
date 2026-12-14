@@ -1,5 +1,3 @@
-"use client";
-
 import { AppearanceSection } from "@/components/inspector/sections/AppearanceSection";
 import { CatalogTypeSection } from "@/components/inspector/catalog/CatalogTypeSection";
 import { BarrierDimensionFields } from "@/components/inspector/sections/BarrierSection";
@@ -72,7 +70,7 @@ import {
   InspectorLead,
   InspectorScrollBody,
 } from "./layout";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 type SingleCatalogKind =
   "gate" | "flag" | "ladder" | "tower" | "divegate" | "barrier";

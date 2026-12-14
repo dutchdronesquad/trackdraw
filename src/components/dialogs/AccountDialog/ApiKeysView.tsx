@@ -1,5 +1,3 @@
-"use client";
-
 import { accountInteractionClassName } from "./interaction-style";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -9,7 +7,7 @@ import {
   Plus,
   MoreHorizontal,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { ConfirmationDialog } from "@/components/dialogs/ConfirmationDialog";
 import { Button } from "@/components/ui/button";
 import {

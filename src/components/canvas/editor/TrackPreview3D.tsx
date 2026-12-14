@@ -1,4 +1,4 @@
-"use client";
+import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { FlagMotion } from "@/components/canvas/preview3d/flag-motion";
 
@@ -93,15 +93,20 @@ import { resolveDiveGateElevation } from "@/lib/track/render3d-layout";
 import { useDeveloperMode } from "@/hooks/account/useDeveloperMode";
 import { useTrackPreview3DInteractions } from "@/components/canvas/editor/useTrackPreview3DInteractions";
 import { motion, useReducedMotion } from "framer-motion";
-import { useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
+import { useTranslations } from "use-intl";
+import { browserLazy } from "@/lib/browser-lazy";
 
-const DroneCamera = dynamic(
-  () =>
+const DroneCamera = browserLazy<
+  Parameters<
+    typeof import("@/components/canvas/preview3d/flythrough").DroneCamera
+  >[0]
+>(
+  createClientOnlyFn(() =>
     import("@/components/canvas/preview3d/flythrough").then((mod) => ({
       default: mod.DroneCamera,
-    })),
-  { ssr: false }
+    }))
+  ),
+  {}
 );
 
 const POPUP_TRANSITION = { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };

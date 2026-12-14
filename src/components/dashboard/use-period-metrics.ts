@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import type { GrowthCustomRange } from "@/lib/metrics-growth";
 

@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 
 import { decodeDesignWithReason, encodeDesign } from "@/lib/share";
 import { resolveStoredShare } from "@/lib/server/shares";

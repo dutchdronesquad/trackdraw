@@ -1,5 +1,3 @@
-"use client";
-
 import { getAccountRoleLabel, parseAccountRole } from "@/lib/account/roles";
 import {
   auditEventTitleKeys,

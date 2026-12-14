@@ -1,5 +1,3 @@
-"use client";
-
 import { Circle, Group, Layer, Line } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import { FieldOverlayContent } from "@/components/canvas/renderers/field-layer";

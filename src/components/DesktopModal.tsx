@@ -1,9 +1,7 @@
-"use client";
-
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 interface DesktopModalProps {
   open: boolean;

@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import { z } from "zod";
 import { authenticateApiRequest, apiSuccess } from "./api-v1";
 import {

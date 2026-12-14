@@ -1,5 +1,3 @@
-"use client";
-
 import { memo } from "react";
 import { Group, Line, Rect, Text } from "react-konva";
 import type { RectLike } from "@/lib/canvas/shared";

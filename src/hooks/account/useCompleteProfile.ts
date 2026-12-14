@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useState } from "react";
 import { authClient, type AuthUser } from "@/lib/auth-client";
 

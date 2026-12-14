@@ -1,5 +1,3 @@
-"use client";
-
 import { RoundedBox } from "@react-three/drei";
 import { getShapeTimingMarker, getTimingMarkerColor } from "@/lib/track/timing";
 import type { StartFinishShape } from "@/lib/types";

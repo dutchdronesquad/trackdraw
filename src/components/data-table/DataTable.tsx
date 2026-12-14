@@ -1,5 +1,3 @@
-"use client";
-
 import {
   type ReactTable as TanStackReactTable,
   type Row,

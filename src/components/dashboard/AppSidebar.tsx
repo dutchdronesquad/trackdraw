@@ -1,9 +1,9 @@
-"use client";
+import type { RegisteredRouter } from "@tanstack/react-router";
 
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useCurrentPath } from "@/hooks/use-url-location";
+
+import { useTranslations } from "use-intl";
 import {
   Bell,
   BarChart2,
@@ -221,9 +221,9 @@ function NavMenuItem({
         )}
         asChild
       >
-        <Link
+        <Link<RegisteredRouter, string, string>
           href={item.href}
-          prefetch={false}
+          preload={false}
           aria-current={isActive ? "page" : undefined}
           onClick={onNavigate}
         >
@@ -264,7 +264,7 @@ export default function DashboardAppSidebar({
   visibleModules,
   itemBadges = {},
 }: DashboardAppSidebarProps) {
-  const currentPath = usePathname();
+  const currentPath = useCurrentPath();
   const theme = useTheme();
   const t = useTranslations("dashboard.sidebar");
   const { isMobile, setOpenMobile } = useSidebar();
@@ -308,15 +308,20 @@ export default function DashboardAppSidebar({
               asChild
               className="hover:bg-transparent active:bg-transparent"
             >
-              <Link href="/dashboard" prefetch={false}>
+              <Link to="/dashboard" preload={false}>
                 <div className="flex flex-1 items-center group-data-[collapsible=icon]:justify-center">
                   <span className="relative block h-8 w-42 group-data-[collapsible=icon]:hidden">
-                    <Image
+                    <img
                       src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
                       alt={t("logoAlt")}
-                      fill
-                      unoptimized
-                      style={{ objectFit: "contain" }}
+
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "contain",
+                      }}
                       draggable={false}
                     />
                   </span>
@@ -404,9 +409,9 @@ export default function DashboardAppSidebar({
                   className="hover:bg-muted/80 hover:text-foreground"
                   asChild
                 >
-                  <Link
+                  <Link<RegisteredRouter, string, string>
                     href={item.href}
-                    prefetch={false}
+                    preload={false}
                     onClick={closeMobileSidebar}
                   >
                     <Icon className="group-data-[collapsible=icon]:size-4.5" />

@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { de, enUS, nl, zhCN } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";

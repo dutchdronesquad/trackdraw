@@ -1,8 +1,6 @@
-"use client";
-
 import { AnimatePresence, motion, stagger } from "framer-motion";
 import { Check, Redo2, Undo2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { getMobileToolEntries } from "@/components/editor/tool-icons";
 import {
   getTrackElementCatalogDimensionsLabel,

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
@@ -7,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { DesktopModal } from "@/components/DesktopModal";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 export interface SidebarDialogNavItem {
   id: string;

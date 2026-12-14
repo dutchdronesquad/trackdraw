@@ -1,10 +1,8 @@
-"use client";
-
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Ban, Check, Copy, ExternalLink, Globe2, Link2 } from "lucide-react";
 import type { AccountShareItem } from "@/components/editor/useAccountProjectSync";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   DesktopActionTooltip,
   EmptyState,
