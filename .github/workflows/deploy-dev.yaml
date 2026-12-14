@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DEFAULT_NODE: 24
+  DEFAULT_NODE: 26
 
 jobs:
   migrate:

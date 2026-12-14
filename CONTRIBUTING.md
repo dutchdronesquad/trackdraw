@@ -18,7 +18,7 @@ Core editing, autosave, import/export, recovery, and sharing should remain usabl
 
 ## Prerequisites
 
-- Node.js 22.12+ (CI uses Node 24)
+- Node.js 26.x (local development, CI and Vercel builds)
 - npm
 - Wrangler, when validating Cloudflare and D1 behavior
 
@@ -128,7 +128,7 @@ npm run migrate:up:production
 
 `npm run lint` runs Oxlint, including its React Compiler checks.
 
-`npm run build` builds the local TanStack Start/Cloudflare package. `npm run preview` builds and runs that package at `http://localhost:8787`; `npm start` starts an existing build. Use `npm run build:worker -- dev` or `npm run build:worker -- production` for hosted-environment packages, followed by `npm run check:worker -- <target>` and `NEXT_PUBLIC_APP_VERSION=<tag> npm run deploy:worker -- <target> --dry-run` before an authorized upload. All modes use the same Vite/Cloudflare path. Node 22.12+ is required.
+`npm run build` builds the local TanStack Start/Cloudflare package. `npm run preview` builds and runs that package at `http://localhost:8787`; `npm start` starts an existing build. Use `npm run build:worker -- dev` or `npm run build:worker -- production` for hosted-environment packages, followed by `npm run check:worker -- <target>` and `NEXT_PUBLIC_APP_VERSION=<tag> npm run deploy:worker -- <target> --dry-run` before an authorized upload. All modes use the same Vite/Cloudflare path. Node 26.x is required.
 
 ## Static UI previews
 
