@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ClientLanguageProvider from "@/i18n/ClientLanguageProvider";
 import { useLocaleStore } from "@/store/locale";

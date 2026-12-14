@@ -27,9 +27,17 @@ vi.mock("@/lib/auth-client", () => ({
   },
 }));
 
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("view=2d"),
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      useSearchParams: () => new URLSearchParams("view=2d"),
+    }),
+  };
+});
 
 vi.mock("sonner", () => ({
   toast: {

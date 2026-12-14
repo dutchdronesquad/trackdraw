@@ -4,8 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import StudioPage from "@/app/studio/page";
 
-vi.mock("next/dynamic", () => ({
-  default: () =>
+vi.mock("@/lib/browser-lazy", () => ({
+  browserLazy: () =>
     function MockEditorShell({
       initialTab,
       seedToken,
@@ -23,9 +23,17 @@ vi.mock("next/dynamic", () => ({
     },
 }));
 
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("token=shared-seed&view=3d"),
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      useSearchParams: () => new URLSearchParams("token=shared-seed&view=3d"),
+    }),
+  };
+});
 
 describe("StudioPage", () => {
   afterEach(() => {

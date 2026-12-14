@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextResponse } from "next/server";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 
 vi.mock("@/lib/server/api-v1", async (importActual) => {
   const actual = await importActual<typeof import("@/lib/server/api-v1")>();
@@ -20,7 +19,7 @@ describe("v1 me API route", () => {
   });
 
   it("passes through API authentication failures", async () => {
-    const response = NextResponse.json(
+    const response = Response.json(
       {
         title: "Unauthorized",
         status: 401,

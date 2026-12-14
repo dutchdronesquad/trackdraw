@@ -4,7 +4,7 @@ import { createDefaultDesign, serializeDesign } from "@/lib/track/design";
 import { apiKeyProjectAccess } from "@/lib/api/project-access";
 import type { ApiKeyProjectAccess } from "@/lib/api/project-access";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
   getDatabase: vi.fn(),
   authenticateApiRequest: vi.fn(),

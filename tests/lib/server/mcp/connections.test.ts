@@ -8,7 +8,7 @@ import {
 import { cleanupMcpOauth } from "@/lib/server/mcp/oauth-retention";
 import { getMcpLoginContinuation } from "@/lib/mcp/login-continuation";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/db", () => ({ getDatabase: vi.fn() }));
 let sqlite: ReturnType<typeof createMigratedDatabase>;
 const resource = "https://trackdraw.app/api/mcp";

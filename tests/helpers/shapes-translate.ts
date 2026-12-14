@@ -3,7 +3,7 @@ import en from "@lang/en-US/shapes.json";
 /**
  * Minimal English-only translator factory for tests that exercise
  * translation-dependent resolvers/view-models without a
- * NextIntlClientProvider. Supports `{name}` placeholders and basic
+ * IntlProvider. Supports `{name}` placeholders and basic
  * `{count, plural, one {...} other {...}}` ICU syntax, including placeholders
  * inside plural forms (no nested plurals).
  */

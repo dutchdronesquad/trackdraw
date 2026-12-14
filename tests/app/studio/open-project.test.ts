@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GET } from "@/app/studio/open/[projectId]/route";
 import { getCurrentUserFromHeaders } from "@/lib/server/auth-session";
 import { getProjectForUser } from "@/lib/server/projects";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/auth-session", () => ({
   getCurrentUserFromHeaders: vi.fn(),
 }));

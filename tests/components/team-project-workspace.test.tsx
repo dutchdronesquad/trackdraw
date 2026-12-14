@@ -29,12 +29,20 @@ vi.mock("@/lib/export/download-json", () => ({
 vi.mock("@/lib/auth-client", () => ({
   authClient: { useSession: mocks.session },
 }));
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ push: mocks.push }),
-}));
-vi.mock("next/dynamic", () => ({
-  default: () =>
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      useSearchParams: () => new URLSearchParams(),
+      useRouter: () => ({ push: mocks.push }),
+    }),
+  };
+});
+vi.mock("@/lib/browser-lazy", () => ({
+  browserLazy: () =>
     function Viewer({
       privateProject,
       open,

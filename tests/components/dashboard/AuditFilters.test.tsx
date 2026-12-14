@@ -8,9 +8,17 @@ import AuditFilters from "@/components/dashboard/AuditFilters";
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      useRouter: () => ({ push: pushMock }),
+    }),
+  };
+});
 
 const allOption = [{ value: "__all__", label: "All" }];
 const categoryOptions = [

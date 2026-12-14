@@ -5,7 +5,7 @@ import * as THREE from "three";
 import type { TrackPreview3DHandle } from "@/components/canvas/editor/TrackPreview3D";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import * as zhCN from "@lang/zh-CN";
 import {
   afterAll,
@@ -532,9 +532,9 @@ describe("ExportDialog mobile workflow", () => {
       />,
       {
         wrapper: ({ children }) => (
-          <NextIntlClientProvider locale="zh-CN" messages={{ ...zhCN }}>
+          <IntlProvider locale="zh-CN" messages={{ ...zhCN }}>
             {children}
-          </NextIntlClientProvider>
+          </IntlProvider>
         ),
       }
     );

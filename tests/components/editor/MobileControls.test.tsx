@@ -6,20 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToolsControls } from "@/components/editor/mobile/ToolsControls";
 import { ViewControls } from "@/components/editor/mobile/ViewControls";
 
-vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-    href: string;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
-
 const toolProps: React.ComponentProps<typeof ToolsControls> = {
   activePlacementElementId: {},
   activeTool: "gate",

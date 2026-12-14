@@ -10,7 +10,7 @@ import {
   type YearNumberDailyTotal,
 } from "@/lib/year-in-numbers";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const database = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/lib/server/db", () => ({
   getDatabase: async () => database.current,

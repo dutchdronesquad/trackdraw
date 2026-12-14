@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHmac } from "node:crypto";
 import { createMigratedDatabase } from "../../helpers/sqlite-d1";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const mocks = vi.hoisted(() => ({ getDatabase: vi.fn() }));
 vi.mock("@/lib/server/db", () => ({ getDatabase: mocks.getDatabase }));
 vi.mock("@/lib/server/mcp/oauth-provider", async (importOriginal) => {

@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { createMigratedDatabase, sqliteD1 } from "../../helpers/sqlite-d1";
 import { createDefaultDesign, serializeDesign } from "@/lib/track/design";
 import { createCatalogShapeDraft } from "@/lib/track/elements/catalog";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
   db: vi.fn(),
   user: vi.fn(),

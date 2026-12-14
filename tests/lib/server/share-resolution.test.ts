@@ -3,7 +3,7 @@ import { createDefaultDesign } from "@/lib/track/design";
 import { encodeDesign } from "@/lib/share";
 import { createStoredShareFixture } from "../../helpers/api-routes";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 
 vi.mock("@/lib/server/shares", () => ({
   resolveStoredShare: vi.fn(),

@@ -6,7 +6,9 @@ const mocks = vi.hoisted(() => ({
   load: vi.fn(),
   insights: vi.fn(),
 }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@tanstack/react-start/server", () => ({
+  getRequestHeaders: () => new Headers(),
+}));
 vi.mock("@/lib/server/auth-session", () => ({
   getCurrentUserFromHeaders: mocks.user,
 }));

@@ -9,7 +9,7 @@ import { getAuth } from "@/lib/server/auth";
 import { getDatabase } from "@/lib/server/db";
 import { getEarlyWorkerResponse } from "@/lib/server/request-guards";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/auth", () => ({ getAuth: vi.fn() }));
 vi.mock("@/lib/server/db", () => ({ getDatabase: vi.fn() }));
 vi.mock("@/lib/server/account-activity", () => ({

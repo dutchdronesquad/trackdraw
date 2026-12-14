@@ -2,7 +2,7 @@
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { toast } from "sonner";
 import * as en from "@lang/en-US";
 import { useEditorProjects } from "@/hooks/editor/useEditorProjects";
@@ -29,9 +29,9 @@ vi.mock("sonner", () => ({
 const render = (callback: () => ReturnType<typeof useEditorProjects>) =>
   renderHook(callback, {
     wrapper: ({ children }) => (
-      <NextIntlClientProvider locale="en" messages={en}>
+      <IntlProvider locale="en" messages={en}>
         {children}
-      </NextIntlClientProvider>
+      </IntlProvider>
     ),
   });
 

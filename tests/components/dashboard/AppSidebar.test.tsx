@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 
-import type React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import {
   afterAll,
@@ -13,28 +12,24 @@ import {
 } from "vitest";
 import DashboardAppSidebar from "@/components/dashboard/AppSidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
-
 let currentPath = "/dashboard/metrics/planning";
-
-vi.mock("next/image", () => ({
-  default: (props: React.ImgHTMLAttributes<HTMLImageElement>) => (
-    // oxlint-disable-next-line nextjs/no-img-element
-    <img {...props} alt={props.alt ?? ""} />
-  ),
-}));
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => currentPath,
-}));
-
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  const { createRouterDouble } = await import("../../helpers/router");
+  return {
+    ...actual,
+    ...createRouterDouble({
+      usePathname: () => currentPath,
+    }),
+  };
+});
 vi.mock("@/hooks/useTheme", () => ({
   useTheme: () => "light",
 }));
-
 vi.mock("@/components/dashboard/NavUser", () => ({
   default: () => null,
 }));
-
 describe("DashboardAppSidebar", () => {
   beforeAll(() => {
     vi.stubGlobal(
@@ -46,13 +41,10 @@ describe("DashboardAppSidebar", () => {
       })
     );
   });
-
   afterEach(cleanup);
-
   afterAll(() => {
     vi.unstubAllGlobals();
   });
-
   it("shows plans and limits as a distinct insights destination", () => {
     currentPath = "/dashboard/metrics/planning";
     render(
@@ -67,12 +59,12 @@ describe("DashboardAppSidebar", () => {
         />
       </SidebarProvider>
     );
-
-    const metricsLink = screen.getByRole("link", { name: "Metrics" });
+    const metricsLink = screen.getByRole("link", {
+      name: "Metrics",
+    });
     const planningLink = screen.getByRole("link", {
       name: "Plans & limits",
     });
-
     expect(metricsLink.getAttribute("href")).toBe("/dashboard/metrics");
     expect(metricsLink.getAttribute("aria-current")).toBeNull();
     expect(planningLink.getAttribute("href")).toBe(

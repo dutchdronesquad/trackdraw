@@ -5,7 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { createMcpServer } from "@/lib/server/mcp/server";
 import { toAccountIdentitySummary } from "@/lib/server/api-identity";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/db", () => ({ getDatabase: vi.fn() }));
 
 const servers: McpServer[] = [];

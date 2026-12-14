@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMigratedDatabase, sqliteD1 } from "../../helpers/sqlite-d1";
 import { createDefaultDesign, serializeDesign } from "@/lib/track/design";
 import type { ApiIdentity } from "@/lib/server/api-keys";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
   db: vi.fn(),
   auth: vi.fn(),

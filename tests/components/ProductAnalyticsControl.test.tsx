@@ -2,7 +2,7 @@
 
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import common from "@lang/en-US/common.json";
 
@@ -46,9 +46,9 @@ describe("ProductAnalyticsControl", () => {
       .mockResolvedValueOnce(new Response(null, { status: 500 }));
 
     render(
-      <NextIntlClientProvider locale="en-US" messages={{ common }}>
+      <IntlProvider locale="en-US" messages={{ common }}>
         <ProductAnalyticsControl embedded />
-      </NextIntlClientProvider>
+      </IntlProvider>
     );
 
     const toggle = screen.getByRole("switch", {

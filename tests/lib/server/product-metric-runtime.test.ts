@@ -11,7 +11,7 @@ import {
 } from "@/lib/server/product-metric-aggregates";
 import { createScheduledCleanupTasks } from "@/lib/server/scheduled-cleanup";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 
 type Database = Parameters<typeof createScheduledCleanupTasks>[1];
 const metricIds = Array.from(

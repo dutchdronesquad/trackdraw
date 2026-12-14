@@ -6,7 +6,7 @@ import {
   runScheduledCleanup,
 } from "@/lib/server/scheduled-cleanup";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 afterEach(() => vi.useRealTimers());
 
 it.each([

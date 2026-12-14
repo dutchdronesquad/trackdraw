@@ -11,7 +11,7 @@ import { createDefaultDesign, serializeDesign } from "@/lib/track/design";
 import { routeContext, testUser } from "../../helpers/api-routes";
 import { createMigratedDatabase, sqliteD1 } from "../../helpers/sqlite-d1";
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/api-keys", () => ({
   getApiIdentityFromBearerKey: vi.fn(),
   trackReadPermission: { tracks: ["read"] },

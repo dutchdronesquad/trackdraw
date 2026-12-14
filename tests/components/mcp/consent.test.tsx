@@ -10,8 +10,6 @@ import {
 import { McpConsent } from "@/components/mcp/consent";
 import { McpConnections } from "@/components/mcp/connections";
 
-vi.mock("next/image", () => ({ default: () => null }));
-
 const request = {
   query: "client_id=app&sig=signed",
   clientId: "app",

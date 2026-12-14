@@ -24,7 +24,7 @@ import { PROJECT_READ_TOOLS } from "@/lib/server/mcp/project-tools";
 import { MCP_MAX_RESULT_BYTES } from "@/lib/server/mcp/project-context";
 import { TRACK_ANALYSIS_TOOLS } from "@/lib/server/mcp/analysis-tools";
 import type { Shape } from "@/lib/types";
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 const oauth = vi.hoisted(() => ({ claims: vi.fn() }));
 vi.mock("@/lib/server/auth", () => ({
   getAuth: async () => ({ api: { verifyMcpAccessToken: oauth.claims } }),

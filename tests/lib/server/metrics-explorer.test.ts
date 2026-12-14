@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   getProductMetricSeries: vi.fn(),
 }));
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/db", () => ({ getDatabase: mocks.getDatabase }));
 vi.mock("@/lib/server/product-metric-aggregates", () => ({
   getProductMetricMeasurementStates: mocks.getProductMetricMeasurementStates,

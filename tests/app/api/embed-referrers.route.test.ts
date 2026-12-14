@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   recordEmbedReferrer: vi.fn(),
 }));
 
-vi.mock("server-only", () => ({}));
+vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/server/csrf", () => ({
   isTrustedRequest: mocks.isTrustedRequest,
 }));
