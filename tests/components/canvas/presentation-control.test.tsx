@@ -1,0 +1,51 @@
+// @vitest-environment happy-dom
+import React from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  PreviewEnvironmentSwitch,
+  PreviewViewControl,
+} from "@/components/canvas/preview3d/presentation-control";
+import { usePresentationStore } from "@/store/presentation";
+
+beforeEach(() => usePresentationStore.getState().setMode("design"));
+afterEach(() => {
+  cleanup();
+  usePresentationStore.getState().setMode("design");
+});
+
+describe("3D environment controls", () => {
+  it("switches between the design grid and daylight", () => {
+    render(<PreviewEnvironmentSwitch variant="drawer" />);
+    const grid = screen.getByRole("button", { name: "Grid" });
+    const daylight = screen.getByRole("button", { name: "Daylight" });
+    expect(grid.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(daylight);
+    expect(usePresentationStore.getState().mode).toBe("outdoor");
+    expect(daylight.getAttribute("aria-pressed")).toBe("true");
+    expect(grid.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("opens the environment choice from the View menu", async () => {
+    render(<PreviewViewControl />);
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Daylight" }));
+    expect(usePresentationStore.getState().mode).toBe("outdoor");
+  });
+
+  it("keeps a saved low-detail daylight choice as Daylight", async () => {
+    window.localStorage.setItem(
+      "trackdraw.presentation",
+      JSON.stringify({ state: { mode: "outdoor-low" }, version: 0 })
+    );
+    await usePresentationStore.persist.rehydrate();
+    expect(usePresentationStore.getState().mode).toBe("outdoor");
+    usePresentationStore.getState().setMode("design");
+    window.localStorage.setItem(
+      "trackdraw.presentation",
+      JSON.stringify({ state: { mode: "sunset" }, version: 0 })
+    );
+    await usePresentationStore.persist.rehydrate();
+    expect(usePresentationStore.getState().mode).toBe("design");
+  });
+});

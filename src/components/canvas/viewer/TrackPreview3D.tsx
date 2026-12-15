@@ -25,6 +25,9 @@ import {
   OrbitCamera,
   type FrameTrack,
 } from "@/components/canvas/preview3d/OrbitCamera";
+import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
+import { useOutdoorQuality } from "@/store/presentation";
+import { PreviewViewControl } from "@/components/canvas/preview3d/presentation-control";
 import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
 import { useEditor } from "@/store/editor";
 import {
@@ -34,10 +37,8 @@ import {
 } from "@/store/selectors";
 import {
   CameraAxisTracker,
-  GradientSky,
   MemoShape3D,
   ScreenshotHelper,
-  TrackSurface3D,
   type QuaternionState,
   useCatalogTextureWarmup,
 } from "@/components/canvas/preview3d/shared-scene";
@@ -85,10 +86,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const theme = useTheme();
     const isMobile = useIsTouchDevice();
     const mobileLayout = useIsMobileLayout();
+    const outdoorQuality = useOutdoorQuality(isMobile, shapes.length, field);
     const t = SCENE_3D_THEME[theme];
-    const cx = field.width / 2;
-    const cz = field.height / 2;
-    const longest = Math.max(field.width, field.height);
 
     const [flyMode, setFlyMode] = useState(false);
     const [playing, setPlaying] = useState(false);
@@ -186,47 +185,14 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         <Canvas
           onPointerMissed={() => setPickedItemId(undefined)}
           shadows="percentage"
+          dpr={outdoorQuality === "low" ? 1 : [1, 2]}
           camera={PREVIEW_CAMERA}
           gl={{ antialias: true, preserveDrawingBuffer: true }}
         >
-          <color attach="background" args={[t.skyHorizon]} />
-          <fog attach="fog" args={[t.fog, 80, 260]} />
-          <GradientSky topColor={t.skyTop} horizonColor={t.skyHorizon} />
-          <hemisphereLight
-            color={t.hemisphereSky}
-            groundColor={t.hemisphereGround}
-            intensity={t.hemisphereIntensity}
-          />
-          <ambientLight intensity={t.ambientIntensity} />
-          <directionalLight
-            position={[cx + 12, 28, cz + 8]}
-            color={t.dirColor}
-            intensity={t.dirIntensity}
-            castShadow
-            shadow-mapSize-width={2048}
-            shadow-mapSize-height={2048}
-            shadow-bias={-0.0005}
-            shadow-camera-left={-longest * 0.7}
-            shadow-camera-right={longest * 0.7}
-            shadow-camera-top={longest * 0.7}
-            shadow-camera-bottom={-longest * 0.7}
-            shadow-camera-near={1}
-            shadow-camera-far={longest * 2 + 60}
-          />
-          <pointLight
-            position={[cx - 10, 8, cz - 5]}
-            intensity={0.18}
-            color="#2dd4bf"
-          />
-          <pointLight
-            position={[cx + 15, 6, cz + 12]}
-            intensity={0.15}
-            color="#60a5fa"
-          />
-
-          <TrackSurface3D
+          <PreviewEnvironment
             field={field}
             theme={t}
+            outdoorQuality={outdoorQuality}
             onGroundClick={clearPickedItem}
           />
 
@@ -234,11 +200,13 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             {shapeNodes}
           </FlagMotion>
 
-          <FieldWatermark
-            fw={field.width}
-            fh={field.height}
-            isDark={theme === "dark"}
-          />
+          {!outdoorQuality && (
+            <FieldWatermark
+              fw={field.width}
+              fh={field.height}
+              isDark={theme === "dark"}
+            />
+          )}
 
           <ScreenshotHelper onReady={handleScreenshotReady} />
           {showGizmo ? (
@@ -261,6 +229,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             field={field}
             frameRef={frameTrackRef}
             isTouchDevice={isMobile}
+            manageFog={!outdoorQuality}
             mobileLayout={mobileLayout}
             orbitControlsRef={orbitControlsRef}
             savedFrame={savedOrbitFrame}
@@ -278,6 +247,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             showGizmo={showGizmo}
           />
         )}
+        {!flyMode && <PreviewViewControl />}
         <AxisGizmoOverlay
           axisQuaternion={axisQuaternion}
           showGizmo={showGizmo}

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { Play, Scan, Share2, ArrowRight, MessageCircle } from "lucide-react";
 import { useTranslations } from "use-intl";
 import ViewModeSwitch from "@/components/editor/ViewModeSwitch";
+import { PreviewEnvironmentSwitch } from "@/components/canvas/preview3d/presentation-control";
 import { cn } from "@/lib/utils";
 import type { EditorViewportTab } from "@/components/editor/mobile/Panels";
 
@@ -247,6 +248,14 @@ export function ViewControls({
           </>
         )}
       </div>
+      {tab === "3d" ? (
+        <div>
+          <p className="text-muted-foreground/60 mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
+            {tPreview("environment")}
+          </p>
+          <PreviewEnvironmentSwitch variant="drawer" />
+        </div>
+      ) : null}
       {readOnly && showShareActions ? (
         <div>
           <p className="text-muted-foreground/60 mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
