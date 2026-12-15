@@ -3,26 +3,44 @@ import { persist } from "zustand/middleware";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 
 export type PresentationMode = "design" | "outdoor";
+export type GroundMarkerMode = "off" | "auto";
+
+type GroundMarkerRouteChoice = { designId: string; routeId: string };
 
 export const usePresentationStore = create<{
   mode: PresentationMode;
   setMode: (mode: PresentationMode) => void;
+  /** Auto follows the first Race Line, or the one picked for this design. */
+  groundMarkers: GroundMarkerMode;
+  setGroundMarkers: (mode: GroundMarkerMode) => void;
+  groundMarkerRoute: GroundMarkerRouteChoice | null;
+  setGroundMarkerRoute: (choice: GroundMarkerRouteChoice | null) => void;
 }>()(
   persist(
     (set) => ({
       mode: "design",
       setMode: (mode) => set({ mode }),
+      groundMarkers: "off",
+      setGroundMarkers: (groundMarkers) => set({ groundMarkers }),
+      groundMarkerRoute: null,
+      setGroundMarkerRoute: (groundMarkerRoute) => set({ groundMarkerRoute }),
     }),
     {
       name: "trackdraw.presentation",
-      partialize: ({ mode }) => ({ mode }),
+      // A picked Race Line belongs to one design and session; the mode is a preference.
+      partialize: ({ mode, groundMarkers }) => ({ mode, groundMarkers }),
       merge: (saved, current) => {
-        const mode = (saved as { mode?: unknown } | undefined)?.mode;
-        if (mode === "design" || mode === "outdoor")
-          return { ...current, mode };
-        // Low detail is chosen automatically now; keep the daylight choice.
-        if (mode === "outdoor-low") return { ...current, mode: "outdoor" };
-        return current;
+        const state = saved as
+          | { mode?: unknown; groundMarkers?: unknown }
+          | undefined;
+        const groundMarkers: GroundMarkerMode =
+          state?.groundMarkers === "auto" ? "auto" : "off";
+        const mode: PresentationMode =
+          state?.mode === "outdoor" || state?.mode === "outdoor-low"
+            ? // Low detail is chosen automatically now; keep the daylight choice.
+              "outdoor"
+            : "design";
+        return { ...current, mode, groundMarkers };
       },
     }
   )

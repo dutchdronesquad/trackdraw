@@ -28,6 +28,8 @@ import {
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
 import { useOutdoorQuality } from "@/store/presentation";
 import { PreviewViewControl } from "@/components/canvas/preview3d/presentation-control";
+import { GroundMarkers3D } from "@/components/canvas/preview3d/GroundMarkers3D";
+import { useGroundMarkerPreview } from "@/components/canvas/preview3d/ground-marker-controls";
 import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
 import { useEditor } from "@/store/editor";
 import {
@@ -78,6 +80,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
 
     const field = useEditor((state) => state.track.design.field);
     const shapes = useEditor(selectDesignShapes);
+    const groundMarkers = useGroundMarkerPreview(shapes, field);
     const primaryPolylineId = useEditor(
       (state) => selectPrimaryPolyline(state)?.id ?? null
     );
@@ -199,6 +202,10 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           <FlagMotion playing={active && (!flyMode || playing)}>
             {shapeNodes}
           </FlagMotion>
+
+          {groundMarkers.preview && (
+            <GroundMarkers3D markers={groundMarkers.preview.markers} />
+          )}
 
           {!outdoorQuality && (
             <FieldWatermark

@@ -1,4 +1,5 @@
 import { ChevronDown, Grid3x3, Layers, Sun } from "lucide-react";
+import { GroundMarkerSettings } from "./ground-marker-controls";
 import { useTranslations } from "use-intl";
 import {
   Popover,
@@ -79,13 +80,25 @@ export function PreviewEnvironmentSwitch({
   );
 }
 
+function GroundMarkerDots({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <circle cx="5" cy="17" r="2" fill="currentColor" />
+      <circle cx="12" cy="13" r="2" fill="currentColor" />
+      <circle cx="19" cy="9" r="2" fill="currentColor" />
+    </svg>
+  );
+}
+
 /**
  * Desktop View menu in the 3D viewport. Phones reach the same switch through
  * the View panel in the bottom navigation.
  */
 export function PreviewViewControl() {
   const t = useTranslations("editor.preview3dOverlay");
+  const tMarkers = useTranslations("editor.preview3dOverlay.groundMarkers");
   const mode = usePresentationStore((state) => state.mode);
+  const groundMarkers = usePresentationStore((state) => state.groundMarkers);
   const mobileLayout = useIsMobileLayout();
   if (mobileLayout) return null;
   const StateIcon = mode === "outdoor" ? Sun : Grid3x3;
@@ -100,6 +113,9 @@ export function PreviewViewControl() {
           {t("view")}
           <span className="flex items-center gap-1 border-l border-white/14 pl-2 text-sky-50/70">
             <StateIcon className="size-3.5" aria-hidden="true" />
+            {groundMarkers === "auto" ? (
+              <GroundMarkerDots className="size-3.5 text-amber-300" />
+            ) : null}
             <ChevronDown className="size-3.5" aria-hidden="true" />
           </span>
         </button>
@@ -114,6 +130,15 @@ export function PreviewViewControl() {
           {t("environment")}
         </p>
         <PreviewEnvironmentSwitch variant="overlay" />
+        <p className="mt-3.5 mb-2 text-xs font-medium text-sky-50/70">
+          {tMarkers("label")}
+        </p>
+        <GroundMarkerSettings variant="overlay" />
+        {groundMarkers === "auto" ? (
+          <p className="-mx-3 mt-3 -mb-3 border-t border-white/8 px-3 py-2.5 text-xs text-sky-50/65">
+            {tMarkers("projection")}
+          </p>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

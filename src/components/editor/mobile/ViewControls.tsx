@@ -5,6 +5,7 @@ import { Play, Scan, Share2, ArrowRight, MessageCircle } from "lucide-react";
 import { useTranslations } from "use-intl";
 import ViewModeSwitch from "@/components/editor/ViewModeSwitch";
 import { PreviewEnvironmentSwitch } from "@/components/canvas/preview3d/presentation-control";
+import { GroundMarkerSettings } from "@/components/canvas/preview3d/ground-marker-controls";
 import { cn } from "@/lib/utils";
 import type { EditorViewportTab } from "@/components/editor/mobile/Panels";
 
@@ -100,6 +101,7 @@ export function ViewControls({
 }: EditorMobileViewControlsProps) {
   const t = useTranslations("editor.mobilePanels.viewControls");
   const tPreview = useTranslations("editor.preview3dOverlay");
+  const tMarkers = useTranslations("editor.preview3dOverlay.groundMarkers");
   const tCommon = useTranslations("editor.common");
   const modeDescription = !readOnly
     ? `${inspectorHint}. ${saveStatusLabel}.`
@@ -254,6 +256,10 @@ export function ViewControls({
             {tPreview("environment")}
           </p>
           <PreviewEnvironmentSwitch variant="drawer" />
+          <p className="text-muted-foreground/60 mt-4 mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
+            {tMarkers("label")}
+          </p>
+          <GroundMarkerSettings variant="drawer" />
         </div>
       ) : null}
       {readOnly && showShareActions ? (
