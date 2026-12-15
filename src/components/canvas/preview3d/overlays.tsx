@@ -292,9 +292,12 @@ export function FlyThroughControlsOverlay({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsAnchorRef = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
+  // Leaving the fly-through closes the panel, so it never reopens on entry.
+  const [wasFlyMode, setWasFlyMode] = useState(flyMode);
+  if (wasFlyMode !== flyMode) {
+    setWasFlyMode(flyMode);
     if (!flyMode) setSettingsOpen(false);
-  }, [flyMode]);
+  }
 
   // Esc leaves the fly-through, unless it is closing the settings first.
   useEffect(() => {
