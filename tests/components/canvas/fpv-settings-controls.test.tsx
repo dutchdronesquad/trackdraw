@@ -19,6 +19,11 @@ afterEach(() => {
 describe("FPV preference controls", () => {
   it("adjusts values with sliders, toggles banking and resets", () => {
     render(<FpvSettingsControls />);
+    const speed = screen.getByRole("slider", { name: "Flight speed" });
+    fireEvent.keyDown(speed, { key: "ArrowRight" });
+    expect(speed.getAttribute("aria-valuetext")).toBe("8 m/s");
+    fireEvent.keyDown(speed, { key: "Home" });
+    expect(speed.getAttribute("aria-valuetext")).toBe("1 m/s");
     const fov = screen.getByRole("slider", { name: "Field of view" });
     expect(fov.getAttribute("aria-valuetext")).toBe("72°");
     fireEvent.keyDown(fov, { key: "End" });
@@ -37,14 +42,14 @@ describe("FPV preference controls", () => {
     render(<FpvSettingsControls showExportHint={false} />);
     const speed = screen.getByRole("slider", { name: "Flight speed" });
     fireEvent.keyDown(speed, { key: "ArrowRight" });
-    expect(useFpvSettings.getState().settings.speedMps).toBe(7.5);
+    expect(useFpvSettings.getState().settings.speedMps).toBe(8);
     expect(speed.getAttribute("aria-valuetext")).toMatch(/ft\/s$/);
     expect(screen.queryByText("Also used for video export.")).toBeNull();
     const saved = window.localStorage.getItem("trackdraw.fpvSettings")!;
     useFpvSettings.setState({ settings: { ...DEFAULT_FPV_SETTINGS } });
     window.localStorage.setItem("trackdraw.fpvSettings", saved);
     await useFpvSettings.persist.rehydrate();
-    expect(useFpvSettings.getState().settings.speedMps).toBe(7.5);
+    expect(useFpvSettings.getState().settings.speedMps).toBe(8);
     window.localStorage.setItem(
       "trackdraw.fpvSettings",
       JSON.stringify({

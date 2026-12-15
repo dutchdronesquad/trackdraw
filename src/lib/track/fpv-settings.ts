@@ -17,7 +17,7 @@ export const DEFAULT_FPV_SETTINGS: FpvSettings = {
 export const FPV_LIMITS = {
   fov: { min: 40, max: 120, step: 1 },
   uptilt: { min: 0, max: 60, step: 1 },
-  speedMps: { min: 0.5, max: 40, step: 0.5 },
+  speedMps: { min: 1, max: 40, step: 1 },
 } as const;
 
 export function normalizeFpvSettings(
@@ -33,7 +33,7 @@ export function normalizeFpvSettings(
   return {
     fov: number("fov"),
     uptilt: number("uptilt"),
-    speedMps: number("speedMps"),
+    speedMps: Math.round(number("speedMps")),
     bankingEnabled:
       typeof value?.bankingEnabled === "boolean"
         ? value.bankingEnabled

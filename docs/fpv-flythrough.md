@@ -4,14 +4,14 @@ Studio and TrackDraw's built-in read-only viewer use the same FPV camera and fli
 
 The fly-through bar shows the elapsed and total lap time at the chosen speed. On desktop the lap can be scrubbed, and **Esc** leaves the fly-through; on phones the settings open as a bottom sheet.
 
-| Setting                  | Default | Range      |
-| ------------------------ | ------- | ---------- |
-| Flight speed             | 7 m/s   | 0.5–40 m/s |
-| Field of view (vertical) | 72°     | 40–120°    |
-| Camera uptilt            | 0°      | 0–60°      |
-| Banking                  | On      | On or off  |
+| Setting                  | Default | Range     |
+| ------------------------ | ------- | --------- |
+| Flight speed             | 7 m/s   | 1–40 m/s  |
+| Field of view (vertical) | 72°     | 40–120°   |
+| Camera uptilt            | 0°      | 0–60°     |
+| Banking                  | On      | On or off |
 
-Speed is stored in metres per second and displayed/edited in feet per second when using Imperial measurements. It is physical speed along the smoothed route, so longer routes take longer to fly. It is separate from a video player's playback-rate control. Preview and export share the same arc-length sampler; the derived 3D curve length can differ from a waypoint-based distance summary.
+Speed uses whole-metre-per-second steps; existing fractional preferences round to the nearest whole speed, with a minimum of 1 m/s. Speed is stored in metres per second and displayed/edited in feet per second when using Imperial measurements. It is physical speed along the smoothed route, so longer routes take longer to fly. It is separate from a video player's playback-rate control. Preview and export share the same arc-length sampler; the derived 3D curve length can differ from a waypoint-based distance summary.
 
 Uptilt rotates the camera upward around its local right axis after applying the existing route-following look-ahead. It is relative to that view, including its pitch on climbs and descents, rather than a fixed world-horizon angle or a simulated drone body. A transported orientation keeps vertical loops from flipping at the world-up singularity. Optional banking adds the existing smoothed turn effect around the resulting viewing direction. Look-ahead, camera offsets and banking remain visual approximations, not flight physics or clearance validation.
 

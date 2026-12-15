@@ -25,6 +25,11 @@ describe("FPV physical playback", () => {
     expect(advanceFpvProgress(0.4, 0, 10, 7, true)).toBe(0.4);
     expect(advanceFpvProgress(0, 1, 0, 7, true)).toBe(0);
   });
+  it("rounds existing fractional speed preferences to whole metres per second", () => {
+    expect(normalizeFpvSettings({ speedMps: 0.5 }).speedMps).toBe(1);
+    expect(normalizeFpvSettings({ speedMps: 7.5 }).speedMps).toBe(8);
+    expect(normalizeFpvSettings({ speedMps: 39.5 }).speedMps).toBe(40);
+  });
   it("normalizes missing, corrupt and out-of-range preferences", () => {
     expect(normalizeFpvSettings()).toEqual(DEFAULT_FPV_SETTINGS);
     expect(
@@ -37,6 +42,6 @@ describe("FPV physical playback", () => {
         speedMps: 0,
         bankingEnabled: false,
       })
-    ).toEqual({ fov: 120, uptilt: 0, speedMps: 0.5, bankingEnabled: false });
+    ).toEqual({ fov: 120, uptilt: 0, speedMps: 1, bankingEnabled: false });
   });
 });
