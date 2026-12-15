@@ -1,4 +1,5 @@
-import { ChevronDown, Grid3x3, Layers, Sun } from "lucide-react";
+import { ChevronDown, Grid3x3, Layers, Sun, Triangle } from "lucide-react";
+import { GroundMarkerSettings } from "./ground-marker-controls";
 import { useTranslations } from "use-intl";
 import {
   Popover,
@@ -85,7 +86,9 @@ export function PreviewEnvironmentSwitch({
  */
 export function PreviewViewControl() {
   const t = useTranslations("editor.preview3dOverlay");
+  const tMarkers = useTranslations("editor.preview3dOverlay.groundMarkers");
   const mode = usePresentationStore((state) => state.mode);
+  const groundMarkers = usePresentationStore((state) => state.groundMarkers);
   const mobileLayout = useIsMobileLayout();
   if (mobileLayout) return null;
   const StateIcon = mode === "outdoor" ? Sun : Grid3x3;
@@ -100,6 +103,13 @@ export function PreviewViewControl() {
           {t("view")}
           <span className="flex items-center gap-1 border-l border-white/14 pl-2 text-sky-50/70">
             <StateIcon className="size-3.5" aria-hidden="true" />
+            {groundMarkers === "auto" ? (
+              // The cone tool's icon: markers are drawn as standard cones.
+              <Triangle
+                className="size-3.5 fill-orange-400/80 text-orange-400"
+                aria-hidden="true"
+              />
+            ) : null}
             <ChevronDown className="size-3.5" aria-hidden="true" />
           </span>
         </button>
@@ -114,6 +124,10 @@ export function PreviewViewControl() {
           {t("environment")}
         </p>
         <PreviewEnvironmentSwitch variant="overlay" />
+        <p className="mt-3.5 mb-2 text-xs font-medium text-sky-50/70">
+          {tMarkers("label")}
+        </p>
+        <GroundMarkerSettings variant="overlay" />
       </PopoverContent>
     </Popover>
   );

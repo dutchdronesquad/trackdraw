@@ -3,26 +3,42 @@ import { persist } from "zustand/middleware";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 
 export type PresentationMode = "design" | "outdoor";
+export type GroundMarkerMode = "off" | "auto";
+
+type GroundMarkerRouteChoice = { designId: string; routeId: string };
+type SavedPresentation = { mode?: unknown; groundMarkers?: unknown };
 
 export const usePresentationStore = create<{
   mode: PresentationMode;
   setMode: (mode: PresentationMode) => void;
+  /** Auto follows the first Race Line, or the one picked for this design. */
+  groundMarkers: GroundMarkerMode;
+  setGroundMarkers: (mode: GroundMarkerMode) => void;
+  groundMarkerRoute: GroundMarkerRouteChoice | null;
+  setGroundMarkerRoute: (choice: GroundMarkerRouteChoice | null) => void;
 }>()(
   persist(
     (set) => ({
       mode: "design",
       setMode: (mode) => set({ mode }),
+      groundMarkers: "off",
+      setGroundMarkers: (groundMarkers) => set({ groundMarkers }),
+      groundMarkerRoute: null,
+      setGroundMarkerRoute: (groundMarkerRoute) => set({ groundMarkerRoute }),
     }),
     {
       name: "trackdraw.presentation",
-      partialize: ({ mode }) => ({ mode }),
+      // A picked Race Line belongs to one design and session; the mode is a preference.
+      partialize: ({ mode, groundMarkers }) => ({ mode, groundMarkers }),
       merge: (saved, current) => {
-        const mode = (saved as { mode?: unknown } | undefined)?.mode;
-        if (mode === "design" || mode === "outdoor")
-          return { ...current, mode };
+        const state = saved as SavedPresentation | undefined;
+        const groundMarkers: GroundMarkerMode =
+          state?.groundMarkers === "auto" ? "auto" : "off";
         // Low detail is chosen automatically now; keep the daylight choice.
-        if (mode === "outdoor-low") return { ...current, mode: "outdoor" };
-        return current;
+        const daylight =
+          state?.mode === "outdoor" || state?.mode === "outdoor-low";
+        const mode: PresentationMode = daylight ? "outdoor" : "design";
+        return { ...current, mode, groundMarkers };
       },
     }
   )

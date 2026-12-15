@@ -49,3 +49,17 @@ describe("3D environment controls", () => {
     expect(usePresentationStore.getState().mode).toBe("design");
   });
 });
+
+describe("ground marker settings", () => {
+  it("keeps the marker mode as a browser preference but not the picked route", async () => {
+    usePresentationStore.getState().setGroundMarkers("auto");
+    usePresentationStore
+      .getState()
+      .setGroundMarkerRoute({ designId: "d", routeId: "r" });
+    const saved = JSON.parse(
+      window.localStorage.getItem("trackdraw.presentation")!
+    );
+    expect(saved.state).toEqual({ mode: "design", groundMarkers: "auto" });
+    usePresentationStore.getState().setGroundMarkers("off");
+  });
+});
