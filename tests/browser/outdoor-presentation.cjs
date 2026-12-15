@@ -137,6 +137,7 @@ Object.assign(window,{mount, ready, sample, setCamera, screenshot, png, movie, s
   cameraPose:()=>[...camera.position.toArray(),...camera.quaternion.toArray()],
   grid:()=>usePresentationStore.getState().outdoorGrid,
   setGrid:(visible)=>usePresentationStore.getState().setOutdoorGrid(visible),
+  landscapeId:()=>scene.fog?.far < camera.far && scene.getObjectByProperty("isHemisphereLight", true)?.uuid,
   gridVisible:()=>!!scene.getObjectByName("outdoor-planning-grid"),
   mode:()=>usePresentationStore.getState().mode,
   setMode:(mode)=>usePresentationStore.getState().setMode(mode)});
@@ -299,8 +300,14 @@ async function savePng(page, name, method = "screenshot", quality) {
           );
           await savePng(page, prefix + "-" + mode);
         }
+        const landscape = await page.evaluate(() => window.landscapeId());
         await page.evaluate(() => window.setGrid(true));
         await page.evaluate(() => window.waitFrames(3));
+        assert.ok(landscape);
+        assert.equal(
+          await page.evaluate(() => window.landscapeId()),
+          landscape
+        );
         assert.equal(await page.evaluate(() => window.gridVisible()), true);
         results[prefix].outdoorGrid = await page.evaluate(() =>
           window.sample()

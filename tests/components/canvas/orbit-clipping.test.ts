@@ -7,7 +7,7 @@ import {
 } from "@/lib/track/camera-framing";
 
 describe("overview fog", () => {
-  it.each([390 / 700, 1440 / 900])(
+  it.each([390 / 700, 1440 / 900, 0.2])(
     "keeps the whole course clear at aspect %s",
     (aspect) => {
       const bounds = new THREE.Box3(
@@ -27,7 +27,7 @@ describe("overview fog", () => {
       updateOrbitClipping(camera, fog, depth);
       expect(fog.near).toBeGreaterThan(depth);
       expect(fog.far - fog.near).toBe(224);
-      expect(camera.far).toBeGreaterThan(depth);
+      expect(camera.far).toBeGreaterThan(fog.far);
       updateOrbitClipping(camera, fog, 30);
       expect(fog.near).toBe(56);
       expect(fog.far).toBe(280);

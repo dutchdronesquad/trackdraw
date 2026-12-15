@@ -1,3 +1,4 @@
+import { createOutdoorPlanningGrid } from "@/lib/track/outdoor-planning-grid";
 import { Component, useLayoutEffect, type ReactNode } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import {
@@ -28,11 +29,7 @@ function Landscape({
   const host = useThree((state) => state.gl);
   // Only allocate after commit. Strict Mode and aborted renders must not retain resources.
   useLayoutEffect(() => {
-    const outdoor = createOutdoorPresentation(
-      { width, height, gridStep },
-      quality,
-      showGrid
-    );
+    const outdoor = createOutdoorPresentation({ width, height }, quality);
     const previousFog = scene.fog;
     Object.assign(scene, { fog: outdoor.fog });
     scene.add(outdoor.group);
@@ -43,7 +40,21 @@ function Landscape({
       Object.assign(host.shadowMap, { needsUpdate: true });
       invalidate();
     };
-  }, [width, height, quality, gridStep, showGrid, scene, invalidate, host]);
+  }, [width, height, quality, scene, invalidate, host]);
+
+  // Keep the landscape, shadow map and grass texture alive across grid changes.
+  useLayoutEffect(() => {
+    if (!showGrid) return;
+    const grid = createOutdoorPlanningGrid(width, height, gridStep);
+    scene.add(grid);
+    invalidate();
+    return () => {
+      grid.removeFromParent();
+      grid.geometry.dispose();
+      grid.material.dispose();
+      invalidate();
+    };
+  }, [width, height, gridStep, showGrid, scene, invalidate]);
 
   const extent = outdoorGroundExtent(width, height);
   return onGroundClick ? (

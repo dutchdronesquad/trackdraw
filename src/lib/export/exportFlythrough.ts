@@ -475,7 +475,7 @@ export function exportFlythrough(
       settings.fov,
       WIDTH / HEIGHT,
       0.1,
-      500
+      Math.max(500, outdoor ? outdoor.fog.far + 1 : 0)
     );
     const ownedTextures = new Set<THREE.Texture>();
     if (outdoor) {

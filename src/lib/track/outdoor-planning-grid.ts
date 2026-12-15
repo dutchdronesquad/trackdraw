@@ -34,15 +34,20 @@ export function createOutdoorPlanningGrid(
           vec2 p = fieldPosition / spacing;
           vec2 derivative = max(fwidth(p), vec2(0.00001));
           vec2 distanceToLine = abs(fract(p - 0.5) - 0.5) / derivative;
-          float coverage = 1.0 - smoothstep(0.35, 1.0, min(distanceToLine.x, distanceToLine.y));
+          float coverage = 1.0 - smoothstep(0.18, 0.86, min(distanceToLine.x, distanceToLine.y));
           // Fade dense minor lines before they alias near the horizon.
-          return coverage * (1.0 - smoothstep(0.3, 0.9, max(derivative.x, derivative.y)));
+          return coverage * (1.0 - smoothstep(0.065, 0.19, max(derivative.x, derivative.y)));
         }
         void main() {
           float minor = line(cellSize);
           float major = line(cellSize * 5.0);
+          float broad = line(cellSize * 25.0);
+          // Keep the hierarchy when individual cells shrink below a few pixels.
+          float density = max(fwidth(fieldPosition.x), fwidth(fieldPosition.y)) / cellSize;
+          float alpha = max(minor * 0.15, major * 0.36);
+          alpha = max(alpha, broad * 0.30 * smoothstep(0.22, 0.65, density));
           // Near-white lines stay visible over the grass without changing route colours.
-          gl_FragColor = vec4(vec3(0.90, 0.96, 0.83), max(minor * 0.24, major * 0.52));
+          gl_FragColor = vec4(vec3(0.90, 0.96, 0.83), alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }
@@ -52,7 +57,7 @@ export function createOutdoorPlanningGrid(
   grid.name = "outdoor-planning-grid";
   grid.rotation.x = -Math.PI / 2;
   // Ground is -0.018 m; preserve all equipment's existing zero elevation.
-  grid.position.y = 0.006;
+  grid.position.set(width / 2, 0.006, height / 2);
   grid.renderOrder = 1;
   return grid;
 }

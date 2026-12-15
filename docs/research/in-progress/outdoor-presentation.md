@@ -52,19 +52,22 @@ Reproduce with Playwright available on Node's module path and Chromium installed
 RECORD_FLYTHROUGH=1 node tests/browser/outdoor-presentation.cjs
 ```
 
-
 ## Daylight refinement and independent planning grid (December 2026)
 
-The follow-up keeps the same course and camera fixture. Grass now combines its small procedural texture with variation in world space, reducing obvious repeated patches; full detail adds a shallow bump map using that same texture. Trees form small groves with overlapping, rounded crowns rather than a uniform ring. Distant hills are lower, further away and softened by the existing fog. No remote assets, extra environment requests or animated time inputs are introduced.
+The follow-up keeps the same course and camera fixture. Grass now combines its small procedural texture with variation in world space, reducing obvious repeated patches; full detail adds a shallow bump map using that same texture. Trees form small groves with overlapping, rounded crowns rather than a uniform ring. Distant hills are drawn in the sky so their geometry cannot cross the foreground in overhead views. The camera now includes the full fog transition. No remote assets, extra environment requests or animated time inputs are introduced.
 
 ![Before and after at the same low camera; daylight without and with the planning grid](assets/outdoor-presentation/daylight-refinement.webp)
 
 **Planning grid** is a separate toggle below Daylight, in the desktop View menu and mobile View panel. It defaults off, remembers a browser preference, and uses the project's grid spacing with stronger lines every five cells. The overlay covers only the measured field, fades dense lines towards the horizon and uses depth bias to avoid flicker. Switching back to Grid does not forget the Daylight grid preference. Studio and the app's read-only Viewer use the same implementation; project data, snapshots and equipment geometry remain unchanged.
 
+At overview distances the grid progressively fades from individual cells to multiples of five and twenty-five. Only the overlay is created or removed when toggling it. The browser check verifies that the landscape light survives the toggle.
+
+![Same 400 × 195 m course in Pixel 7 emulation, initial grid on the left and adaptive grid on the right](assets/outdoor-presentation/daylight-large-grid.webp)
+
 Opaque PNGs and recorded WebM receive the same explicit grid preference. Transparent PNGs retain their existing bounded design presentation. The standalone Viewer package still uses its existing environment; this change does not add scene settings to the portable snapshot contract.
 
 ![Planning grid in an opaque PNG and a recorded WebM frame](assets/outdoor-presentation/daylight-grid-exports.webp)
 
-A fresh Chrome run on the same Apple Silicon Mac covered standard Studio/Viewer tracks, a 105-item course, mobile emulation, retained snapshot identity, reload persistence, shader compilation and repeated scene/grid switching. All frame interval medians remained approximately 16.7 ms, with and without the grid. The environment adds no draw calls compared with the previous Daylight scene; enabling the grid adds one draw call and two triangles. In the standard Viewer, full detail changes from 43,780 to 49,936 rendered triangles and low detail from 24,396 to 25,272. Full scene construction changes from 3.4 to 4.5 ms; low detail from 1.0 to 1.3 ms. CPU submission medians ranged from 0.7 to 5.0 ms across the tested views; these are host observations, not GPU latency or physical-phone measurements. Returned-to-Grid geometry and texture counts stayed bounded after repeated switches.
+A fresh Chrome run on the same Apple Silicon Mac covered standard Studio/Viewer tracks, a 105-item course, mobile emulation, retained snapshot identity, reload persistence, shader compilation and repeated scene/grid switching. All frame interval medians remained approximately 16.7 ms, with and without the grid. Compared with the original Daylight baseline, the standard Viewer uses 103 instead of 104 draw calls at full detail and 70 instead of 71 in mobile emulation. Enabling the grid adds one draw call and two triangles. Full detail changes from 43,780 to 47,920 triangles (+9.5%) and low detail from 24,396 to 23,256 (−4.7%). Median desktop scene construction took 3.3 ms full and 1.0 ms low, previously 3.4 and 1.0 ms. CPU submission ranged from 0.6 to 6.8 ms. These timings include host variability and exclude GPU latency. Geometry and texture counts stayed bounded after repeated switches.
 
-The unit/component suite (1,988 tests), lint, types, localization checks and full local build passed. Physical phone heat, touch and frame performance still require device acceptance; evening lighting remains deferred as described above.
+Physical phone heat, touch and frame performance still require device acceptance. Evening lighting remains deferred as described above.
