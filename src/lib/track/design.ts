@@ -1,4 +1,5 @@
 import { normalizeFrameGateDimensions } from "@trackdraw/schema/geometry/frame-gate";
+import { normalizeTunnelDimensions } from "@trackdraw/schema/geometry/tunnel";
 import { nanoid } from "nanoid";
 import { normalizeMapReference } from "@/lib/map-reference/geometry";
 import { normalizeInventoryProfile } from "@/lib/planning/inventory";
@@ -12,6 +13,7 @@ import type {
   Shape,
   TowerShape,
   TrackDesign,
+  TunnelShape,
 } from "@/lib/types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -57,7 +59,31 @@ function normalizeGateShape(shape: GateShape): GateShape {
   return { ...shape, ...normalizeFrameGateDimensions(shape) };
 }
 
+const TUNNEL_PROFILES = new Set<TunnelShape["profile"]>([
+  "rectangle",
+  "round",
+  "hexagon",
+]);
+
+/**
+ * Tunnels keep a round or hexagonal section regular and fall back to a
+ * rectangle for an unknown profile.
+ */
+function normalizeTunnelShape(shape: TunnelShape): TunnelShape {
+  const profile = TUNNEL_PROFILES.has(shape.profile)
+    ? shape.profile
+    : "rectangle";
+  return { ...shape, ...normalizeTunnelDimensions({ ...shape, profile }) };
+}
+
 export function normalizeShape(shape: Shape): Shape {
+  if (shape.kind === "tunnel") {
+    return normalizeShapeTimingMeta({
+      ...normalizeTunnelShape(shape),
+      frontOffsetDeg: shape.frontOffsetDeg ?? 0,
+    });
+  }
+
   if (shape.kind === "gate") {
     return normalizeShapeTimingMeta({
       ...normalizeGateShape(shape),

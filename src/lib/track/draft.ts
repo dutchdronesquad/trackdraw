@@ -72,6 +72,14 @@ export const draftShapeSchema = z.union([
   }),
   z.strictObject({
     ...position,
+    kind: z.literal("tunnel"),
+    profile: z.enum(["rectangle", "round", "hexagon"]).optional(),
+    ...dimensions,
+    length,
+    thick: length.optional(),
+  }),
+  z.strictObject({
+    ...position,
     kind: z.literal("label"),
     text: z.string().max(100),
     fontSize: z.number().min(8).max(100).optional(),
@@ -103,6 +111,7 @@ export const draftInventorySchema = z.strictObject({
   flag: quantity,
   cone: quantity,
   barrier: quantity,
+  tunnel: quantity.default(0),
 });
 export const draftProposalSchema = z.strictObject({
   version: z.literal(2),

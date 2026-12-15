@@ -126,6 +126,7 @@ describe("Studio catalog", () => {
       "Ladders",
       "Towers",
       "Dive gates",
+      "Tunnels",
       "Barriers",
       "Flags",
       "Cones",

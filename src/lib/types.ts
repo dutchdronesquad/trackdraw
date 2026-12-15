@@ -11,11 +11,19 @@ export type ShapeKind =
   | "startfinish"
   | "ladder"
   | "divegate"
-  | "barrier";
+  | "barrier"
+  | "tunnel";
 
 export type InventoryShapeKind = Extract<
   ShapeKind,
-  "gate" | "flag" | "cone" | "startfinish" | "ladder" | "divegate" | "barrier"
+  | "gate"
+  | "flag"
+  | "cone"
+  | "startfinish"
+  | "ladder"
+  | "divegate"
+  | "barrier"
+  | "tunnel"
 >;
 
 export type InventoryProfile = Record<InventoryShapeKind, number>;
@@ -104,6 +112,18 @@ export interface BarrierShape extends BaseShape {
   height: number; // m height above ground (top of barrier)
 }
 
+/** Straight closed tunnel on the floor; rotation follows the gate travel convention. */
+export interface TunnelShape extends BaseShape {
+  kind: "tunnel";
+  profile?: TunnelProfile; // cross-section, rectangle when absent
+  width: number; // m clear opening width, diameter or across flats
+  height: number; // m clear opening height (equals width unless rectangle)
+  length: number; // m travel length between the opening planes
+  thick?: number; // m wall thickness outside the clear opening (default 0.02)
+}
+
+export type TunnelProfile = "rectangle" | "round" | "hexagon";
+
 export interface PolylinePoint {
   x: number;
   y: number;
@@ -130,7 +150,8 @@ export type Shape =
   | StartFinishShape
   | LadderShape
   | DiveGateShape
-  | BarrierShape;
+  | BarrierShape
+  | TunnelShape;
 
 export type ShapeDraft<T extends Shape = Shape> = T extends Shape
   ? Omit<T, "id">

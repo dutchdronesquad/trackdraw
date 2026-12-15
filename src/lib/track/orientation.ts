@@ -8,6 +8,7 @@ import type {
   Shape,
   StartFinishShape,
   TowerShape,
+  TunnelShape,
 } from "@/lib/types";
 import {
   getShapeOrientationBaseOffset,
@@ -39,7 +40,8 @@ type OrientationShape =
   | DiveGateShape
   | FlagShape
   | LabelShape
-  | BarrierShape;
+  | BarrierShape
+  | TunnelShape;
 
 export function resolveShapeOrientationDegrees(
   shape: OrientationShape,
@@ -62,6 +64,7 @@ export function getPreviewRotationGuideDegrees(
     | StartFinishShape
     | DiveGateShape
     | FlagShape
+    | TunnelShape
 ) {
   return resolveShapeOrientationDegrees(shape, "previewGuide");
 }

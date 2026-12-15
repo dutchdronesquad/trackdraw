@@ -1,4 +1,5 @@
 import { getFrameGateLayout } from "@trackdraw/schema/geometry/frame-gate";
+import { getTunnelLayout } from "@trackdraw/schema/geometry/tunnel";
 import {
   TRACKDRAW_BANNER_ELEMENT_ID,
   TRACKDRAW_CONE_ELEMENT_ID,
@@ -9,6 +10,7 @@ import {
   TRACKDRAW_LADDER_ELEMENT_ID,
   TRACKDRAW_START_FINISH_ELEMENT_ID,
   TRACKDRAW_TOWER_ELEMENT_ID,
+  TINY_WHOOP_TUNNEL_ELEMENT_ID,
   type TrackElementCatalogId,
 } from "@/lib/track/elements/catalog";
 import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
@@ -34,6 +36,7 @@ import type {
   Shape,
   ShapeKind,
   TowerShape,
+  TunnelShape,
 } from "@/lib/types";
 
 export type OrientationSurface = "facing" | "canvasGuide" | "previewGuide";
@@ -48,7 +51,8 @@ export type TrackItemToolId =
   | "ladder"
   | "tower"
   | "divegate"
-  | "barrier";
+  | "barrier"
+  | "tunnel";
 
 export type CatalogPlacementToolId = Exclude<TrackItemToolId, "polyline">;
 
@@ -166,6 +170,17 @@ function getDiveGateRouteAnchor(shape: Shape): PolylinePoint {
     shape,
     getDiveGateRouteElevation(shape as DiveGateShape)
   );
+}
+
+function getTunnelRouteAnchor(shape: Shape): PolylinePoint {
+  return getShapeAnchorAtElevation(
+    shape,
+    getTunnelLayout(shape as TunnelShape).centerY
+  );
+}
+
+function getTunnelApproachDistance(shape: Shape): number {
+  return Math.max(1, getTunnelLayout(shape as TunnelShape).length / 2 + 0.6);
 }
 
 function getGateRouteElevation(shape: GateShape): number {
@@ -528,6 +543,37 @@ export const trackItemAdapters = [
       prepMinutes: 2,
       placeMinutes: 2,
       note: t("obstacleNotes.barrier"),
+      complexity: "standard" as const,
+    }),
+  },
+  {
+    kind: "tunnel",
+    label: "Tunnel",
+    inventory: true,
+    tool: {
+      id: "tunnel",
+      label: "Tunnel",
+      defaultCatalogEntryId: TINY_WHOOP_TUNNEL_ELEMENT_ID,
+      catalogPlacement: true,
+    },
+    orientation: { facing: 0, canvasGuide: 90, previewGuide: 0 },
+    numberedObstacle: true,
+    setupHardObstacle: true,
+    rotateHandle3d: true,
+    generatedRoute: {
+      traversal: "through",
+      getAnchor: getTunnelRouteAnchor,
+      getHeadingDeg: getRouteHeadingDeg,
+      getApproachDistance: getTunnelApproachDistance,
+    },
+    canvasRenderRotationOffsetDeg: 180,
+    mobileTouchTargetMinScreenPx: 44,
+    routeToleranceWidthFactor: 0.42,
+    getSetupProfile: (_shape, t) => ({
+      priority: 2,
+      prepMinutes: 2,
+      placeMinutes: 3,
+      note: t("obstacleNotes.tunnel"),
       complexity: "standard" as const,
     }),
   },

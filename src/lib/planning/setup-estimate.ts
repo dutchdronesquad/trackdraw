@@ -14,6 +14,7 @@ import {
   getFrameGateBuildDetail,
   getFrameGateSizeLabel,
 } from "@/lib/track/frame-gate";
+import { getTunnelSizeLabel } from "@/lib/track/tunnel";
 import type { MeasurementUnitSystem } from "@/lib/track/units";
 import type { Shape, TrackDesign } from "@/lib/types";
 
@@ -115,6 +116,9 @@ export function buildSetupPlan(
                 getFrameGateBuildDetail(shape, unitSystem, tShapes) ??
                 undefined,
             }
+          : {}),
+        ...(shape.kind === "tunnel"
+          ? { sizeLabel: getTunnelSizeLabel(shape, unitSystem, tShapes).text }
           : {}),
         _sortPriority: profile.priority,
         _sortIndex: index,

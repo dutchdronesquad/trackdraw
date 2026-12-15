@@ -17,6 +17,7 @@ import {
   renderShape2D,
 } from "./shape2d";
 import { FrameGateSizeTag } from "./shape2d/frame-gate-label";
+import { TunnelSizeTag } from "./shape2d/tunnel-label";
 import { PolylineShapeContent } from "./polyline-shape";
 import { getShapeLocalBounds } from "./shape-bounds";
 
@@ -373,6 +374,14 @@ function TrackShapeNodeComponent({
         {renderShape2D(shape, highlighted, designPpm)}
         {shape.kind === "gate" && shape.frameProfile && (
           <FrameGateSizeTag
+            isDark={isDark}
+            ppm={designPpm}
+            rotation={renderRotation}
+            shape={shape}
+          />
+        )}
+        {shape.kind === "tunnel" && (
+          <TunnelSizeTag
             isDark={isDark}
             ppm={designPpm}
             rotation={renderRotation}

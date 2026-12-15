@@ -423,5 +423,24 @@
     "offFloorAriaLabel": "Off floor ({unit})",
     "cornersValue": "{size} corners",
     "sketchAriaLabel": "Front view: {size} opening, {thickness} frame, opening {elevation} off the floor"
+  },
+  "tunnel": {
+    "sectionTitle": "Tunnel",
+    "shapeLabel": "Shape",
+    "shapeAriaLabel": "Tunnel shape",
+    "profiles": {
+      "rectangle": "Rectangle",
+      "round": "Round",
+      "hexagon": "Hexagon"
+    },
+    "openingLabel": "Opening",
+    "widthLabel": "Width",
+    "heightLabel": "Height",
+    "diameterLabel": "Diameter ({unit})",
+    "acrossFlatsLabel": "Across flats ({unit})",
+    "lengthLabel": "Length ({unit})",
+    "directionLabel": "Direction",
+    "swapEntryExit": "Swap entry and exit",
+    "sketchAriaLabel": "Tunnel: {width} wide, {height} high opening, {length} long"
   }
 }

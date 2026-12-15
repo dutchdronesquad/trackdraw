@@ -5,6 +5,7 @@ import { ConeDimensionFields } from "@/components/inspector/sections/ConeDimensi
 import { DiveGateDimensionFields } from "@/components/inspector/sections/DiveGateDimensionFields";
 import { FlagDimensionFields } from "@/components/inspector/sections/FlagDimensionFields";
 import { FrameGateSection } from "@/components/inspector/sections/FrameGateSection";
+import { TunnelSection } from "@/components/inspector/sections/TunnelSection";
 import { GateDimensionFields } from "@/components/inspector/sections/GateDimensionFields";
 import {
   LabelSection,
@@ -74,7 +75,7 @@ import {
 import { useTranslations } from "use-intl";
 
 type SingleCatalogKind =
-  "gate" | "flag" | "ladder" | "tower" | "divegate" | "barrier";
+  "gate" | "flag" | "ladder" | "tower" | "divegate" | "barrier" | "tunnel";
 
 function getSingleDefaultCatalogEntryId(
   kind: SingleCatalogKind
@@ -93,7 +94,8 @@ function getSingleCatalogKind(shape: Shape): SingleCatalogKind | null {
     shape.kind === "ladder" ||
     shape.kind === "tower" ||
     shape.kind === "divegate" ||
-    shape.kind === "barrier"
+    shape.kind === "barrier" ||
+    shape.kind === "tunnel"
   ) {
     return shape.kind;
   }
@@ -627,6 +629,15 @@ export function SingleInspectorView({
           {shape.kind === "gate" && shape.frameProfile && (
             <FrameGateSection
               shape={{ ...shape, frameProfile: shape.frameProfile }}
+              unitSystem={unitSystem}
+              unitLabel={unitLabel}
+              updateShape={updateShape}
+            />
+          )}
+
+          {shape.kind === "tunnel" && (
+            <TunnelSection
+              shape={shape}
               unitSystem={unitSystem}
               unitLabel={unitLabel}
               updateShape={updateShape}

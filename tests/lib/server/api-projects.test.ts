@@ -19,6 +19,7 @@ const inventory = {
   ladder: 0,
   divegate: 0,
   barrier: 0,
+  tunnel: 0,
 };
 
 function makeDesign(shapes: Shape[]): TrackDesign {

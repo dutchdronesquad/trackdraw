@@ -9,7 +9,8 @@
     "startfinish": "Start / Finish",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
-    "barrier": "Barrier"
+    "barrier": "Barrier",
+    "tunnel": "Tunnel"
   },
   "toolLabels": {
     "select": "Select",
@@ -24,7 +25,8 @@
     "startfinish": "Start Pads",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
-    "barrier": "Barrier"
+    "barrier": "Barrier",
+    "tunnel": "Tunnel"
   },
   "toolGroups": {
     "track": "Track",
@@ -33,7 +35,8 @@
   "toolMobileLabels": {
     "startfinish": "Start",
     "divegate": "Dive",
-    "barrier": "Barrier"
+    "barrier": "Barrier",
+    "tunnel": "Tunnel"
   },
   "mobileStatus": {
     "multiSelect": "Multi",
@@ -73,6 +76,18 @@
     "tiny-whoop-hexagon-gate": {
       "name": "Tiny Whoop Hexagon Gate",
       "size": "60 cm across flats"
+    },
+    "tiny-whoop-tunnel": {
+      "name": "Tiny Whoop Tunnel",
+      "size": "60 x 60 cm, 100 cm long"
+    },
+    "tiny-whoop-round-tunnel": {
+      "name": "Tiny Whoop Round Tunnel",
+      "size": "Ø 60 cm, 100 cm long"
+    },
+    "tiny-whoop-hexagon-tunnel": {
+      "name": "Tiny Whoop Hexagon Tunnel",
+      "size": "60 cm across flats, 100 cm long"
     },
     "trackdraw-generic-tower": {
       "name": "TrackDraw Tower",
@@ -165,5 +180,10 @@
     "sizeHexagon": "{size} across flats",
     "buildDetail": "Opening {elevation} off the floor · outside {outerWidth} × {outerHeight}",
     "buildDetailHexagon": "{pointToPoint} point to point · opening {elevation} off the floor · outside {outerWidth} × {outerHeight}"
+  },
+  "tunnel": {
+    "sizeRectangle": "{width} × {height} · {length}",
+    "sizeRound": "Ø {size} · {length}",
+    "sizeHexagon": "{size} flats · {length}"
   }
 }

@@ -20,6 +20,7 @@ import type {
   LadderShape,
   Shape,
   TowerShape,
+  TunnelShape,
 } from "@/lib/types";
 
 type CatalogPatchShape =
@@ -28,7 +29,8 @@ type CatalogPatchShape =
   | LadderShape
   | TowerShape
   | DiveGateShape
-  | BarrierShape;
+  | BarrierShape
+  | TunnelShape;
 
 function isCatalogPatchShape(shape: Shape): shape is CatalogPatchShape {
   return hasCatalogPlacement(shape.kind);

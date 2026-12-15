@@ -43,6 +43,7 @@
     "startfinish": "Set this first so the launch and finish reference is fixed before the rest of the course goes down.",
     "ladder": "Treat this as a higher-effort item. Allow extra time if it needs overhead rigging or a careful suspend point.",
     "divegate": "Place and secure this early. Dive gates usually need more alignment and anchoring than a standard gate.",
-    "barrier": "Set up barriers after the main gates and obstacles are positioned."
+    "barrier": "Set up barriers after the main gates and obstacles are positioned.",
+    "tunnel": "Lay tunnels flat and weigh them down so they cannot roll or shift. Check that both ends are clear."
   }
 }

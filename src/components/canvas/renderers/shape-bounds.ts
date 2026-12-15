@@ -7,6 +7,7 @@ import {
   getGate2DShape,
   getLadder2DShape,
   getStartFinish2DShape,
+  getTunnel2DShape,
 } from "@/lib/track/shape2d";
 import { getPolylineBounds } from "@/lib/track/polyline-derived";
 import type {
@@ -22,6 +23,7 @@ import type {
   ShapeKind,
   StartFinishShape,
   TowerShape,
+  TunnelShape,
 } from "@/lib/types";
 
 type Bounds = { x: number; y: number; width: number; height: number };
@@ -89,6 +91,10 @@ const shapeBoundsDispatch: Record<
   barrier: (shape, ppm) => {
     const { width, depth } = getBarrier2DShape(shape as BarrierShape, ppm);
     return { x: -width / 2, y: -depth / 2, width, height: depth };
+  },
+  tunnel: (shape, ppm) => {
+    const { width, length } = getTunnel2DShape(shape as TunnelShape, ppm);
+    return { x: -width / 2, y: -length / 2, width, height: length };
   },
 };
 
