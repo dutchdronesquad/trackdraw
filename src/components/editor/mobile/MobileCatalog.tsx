@@ -1,17 +1,11 @@
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { Check, ChevronLeft, ChevronRight, Repeat, Search } from "lucide-react";
 import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  LayoutGrid,
-  Repeat,
-  Search,
-} from "lucide-react";
-import {
+  catalogSections,
   getCatalogBrowserEntries,
   getCatalogCollections,
-  groupCatalogEntriesByType,
+  groupCatalogEntriesByCollection,
   type CatalogBrowserEntry,
   type CatalogTypeGroupId,
 } from "@/lib/editor/placement-catalog";
@@ -22,18 +16,19 @@ import {
 } from "@/lib/editor/tool-registry";
 import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import { cn } from "@/lib/utils";
-import { CatalogModeSwitch, typeGroupIcon } from "../CatalogDialog";
+import { typeGroupIcon } from "../CatalogDialog";
+import { CatalogCollectionFilter } from "../CatalogCollectionFilter";
 import { iconForTool } from "../tool-icons";
 import {
   useArmedCatalogEntryId,
   useRecentPlacements,
 } from "../useRecentPlacements";
 
-type Category =
-  { mode: "type"; id: CatalogTypeGroupId } | { mode: "collection"; id: string };
-
 const rowClassName =
   "border-border text-foreground flex min-h-13 w-full cursor-pointer items-center gap-3 border-b px-1 py-1.5 text-left last:border-b-0";
+
+const sectionLabelClassName =
+  "text-muted-foreground mx-1 mt-3.5 mb-0.5 text-[11px] font-semibold tracking-[0.08em] uppercase";
 
 function RowIcon({
   children,
@@ -58,12 +53,12 @@ function RowIcon({
 
 function SearchField({
   label,
-  placeholder,
+  placeholder = label,
   value,
   onChange,
 }: {
   label: string;
-  placeholder: string;
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -98,13 +93,38 @@ export function MobileCatalog({
   const shapes = useTranslations("shapes") as unknown as Translate;
   const armedId = useArmedCatalogEntryId();
   const [lastPlaced] = useRecentPlacements();
-  const [mode, setMode] = useState<"type" | "collection">("type");
-  const [category, setCategory] = useState<Category | null>(null);
+  const [typeGroup, setTypeGroup] = useState<CatalogTypeGroupId | null>(null);
+  const [collections, setCollections] = useState<string[]>([]);
   const [query, setQuery] = useState("");
 
   const allEntries = getCatalogBrowserEntries(shapes);
+  const inScope = getCatalogBrowserEntries(shapes, {
+    query,
+    typeGroup: typeGroup ?? undefined,
+  });
+  const collectionOptions = getCatalogCollections(allEntries).map(({ id }) => ({
+    id,
+    count: inScope.filter((item) => item.collection === id).length,
+  }));
+  const results = inScope.filter(
+    (item) => !collections.length || collections.includes(item.collection)
+  );
   const pick = (item: CatalogBrowserEntry) =>
     onSelectPlacementElement(item.toolId, item.entry.id);
+
+  const filter = (
+    <CatalogCollectionFilter
+      variant="mobile"
+      collections={collectionOptions}
+      selected={collections}
+      onChange={setCollections}
+    />
+  );
+  const empty = (
+    <p className="text-muted-foreground px-1 py-6 text-sm">
+      {t("emptyTitle")}. {t("empty")}
+    </p>
+  );
 
   const itemRow = (item: CatalogBrowserEntry, showCollection: boolean) => {
     const armed = armedId === item.entry.id;
@@ -141,27 +161,16 @@ export function MobileCatalog({
     );
   };
 
-  if (category) {
-    const title =
-      category.mode === "type" ? t(`groups.${category.id}`) : category.id;
-    const entries = getCatalogBrowserEntries(shapes, {
-      query,
-      ...(category.mode === "type"
-        ? { typeGroup: category.id }
-        : { collection: category.id }),
-    });
+  if (typeGroup) {
+    const title = t(`groups.${typeGroup}`);
     return (
       <div className="flex flex-col">
         <div className="mb-2.5 grid grid-cols-[40px_1fr_40px] items-center">
           <button
             type="button"
-            aria-label={
-              category.mode === "collection"
-                ? t("backToCollections")
-                : t("backToTypes")
-            }
+            aria-label={t("backToTypes")}
             onClick={() => {
-              setCategory(null);
+              setTypeGroup(null);
               setQuery("");
             }}
             className="text-foreground grid size-10 cursor-pointer place-items-center rounded-xl"
@@ -170,62 +179,28 @@ export function MobileCatalog({
           </button>
           <h3 className="text-center text-base font-semibold">{title}</h3>
           <span className="text-muted-foreground pr-1.5 text-right text-[11.5px] tabular-nums">
-            {
-              allEntries.filter((item) =>
-                category.mode === "type"
-                  ? item.typeGroup === category.id
-                  : item.collection === category.id
-              ).length
-            }
+            {allEntries.filter((item) => item.typeGroup === typeGroup).length}
           </span>
         </div>
         <SearchField
           label={t("searchCollection", { collection: title })}
-          placeholder={t("searchCollection", { collection: title })}
           value={query}
           onChange={setQuery}
         />
-        {!entries.length ? (
-          <p className="text-muted-foreground px-1 py-6 text-sm">
-            {t("empty")}
-          </p>
-        ) : category.mode === "collection" ? (
-          groupCatalogEntriesByType(entries).map(({ id, entries: group }) => (
-            <div key={id}>
-              <p className="text-muted-foreground mx-1 mt-3 mb-0.5 text-[11px] font-semibold tracking-[0.08em] uppercase">
-                {t(`groups.${id}`)}
-              </p>
-              <div className="flex flex-col">
-                {group.map((item) => itemRow(item, false))}
+        {filter}
+        {!results.length
+          ? empty
+          : groupCatalogEntriesByCollection(results).map(({ id, entries }) => (
+              <div key={id}>
+                <p className={sectionLabelClassName}>{id}</p>
+                <div className="flex flex-col">
+                  {entries.map((item) => itemRow(item, false))}
+                </div>
               </div>
-            </div>
-          ))
-        ) : (
-          <div className="flex flex-col">
-            {entries.map((item) => itemRow(item, true))}
-          </div>
-        )}
+            ))}
       </div>
     );
   }
-
-  const results = query ? getCatalogBrowserEntries(shapes, { query }) : [];
-  const categories =
-    mode === "type"
-      ? groupCatalogEntriesByType(allEntries).map(({ id, entries }) => ({
-          key: id,
-          label: t(`groups.${id}`),
-          count: entries.length,
-          icon: typeGroupIcon(id, "size-4.25"),
-          open: () => setCategory({ mode: "type", id }),
-        }))
-      : getCatalogCollections(allEntries).map(({ id, count }) => ({
-          key: id,
-          label: id,
-          count,
-          icon: <LayoutGrid className="size-4.25" />,
-          open: () => setCategory({ mode: "collection", id }),
-        }));
 
   return (
     <div className="flex flex-col">
@@ -237,10 +212,9 @@ export function MobileCatalog({
             aria-pressed={activeTool === tool}
             onClick={() => onSelectTool(tool)}
             className={cn(
-              "flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[11px] text-[13px] font-medium",
-              activeTool === tool
-                ? "bg-background text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.1)]"
-                : "text-foreground"
+              "text-foreground flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[11px] text-[13px] font-medium",
+              activeTool === tool &&
+                "bg-background shadow-[0_1px_2px_rgb(0_0_0/0.1)]"
             )}
           >
             {iconForTool(tool, "size-4")}
@@ -284,45 +258,50 @@ export function MobileCatalog({
           value={query}
           onChange={setQuery}
         />
+        {filter}
         {query ? (
           results.length ? (
             <div className="flex flex-col">
               {results.map((item) => itemRow(item, true))}
             </div>
           ) : (
-            <p className="text-muted-foreground px-1 py-6 text-sm">
-              {t("empty")}
-            </p>
+            empty
           )
         ) : (
-          <>
-            <CatalogModeSwitch
-              mode={mode}
-              onModeChange={setMode}
-              className="mb-1 [&_button]:h-7.5"
-            />
-            <div className="flex flex-col">
-              {categories.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={item.open}
-                  className={rowClassName}
-                >
-                  <RowIcon>{item.icon}</RowIcon>
-                  <span className="min-w-0 flex-1">
-                    <strong className="block truncate text-sm font-medium">
-                      {item.label}
-                    </strong>
-                    <span className="text-muted-foreground mt-px block truncate text-xs">
-                      {t("itemCount", { count: item.count })}
-                    </span>
-                  </span>
-                  <ChevronRight className="text-muted-foreground size-4" />
-                </button>
-              ))}
+          catalogSections.map((section) => (
+            <div key={section.id}>
+              <p className={sectionLabelClassName}>
+                {t(`sections.${section.id}`)}
+              </p>
+              <div className="flex flex-col">
+                {section.groups.map((id) => {
+                  const count = results.filter(
+                    (item) => item.typeGroup === id
+                  ).length;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={!count}
+                      onClick={() => setTypeGroup(id)}
+                      className={cn(rowClassName, "disabled:opacity-50")}
+                    >
+                      <RowIcon>{typeGroupIcon(id, "size-4.25")}</RowIcon>
+                      <span className="min-w-0 flex-1">
+                        <strong className="block truncate text-sm font-medium">
+                          {t(`groups.${id}`)}
+                        </strong>
+                        <span className="text-muted-foreground mt-px block truncate text-xs">
+                          {t("itemCount", { count })}
+                        </span>
+                      </span>
+                      <ChevronRight className="text-muted-foreground size-4" />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </>
+          ))
         )}
       </div>
     </div>

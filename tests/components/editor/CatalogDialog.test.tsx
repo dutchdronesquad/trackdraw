@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CatalogDialog } from "@/components/editor/CatalogDialog";
 import { MobileCatalog } from "@/components/editor/mobile/MobileCatalog";
+import { CatalogCollectionFilter } from "@/components/editor/CatalogCollectionFilter";
 import { ElementPlacementControl } from "@/components/editor/ElementPlacementControl";
 import { usePlacementHistory } from "@/store/placement-history";
 import { useEditor } from "@/store/editor";
@@ -55,10 +56,14 @@ describe("Studio catalog", () => {
   it("browses the same MultiGP identity by type, collection and search", async () => {
     const user = userEvent.setup();
     const { onSelect, onOpenChange } = dialog();
-    await user.click(screen.getByRole("tab", { name: "Collection" }));
     await user.click(screen.getByRole("button", { name: /^MultiGP/ }));
-    expect(screen.getByText("Ladders")).toBeTruthy();
-    await user.type(screen.getByRole("textbox"), "5x5 gate");
+    expect(
+      screen
+        .getByRole("button", { name: /^MultiGP/ })
+        .getAttribute("aria-pressed")
+    ).toBe("true");
+    await user.click(screen.getByRole("button", { name: /^Gates/ }));
+    await user.type(screen.getByRole("textbox"), "5x5");
     const gate = screen.getByRole("button", { name: /^Standard Gate 5x5/ });
     await user.click(gate);
     expect(onSelect).toHaveBeenCalledWith(
@@ -124,8 +129,9 @@ describe("Studio catalog", () => {
       "Barriers",
       "Flags",
       "Cones",
-      "Markers",
+      "Start & labels",
     ]);
+    expect(screen.getByText("Race obstacles")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^Gates/ }));
     const armed = screen.getByRole("button", {
       name: /^Standard Gate 5x5/,
@@ -155,7 +161,47 @@ describe("Studio catalog", () => {
     );
     expect(useEditor.getState().track.design).toBe(design);
   });
-  it("browses a collection on mobile and returns to the category list", async () => {
+  it("keeps the dialog size fixed and offers a way out of an empty result", async () => {
+    const user = userEvent.setup();
+    dialog();
+    const panel = screen.getByRole("dialog");
+    expect(panel.className).toContain("h-[min(40rem");
+    expect(panel.className).toContain("w-[min(62.5rem");
+    await user.click(screen.getByRole("button", { name: /^RaceGOW/ }));
+    await user.type(screen.getByRole("textbox"), "ladder");
+    expect(screen.getByText("No matching items")).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: "Search all collections" })
+    );
+    expect(
+      screen.getByRole("button", { name: /^Standard Ladder 5x5/ })
+    ).toBeTruthy();
+  });
+  it("moves collections that do not fit into a filterable popover", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <CatalogCollectionFilter
+        collections={["A", "B", "C", "D", "E", "F"].map((id) => ({
+          id: `Collection ${id}`,
+          count: 1,
+        }))}
+        selected={[]}
+        onChange={onChange}
+      />
+    );
+    expect(screen.queryByRole("button", { name: /^Collection E/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /\+2 more/ }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Filter collections" }),
+      "F"
+    );
+    await user.click(
+      screen.getByRole("menuitemcheckbox", { name: /Collection F/ })
+    );
+    expect(onChange).toHaveBeenCalledWith(["Collection F"]);
+  });
+  it("filters by collection on mobile and returns to the type list", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
     render(
@@ -165,15 +211,14 @@ describe("Studio catalog", () => {
         onSelectTool={vi.fn()}
       />
     );
-    await user.click(screen.getByRole("tab", { name: "Collection" }));
     await user.click(screen.getByRole("button", { name: /^MultiGP/ }));
-    expect(screen.getByRole("heading", { name: "MultiGP" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Barriers/ }));
+    expect(screen.getByRole("heading", { name: "Barriers" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Net/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: /^Hurdle/ }));
     expect(onSelect).toHaveBeenCalledWith("barrier", expect.any(String));
-    await user.click(
-      screen.getByRole("button", { name: "Back to collections" })
-    );
-    expect(screen.getByRole("tab", { name: "Collection" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Back to types" }));
+    expect(screen.getByText("Race obstacles")).toBeTruthy();
   });
   it("cancels a single-entry armed tool without modifying placed items", async () => {
     const user = userEvent.setup();

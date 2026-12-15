@@ -669,15 +669,10 @@
     "search": "Search items",
     "searchLabel": "Search the catalog",
     "searchCollection": "Search {collection}",
-    "browseBy": "Browse by",
-    "type": "Type",
     "collection": "Collection",
-    "types": "Types",
-    "collections": "Collections",
     "all": "All items",
     "itemCount": "{count, plural, one {# item} other {# items}}",
-    "empty": "No matching items. Try another search or category.",
-    "backToCollections": "Back to collections",
+    "empty": "Try another search or collection.",
     "backToTypes": "Back to types",
     "place": "Place",
     "recent": "Recent",
@@ -699,7 +694,29 @@
       "barriers": "Barriers",
       "flags": "Flags",
       "cones": "Cones",
+      "markers": "Start & labels"
+    },
+    "sections": {
+      "raceObstacles": "Race obstacles",
       "markers": "Markers"
-    }
+    },
+    "collectionFilter": "Collection",
+    "moreCollections": "+{count} more",
+    "filterCollections": "Filter collections",
+    "selectedCount": "{count} selected",
+    "clear": "Clear",
+    "more": "More",
+    "scopeAll": "<b>{type}</b> in all collections",
+    "scopeSome": "<b>{type}</b> in {collections}",
+    "keyMove": "to move",
+    "keyPlace": "to place",
+    "keyClose": "to close",
+    "emptyTitle": "No matching items",
+    "searchAllCollections": "Search all collections",
+    "clearSearch": "Clear search",
+    "collectionsLabel": "Collections",
+    "types": "Types",
+    "enterKey": "Enter",
+    "allCollections": "All"
   }
 }

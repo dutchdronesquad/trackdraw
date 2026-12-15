@@ -63,6 +63,23 @@ export const catalogTypeGroups = [
 
 export type CatalogTypeGroupId = (typeof catalogTypeGroups)[number]["id"];
 
+/**
+ * Sections that group catalog types in the rail. New physical families, such as
+ * venue equipment or outdoor surroundings, get their own section here.
+ */
+export const catalogSections = [
+  {
+    id: "raceObstacles",
+    groups: ["gates", "ladders", "towers", "diveGates", "barriers"],
+  },
+  { id: "markers", groups: ["flags", "cones", "markers"] },
+] as const satisfies readonly {
+  id: string;
+  groups: readonly CatalogTypeGroupId[];
+}[];
+
+export type CatalogSectionId = (typeof catalogSections)[number]["id"];
+
 export function getCatalogTypeGroupId(
   toolId: CatalogPlacementToolId
 ): CatalogTypeGroupId {
@@ -97,6 +114,8 @@ export function getCatalogBrowserEntries(
     toolId?: CatalogPlacementToolId;
     typeGroup?: CatalogTypeGroupId;
     collection?: string;
+    /** Any of these collections; an empty list means every collection. */
+    collections?: readonly string[];
     query?: string;
   } = {}
 ): CatalogBrowserEntry[] {
@@ -117,6 +136,11 @@ export function getCatalogBrowserEntries(
     return kindEntries.flatMap((entry) => {
       const collection = entry.organization ?? "TrackDraw";
       if (filters.collection && collection !== filters.collection) return [];
+      if (
+        filters.collections?.length &&
+        !filters.collections.includes(collection)
+      )
+        return [];
       const name = getTrackElementCatalogName(entry, translateShapes);
       const dimensionsLabel = getTrackElementCatalogDimensionsLabel(
         entry,
@@ -161,4 +185,14 @@ export function getCatalogCollections(entries: CatalogBrowserEntry[]) {
     counts.set(collection, (counts.get(collection) ?? 0) + 1);
   }
   return [...counts].map(([id, count]) => ({ id, count }));
+}
+
+/** Groups entries by collection, keeping catalog order. */
+export function groupCatalogEntriesByCollection(
+  entries: CatalogBrowserEntry[]
+) {
+  return getCatalogCollections(entries).map(({ id }) => ({
+    id,
+    entries: entries.filter((item) => item.collection === id),
+  }));
 }
