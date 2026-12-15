@@ -20,7 +20,10 @@ import {
   shouldCloseDraftLoop as shouldCloseDraftLoopForPath,
   shouldSkipDraftPoint as shouldSkipDraftPointForPath,
 } from "@/lib/canvas/interaction-helpers";
-import { findNearestSnapTargetWithRoutes } from "@/lib/canvas/snap";
+import {
+  findNearestSnapTargetWithRoutes,
+  getMagneticSnapRadiusMeters,
+} from "@/lib/canvas/snap";
 import {
   createShapeForTool,
   type EditorTool,
@@ -165,7 +168,7 @@ export function useTrackCanvasInteractions({
   syncTransform,
   touchInteractionModeRef,
 }: TrackCanvasInteractionsParams) {
-  const snapRadiusMeters = Math.max(1, designField.gridStep * 1.5);
+  const snapRadiusMeters = getMagneticSnapRadiusMeters(designField.gridStep);
   const closeLoopRadiusMeters = Math.max(designField.gridStep * 1.25, 0.9);
   const minWaypointGapMeters = isMobile
     ? Math.max(designField.gridStep * 0.7, 0.45)

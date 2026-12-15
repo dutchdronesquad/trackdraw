@@ -10,7 +10,10 @@ import {
   getObstacleNumberMap,
   isNumberedObstacle,
 } from "@/lib/track/obstacleNumbering";
-import { getFrameGateSizeLabel } from "@/lib/track/frame-gate";
+import {
+  getFrameGateBuildDetail,
+  getFrameGateSizeLabel,
+} from "@/lib/track/frame-gate";
 import type { MeasurementUnitSystem } from "@/lib/track/units";
 import type { Shape, TrackDesign } from "@/lib/types";
 
@@ -27,6 +30,8 @@ export type SetupStep = {
   obstacleNumber: number | null;
   /** Build size for items whose size is not implied by their kind. */
   sizeLabel?: string;
+  /** Extra build measurements, such as a frame's height above the floor. */
+  dimensionsLabel?: string;
 };
 
 export type SetupPlan = {
@@ -106,6 +111,9 @@ export function buildSetupPlan(
           ? {
               sizeLabel: getFrameGateSizeLabel(shape, unitSystem, tShapes)
                 ?.text,
+              dimensionsLabel:
+                getFrameGateBuildDetail(shape, unitSystem, tShapes) ??
+                undefined,
             }
           : {}),
         _sortPriority: profile.priority,

@@ -728,7 +728,10 @@ function drawRacePackBuildSheet(
       const title = item.sizeLabel
         ? `${baseTitle} · ${item.sizeLabel}`
         : baseTitle;
-      const blockHeight = 10 + note.length * 4 + 3;
+      const dimensions = item.dimensionsLabel
+        ? pdf.splitTextToSize(item.dimensionsLabel, contentW - 10)
+        : [];
+      const blockHeight = 10 + (dimensions.length + note.length) * 4 + 3;
       ensurePageSpace(blockHeight, t("buildSheet.setupSequenceTitle"));
 
       pdf.setTextColor(...INK);
@@ -746,6 +749,12 @@ function drawRacePackBuildSheet(
       pdf.setTextColor(...MUTED);
       pdf.text(metaLine, margin + 10, y);
       y += 4;
+      if (dimensions.length) {
+        pdf.setTextColor(...INK);
+        pdf.text(dimensions, margin + 10, y);
+        y += dimensions.length * 4;
+        pdf.setTextColor(...MUTED);
+      }
       pdf.text(note, margin + 10, y);
       y += note.length * 4 + 2;
       pdf.setTextColor(...INK);

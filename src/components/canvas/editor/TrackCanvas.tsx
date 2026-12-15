@@ -54,7 +54,10 @@ import {
   buildSnapIndex,
   getNearbySnapCandidates as getNearbySnapCandidatesFromIndex,
 } from "@/lib/canvas/interaction-helpers";
-import { resolveSnapPosition } from "@/lib/canvas/snap";
+import {
+  getMagneticSnapRadiusMeters,
+  resolveSnapPosition,
+} from "@/lib/canvas/snap";
 import {
   getCanvasRotationGuideAngleDeg,
   hasFrontBackOrientation,
@@ -175,7 +178,7 @@ const TrackCanvas = memo(
       unitSystem
     );
     const gridLabel = formatMeasurement(design.field.gridStep, unitSystem, {
-      precision: 1,
+      precision: 2,
     });
     const selection = useEditor((state) => state.session.selection);
     const {
@@ -520,7 +523,7 @@ const TrackCanvas = memo(
     );
 
     const waypointSnapRadiusMeters = useMemo(
-      () => Math.max(1, design.field.gridStep * 1.5),
+      () => getMagneticSnapRadiusMeters(design.field.gridStep),
       [design.field.gridStep]
     );
     const waypointSnapCellSize = useMemo(
