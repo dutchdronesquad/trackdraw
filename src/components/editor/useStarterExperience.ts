@@ -5,9 +5,8 @@ import {
   getStarterLayoutById,
   getStarterLayoutTitle,
 } from "@/lib/planning/starter-layouts";
-import { shouldShowStarterForDesign } from "@/components/editor/StarterFlow";
+import { shouldShowStarterForDesign } from "@/lib/editor/welcome";
 import { isAccountProjectSyncConflictError } from "@/components/editor/useAccountProjectSync";
-import { useEditorHints } from "@/hooks/editor/useEditorHints";
 import type { TrackDesign } from "@/lib/types";
 
 type UseStarterExperienceOptions = {
@@ -16,7 +15,6 @@ type UseStarterExperienceOptions = {
   cloudProjectsAvailable: boolean;
   design: TrackDesign;
   designShapeCount: number;
-  hasPath: boolean;
   syncDesignToAccount: (
     design: TrackDesign,
     options?: { showToast?: boolean; updateStatusLabel?: boolean }
@@ -38,7 +36,6 @@ export function useStarterExperience({
   cloudProjectsAvailable,
   design,
   designShapeCount,
-  hasPath,
   syncDesignToAccount,
   markProjectSyncFailed,
   setSaveStatusLabel,
@@ -52,25 +49,6 @@ export function useStarterExperience({
 }: UseStarterExperienceOptions) {
   const tStarter = useTranslations("editor.starterFlow");
   const [starterDismissed, setStarterDismissed] = useState(false);
-  const [starterMode, setStarterMode] = useState<"guided" | "blank" | null>(
-    null
-  );
-
-  const {
-    gateHintDismissed,
-    desktopPathHintDismissed,
-    desktopPreviewHintDismissed,
-    review3DHintDismissed,
-    postPathNudgeDismissed,
-    showPostPathNudge,
-    dismissGateHint,
-    dismissDesktopPathHint,
-    dismissDesktopPreviewHint,
-    dismissReview3DHint,
-    dismissPostPathNudge,
-    resetGuidedHints: resetGuidedHintsFromHints,
-  } = useEditorHints({ readOnly, hasPath });
-
   const shouldShowStarter =
     !readOnly &&
     !starterDismissed &&
@@ -108,38 +86,27 @@ export function useStarterExperience({
     ]
   );
 
-  const applyStarterDesign = useCallback(
-    (kind: "blank" | "gate") => {
-      const nextDesign = createBlankDesign();
-      replaceDesign(nextDesign);
-      setStarterDismissed(true);
-      handleTabChange("2d");
+  const applyStarterDesign = useCallback(() => {
+    const nextDesign = createBlankDesign();
+    replaceDesign(nextDesign);
+    setStarterDismissed(true);
+    handleTabChange("2d");
 
-      if (kind === "gate") {
-        setStarterMode("guided");
-        resetGuidedHintsFromHints();
-        setActiveTool("gate");
-      } else {
-        setStarterMode("blank");
-        setActiveTool("select");
-      }
+    setActiveTool("select");
 
-      window.requestAnimationFrame(() => {
-        fitCanvas();
-      });
+    window.requestAnimationFrame(() => {
+      fitCanvas();
+    });
 
-      syncStarterDesign(nextDesign, "[TrackDraw new-project sync]");
-    },
-    [
-      createBlankDesign,
-      fitCanvas,
-      handleTabChange,
-      replaceDesign,
-      resetGuidedHintsFromHints,
-      setActiveTool,
-      syncStarterDesign,
-    ]
-  );
+    syncStarterDesign(nextDesign, "[TrackDraw new-project sync]");
+  }, [
+    createBlankDesign,
+    fitCanvas,
+    handleTabChange,
+    replaceDesign,
+    setActiveTool,
+    syncStarterDesign,
+  ]);
 
   const applyStarterLayout = useCallback(
     (layoutId: string) => {
@@ -152,7 +119,6 @@ export function useStarterExperience({
         title: getStarterLayoutTitle(layout, tStarter),
       });
       setStarterDismissed(true);
-      setStarterMode(null);
       resetSelectionState();
       closeProjectAndToolSurfaces();
       handleTabChange("2d");
@@ -179,19 +145,7 @@ export function useStarterExperience({
   return {
     starterDismissed,
     setStarterDismissed,
-    starterMode,
     shouldShowStarter,
-    gateHintDismissed,
-    desktopPathHintDismissed,
-    desktopPreviewHintDismissed,
-    review3DHintDismissed,
-    postPathNudgeDismissed,
-    showPostPathNudge,
-    dismissGateHint,
-    dismissDesktopPathHint,
-    dismissDesktopPreviewHint,
-    dismissReview3DHint,
-    dismissPostPathNudge,
     applyStarterDesign,
     applyStarterLayout,
   };

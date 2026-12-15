@@ -265,72 +265,8 @@
     "desktopSubtitle": "Choose a preset, place it on the canvas, then edit the inserted shapes normally.",
     "tipText": "Select shapes on the canvas, then use <strong>Save preset</strong> in the inspector to add your own."
   },
-  "starterOverlay": {
-    "dialog": {
-      "title": "Welcome to TrackDraw",
-      "mobileSubtitle": "Place a few gates, draw the route, check 3D, then share when the track is ready.",
-      "studioEyebrow": "Studio",
-      "desktopDescription": "Design the layout in 2D, review elevation in 3D, and share a read-only link when the track is ready.",
-      "dismissAria": "Dismiss starter dialog"
-    },
-    "hints": {
-      "gate": {
-        "badge": "Guided",
-        "title": "Place your first gate",
-        "description": "Tap or click on the canvas to drop the first gate. Add a few gates before switching to Path.",
-        "action": "Got it",
-        "dismiss": "Dismiss gate placement hint"
-      },
-      "path": {
-        "badge": "Guided",
-        "title": "Next, draw the route",
-        "description": "Place a few gates first, then switch to Path and trace the lap through them. Finish the route before checking 3D.",
-        "action": "Start path",
-        "dismiss": "Dismiss path onboarding hint"
-      },
-      "preview3d": {
-        "badge": "Preview",
-        "title": "3D works best after the route",
-        "description": "Obstacle placement already previews here, but the route is what makes elevation and fly-through review useful.",
-        "action": "Draw path in 2D",
-        "dismiss": "Dismiss 3D preview onboarding hint"
-      },
-      "review3d": {
-        "badge": "Guided",
-        "title": "Now review it in 3D",
-        "description": "Orbit around the route, check elevation and spacing, then share or export once the layout feels right.",
-        "action": "Share or export next",
-        "dismiss": "Dismiss 3D review hint"
-      },
-      "postPath": {
-        "badge": "Next step",
-        "title": "Route ready — check it in 3D",
-        "description": "Switch to the 3D tab now to review the route before refining more obstacle placement.",
-        "action": "Switch to 3D",
-        "dismiss": "Dismiss post-path 3D nudge"
-      }
-    }
-  },
   "starterFlow": {
-    "intro": {
-      "goodFirstSteps": "Good first steps"
-    },
-    "steps": {
-      "step1": {
-        "title": "Place a few gates and obstacles",
-        "description": "Start small so the course structure appears quickly."
-      },
-      "step2": {
-        "title": "Draw the race path through them",
-        "description": "The path usually makes the layout click faster than obstacle tweaking alone."
-      },
-      "step3": {
-        "title": "Check 3D, then export or share",
-        "description": "Review the route early and send a read-only link when it is ready."
-      }
-    },
     "starterLayouts": {
-      "label": "Starter layouts",
       "layouts": {
         "open-practice": {
           "name": "Open practice",
@@ -348,22 +284,6 @@
           "description": "First gate, two ladders, and a follow-up gate for quick rhythm."
         }
       }
-    },
-    "guided": {
-      "label": "Guided start",
-      "title": "Start with guidance",
-      "descriptionDesktop": "Open an empty field with `Gate` selected so you can block out the course first. Draw the path once the first obstacles are down.",
-      "descriptionMobile": "Open an empty field with Gate selected. Draw the path once the first obstacles are down."
-    },
-    "empty": {
-      "label": "Empty start",
-      "continue": "Continue with empty canvas",
-      "description": "Skip the guided start and open the empty studio instead."
-    },
-    "shortcuts": {
-      "gate": "places gates",
-      "path": "starts the route",
-      "finish": "finishes the path"
     }
   },
   "saveAsPresetDialog": {
@@ -718,5 +638,24 @@
     "types": "Types",
     "enterKey": "Enter",
     "allCollections": "All"
+  },
+  "welcome": {
+    "title": "Design your next race track",
+    "lead": "Plan a drone race course from the first gate to race day, then see it the way pilots will.",
+    "layout": {
+      "title": "Lay it out",
+      "description": "Drop gates, flags and ladders on a field to scale."
+    },
+    "fly": {
+      "title": "Fly it in 3D",
+      "description": "Check heights and fly the race line like a pilot."
+    },
+    "share": {
+      "title": "Share it",
+      "description": "Send a link or export the plan for race day."
+    },
+    "start": "Start designing",
+    "open": "Open a project",
+    "dismiss": "Close introduction"
   }
 }

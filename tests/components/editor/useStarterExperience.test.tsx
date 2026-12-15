@@ -27,7 +27,6 @@ function renderStarterExperience(
     cloudProjectsAvailable: true,
     design,
     designShapeCount: 0,
-    hasPath: false,
     syncDesignToAccount: vi.fn(async () => undefined),
     markProjectSyncFailed: vi.fn(),
     setSaveStatusLabel: vi.fn(),
@@ -74,19 +73,35 @@ describe("useStarterExperience", () => {
     vi.restoreAllMocks();
   });
 
-  it("applies a guided blank design and prepares gate placement", () => {
+  it("dismisses the welcome without replacing or syncing the existing empty design", () => {
+    const { result, options } = renderStarterExperience({
+      authUserId: "user-1",
+    });
+    expect(result.current.shouldShowStarter).toBe(true);
+    act(() => result.current.setStarterDismissed(true));
+    expect(result.current.shouldShowStarter).toBe(false);
+    expect(options.replaceDesign).not.toHaveBeenCalled();
+    expect(options.syncDesignToAccount).not.toHaveBeenCalled();
+    expect(options.setActiveTool).not.toHaveBeenCalled();
+  });
+
+  it("never introduces the editor in read-only mode", () => {
+    const { result } = renderStarterExperience({ readOnly: true });
+    expect(result.current.shouldShowStarter).toBe(false);
+  });
+
+  it("creates a blank design with the normal selection tool", () => {
     const { result, options, blankDesign } = renderStarterExperience();
 
     act(() => {
-      result.current.applyStarterDesign("gate");
+      result.current.applyStarterDesign();
     });
 
     expect(options.replaceDesign).toHaveBeenCalledWith(blankDesign);
     expect(options.handleTabChange).toHaveBeenCalledWith("2d");
-    expect(options.setActiveTool).toHaveBeenCalledWith("gate");
+    expect(options.setActiveTool).toHaveBeenCalledWith("select");
     expect(options.fitCanvas).toHaveBeenCalledOnce();
     expect(result.current.starterDismissed).toBe(true);
-    expect(result.current.starterMode).toBe("guided");
   });
 
   it("applies a starter layout and closes project/tool surfaces", () => {
@@ -117,7 +132,7 @@ describe("useStarterExperience", () => {
     });
 
     act(() => {
-      result.current.applyStarterDesign("blank");
+      result.current.applyStarterDesign();
     });
     await Promise.resolve();
 
@@ -151,7 +166,7 @@ describe("useStarterExperience", () => {
     });
 
     act(() => {
-      result.current.applyStarterDesign("blank");
+      result.current.applyStarterDesign();
     });
     await Promise.resolve();
 
