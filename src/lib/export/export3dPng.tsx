@@ -13,6 +13,7 @@ import {
   TrackSurface3D,
   MemoShape3D,
 } from "@/components/canvas/preview3d/shared-scene";
+import { updateOrbitClipping } from "@/components/canvas/preview3d/orbit-clipping";
 import { OutdoorScene } from "@/components/canvas/preview3d/outdoor-scene";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
@@ -60,6 +61,7 @@ function PresentationScene({
   currentCamera,
   transparent,
   outdoorQuality,
+  outdoorGrid,
   onReady,
   onError,
 }: {
@@ -68,6 +70,7 @@ function PresentationScene({
   currentCamera?: THREE.PerspectiveCamera;
   transparent: boolean;
   outdoorQuality: OutdoorQuality | null;
+  outdoorGrid: boolean;
   onReady: (url: string) => void;
   onError: (error: unknown) => void;
 }) {
@@ -97,8 +100,13 @@ function PresentationScene({
           new THREE.Box3().setFromObject(group.current!, true)
         );
       if (outdoorQuality) {
-        Object.assign(camera, { far: Math.max(camera.far, 500) });
-        camera.updateProjectionMatrix();
+        const bounds = new THREE.Box3().setFromObject(group.current!, true);
+        const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+        updateOrbitClipping(
+          camera,
+          scene.fog,
+          camera.position.distanceTo(sphere.center) + sphere.radius
+        );
       }
       camera.updateMatrixWorld();
       gl.setClearColor(transparent ? 0x000000 : t.bg, transparent ? 0 : 1);
@@ -134,6 +142,8 @@ function PresentationScene({
           width={design.field.width}
           height={design.field.height}
           quality={outdoorQuality}
+          gridStep={design.field.gridStep}
+          showGrid={outdoorGrid}
           fallback={
             <>
               {designLights}
@@ -181,7 +191,8 @@ export async function renderTrack3dPng(
   theme: "light" | "dark",
   currentCamera?: THREE.PerspectiveCamera,
   transparent = true,
-  outdoorQuality: OutdoorQuality | null = null
+  outdoorQuality: OutdoorQuality | null = null,
+  outdoorGrid = false
 ): Promise<string> {
   let artworkTimer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -241,6 +252,7 @@ export async function renderTrack3dPng(
                 currentCamera={currentCamera}
                 transparent={transparent}
                 outdoorQuality={transparent ? null : outdoorQuality}
+                outdoorGrid={outdoorGrid}
                 onReady={resolve}
                 onError={reject}
               />

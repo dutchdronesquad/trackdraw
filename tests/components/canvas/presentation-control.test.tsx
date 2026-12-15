@@ -8,13 +8,40 @@ import {
 } from "@/components/canvas/preview3d/presentation-control";
 import { usePresentationStore } from "@/store/presentation";
 
-beforeEach(() => usePresentationStore.getState().setMode("design"));
+beforeEach(() => {
+  usePresentationStore.getState().setMode("design");
+  usePresentationStore.getState().setOutdoorGrid(false);
+});
 afterEach(() => {
   cleanup();
   usePresentationStore.getState().setMode("design");
 });
 
 describe("3D environment controls", () => {
+  it("keeps the daylight grid independent of environment and remembers it after reload", async () => {
+    render(<PreviewEnvironmentSwitch variant="drawer" />);
+    expect(screen.queryByRole("button", { name: "Planning grid" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Daylight" }));
+    const grid = screen.getByRole("button", { name: "Planning grid" });
+    expect(grid.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(grid);
+    expect(grid.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(usePresentationStore.getState().outdoorGrid).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Daylight" }));
+    expect(
+      screen
+        .getByRole("button", { name: "Planning grid" })
+        .getAttribute("aria-pressed")
+    ).toBe("true");
+    // Rehydrate from the exact stored preference, including the independent grid state.
+    const saved = window.localStorage.getItem("trackdraw.presentation")!;
+    usePresentationStore.setState({ outdoorGrid: false });
+    window.localStorage.setItem("trackdraw.presentation", saved);
+    await usePresentationStore.persist.rehydrate();
+    expect(usePresentationStore.getState().outdoorGrid).toBe(true);
+  });
+
   it("switches between the design grid and daylight", () => {
     render(<PreviewEnvironmentSwitch variant="drawer" />);
     const grid = screen.getByRole("button", { name: "Grid" });
@@ -59,7 +86,11 @@ describe("ground marker settings", () => {
     const saved = JSON.parse(
       window.localStorage.getItem("trackdraw.presentation")!
     );
-    expect(saved.state).toEqual({ mode: "design", groundMarkers: "auto" });
+    expect(saved.state).toEqual({
+      mode: "design",
+      groundMarkers: "auto",
+      outdoorGrid: false,
+    });
     usePresentationStore.getState().setGroundMarkers("off");
   });
 });

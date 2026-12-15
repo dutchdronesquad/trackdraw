@@ -6,9 +6,15 @@ export type PresentationMode = "design" | "outdoor";
 export type GroundMarkerMode = "off" | "auto";
 
 type GroundMarkerRouteChoice = { designId: string; routeId: string };
-type SavedPresentation = { mode?: unknown; groundMarkers?: unknown };
+type SavedPresentation = {
+  mode?: unknown;
+  groundMarkers?: unknown;
+  outdoorGrid?: unknown;
+};
 
 export const usePresentationStore = create<{
+  outdoorGrid: boolean;
+  setOutdoorGrid: (visible: boolean) => void;
   mode: PresentationMode;
   setMode: (mode: PresentationMode) => void;
   /** Auto follows the first Race Line, or the one picked for this design. */
@@ -19,6 +25,8 @@ export const usePresentationStore = create<{
 }>()(
   persist(
     (set) => ({
+      outdoorGrid: false,
+      setOutdoorGrid: (outdoorGrid) => set({ outdoorGrid }),
       mode: "design",
       setMode: (mode) => set({ mode }),
       groundMarkers: "off",
@@ -29,7 +37,11 @@ export const usePresentationStore = create<{
     {
       name: "trackdraw.presentation",
       // A picked Race Line belongs to one design and session; the mode is a preference.
-      partialize: ({ mode, groundMarkers }) => ({ mode, groundMarkers }),
+      partialize: ({ mode, groundMarkers, outdoorGrid }) => ({
+        mode,
+        groundMarkers,
+        outdoorGrid,
+      }),
       merge: (saved, current) => {
         const state = saved as SavedPresentation | undefined;
         const groundMarkers: GroundMarkerMode =
@@ -38,7 +50,12 @@ export const usePresentationStore = create<{
         const daylight =
           state?.mode === "outdoor" || state?.mode === "outdoor-low";
         const mode: PresentationMode = daylight ? "outdoor" : "design";
-        return { ...current, mode, groundMarkers };
+        return {
+          ...current,
+          mode,
+          groundMarkers,
+          outdoorGrid: state?.outdoorGrid === true,
+        };
       },
     }
   )

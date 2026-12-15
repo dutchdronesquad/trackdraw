@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createOutdoorPlanningGrid } from "./outdoor-planning-grid";
 
 export type OutdoorQuality = "full" | "low";
 
@@ -47,9 +48,9 @@ function grassTexture(quality: OutdoorQuality, extent: number) {
         17;
       const mowing = Math.cos((y / size) * 8 * Math.PI) * 2.8;
       const i = (y * size + x) * 4;
-      data[i] = 102 + patch * 28 + grain + mowing;
-      data[i + 1] = 119 + patch * 20 + grain + mowing;
-      data[i + 2] = 66 + patch * 12 + grain + mowing;
+      data[i] = 78 + patch * 24 + grain * 0.65 + mowing;
+      data[i + 1] = 108 + patch * 22 + grain * 0.8 + mowing;
+      data[i + 2] = 47 + patch * 13 + grain * 0.5 + mowing;
       data[i + 3] = 255;
     }
   }
@@ -63,6 +64,53 @@ function grassTexture(quality: OutdoorQuality, extent: number) {
   texture.repeat.setScalar(extent / 24);
   texture.needsUpdate = true;
   return texture;
+}
+
+function grassMaterial(texture: THREE.Texture, quality: OutdoorQuality) {
+  const material = new THREE.MeshStandardMaterial({
+    map: texture,
+    roughness: 1,
+    ...(quality === "full" ? { bumpMap: texture, bumpScale: 0.035 } : {}),
+  });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying vec2 grassWorld;"
+      )
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ngrassWorld = (modelMatrix * vec4(transformed, 1.0)).xz;"
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+      varying vec2 grassWorld;
+      float grassHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float grassNoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(grassHash(i), grassHash(i + vec2(1, 0)), f.x),
+                   mix(grassHash(i + vec2(0, 1)), grassHash(i + 1.0), f.x), f.y);
+      }`
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+      // Blend an offset, rotated sample of the same tile to break up aerial repeats.
+      vec2 secondUV = mat2(0.8, 0.6, -0.6, 0.8) * grassWorld / 41.0;
+      diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, secondUV).rgb, 0.42);
+      float grassPatch = grassNoise(grassWorld * 0.055) * 0.65
+                  + grassNoise(grassWorld * 0.19) * 0.35;
+      diffuseColor.rgb *= mix(vec3(0.82, 0.89, 0.75), vec3(1.13, 1.07, 0.96), grassPatch);
+      // Broad, very subtle mowing bands follow the field rather than the texture tile.
+      diffuseColor.rgb *= 1.0 + sin(grassWorld.y * 0.7) * 0.018;`
+      );
+  };
+  return material;
 }
 
 function sky() {
@@ -112,6 +160,12 @@ function sky() {
                    (pow(sun, 20.0) * 0.14 + smoothstep(0.99965, 0.99985, sun) * 1.3);
           gl_FragColor = vec4(color, 1.0);
           #include <tonemapping_fragment>
+          // Fog is blended after tone mapping in Three. Match it below the
+          // horizon and keep distant ridges out of aerial course views.
+          gl_FragColor.rgb = mix(horizon, gl_FragColor.rgb, smoothstep(0.0, 0.12, h));
+          float ridge = 0.018 + 0.052 * noise(ray.xz * 6.0) + 0.012 * noise(ray.xz * 25.0);
+          float haze = smoothstep(-0.006, 0.012, ray.y) * (1.0 - smoothstep(ridge - 0.003, ridge, ray.y));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.19, 0.30, 0.24), haze * 0.46);
           #include <colorspace_fragment>
         }
       `,
@@ -126,7 +180,6 @@ function addScenery(
   group: THREE.Group,
   width: number,
   height: number,
-  span: number,
   quality: OutdoorQuality
 ) {
   const total = 72;
@@ -138,8 +191,10 @@ function addScenery(
   const crowns = new THREE.InstancedMesh(
     new THREE.IcosahedronGeometry(1, quality === "full" ? 1 : 0),
     standard("#ffffff"),
-    count * 2
+    count * 3
   );
+  // Rounded overlapping crowns keep the silhouette organic in both quality levels.
+  crowns.material.flatShading = false;
   const trunks = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.11, 0.2, 1, 5),
     standard("#685746"),
@@ -150,72 +205,56 @@ function addScenery(
   for (let i = 0; i < total; i++) {
     const index = i / stride;
     const keep = i % stride === 0;
-    const angle = (i / total) * Math.PI * 2 + (next() - 0.5) * 0.13;
+    // Small groves with clear gaps instead of a uniform ring of identical trees.
+    const grove = Math.floor(i / 6);
+    const angle = (grove / 12) * Math.PI * 2 + (next() - 0.5) * 0.38;
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
     // Intersect the ray with the field plus a buffer before adding the treeline.
     const distance =
       Math.min(
-        (width / 2 + 18) / Math.abs(dx),
-        (height / 2 + 18) / Math.abs(dz)
+        (width / 2 + 24) / Math.abs(dx),
+        (height / 2 + 24) / Math.abs(dz)
       ) +
       next() * 30 +
       (i % 3) * 7;
     const x = dx * distance;
     const z = dz * distance;
-    const treeHeight = 4 + next() * 6;
+    const treeHeight = 4.5 + next() * 6.5;
     const radius = treeHeight * (0.19 + next() * 0.11);
     transform.position.set(x, treeHeight * 0.28, z);
     transform.scale.set(1, treeHeight * 0.58, 1);
     transform.rotation.set(0, angle, 0);
     transform.updateMatrix();
     if (keep) trunks.setMatrixAt(index, transform.matrix);
-    for (let layer = 0; layer < 2; layer++) {
+    for (let layer = 0; layer < 3; layer++) {
+      const spread = layer === 0 ? 0 : radius * 0.55;
+      const branchAngle = angle + layer * 2.4;
       transform.position.set(
-        x + layer * radius * 0.46,
-        treeHeight * (0.62 + layer * 0.15),
-        z
+        x + Math.cos(branchAngle) * spread,
+        treeHeight * (layer === 0 ? 0.76 : 0.59 + next() * 0.09),
+        z + Math.sin(branchAngle) * spread
       );
       transform.scale.set(
-        radius * (1 - layer * 0.22),
-        treeHeight * 0.32,
-        radius
+        radius * (0.85 + next() * 0.25),
+        treeHeight * (layer === 0 ? 0.29 : 0.24),
+        radius * (0.85 + next() * 0.25)
       );
+      transform.rotation.set(next() * 0.3, branchAngle, next() * 0.3);
       transform.updateMatrix();
 
       color.setHSL(
-        0.24 + next() * 0.095,
-        0.26 + next() * 0.18,
-        0.14 + next() * 0.095
+        0.25 + next() * 0.065,
+        0.27 + next() * 0.12,
+        0.16 + next() * 0.07
       );
       if (keep) {
-        crowns.setMatrixAt(index * 2 + layer, transform.matrix);
-        crowns.setColorAt(index * 2 + layer, color);
+        crowns.setMatrixAt(index * 3 + layer, transform.matrix);
+        crowns.setColorAt(index * 3 + layer, color);
       }
     }
   }
   group.add(trunks, crowns);
-
-  const hills = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(1, 2),
-    standard("#637c5e"),
-    9
-  );
-  const distance =
-    Math.min(span, 120) * 0.5 + Math.hypot(width, height) / 2 + 80;
-  for (let i = 0; i < hills.count; i++) {
-    const angle = (i / hills.count) * Math.PI * 2;
-    transform.position.set(
-      Math.cos(angle) * distance,
-      -6,
-      Math.sin(angle) * distance
-    );
-    transform.rotation.set(0, -angle, 0);
-    transform.scale.set(24 + next() * 20, 18 + next() * 10, distance * 0.46);
-    transform.updateMatrix();
-    hills.setMatrixAt(i, transform.matrix);
-  }
-  group.add(hills);
 
   const shelter = new THREE.Group();
   shelter.position.set(width / 2 + 10, 0, -height / 2 - 12);
@@ -245,12 +284,17 @@ function addScenery(
 }
 
 export function outdoorGroundExtent(width: number, height: number) {
-  return Math.max(1600, Math.max(width, height) * 2 + 1000);
+  return Math.max(2000, Math.max(width, height) * 6 + 1000);
 }
 
 export function createOutdoorPresentation(
-  { width, height }: { width: number; height: number },
-  quality: OutdoorQuality
+  {
+    width,
+    height,
+    gridStep = 1,
+  }: { width: number; height: number; gridStep?: number },
+  quality: OutdoorQuality,
+  showGrid = false
 ) {
   const span = Math.max(width, height);
   const extent = outdoorGroundExtent(width, height);
@@ -260,13 +304,14 @@ export function createOutdoorPresentation(
   const texture = grassTexture(quality, extent);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(extent, extent),
-    new THREE.MeshStandardMaterial({ map: texture, roughness: 1 })
+    grassMaterial(texture, quality)
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.018;
   ground.receiveShadow = quality === "full";
   landscape.add(ground);
-  addScenery(landscape, width, height, span, quality);
+  if (showGrid) group.add(createOutdoorPlanningGrid(width, height, gridStep));
+  addScenery(landscape, width, height, quality);
 
   const sun = new THREE.DirectionalLight("#fff1d9", 2.2);
   const targetDistance = span * 0.75 + 30;

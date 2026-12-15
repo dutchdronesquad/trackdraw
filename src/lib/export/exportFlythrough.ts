@@ -394,7 +394,8 @@ export function exportFlythrough(
   themeName: FlythroughTheme,
   onProgress?: (progress: FlythroughProgress) => void,
   options?: Partial<FpvSettings>,
-  outdoorQuality: OutdoorQuality | null = null
+  outdoorQuality: OutdoorQuality | null = null,
+  outdoorGrid = false
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const shapes = getOrderedShapes(design);
@@ -461,7 +462,11 @@ export function exportFlythrough(
     let outdoor: ReturnType<typeof createOutdoorPresentation> | undefined;
     if (outdoorQuality) {
       try {
-        outdoor = createOutdoorPresentation(design.field, outdoorQuality);
+        outdoor = createOutdoorPresentation(
+          design.field,
+          outdoorQuality,
+          outdoorGrid
+        );
       } catch {
         // Retain the original render if the optional presentation cannot be created.
       }
@@ -470,7 +475,7 @@ export function exportFlythrough(
       settings.fov,
       WIDTH / HEIGHT,
       0.1,
-      500
+      Math.max(500, outdoor ? outdoor.fog.far + 1 : 0)
     );
     const ownedTextures = new Set<THREE.Texture>();
     if (outdoor) {

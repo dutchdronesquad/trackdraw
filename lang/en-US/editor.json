@@ -89,7 +89,8 @@
     "view": "View",
     "environment": "Environment",
     "environmentGrid": "Grid",
-    "environmentDaylight": "Daylight"
+    "environmentDaylight": "Daylight",
+    "environmentPlanningGrid": "Planning grid"
   },
   "statusBar": {
     "snapActive": "Snap",

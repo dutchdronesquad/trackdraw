@@ -1,3 +1,4 @@
+import { createOutdoorPlanningGrid } from "@/lib/track/outdoor-planning-grid";
 import { Component, useLayoutEffect, type ReactNode } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import {
@@ -10,10 +11,19 @@ type Props = {
   width: number;
   height: number;
   quality: OutdoorQuality;
+  gridStep?: number;
+  showGrid?: boolean;
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 };
 
-function Landscape({ width, height, quality, onGroundClick }: Props) {
+function Landscape({
+  width,
+  height,
+  quality,
+  gridStep = 1,
+  showGrid = false,
+  onGroundClick,
+}: Props) {
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
   const host = useThree((state) => state.gl);
@@ -31,6 +41,20 @@ function Landscape({ width, height, quality, onGroundClick }: Props) {
       invalidate();
     };
   }, [width, height, quality, scene, invalidate, host]);
+
+  // Keep the landscape, shadow map and grass texture alive across grid changes.
+  useLayoutEffect(() => {
+    if (!showGrid) return;
+    const grid = createOutdoorPlanningGrid(width, height, gridStep);
+    scene.add(grid);
+    invalidate();
+    return () => {
+      grid.removeFromParent();
+      grid.geometry.dispose();
+      grid.material.dispose();
+      invalidate();
+    };
+  }, [width, height, gridStep, showGrid, scene, invalidate]);
 
   const extent = outdoorGroundExtent(width, height);
   return onGroundClick ? (

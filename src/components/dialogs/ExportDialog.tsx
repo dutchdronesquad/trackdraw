@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { TrackPreview3DHandle } from "@/components/canvas/editor/TrackPreview3D";
-import { useOutdoorQuality } from "@/store/presentation";
+import { usePresentationStore, useOutdoorQuality } from "@/store/presentation";
 import { useIsTouchDevice } from "@/hooks/use-mobile";
 import { useTheme } from "@/hooks/useTheme";
 import { useLocale, useTranslations } from "use-intl";
@@ -703,6 +703,7 @@ export default function ExportDialog({
   const design = useEditor((s) => s.track.design);
   const { unitSystem } = useMeasurementUnitSystem();
   const currentTheme = useTheme();
+  const outdoorGrid = usePresentationStore((state) => state.outdoorGrid);
   const isTouch = useIsTouchDevice();
   const outdoorQuality = useOutdoorQuality(
     isTouch,
@@ -1071,7 +1072,8 @@ export default function ExportDialog({
                   exportTheme,
                   camera ?? undefined,
                   transparent3d,
-                  outdoorQuality
+                  outdoorQuality,
+                  outdoorGrid
                 );
               } catch {
                 throw new Error(t("export.messages.presentationUnavailable"));
@@ -1162,7 +1164,8 @@ export default function ExportDialog({
                   );
                 },
                 useFpvSettings.getState().settings,
-                outdoorQuality
+                outdoorQuality,
+                outdoorGrid
               );
             } finally {
               setWebmProgress(null);
