@@ -236,7 +236,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             field={field}
             frameRef={frameTrackRef}
             isTouchDevice={isMobile}
-            manageFog={!outdoorQuality}
             mobileLayout={mobileLayout}
             orbitControlsRef={orbitControlsRef}
             savedFrame={savedOrbitFrame}
