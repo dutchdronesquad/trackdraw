@@ -10,6 +10,8 @@ import {
   Type,
 } from "lucide-react";
 import type { EditorTool, Translate } from "@/lib/editor/tool-registry";
+import type { TrackElementCatalogEntry } from "@/lib/track/elements/catalog";
+import type { GateFrameProfile } from "@/lib/types";
 import { getToolLabel, toolShortcuts } from "@/lib/editor/tool-registry";
 
 function GateIcon({ className }: { className?: string }) {
@@ -25,6 +27,36 @@ function GateIcon({ className }: { className?: string }) {
       <line x1="2.5" y1="13" x2="2.5" y2="2.5" />
       <line x1="11.5" y1="13" x2="11.5" y2="2.5" />
       <line x1="2.5" y1="2.5" x2="11.5" y2="2.5" />
+    </svg>
+  );
+}
+
+/** Closed frame standing on the floor, drawn in its own outline. */
+function FrameGateIcon({
+  className,
+  profile,
+}: {
+  className?: string;
+  profile: GateFrameProfile;
+}) {
+  return (
+    <svg
+      viewBox="0 0 14 14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      {profile === "hoop" ? (
+        <circle cx="7" cy="6" r="5" />
+      ) : profile === "hexagon" ? (
+        <polygon points="1.3,6 4.15,1.1 9.85,1.1 12.7,6 9.85,10.9 4.15,10.9" />
+      ) : (
+        <rect x="2" y="1" width="10" height="10" />
+      )}
+      <line x1="1.5" y1="13" x2="12.5" y2="13" />
     </svg>
   );
 }
@@ -103,6 +135,19 @@ function BarrierIcon({ className }: { className?: string }) {
       <polyline points="9.1,4.2 10.4,6 9.1,7.8" strokeWidth="1.3" />
     </svg>
   );
+}
+
+/** Catalog rows use the preset's own outline where the tool icon would hide it. */
+export function iconForCatalogEntry(
+  entry: TrackElementCatalogEntry,
+  tool: EditorTool,
+  className: string
+): ReactNode {
+  const shape = entry.defaultShape;
+  if (shape.kind === "gate" && shape.frameProfile) {
+    return <FrameGateIcon className={className} profile={shape.frameProfile} />;
+  }
+  return iconForTool(tool, className);
 }
 
 export function iconForTool(tool: EditorTool, className: string): ReactNode {

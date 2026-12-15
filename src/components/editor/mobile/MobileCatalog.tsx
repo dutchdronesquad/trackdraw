@@ -18,7 +18,7 @@ import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import { cn } from "@/lib/utils";
 import { typeGroupIcon } from "../CatalogDialog";
 import { CatalogCollectionFilter } from "../CatalogCollectionFilter";
-import { iconForTool } from "../tool-icons";
+import { iconForCatalogEntry, iconForTool } from "../tool-icons";
 import {
   useArmedCatalogEntryId,
   useRecentPlacements,
@@ -136,7 +136,9 @@ export function MobileCatalog({
         onClick={() => pick(item)}
         className={rowClassName}
       >
-        <RowIcon armed={armed}>{iconForTool(item.toolId, "size-4.25")}</RowIcon>
+        <RowIcon armed={armed}>
+          {iconForCatalogEntry(item.entry, item.toolId, "size-4.25")}
+        </RowIcon>
         <span className="min-w-0 flex-1">
           <strong
             className={cn(
@@ -229,7 +231,7 @@ export function MobileCatalog({
       {lastPlaced && (
         <div className="border-border mt-3 flex items-center gap-3 rounded-[14px] border py-2 pr-2 pl-2.5">
           <span className="bg-brand-primary/14 text-brand-primary grid size-9 shrink-0 place-items-center rounded-[10px]">
-            {iconForTool(lastPlaced.toolId, "size-5")}
+            {iconForCatalogEntry(lastPlaced.entry, lastPlaced.toolId, "size-5")}
           </span>
           <span className="min-w-0 flex-1 text-left">
             <strong className="block truncate text-sm font-medium">

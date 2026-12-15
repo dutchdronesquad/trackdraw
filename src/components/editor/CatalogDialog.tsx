@@ -23,7 +23,7 @@ import {
 import type { EditorTool, Translate } from "@/lib/editor/tool-registry";
 import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import { CatalogCollectionFilter } from "./CatalogCollectionFilter";
-import { iconForTool } from "./tool-icons";
+import { iconForCatalogEntry, iconForTool } from "./tool-icons";
 import { useArmedCatalogEntryId } from "./useRecentPlacements";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +65,7 @@ function CatalogRow({
             : "border-border text-foreground"
         )}
       >
-        {iconForTool(item.toolId, "size-4")}
+        {iconForCatalogEntry(item.entry, item.toolId, "size-4")}
       </span>
       <span className="min-w-0">
         <strong className="block truncate text-[13.5px] font-medium">
