@@ -35,11 +35,10 @@ export const usePresentationStore = create<{
           | undefined;
         const groundMarkers: GroundMarkerMode =
           state?.groundMarkers === "auto" ? "auto" : "off";
-        const mode: PresentationMode =
-          state?.mode === "outdoor" || state?.mode === "outdoor-low"
-            ? // Low detail is chosen automatically now; keep the daylight choice.
-              "outdoor"
-            : "design";
+        // Low detail is chosen automatically now; keep the daylight choice.
+        const daylight =
+          state?.mode === "outdoor" || state?.mode === "outdoor-low";
+        const mode: PresentationMode = daylight ? "outdoor" : "design";
         return { ...current, mode, groundMarkers };
       },
     }
