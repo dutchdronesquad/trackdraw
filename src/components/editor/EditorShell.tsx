@@ -12,7 +12,7 @@ import { useEditorDialogs } from "./useEditorDialogs";
 import { useManualProjectSave } from "./useManualProjectSave";
 import { useStarterExperience } from "./useStarterExperience";
 import { EditorWorkspace } from "./EditorWorkspace";
-import { EditorStarterOverlay } from "./EditorStarterOverlay";
+import { StudioWelcomeDialog } from "./StudioWelcomeDialog";
 import { EditorDialogsHost } from "./EditorDialogsHost";
 import type { TrackCanvasHandle } from "@/components/canvas/editor/TrackCanvas";
 import type { TrackPreview3DHandle } from "@/components/canvas/editor/TrackPreview3D";
@@ -488,19 +488,7 @@ export default function EditorShell({
 
   const {
     setStarterDismissed,
-    starterMode,
     shouldShowStarter: starterShouldShow,
-    gateHintDismissed,
-    desktopPathHintDismissed,
-    desktopPreviewHintDismissed,
-    review3DHintDismissed,
-    postPathNudgeDismissed,
-    showPostPathNudge,
-    dismissGateHint,
-    dismissDesktopPathHint,
-    dismissDesktopPreviewHint,
-    dismissReview3DHint,
-    dismissPostPathNudge,
     applyStarterDesign,
     applyStarterLayout,
   } = useStarterExperience({
@@ -509,7 +497,6 @@ export default function EditorShell({
     cloudProjectsAvailable,
     design,
     designShapeCount: designShapes.length,
-    hasPath,
     syncDesignToAccount,
     markProjectSyncFailed,
     setSaveStatusLabel,
@@ -808,41 +795,13 @@ export default function EditorShell({
             onFlyModeChange={setMobileFlyModeActive}
             onResumeSelectedPath={handleResumeSelectedPath}
             overlay={
-              <EditorStarterOverlay
-                readOnly={readOnly}
+              <StudioWelcomeDialog
                 isMobile={isMobile}
-                shouldShowStarter={shouldShowStarter}
-                onDismissStarter={() => setStarterDismissed(true)}
-                starterMode={starterMode}
-                tab={tab}
-                designShapeCount={designShapes.length}
-                activeTool={activeTool}
-                hasPath={hasPath}
-                gateHintDismissed={gateHintDismissed}
-                onDismissGateHint={dismissGateHint}
-                desktopPathHintDismissed={desktopPathHintDismissed}
-                onDismissDesktopPathHint={dismissDesktopPathHint}
-                desktopPreviewHintDismissed={desktopPreviewHintDismissed}
-                onDismissDesktopPreviewHint={dismissDesktopPreviewHint}
-                review3DHintDismissed={review3DHintDismissed}
-                onDismissReview3DHint={dismissReview3DHint}
-                showPostPathNudge={showPostPathNudge}
-                postPathNudgeDismissed={postPathNudgeDismissed}
-                onDismissPostPathNudge={dismissPostPathNudge}
-                onApplyStarterDesign={applyStarterDesign}
-                onApplyStarterLayout={applyStarterLayout}
-                onStartPathTool={() => setActiveTool("polyline")}
-                onGoTo2DAndStartPath={() => {
-                  handleTabChange("2d");
-                  setActiveTool("polyline");
-                }}
-                onShareAndDismissReview={() => {
-                  setShareOpen(true);
-                  dismissReview3DHint();
-                }}
-                onGoTo3DAndDismissNudge={() => {
-                  handleTabChange("3d");
-                  dismissPostPathNudge();
+                open={shouldShowStarter}
+                onDismiss={() => setStarterDismissed(true)}
+                onOpenProject={() => {
+                  setStarterDismissed(true);
+                  setProjectManagerOpen(true);
                 }}
               />
             }
@@ -1209,7 +1168,7 @@ export default function EditorShell({
           )}
           onNewProject={() => {
             snapshotCurrentDesign();
-            applyStarterDesign("blank");
+            applyStarterDesign();
             setNewProjectOpen(false);
             setMobileToolsOpen(false);
           }}

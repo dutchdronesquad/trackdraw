@@ -59,7 +59,7 @@ The inspector separates obstacle type and dimensions from appearance. Select mul
 
 ## Start without an account
 
-Open the Studio and work immediately. Projects are stored in the browser, can be restored to earlier versions, and can be imported, exported, and temporarily shared without signing in. An account adds cross-device sync, durable published links, embeds, and share management.
+The Studio opens with a short introduction: choose **Start designing** for an empty field or **Open a project** to continue an existing design. Projects are stored in the browser, can be restored to earlier versions, and can be imported, exported, and temporarily shared without signing in. An account adds cross-device sync, durable published links, embeds, and share management.
 
 You can archive personal projects from Studio’s Cloud projects list. Archiving revokes their share links while keeping copies already saved on your devices.
 
