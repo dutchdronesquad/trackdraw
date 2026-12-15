@@ -74,8 +74,8 @@ const MODES: Array<{ mode: GroundMarkerMode; key: "off" | "auto" }> = [
 ];
 
 /**
- * Off or Auto, with the Race Line and what the preview found. Reads the
- * design itself, so the 3D View menu and the mobile View panel share it.
+ * Off or Auto, with a Race Line choice when the course has several. Reads
+ * the design itself, so the 3D View menu and the mobile View panel share it.
  */
 export function GroundMarkerSettings({
   variant,
@@ -84,27 +84,12 @@ export function GroundMarkerSettings({
 }) {
   const t = useTranslations("editor.preview3dOverlay.groundMarkers");
   const shapes = useEditor(selectDesignShapes);
-  const field = useEditor((state) => state.track.design.field);
   const mode = usePresentationStore((state) => state.groundMarkers);
   const setMode = usePresentationStore((state) => state.setGroundMarkers);
   const setRoute = usePresentationStore((state) => state.setGroundMarkerRoute);
   const routes = useRaceLines(shapes);
   const { designId, route } = useGroundMarkerRoute(routes);
-  const { preview } = useGroundMarkerPreview(shapes, field);
   const overlay = variant === "overlay";
-  const muted = overlay ? "text-sky-50/65" : "text-muted-foreground";
-
-  const status = preview
-    ? preview.limited
-      ? t("limit")
-      : preview.markers.length
-        ? t("count", { count: preview.markers.length })
-        : t("empty")
-    : null;
-  const gaps = [
-    preview && preview.omissions.nearPass > 0 ? t("nearPass") : null,
-    preview && preview.omissions.elevation > 0 ? t("elevation") : null,
-  ].filter(Boolean);
 
   return (
     <div className="space-y-2">
@@ -150,53 +135,30 @@ export function GroundMarkerSettings({
           );
         })}
       </div>
-      {routes.length === 0 ? (
-        <p className={cn("text-xs", muted)}>{t("noRoute")}</p>
-      ) : null}
-      {mode === "auto" && route ? (
-        <>
-          {routes.length > 1 ? (
-            <Select
-              value={route.id}
-              onValueChange={(routeId) => setRoute({ designId, routeId })}
-            >
-              <SelectTrigger
-                aria-label={t("raceLine")}
-                className={cn(
-                  "w-full text-xs",
-                  overlay
-                    ? "h-8 border-white/12 bg-transparent text-sky-50/92"
-                    : "h-11"
-                )}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {routes.map((item, index) => (
-                  <SelectItem key={item.id} value={item.id}>
-                    {routeLabel(t, item, index)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : null}
-          {status ? (
-            <p role="status" className={cn("text-xs", muted)}>
-              {routes.length > 1
-                ? status
-                : `${routeLabel(t, route, 0)}, ${status}`}
-            </p>
-          ) : null}
-          {gaps.map((gap) => (
-            <p key={gap} className={cn("text-xs", muted)}>
-              {gap}
-            </p>
-          ))}
-          {/* The desktop View menu shows this as its footer. */}
-          {!overlay ? (
-            <p className={cn("text-xs", muted)}>{t("projection")}</p>
-          ) : null}
-        </>
+      {mode === "auto" && routes.length > 1 && route ? (
+        <Select
+          value={route.id}
+          onValueChange={(routeId) => setRoute({ designId, routeId })}
+        >
+          <SelectTrigger
+            aria-label={t("raceLine")}
+            className={cn(
+              "w-full text-xs",
+              overlay
+                ? "h-8 border-white/12 bg-transparent text-sky-50/92"
+                : "h-11"
+            )}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {routes.map((item, index) => (
+              <SelectItem key={item.id} value={item.id}>
+                {routeLabel(t, item, index)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       ) : null}
     </div>
   );

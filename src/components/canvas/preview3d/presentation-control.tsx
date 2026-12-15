@@ -1,4 +1,4 @@
-import { ChevronDown, Grid3x3, Layers, Sun } from "lucide-react";
+import { ChevronDown, Grid3x3, Layers, Sun, Triangle } from "lucide-react";
 import { GroundMarkerSettings } from "./ground-marker-controls";
 import { useTranslations } from "use-intl";
 import {
@@ -80,16 +80,6 @@ export function PreviewEnvironmentSwitch({
   );
 }
 
-function GroundMarkerDots({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <circle cx="5" cy="17" r="2" fill="currentColor" />
-      <circle cx="12" cy="13" r="2" fill="currentColor" />
-      <circle cx="19" cy="9" r="2" fill="currentColor" />
-    </svg>
-  );
-}
-
 /**
  * Desktop View menu in the 3D viewport. Phones reach the same switch through
  * the View panel in the bottom navigation.
@@ -114,7 +104,11 @@ export function PreviewViewControl() {
           <span className="flex items-center gap-1 border-l border-white/14 pl-2 text-sky-50/70">
             <StateIcon className="size-3.5" aria-hidden="true" />
             {groundMarkers === "auto" ? (
-              <GroundMarkerDots className="size-3.5 text-amber-300" />
+              // The cone tool's icon: markers are drawn as standard cones.
+              <Triangle
+                className="size-3.5 fill-orange-400/80 text-orange-400"
+                aria-hidden="true"
+              />
             ) : null}
             <ChevronDown className="size-3.5" aria-hidden="true" />
           </span>
@@ -134,11 +128,6 @@ export function PreviewViewControl() {
           {tMarkers("label")}
         </p>
         <GroundMarkerSettings variant="overlay" />
-        {groundMarkers === "auto" ? (
-          <p className="-mx-3 mt-3 -mb-3 border-t border-white/8 px-3 py-2.5 text-xs text-sky-50/65">
-            {tMarkers("projection")}
-          </p>
-        ) : null}
       </PopoverContent>
     </Popover>
   );
