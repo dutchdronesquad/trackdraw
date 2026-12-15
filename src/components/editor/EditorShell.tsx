@@ -17,7 +17,9 @@ import { EditorDialogsHost } from "./EditorDialogsHost";
 import type { TrackCanvasHandle } from "@/components/canvas/editor/TrackCanvas";
 import type { TrackPreview3DHandle } from "@/components/canvas/editor/TrackPreview3D";
 import { getEditorShellSelectionState } from "@/lib/editor/shell-view-model";
-import { catalogPlacementToolIds } from "@/lib/editor/placement-catalog";
+import { toolCatalogEntryIds } from "@/lib/editor/tool-registry";
+import { CatalogDialog } from "./CatalogDialog";
+import { usePlacementHistory } from "@/store/placement-history";
 import { createDefaultDesign, serializeDesign } from "@/lib/track/design";
 import { type EditorTool, type Translate } from "@/lib/editor/tool-registry";
 import { loadProject } from "@/lib/projects";
@@ -544,11 +546,28 @@ export default function EditorShell({
     setMobilePathBuilderPinnedOpen(false);
   }, [activeTool, mobileDraftPathState.active]);
 
+  useEffect(() => {
+    const id =
+      activePlacementElementId[activeTool] ?? toolCatalogEntryIds[activeTool];
+    if (!readOnly && id) usePlacementHistory.getState().remember(id);
+  }, [activeTool, activePlacementElementId, readOnly]);
+
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const catalogReturnFocusRef = useRef<HTMLElement | null>(null);
+  const openCatalog = useCallback(() => {
+    catalogReturnFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setCatalogOpen(true);
+  }, []);
+
   const handlePlacementElementSelect = useCallback(
     (tool: EditorTool, entryId: TrackElementCatalogId) => {
       setSelection([]);
       setMobileMultiSelectEnabled(false);
       setMobilePathBuilderPinnedOpen(false);
+      usePlacementHistory.getState().remember(entryId);
       setActivePlacementElementId(tool, entryId);
       setActiveTool(tool);
       setMobileToolsOpen(false);
@@ -669,11 +688,21 @@ export default function EditorShell({
 
   return (
     <>
+      {!readOnly && (
+        <CatalogDialog
+          open={catalogOpen}
+          onOpenChange={setCatalogOpen}
+          onSelect={handlePlacementElementSelect}
+          returnFocusRef={catalogReturnFocusRef}
+        />
+      )}
       <div
         className={`bg-background text-foreground relative flex overflow-hidden ${managedProject ? "h-full min-h-0" : "h-dvh"}`}
       >
         {!readOnly && (
           <Toolbar
+            onOpenCatalog={openCatalog}
+            onSelectPlacementElement={handlePlacementElementSelect}
             onImport={managedProject ? undefined : () => setImportOpen(true)}
             onExport={() => setExportOpen(true)}
             onOpenProjectManager={
@@ -987,10 +1016,7 @@ export default function EditorShell({
               }
               setMobilePathBuilderPinnedOpen(tool === "polyline");
               setActiveTool(tool);
-              // Keep drawer open for catalog tools so the type list stays visible
-              if (!catalogPlacementToolIds.includes(tool)) {
-                setMobileToolsOpen(false);
-              }
+              setMobileToolsOpen(false);
             }}
             onSetMobileToolsOpen={setMobileToolsOpen}
             onSetMobileViewOpen={setMobileViewOpen}

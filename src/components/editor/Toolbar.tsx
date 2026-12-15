@@ -2,7 +2,10 @@ import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { browserLazy } from "@/lib/browser-lazy";
 import { Link } from "@tanstack/react-router";
-import { getToolbarToolGroups } from "@/components/editor/tool-icons";
+import {
+  getToolbarToolGroups,
+  iconForTool,
+} from "@/components/editor/tool-icons";
 import { useTheme } from "@/hooks/useTheme";
 import {
   Tooltip,
@@ -22,6 +25,10 @@ import {
   SidebarProvider,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
+import { LayoutGrid } from "lucide-react";
+import { useRecentPlacements } from "./useRecentPlacements";
+import type { EditorTool } from "@/lib/editor/tool-registry";
+import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 import { useEditor } from "@/store/editor";
@@ -66,7 +73,22 @@ function TrackDrawIcon({ className }: { className?: string }) {
   );
 }
 
+interface SidebarAction {
+  key: string;
+  label: string;
+  tooltip?: string;
+  icon: React.ReactNode;
+  shortcut?: string;
+  active: boolean;
+  onClick: () => void;
+}
+
 interface ToolbarProps {
+  onOpenCatalog: () => void;
+  onSelectPlacementElement: (
+    tool: EditorTool,
+    id: TrackElementCatalogId
+  ) => void;
   onImport?: () => void;
   onExport: () => void;
   onOpenProjectManager?: () => void;
@@ -96,6 +118,8 @@ function AccountMenuFallback({ collapsed }: { collapsed: boolean }) {
 }
 
 export default function Toolbar({
+  onOpenCatalog,
+  onSelectPlacementElement,
   onImport,
   onExport,
   onOpenProjectManager,
@@ -105,7 +129,13 @@ export default function Toolbar({
 }: ToolbarProps) {
   const t = useTranslations("editor");
   const tShapes = useTranslations("shapes") as unknown as Translate;
-  const toolbarToolGroups = getToolbarToolGroups(tShapes);
+  const tCatalog = useTranslations("editor.catalog");
+  const toolEntries = getToolbarToolGroups(tShapes).flatMap(
+    (group) => group.tools
+  );
+  const toolEntry = (id: EditorTool) =>
+    toolEntries.find((tool) => tool.id === id)!;
+  const recentPlacements = useRecentPlacements();
   const activeTool = useEditor((state) => state.ui.activeTool);
   const { setActiveTool } = useUiActions();
   const { setSelection } = useSessionActions();
@@ -140,15 +170,152 @@ export default function Toolbar({
     };
   }, [showAccountMenu]);
 
-  function handleToolSelect(
-    tool: (typeof toolbarToolGroups)[number]["tools"][number]["id"]
-  ) {
+  function handleToolSelect(tool: EditorTool) {
     setSelection([]);
     if (tool === "preset") {
       onOpenPresets();
       return;
     }
     setActiveTool(tool);
+  }
+
+  const sidebarGroups: {
+    key: string;
+    title?: string;
+    items: SidebarAction[];
+  }[] = [
+    {
+      key: "canvas",
+      items: (["select", "grab", "polyline"] as const).map((id) => {
+        const tool = toolEntry(id);
+        return {
+          key: id,
+          label:
+            id === "grab"
+              ? tCatalog("pan")
+              : id === "polyline"
+                ? tCatalog("drawRoute")
+                : tool.label,
+          icon: tool.icon,
+          shortcut: tool.shortcut,
+          active: activeTool === id,
+          onClick: () => handleToolSelect(id),
+        };
+      }),
+    },
+    {
+      key: "place",
+      title: tCatalog("place"),
+      items: [
+        {
+          key: "catalog",
+          label: tCatalog("title"),
+          icon: <LayoutGrid className="size-3.5" />,
+          active: false,
+          onClick: onOpenCatalog,
+        },
+      ],
+    },
+    {
+      key: "recent",
+      title: tCatalog("recent"),
+      items: recentPlacements.map((item) => ({
+        key: item.entry.id,
+        label: item.shortName,
+        tooltip: `${item.shortName} · ${item.collection}`,
+        icon: iconForTool(item.toolId, "size-3.5"),
+        active: item.active,
+        onClick: () => onSelectPlacementElement(item.toolId, item.entry.id),
+      })),
+    },
+    {
+      key: "layouts",
+      title: tCatalog("layouts"),
+      items: isSignedIn
+        ? [
+            {
+              key: "preset",
+              label: toolEntry("preset").label,
+              icon: toolEntry("preset").icon,
+              active: activeTool === "preset",
+              onClick: () => handleToolSelect("preset"),
+            },
+          ]
+        : [],
+    },
+  ];
+
+  function renderSidebarAction(item: SidebarAction) {
+    const { active } = item;
+    if (collapsed) {
+      return (
+        <Tooltip>
+          <TooltipTrigger
+            onClick={item.onClick}
+            aria-label={item.tooltip ?? item.label}
+            aria-pressed={active}
+            className={cn(
+              "flex h-9 w-full items-center justify-center rounded-xl border transition-colors duration-150",
+              active
+                ? "border-brand-primary/30 bg-brand-primary/14 text-brand-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+                : "text-sidebar-foreground/90 hover:border-border/80 hover:bg-muted hover:text-foreground border-transparent"
+            )}
+          >
+            {item.icon}
+          </TooltipTrigger>
+          <TooltipContent side="right" sideOffset={8}>
+            <span>{item.tooltip ?? item.label}</span>
+            {item.shortcut ? (
+              <span className="ml-2 inline-flex">
+                <Kbd className="h-4 min-w-4 px-1 font-mono text-[9px] shadow-none">
+                  {item.shortcut}
+                </Kbd>
+              </span>
+            ) : null}
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+    return (
+      <SidebarMenuButton
+        aria-pressed={active}
+        onClick={item.onClick}
+        title={item.tooltip}
+        className={cn(
+          "relative h-9 gap-2.5 overflow-hidden rounded-xl border transition-all duration-150 active:scale-[0.985]",
+          active
+            ? "border-brand-primary/30 bg-brand-primary/14 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+            : "text-sidebar-foreground hover:border-border/80 hover:bg-muted hover:text-foreground border-transparent"
+        )}
+      >
+        {active && (
+          <span className="bg-brand-primary/12 absolute inset-0 rounded-lg" />
+        )}
+        <span
+          className={cn(
+            "flex size-4 shrink-0 items-center justify-center transition-colors",
+            active
+              ? "text-brand-primary"
+              : "text-sidebar-foreground/90 group-hover/menu-button:text-foreground"
+          )}
+        >
+          {item.icon}
+        </span>
+        <span className="flex-1 truncate text-[13px]">{item.label}</span>
+        {item.shortcut && (
+          <Kbd
+            className={cn(
+              "h-4 min-w-4 px-1 font-mono text-[9px] leading-none shadow-none",
+              active
+                ? "bg-brand-primary/10 text-foreground/55"
+                : "bg-muted/80 text-muted-foreground/80"
+            )}
+          >
+            {item.shortcut}
+          </Kbd>
+        )}
+      </SidebarMenuButton>
+    );
   }
 
   function renderFooterAction({
@@ -246,102 +413,27 @@ export default function Toolbar({
         </SidebarHeader>
 
         <SidebarContent className="gap-0 py-2">
-          {toolbarToolGroups.map((group, gi) => (
-            <SidebarGroup key={gi} className="px-2 py-0">
-              {gi > 0 &&
-                (collapsed ? (
-                  <SidebarSeparator className="my-2" />
-                ) : group.title ? (
-                  <SidebarGroupLabel className="text-sidebar-foreground/70 h-8 text-[11px] tracking-widest uppercase">
-                    {group.title}
-                  </SidebarGroupLabel>
-                ) : (
-                  <div className="h-2" />
-                ))}
-              <SidebarMenu className="gap-0 space-y-1">
-                {group.tools
-                  .filter((tool) => tool.id !== "preset" || isSignedIn)
-                  .map((tool) => {
-                    const active = tool.id === activeTool;
-                    const btn = (
-                      <SidebarMenuButton
-                        aria-pressed={active}
-                        onClick={() => handleToolSelect(tool.id)}
-                        className={cn(
-                          "relative h-9 overflow-hidden rounded-xl border transition-all duration-150 active:scale-[0.985]",
-                          collapsed ? "justify-center px-0" : "gap-2.5",
-                          active
-                            ? "border-brand-primary/30 bg-brand-primary/14 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-                            : "text-sidebar-foreground hover:border-border/80 hover:bg-muted hover:text-foreground border-transparent"
-                        )}
-                      >
-                        {active && (
-                          <span className="bg-brand-primary/12 absolute inset-0 rounded-lg" />
-                        )}
-                        <span
-                          className={cn(
-                            "flex size-4 shrink-0 items-center justify-center transition-colors",
-                            active
-                              ? "text-brand-primary"
-                              : "text-sidebar-foreground/90 group-hover/menu-button:text-foreground"
-                          )}
-                        >
-                          {tool.icon}
-                        </span>
-                        {!collapsed && (
-                          <span className="flex-1 truncate text-[13px]">
-                            {tool.label}
-                          </span>
-                        )}
-                        {!collapsed && tool.shortcut && (
-                          <Kbd
-                            className={cn(
-                              "h-4 min-w-4 px-1 font-mono text-[9px] leading-none shadow-none",
-                              active
-                                ? "bg-brand-primary/10 text-foreground/55"
-                                : "bg-muted/80 text-muted-foreground/80"
-                            )}
-                          >
-                            {tool.shortcut}
-                          </Kbd>
-                        )}
-                      </SidebarMenuButton>
-                    );
-                    return (
-                      <SidebarMenuItem key={tool.id}>
-                        {collapsed ? (
-                          <Tooltip>
-                            <TooltipTrigger
-                              onClick={() => handleToolSelect(tool.id)}
-                              className={cn(
-                                "flex h-9 w-full items-center justify-center rounded-xl border transition-colors duration-150",
-                                active
-                                  ? "border-brand-primary/30 bg-brand-primary/14 text-brand-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-                                  : "text-sidebar-foreground/90 hover:border-border/80 hover:bg-muted hover:text-foreground border-transparent"
-                              )}
-                            >
-                              {tool.icon}
-                            </TooltipTrigger>
-                            <TooltipContent side="right" sideOffset={8}>
-                              <span>{tool.label}</span>
-                              {tool.shortcut ? (
-                                <span className="ml-2 inline-flex">
-                                  <Kbd className="h-4 min-w-4 px-1 font-mono text-[9px] shadow-none">
-                                    {tool.shortcut}
-                                  </Kbd>
-                                </span>
-                              ) : null}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          btn
-                        )}
-                      </SidebarMenuItem>
-                    );
-                  })}
-              </SidebarMenu>
-            </SidebarGroup>
-          ))}
+          {sidebarGroups.map((group, gi) =>
+            group.items.length ? (
+              <SidebarGroup key={group.key} className="px-2 py-0">
+                {gi > 0 &&
+                  (collapsed ? (
+                    <SidebarSeparator className="my-2" />
+                  ) : group.title ? (
+                    <SidebarGroupLabel className="text-sidebar-foreground/70 h-8 text-[11px] tracking-widest uppercase">
+                      {group.title}
+                    </SidebarGroupLabel>
+                  ) : null)}
+                <SidebarMenu className="gap-0 space-y-1">
+                  {group.items.map((item) => (
+                    <SidebarMenuItem key={item.key}>
+                      {renderSidebarAction(item)}
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroup>
+            ) : null
+          )}
         </SidebarContent>
 
         <SidebarFooter className="border-border/60 gap-0 border-t p-2">
