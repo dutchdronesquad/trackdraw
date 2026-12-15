@@ -3,6 +3,7 @@ import {
   findNearestSnapPoint,
   findNearestSnapTarget,
   findNearestSnapTargetWithRoutes,
+  getMagneticSnapRadiusMeters,
   resolveSnapPosition,
 } from "@/lib/canvas/snap";
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
@@ -320,5 +321,37 @@ describe("canvas snap helpers", () => {
         candidates: [],
       })
     ).toEqual({ x: 3.6, y: 4.8 });
+  });
+});
+
+describe("magnetic snap radius", () => {
+  it("follows the grid step so close items stay apart on a fine grid", () => {
+    expect(getMagneticSnapRadiusMeters(1)).toBe(1.5);
+    expect(getMagneticSnapRadiusMeters(0.25)).toBeCloseTo(0.375);
+    expect(getMagneticSnapRadiusMeters(0.01)).toBeCloseTo(0.15);
+    expect(getMagneticSnapRadiusMeters(Number.NaN)).toBe(1.5);
+  });
+
+  it("keeps a gate dragged 0.8 m from another gate in place on a 0.25 m grid", () => {
+    const gate: Shape = {
+      id: "whoop-gate",
+      kind: "gate",
+      x: 2,
+      y: 2,
+      rotation: 0,
+      width: 0.6,
+      height: 0.6,
+    };
+
+    expect(
+      resolveSnapPosition({
+        pos: { x: 2.8, y: 2 },
+        snapToGrid: true,
+        snapToShapes: true,
+        gridStep: 0.25,
+        magneticRadiusMeters: getMagneticSnapRadiusMeters(0.25),
+        candidates: [gate],
+      })
+    ).toEqual({ x: 2.75, y: 2 });
   });
 });

@@ -7,6 +7,7 @@ import { MeasurementUnitToggle } from "@/components/MeasurementUnitToggle";
 import { MapReferenceDialog } from "@/components/map-reference/MapReferenceDialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { MIN_GRID_STEP_METERS } from "@/lib/canvas/snap";
 import { getShapeKindLabel, type Translate } from "@/lib/track/items/registry";
 import {
   getInventoryComparison,
@@ -475,7 +476,7 @@ export function ProjectLayoutInspectorView({
             valueMeters={design.field.gridStep}
             unitSystem={unitSystem}
             onChange={(value) => updateField({ gridStep: value })}
-            minMeters={0.5}
+            minMeters={MIN_GRID_STEP_METERS}
           />
         </Row>
       </Section>

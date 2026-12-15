@@ -18,6 +18,7 @@ import {
   TRACKDRAW_GATE_ELEMENT_ID,
 } from "@/lib/track/elements/catalog";
 import {
+  getFrameGateBuildDetail,
   getFrameGateSizeLabel,
   getFrameProfilePatch,
 } from "@/lib/track/frame-gate";
@@ -172,6 +173,39 @@ describe("frame gate labels", () => {
         shapesTranslate
       )?.text
     ).toBe("1.97 ft across flats");
+  });
+});
+
+describe("frame gate build detail", () => {
+  it("gives the crew floor height, outside size and hexagon points", () => {
+    const detail = (gate: GateShape) =>
+      getFrameGateBuildDetail(gate, "metric", shapesTranslate);
+
+    expect(
+      detail({
+        ...placeGate(TINY_WHOOP_SQUARE_GATE_ELEMENT_ID),
+        width: 0.6,
+        height: 0.5,
+        thick: 0.03,
+        elevation: 0.2,
+      })
+    ).toBe("Opening 0.2 m off the floor · outside 0.66 m × 0.56 m");
+    expect(
+      detail({
+        ...placeGate(TINY_WHOOP_HEXAGON_GATE_ELEMENT_ID),
+        width: 0.6,
+        thick: 0.03,
+        elevation: 0.25,
+      })
+    ).toBe(
+      "0.69 m point to point · opening 0.25 m off the floor · outside 0.76 m × 0.66 m"
+    );
+    expect(
+      detail({
+        ...placeGate(TRACKDRAW_GATE_ELEMENT_ID),
+        frameProfile: undefined,
+      })
+    ).toBeNull();
   });
 });
 

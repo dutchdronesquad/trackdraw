@@ -1,4 +1,7 @@
-import { normalizeFrameGateDimensions } from "@trackdraw/schema/geometry/frame-gate";
+import {
+  getFrameGateLayout,
+  normalizeFrameGateDimensions,
+} from "@trackdraw/schema/geometry/frame-gate";
 import type { Translate } from "@/lib/track/items/registry";
 import {
   formatMeasurement,
@@ -42,6 +45,36 @@ export function getFrameGateSizeLabel(
       height: format(height),
     }),
   };
+}
+
+/**
+ * Build dimensions for the setup crew: how high the opening sits above the
+ * floor and the outside size of the frame. A hexagon also gets its
+ * point-to-point width, since crews measure both across flats and across
+ * points.
+ */
+export function getFrameGateBuildDetail(
+  shape: GateShape,
+  unitSystem: MeasurementUnitSystem,
+  tShapes: Translate
+): string | null {
+  if (!shape.frameProfile) return null;
+  const layout = getFrameGateLayout(shape);
+  const format = (meters: number) =>
+    formatMeasurement(meters, unitSystem, { precision: 2 });
+  const values = {
+    elevation: format(layout.elevation),
+    outerWidth: format(layout.outerWidth),
+    outerHeight: format(layout.outerHeight),
+  };
+
+  if (shape.frameProfile === "hexagon") {
+    return tShapes("frameGate.buildDetailHexagon", {
+      ...values,
+      pointToPoint: format(layout.clearWidth),
+    });
+  }
+  return tShapes("frameGate.buildDetail", values);
 }
 
 /**
