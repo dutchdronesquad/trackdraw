@@ -11,6 +11,7 @@ const toolProps: React.ComponentProps<typeof ToolsControls> = {
   activeTool: "gate",
   canRedo: false,
   canUndo: true,
+  onOpenCatalog: vi.fn(),
   onRedo: vi.fn(),
   onSelectPlacementElement: vi.fn(),
   onSelectTool: vi.fn(),
@@ -41,49 +42,15 @@ describe("mobile editor controls", () => {
     cleanup();
   });
 
-  it("keeps tool drawer controls large enough for mobile taps", () => {
+  it("keeps canvas actions, Catalog and undo/redo reachable with mobile tap targets", () => {
     render(<ToolsControls {...toolProps} />);
-
-    expect(screen.getByRole("button", { name: "Undo" }).className).toContain(
-      "min-h-12"
-    );
-    expect(screen.getByRole("button", { name: "Redo" }).className).toContain(
-      "min-h-12"
-    );
-    expect(screen.getByText("Track items")).toBeTruthy();
-    expect(screen.getByText("Canvas tools")).toBeTruthy();
-    expect(
-      screen
-        .getAllByRole("button", { name: /Gate/ })
-        .some((button) => button.className.includes("min-h-14"))
-    ).toBe(true);
-    const catalogToolHeaders = screen
-      .getAllByRole("button")
-      .filter((button) => button.className.includes("min-h-14"));
-    for (const button of catalogToolHeaders) {
-      const iconWrapper = button.querySelector("span");
-      expect(iconWrapper?.className).toContain("bg-slate-950");
-      expect(iconWrapper?.className).toContain("text-white");
-      expect(iconWrapper?.className).not.toContain("opacity-");
+    for (const name of ["Undo", "Redo", "Catalog", "Select", "Grab", "Path"]) {
+      expect(screen.getByRole("button", { name }).className).toContain(
+        "min-h-12"
+      );
     }
-    const pathButton = screen.getByRole("button", {
-      name: "Path Draw or edit the race line",
-    });
-    const startPadsButton = screen.getByRole("button", {
-      name: "Start Pads Mark launch or timing pads",
-    });
-    const mobileButtons = screen.getAllByRole("button");
-    expect(mobileButtons.indexOf(pathButton)).toBeLessThan(
-      mobileButtons.indexOf(startPadsButton)
-    );
-    expect(pathButton.className).toContain("min-h-14");
-    expect(pathButton.querySelectorAll("span").item(2).className).toContain(
-      "truncate"
-    );
-    expect(pathButton.querySelectorAll("span").item(3).className).toContain(
-      "truncate"
-    );
-    expect(screen.getByText("Draw or edit the race line")).toBeTruthy();
+    expect(screen.getByText("Recent")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gate" })).toBeNull();
   });
 
   it("keeps view drawer actions and toggles at mobile target size", () => {

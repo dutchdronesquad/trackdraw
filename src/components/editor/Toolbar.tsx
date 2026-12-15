@@ -22,6 +22,10 @@ import {
   SidebarProvider,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
+import { LibraryBig } from "lucide-react";
+import { RecentPlacements } from "./RecentPlacements";
+import type { EditorTool } from "@/lib/editor/tool-registry";
+import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 import { useEditor } from "@/store/editor";
@@ -67,6 +71,11 @@ function TrackDrawIcon({ className }: { className?: string }) {
 }
 
 interface ToolbarProps {
+  onOpenCatalog: () => void;
+  onSelectPlacementElement: (
+    tool: EditorTool,
+    id: TrackElementCatalogId
+  ) => void;
   onImport?: () => void;
   onExport: () => void;
   onOpenProjectManager?: () => void;
@@ -96,6 +105,8 @@ function AccountMenuFallback({ collapsed }: { collapsed: boolean }) {
 }
 
 export default function Toolbar({
+  onOpenCatalog,
+  onSelectPlacementElement,
   onImport,
   onExport,
   onOpenProjectManager,
@@ -105,7 +116,17 @@ export default function Toolbar({
 }: ToolbarProps) {
   const t = useTranslations("editor");
   const tShapes = useTranslations("shapes") as unknown as Translate;
-  const toolbarToolGroups = getToolbarToolGroups(tShapes);
+  const toolbarToolGroups = [
+    {
+      title: "",
+      tools: getToolbarToolGroups(tShapes)
+        .flatMap((group) => group.tools)
+        .filter(({ id }) =>
+          ["select", "grab", "polyline", "preset"].includes(id)
+        ),
+    },
+  ];
+  const tCatalog = useTranslations("editor.catalog");
   const activeTool = useEditor((state) => state.ui.activeTool);
   const { setActiveTool } = useUiActions();
   const { setSelection } = useSessionActions();
@@ -313,6 +334,8 @@ export default function Toolbar({
                           <Tooltip>
                             <TooltipTrigger
                               onClick={() => handleToolSelect(tool.id)}
+                              aria-label={tool.label}
+                              aria-pressed={active}
                               className={cn(
                                 "flex h-9 w-full items-center justify-center rounded-xl border transition-colors duration-150",
                                 active
@@ -342,6 +365,31 @@ export default function Toolbar({
               </SidebarMenu>
             </SidebarGroup>
           ))}
+          <SidebarSeparator className="my-2" />
+          <SidebarGroup className="px-2 py-0">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  aria-label={tCatalog("title")}
+                  onClick={onOpenCatalog}
+                  className={cn(
+                    "h-10 rounded-xl",
+                    collapsed ? "justify-center px-0" : "gap-2.5"
+                  )}
+                  title={tCatalog("title")}
+                >
+                  <LibraryBig className="size-4 shrink-0" />
+                  {!collapsed && <span>{tCatalog("title")}</span>}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+            <div className="mt-3">
+              <RecentPlacements
+                collapsed={collapsed}
+                onSelect={onSelectPlacementElement}
+              />
+            </div>
+          </SidebarGroup>
         </SidebarContent>
 
         <SidebarFooter className="border-border/60 gap-0 border-t p-2">

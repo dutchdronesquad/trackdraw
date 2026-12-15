@@ -105,7 +105,7 @@ function BarrierIcon({ className }: { className?: string }) {
   );
 }
 
-function iconForTool(tool: EditorTool, className: string): ReactNode {
+export function iconForTool(tool: EditorTool, className: string): ReactNode {
   switch (tool) {
     case "select":
       return <MousePointer2 className={className} />;

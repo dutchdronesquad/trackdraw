@@ -156,9 +156,7 @@ export function EditorWorkspace({
               syncSplitView={split.active}
               showObstacleNumbers={showObstacleNumbers}
             />
-            {show2D && !readOnly && !isMobile ? (
-              <ElementPlacementControl />
-            ) : null}
+            {show2D && !readOnly ? <ElementPlacementControl /> : null}
           </div>
           {hasVisited3D || show3D ? (
             <div

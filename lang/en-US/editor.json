@@ -662,5 +662,23 @@
     "copied": "Copied",
     "noPanels": "No panels registered yet",
     "flip": "flip"
+  },
+  "catalog": {
+    "title": "Catalog",
+    "description": "Find an item by type or collection, then place it on your track.",
+    "search": "Search items…",
+    "navigation": "Browse catalog",
+    "type": "Type",
+    "collection": "Collection",
+    "all": "All items",
+    "results": "Catalog items",
+    "count": "{count, plural, one {# item} other {# items}}",
+    "empty": "No matching items. Try another search or category.",
+    "hint": "Choose an item to place it repeatedly. Esc cancels placement. Press / to search.",
+    "recent": "Recent",
+    "recentEmpty": "Items you choose appear here for quick placement.",
+    "armed": "Placing {name}",
+    "cancel": "Cancel placement",
+    "escapeKey": "Esc"
   }
 }

@@ -221,6 +221,10 @@ Compare the initial orbit view, **Fit course**, and **Focus item** in Studio and
 
 Orbit framing uses placed items, the rendered race line, and labels anchored near the course. The field supplies the bounds for an empty course. The FPV fly-through follows the route at its own FOV, and PNG export fits the supplied export scene at the image's aspect ratio. For replay overview, fit the union of the static course box and the currently relevant pilot extents. Advance a separate box with `updateOverviewBounds` so pilots entering the overview fit immediately and zoom-in eases when they leave. A follow shot can use the same `CameraFrame` world-space pose with a camera position and aim point derived from the pilot's position and heading. Smooth the pose over elapsed time, and clear the sampled pose and bounds when seeking or changing tracks.
 
+## Studio catalog
+
+Studio uses the Catalog + Recent sidebar: Select, Pan and Path remain direct canvas actions, while Catalog browses existing items by type, collection or search. Both browsing modes arm the same catalog identity. The five most recently armed items are local UI preferences under `trackdraw.placement-history`, independent of project data and undo history. Mobile exposes Catalog and Recent through Tools. Choosing an item closes the picker and keeps repeated placement active; Escape or the placement indicator cancels it. Existing placement shortcuts remain available. Inspector edits do not change the placement preset.
+
 ## Flow-Specific Checks
 
 Editor changes:

@@ -91,6 +91,7 @@ interface EditorMobilePanelsProps {
   onOpenInspector: () => void;
   onOpenReadOnlyMenu: () => void;
   onOpenTools: () => void;
+  onOpenCatalog: () => void;
   onOpenView: () => void;
   onRotateSelection: (delta: number) => void;
   onResumeSelectedPath: (shapeId?: string) => void;
@@ -411,6 +412,7 @@ export function EditorMobilePanels({
   onOpenInspector,
   onOpenReadOnlyMenu,
   onOpenTools,
+  onOpenCatalog,
   onOpenView,
   onRotateSelection,
   onResumeSelectedPath,
@@ -549,6 +551,7 @@ export function EditorMobilePanels({
             </button>
             <button
               type="button"
+              data-catalog-mobile-return
               onClick={openToolsDrawer}
               className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white landscape:gap-0.5 landscape:px-1.5 landscape:py-1.5"
             >
@@ -744,6 +747,7 @@ export function EditorMobilePanels({
           bodyClassName="space-y-4 pt-3 pb-4"
         >
           <ToolsControls
+            onOpenCatalog={onOpenCatalog}
             activeTool={activeTool}
             activePlacementElementId={activePlacementElementId}
             canRedo={canRedo}
