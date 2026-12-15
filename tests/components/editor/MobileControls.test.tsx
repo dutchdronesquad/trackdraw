@@ -11,7 +11,6 @@ const toolProps: React.ComponentProps<typeof ToolsControls> = {
   activeTool: "gate",
   canRedo: false,
   canUndo: true,
-  onOpenCatalog: vi.fn(),
   onRedo: vi.fn(),
   onSelectPlacementElement: vi.fn(),
   onSelectTool: vi.fn(),
@@ -42,15 +41,22 @@ describe("mobile editor controls", () => {
     cleanup();
   });
 
-  it("keeps canvas actions, Catalog and undo/redo reachable with mobile tap targets", () => {
+  it("keeps canvas actions, the catalog and undo/redo reachable on mobile", () => {
     render(<ToolsControls {...toolProps} />);
-    for (const name of ["Undo", "Redo", "Catalog", "Select", "Grab", "Path"]) {
+    for (const name of ["Undo", "Redo"]) {
       expect(screen.getByRole("button", { name }).className).toContain(
         "min-h-12"
       );
     }
-    expect(screen.getByText("Recent")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Gate" })).toBeNull();
+    for (const name of ["Select", "Pan", "Draw route"]) {
+      expect(screen.getByRole("button", { name }).className).toContain(
+        "min-h-10"
+      );
+    }
+    expect(
+      screen.getByRole("textbox", { name: "Search the catalog" })
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Gates/ })).toBeTruthy();
   });
 
   it("keeps view drawer actions and toggles at mobile target size", () => {

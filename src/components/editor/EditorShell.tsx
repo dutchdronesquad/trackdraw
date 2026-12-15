@@ -555,17 +555,12 @@ export default function EditorShell({
   const [catalogOpen, setCatalogOpen] = useState(false);
   const catalogReturnFocusRef = useRef<HTMLElement | null>(null);
   const openCatalog = useCallback(() => {
-    // The persistent mobile Tools trigger survives its drawer being closed.
-    catalogReturnFocusRef.current = document.activeElement?.closest(
-      '[data-slot="mobile-drawer-content"]'
-    )
-      ? document.querySelector<HTMLElement>("[data-catalog-mobile-return]")
-      : document.activeElement instanceof HTMLElement
+    catalogReturnFocusRef.current =
+      document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    setMobileToolsOpen(false);
     setCatalogOpen(true);
-  }, [setMobileToolsOpen]);
+  }, []);
 
   const handlePlacementElementSelect = useCallback(
     (tool: EditorTool, entryId: TrackElementCatalogId) => {
@@ -1010,7 +1005,6 @@ export default function EditorShell({
               setMobileMultiSelectEnabled(false);
               setSelection([]);
             }}
-            onOpenCatalog={openCatalog}
             onSelectPlacementElement={handlePlacementElementSelect}
             onSelectTool={(tool) => {
               setSelection([]);

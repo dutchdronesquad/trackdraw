@@ -9,8 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CatalogDialog } from "@/components/editor/CatalogDialog";
-import { TooltipProvider } from "@/components/AppTooltip";
-import { RecentPlacements } from "@/components/editor/RecentPlacements";
+import { MobileCatalog } from "@/components/editor/mobile/MobileCatalog";
 import { ElementPlacementControl } from "@/components/editor/ElementPlacementControl";
 import { usePlacementHistory } from "@/store/placement-history";
 import { useEditor } from "@/store/editor";
@@ -57,9 +56,10 @@ describe("Studio catalog", () => {
     const user = userEvent.setup();
     const { onSelect, onOpenChange } = dialog();
     await user.click(screen.getByRole("tab", { name: "Collection" }));
-    await user.click(screen.getByRole("button", { name: "MultiGP" }));
+    await user.click(screen.getByRole("button", { name: /^MultiGP/ }));
+    expect(screen.getByText("Ladders")).toBeTruthy();
     await user.type(screen.getByRole("textbox"), "5x5 gate");
-    const gate = screen.getByRole("button", { name: /MultiGP Standard Gate/ });
+    const gate = screen.getByRole("button", { name: /^Standard Gate 5x5/ });
     await user.click(gate);
     expect(onSelect).toHaveBeenCalledWith(
       "gate",
@@ -77,7 +77,7 @@ describe("Studio catalog", () => {
     window.addEventListener("keydown", canvasKey);
     try {
       fireEvent.keyDown(search, { key: "ArrowDown" });
-      const cone = screen.getByRole("button", { name: /Cone TrackDraw/ });
+      const cone = screen.getByRole("button", { name: /^Cone(?!s)/ });
       expect(document.activeElement).toBe(cone);
       fireEvent.keyDown(cone, { key: "g" });
       expect(canvasKey).not.toHaveBeenCalled();
@@ -100,7 +100,40 @@ describe("Studio catalog", () => {
     await user.type(screen.getByRole("textbox"), "gym bench");
     expect(screen.getByText(/No matching items/)).toBeTruthy();
   });
-  it("rearms a recent exact variant without changing the design or history", async () => {
+  it("groups types in the design order and marks the armed entry", async () => {
+    const user = userEvent.setup();
+    useEditor
+      .getState()
+      .setActivePlacementElementId(
+        "gate",
+        MULTIGP_STANDARD_GATE_5X5_ELEMENT_ID
+      );
+    useEditor.getState().setActiveTool("gate");
+    dialog();
+    const nav = screen.getByRole("navigation", { name: "Types" });
+    expect(
+      [...nav.querySelectorAll("button")].map((button) =>
+        button.textContent?.replace(/\d+$/, "")
+      )
+    ).toEqual([
+      "All items",
+      "Gates",
+      "Ladders",
+      "Towers",
+      "Dive gates",
+      "Barriers",
+      "Flags",
+      "Cones",
+      "Markers",
+    ]);
+    await user.click(screen.getByRole("button", { name: /^Gates/ }));
+    const armed = screen.getByRole("button", {
+      name: /^Standard Gate 5x5/,
+    });
+    expect(armed.getAttribute("aria-pressed")).toBe("true");
+    useEditor.getState().setActiveTool("select");
+  });
+  it("re-arms the last placed exact variant from mobile Tools without changing the design", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
     usePlacementHistory
@@ -108,18 +141,39 @@ describe("Studio catalog", () => {
       .remember(MULTIGP_STANDARD_GATE_5X5_ELEMENT_ID);
     const design = useEditor.getState().track.design;
     render(
-      <TooltipProvider>
-        <RecentPlacements onSelect={onSelect} collapsed />
-      </TooltipProvider>
+      <MobileCatalog
+        activeTool="select"
+        onSelectPlacementElement={onSelect}
+        onSelectTool={vi.fn()}
+      />
     );
-    await user.click(
-      screen.getByRole("button", { name: /MultiGP Standard Gate/ })
-    );
+    expect(screen.getByText("Last placed, MultiGP")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Again/ }));
     expect(onSelect).toHaveBeenCalledWith(
       "gate",
       MULTIGP_STANDARD_GATE_5X5_ELEMENT_ID
     );
     expect(useEditor.getState().track.design).toBe(design);
+  });
+  it("browses a collection on mobile and returns to the category list", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(
+      <MobileCatalog
+        activeTool="select"
+        onSelectPlacementElement={onSelect}
+        onSelectTool={vi.fn()}
+      />
+    );
+    await user.click(screen.getByRole("tab", { name: "Collection" }));
+    await user.click(screen.getByRole("button", { name: /^MultiGP/ }));
+    expect(screen.getByRole("heading", { name: "MultiGP" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Hurdle/ }));
+    expect(onSelect).toHaveBeenCalledWith("barrier", expect.any(String));
+    await user.click(
+      screen.getByRole("button", { name: "Back to collections" })
+    );
+    expect(screen.getByRole("tab", { name: "Collection" })).toBeTruthy();
   });
   it("cancels a single-entry armed tool without modifying placed items", async () => {
     const user = userEvent.setup();
