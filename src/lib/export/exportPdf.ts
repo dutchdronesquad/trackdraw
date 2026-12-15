@@ -14,6 +14,7 @@ import { formatFieldSize, formatMeasurement } from "@/lib/track/units";
 import type { TrackDesign } from "../types";
 import {
   designToSvg,
+  getExportPixelsPerMeter,
   type Export2DOptions,
   type ExportTheme,
 } from "./exportSvg";
@@ -83,10 +84,11 @@ async function renderDesignPngDataUrl(
   const svgString = designToSvg(design, theme, options);
   const svgBlob = new Blob([svgString], { type: "image/svg+xml" });
   const svgUrl = URL.createObjectURL(svgBlob);
+  const ppm = getExportPixelsPerMeter(design);
   const dataUrl = await loadSvgAsPng(
     svgUrl,
-    Math.round(design.field.width * design.field.ppm * 2),
-    Math.round(design.field.height * design.field.ppm * 2)
+    Math.round(design.field.width * ppm * 2),
+    Math.round(design.field.height * ppm * 2)
   );
   URL.revokeObjectURL(svgUrl);
   return dataUrl;

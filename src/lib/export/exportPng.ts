@@ -1,6 +1,7 @@
 import type { TrackDesign } from "../types";
 import {
   designToSvg,
+  getExportPixelsPerMeter,
   type Export2DOptions,
   type ExportTheme,
 } from "./exportSvg";
@@ -13,8 +14,9 @@ export async function exportPng(
   options?: Export2DOptions
 ): Promise<void> {
   const svgString = designToSvg(design, theme, options);
-  const W = design.field.width * design.field.ppm;
-  const H = design.field.height * design.field.ppm;
+  const ppm = getExportPixelsPerMeter(design);
+  const W = design.field.width * ppm;
+  const H = design.field.height * ppm;
 
   const svgBlob = new Blob([svgString], { type: "image/svg+xml" });
   const svgUrl = URL.createObjectURL(svgBlob);

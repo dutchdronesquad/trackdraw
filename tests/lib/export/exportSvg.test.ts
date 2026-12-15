@@ -6,6 +6,7 @@ import { gateToSvg } from "@/lib/export/svg/gate";
 import {
   createCatalogShapeDraft,
   RACEGOW_GATE_ELEMENT_ID,
+  TINY_WHOOP_TUNNEL_ELEMENT_ID,
 } from "@/lib/track/elements/catalog";
 import type { GateShape } from "@/lib/types";
 import { normalizeDesign } from "@/lib/track/design";
@@ -80,6 +81,47 @@ describe("exportSvg", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("keeps compact Race Pack maps readable and numbers the tunnel", () => {
+    const design = createDesign();
+    design.field = { ...design.field, width: 8, height: 6, gridStep: 0.1 };
+    design.title = "Tiny Whoop validation 1099";
+    const tunnel = {
+      id: "tiny-tunnel",
+      ...createCatalogShapeDraft(TINY_WHOOP_TUNNEL_ELEMENT_ID, {
+        x: 5.5,
+        y: 2,
+        includeCatalogMetadata: true,
+      }),
+    };
+    const compact = normalizeDesign({
+      ...design,
+      shapeById: {
+        [tunnel.id]: tunnel,
+        route: {
+          id: "route",
+          kind: "polyline",
+          x: 0,
+          y: 0,
+          rotation: 0,
+          points: [
+            { x: 5.5, y: 0 },
+            { x: 5.5, y: 4 },
+          ],
+        },
+      },
+      shapeOrder: [tunnel.id, "route"],
+    });
+    const svg = designToSvg(compact, "light");
+    const document = new DOMParser().parseFromString(svg, "image/svg+xml");
+    const root = document.documentElement;
+    // Fixed-size badges and footer text need enough intrinsic pixels even
+    // when the field is only a few metres wide.
+    expect(Number(root.getAttribute("width"))).toBeGreaterThanOrEqual(800);
+    expect(Number(root.getAttribute("height"))).toBeGreaterThanOrEqual(600);
+    expect(svg).toContain(">1</text>");
+    expect(design.field.ppm).toBe(20);
   });
 
   it("renders a complete svg with escaped text and footer metadata", () => {

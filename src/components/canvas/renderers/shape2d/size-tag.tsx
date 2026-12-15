@@ -5,9 +5,11 @@ export type SizeTagGlyph = (props: {
   x: number;
   radius: number;
   color: string;
+  strokeWidth: number;
 }) => ReactNode;
 
 interface SizeTagProps {
+  viewportScale?: number;
   glyph: SizeTagGlyph;
   /** Half the item's local footprint across and along, in canvas pixels. */
   halfDepth: number;
@@ -22,6 +24,7 @@ interface SizeTagProps {
 /** Level pill with a small glyph and a measurement, placed above an item. */
 export function SizeTag({
   glyph,
+  viewportScale = 1,
   halfDepth,
   halfWidth,
   isDark,
@@ -35,7 +38,9 @@ export function SizeTag({
     Math.abs(Math.sin(angle)) * halfWidth +
     Math.abs(Math.cos(angle)) * halfDepth;
 
-  const fontSize = Math.min(16, Math.max(7, ppm * 0.16));
+  // Annotations follow screen pixels, rather than growing with small-field zoom.
+  const fontSize =
+    Math.min(16, Math.max(10, ppm * 0.16)) / Math.max(0.15, viewportScale);
   const glyphSize = fontSize * 0.9;
   const padX = fontSize * 0.6;
   const gap = fontSize * 0.4;
@@ -57,9 +62,14 @@ export function SizeTag({
           fill={isDark ? "#0f172a" : "#ffffff"}
           opacity={0.92}
           stroke={isDark ? "#334155" : "#cbd5e1"}
-          strokeWidth={1}
+          strokeWidth={1 / Math.max(0.15, viewportScale)}
         />
-        {glyph({ x: glyphX, radius, color: ink })}
+        {glyph({
+          x: glyphX,
+          radius,
+          color: ink,
+          strokeWidth: 1 / Math.max(0.15, viewportScale),
+        })}
         <Text
           x={glyphX + radius + gap}
           y={-fontSize / 2}
