@@ -14,6 +14,7 @@ import {
   PRESENTATION_FOV,
   type CameraFrame,
 } from "@/lib/track/camera-framing";
+import { updateOrbitClipping } from "./orbit-clipping";
 import type { Shape } from "@/lib/types";
 import { getCourseFramingBounds, getItemFramingBounds } from "./framing-bounds";
 import {
@@ -35,27 +36,6 @@ type Transition = {
 const MIN_DISTANCE = 1;
 const TRANSITION_SECONDS = 0.55;
 
-function updateOrbitClipping(
-  camera: THREE.PerspectiveCamera,
-  fog: THREE.Fog | THREE.FogExp2 | null,
-  courseDepth: number,
-  manageFog: boolean
-) {
-  // Keep visible course geometry clear at overview distances, even for
-  // imported layouts that extend well beyond the field.
-  const far = Math.max(500, courseDepth + 100);
-  if (camera.far !== far || camera.near !== 0.05) {
-    camera.near = 0.05;
-    camera.far = far;
-    camera.updateProjectionMatrix();
-  }
-  // The daylight field brings its own fog distances for its horizon.
-  if (manageFog && fog instanceof THREE.Fog) {
-    fog.near = Math.max(80, courseDepth + 4);
-    fog.far = Math.max(260, fog.near + 150);
-  }
-}
-
 function saveOrbitFrame(
   savedFrame: RefObject<CameraFrame | null>,
   position: THREE.Vector3,
@@ -75,7 +55,6 @@ export function OrbitCamera({
   field,
   frameRef,
   isTouchDevice,
-  manageFog = true,
   mobileLayout,
   orbitControlsRef,
   savedFrame,
@@ -87,7 +66,6 @@ export function OrbitCamera({
   field: { width: number; height: number };
   frameRef: RefObject<FrameTrack | null>;
   isTouchDevice: boolean;
-  manageFog?: boolean;
   mobileLayout: boolean;
   orbitControlsRef: RefObject<OrbitControlsImpl | null>;
   savedFrame: RefObject<CameraFrame | null>;
@@ -271,7 +249,7 @@ export function OrbitCamera({
       controls.update();
 
     const courseDepth = camera.position.distanceTo(range.center) + range.radius;
-    updateOrbitClipping(camera, scene.fog, courseDepth, manageFog);
+    updateOrbitClipping(camera, scene.fog, courseDepth);
     // While disabled (fly-through, item drags) the camera is not the orbit's.
     if (enabled) saveOrbitFrame(savedFrame, camera.position, controls.target);
   });
