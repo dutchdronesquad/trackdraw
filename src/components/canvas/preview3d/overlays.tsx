@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import {
+  Focus,
   Move3D,
   MoveVertical,
   Play,
   Pause,
   Route,
   RotateCcw,
+  Scan,
   Wind,
   SlidersHorizontal,
   X,
@@ -18,6 +20,12 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/AppTooltip";
 import { Kbd } from "@/components/ui/kbd";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -220,6 +228,128 @@ export function AxisGizmoOverlay({
         </svg>
       </div>
     </div>
+  );
+}
+
+const cameraButton =
+  "inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-sky-50/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
+
+function isTypingTarget(target: EventTarget | null) {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+  );
+}
+
+function CameraFramingButton({
+  disabled,
+  icon,
+  label,
+  shortcut,
+  onClick,
+}: {
+  disabled: boolean;
+  icon: ReactNode;
+  label: string;
+  shortcut: string;
+  onClick: () => void;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className={cameraButton}
+          aria-label={label}
+          aria-keyshortcuts={shortcut === "." ? "Period" : shortcut}
+          disabled={disabled}
+          onClick={onClick}
+        >
+          {icon}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="left" className="flex items-center gap-2">
+        {label}
+        <Kbd className="bg-white/12 font-mono text-[10.5px] text-neutral-50/75">
+          {shortcut}
+        </Kbd>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
+ * Camera actions sit as one group directly under the axis gizmo, in the same
+ * glass as the 3D hints. Home fits the course; "." focuses the selected item.
+ */
+export function CameraFramingOverlay({
+  active,
+  disabled,
+  focusItemId,
+  onFrame,
+  showGizmo,
+}: {
+  active: boolean;
+  disabled: boolean;
+  focusItemId?: string;
+  onFrame: (itemId?: string) => void;
+  showGizmo: boolean;
+}) {
+  const t = useTranslations("editor.preview3dOverlay");
+
+  useEffect(() => {
+    if (!active || disabled) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isTypingTarget(event.target)
+      )
+        return;
+      if (event.key === "Home") {
+        event.preventDefault();
+        onFrame();
+      } else if (event.key === "." && focusItemId) {
+        event.preventDefault();
+        onFrame(focusItemId);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [active, disabled, focusItemId, onFrame]);
+
+  return (
+    <TooltipProvider delayDuration={300}>
+      <div
+        role="group"
+        aria-label={t("camera")}
+        className={cn(
+          "absolute z-20 flex flex-col gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/72 p-[3px] shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none",
+          // Centred under the 86px gizmo, or in its corner when it is hidden.
+          showGizmo ? "top-[106px] right-[34px]" : "top-3 right-3"
+        )}
+      >
+        <CameraFramingButton
+          disabled={disabled}
+          icon={<Scan className="size-4" aria-hidden="true" />}
+          label={t("fitCourse")}
+          shortcut={t("fitCourseShortcut")}
+          onClick={() => onFrame()}
+        />
+        {focusItemId ? (
+          <CameraFramingButton
+            disabled={disabled}
+            icon={<Focus className="size-4" aria-hidden="true" />}
+            label={t("focusItem")}
+            shortcut="."
+            onClick={() => onFrame(focusItemId)}
+          />
+        ) : null}
+      </div>
+    </TooltipProvider>
   );
 }
 
