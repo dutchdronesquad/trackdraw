@@ -4,7 +4,7 @@ import { browserLazy } from "@/lib/browser-lazy";
 import { Link } from "@tanstack/react-router";
 import {
   getToolbarToolGroups,
-  iconForTool,
+  iconForCatalogEntry,
 } from "@/components/editor/tool-icons";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -223,7 +223,7 @@ export default function Toolbar({
         key: item.entry.id,
         label: item.shortName,
         tooltip: `${item.shortName} · ${item.collection}`,
-        icon: iconForTool(item.toolId, "size-3.5"),
+        icon: iconForCatalogEntry(item.entry, item.toolId, "size-3.5"),
         active: item.active,
         onClick: () => onSelectPlacementElement(item.toolId, item.entry.id),
       })),
