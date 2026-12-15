@@ -162,6 +162,8 @@
   "frameGate": {
     "sizeRectangle": "{width} × {height}",
     "sizeHoop": "Ø {size}",
-    "sizeHexagon": "{size} across flats"
+    "sizeHexagon": "{size} across flats",
+    "buildDetail": "Opening {elevation} off the floor · outside {outerWidth} × {outerHeight}",
+    "buildDetailHexagon": "{pointToPoint} point to point · opening {elevation} off the floor · outside {outerWidth} × {outerHeight}"
   }
 }

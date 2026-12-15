@@ -4,6 +4,23 @@ import type { PolylineShape, Shape } from "@/lib/types";
 type SnapPoint = { x: number; y: number };
 
 const ROUTE_WAYPOINT_SNAP_RADIUS_RATIO = 0.55;
+const MAGNETIC_SNAP_RADIUS_GRID_RATIO = 1.5;
+
+/** Smallest grid step the editor accepts, for sub-metre indoor layouts. */
+export const MIN_GRID_STEP_METERS = 0.1;
+
+/**
+ * Radius in which a dragged item snaps to a nearby item, route waypoint or
+ * grid line. It follows the grid step, so a fine grid also allows items to be
+ * placed close together without jumping onto each other.
+ */
+export function getMagneticSnapRadiusMeters(gridStep: number) {
+  const step =
+    Number.isFinite(gridStep) && gridStep > 0
+      ? Math.max(gridStep, MIN_GRID_STEP_METERS)
+      : 1;
+  return step * MAGNETIC_SNAP_RADIUS_GRID_RATIO;
+}
 const ROUTE_WAYPOINT_SNAP_RADIUS_MAX_METERS = 0.65;
 
 function isFiniteNumber(value: unknown): value is number {
