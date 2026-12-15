@@ -64,9 +64,9 @@ export function PreviewEnvironmentSwitch({
                       : "text-sky-50/70 hover:text-white"
                   )
                 : cn(
-                    "focus-visible:ring-ring/50 text-xs focus-visible:ring-2",
+                    "focus-visible:ring-ring/50 border border-transparent text-xs focus-visible:ring-2",
                     selected
-                      ? "bg-background text-foreground shadow-xs"
+                      ? "border-brand-primary/60 bg-brand-primary/38 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
                       : "text-muted-foreground hover:text-foreground"
                   )
             )}
