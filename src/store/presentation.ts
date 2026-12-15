@@ -6,6 +6,7 @@ export type PresentationMode = "design" | "outdoor";
 export type GroundMarkerMode = "off" | "auto";
 
 type GroundMarkerRouteChoice = { designId: string; routeId: string };
+type SavedPresentation = { mode?: unknown; groundMarkers?: unknown };
 
 export const usePresentationStore = create<{
   mode: PresentationMode;
@@ -30,9 +31,7 @@ export const usePresentationStore = create<{
       // A picked Race Line belongs to one design and session; the mode is a preference.
       partialize: ({ mode, groundMarkers }) => ({ mode, groundMarkers }),
       merge: (saved, current) => {
-        const state = saved as
-          | { mode?: unknown; groundMarkers?: unknown }
-          | undefined;
+        const state = saved as SavedPresentation | undefined;
         const groundMarkers: GroundMarkerMode =
           state?.groundMarkers === "auto" ? "auto" : "off";
         // Low detail is chosen automatically now; keep the daylight choice.
