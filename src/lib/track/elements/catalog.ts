@@ -44,6 +44,11 @@ export const MULTIGP_HURDLE_ELEMENT_ID = "multigp-hurdle";
 // RaceGOW elements
 export const RACEGOW_GATE_ELEMENT_ID = "racegow-gate";
 
+// Tiny Whoop practice frames
+export const TINY_WHOOP_SQUARE_GATE_ELEMENT_ID = "tiny-whoop-square-gate";
+export const TINY_WHOOP_HOOP_ELEMENT_ID = "tiny-whoop-hoop";
+export const TINY_WHOOP_HEXAGON_GATE_ELEMENT_ID = "tiny-whoop-hexagon-gate";
+
 export type TrackElementCatalogId =
   // TrackDraw
   | typeof TRACKDRAW_GATE_ELEMENT_ID
@@ -72,7 +77,11 @@ export type TrackElementCatalogId =
   | typeof MULTIGP_LAUNCH_GATE_7X6_ELEMENT_ID
   | typeof MULTIGP_HURDLE_ELEMENT_ID
   // RaceGOW
-  | typeof RACEGOW_GATE_ELEMENT_ID;
+  | typeof RACEGOW_GATE_ELEMENT_ID
+  // Tiny Whoop
+  | typeof TINY_WHOOP_SQUARE_GATE_ELEMENT_ID
+  | typeof TINY_WHOOP_HOOP_ELEMENT_ID
+  | typeof TINY_WHOOP_HEXAGON_GATE_ELEMENT_ID;
 
 type PlaceableCatalogShape = Exclude<Shape, PolylineShape>;
 export type TrackElementShapeDraft = ShapeDraft<PlaceableCatalogShape>;
@@ -462,6 +471,33 @@ const pvcSetGateVisual = {
   },
 } satisfies GateVisualSpec;
 
+/**
+ * Tiny Whoop practice frames stand on the floor as one closed frame. These are
+ * editable practice defaults, not an organization's official sizes.
+ */
+const TINY_WHOOP_ORGANIZATION = "Tiny Whoop";
+const TINY_WHOOP_FRAME_THICKNESS_METERS = 0.03;
+const TINY_WHOOP_FRAME_ELEVATION_METERS = 0.15;
+const tinyWhoopFrameGateDefaults = {
+  ...frameOnlyGateDefaults,
+  thick: TINY_WHOOP_FRAME_THICKNESS_METERS,
+  elevation: TINY_WHOOP_FRAME_ELEVATION_METERS,
+} satisfies TrackElementShapeDraft;
+const tinyWhoopSources = [
+  {
+    label: "MultiGP Tiny Whoop UTT layout",
+    url: "https://www.multigp.com/wp-content/uploads/2017/12/MultiGP-universal-time-trial-7-tiny-whutt.pdf",
+  },
+  {
+    label: "BETAFPV racing hoop",
+    url: "https://betafpv.com/products/racing-circle-gate-4-pcs",
+  },
+  {
+    label: "iFlight modular Tiny Whoop gates",
+    url: "https://iflight-rc.eu/en/products/3d-printed-tiny-whoop-gates-with-optional-led-lighting",
+  },
+] satisfies TrackElementSource[];
+
 const panelFrameTowerVisual = {
   kind: "tower",
   variant: "panel-frame",
@@ -600,6 +636,75 @@ export const trackElementCatalog = [
     render2d: { icon: "gate" },
     render3d: { modelHint: "pvc-set-gate" },
     visual: pvcSetGateVisual,
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: TINY_WHOOP_SQUARE_GATE_ELEMENT_ID,
+    name: "Tiny Whoop Square Gate",
+    organization: TINY_WHOOP_ORGANIZATION,
+    kind: "gate",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      widthMeters: 0.5,
+      heightMeters: 0.5,
+      display: { unitSystem: "metric", label: "50 x 50 cm" },
+    },
+    defaultShape: {
+      ...tinyWhoopFrameGateDefaults,
+      frameProfile: "rectangle",
+      width: 0.5,
+      height: 0.5,
+    },
+    tags: ["practice", "whoop", "indoor", "frame"],
+    sources: tinyWhoopSources,
+    render2d: { icon: "gate" },
+    render3d: { modelHint: "closed-frame-gate" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: TINY_WHOOP_HOOP_ELEMENT_ID,
+    name: "Tiny Whoop Hoop",
+    organization: TINY_WHOOP_ORGANIZATION,
+    kind: "gate",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      widthMeters: 0.5,
+      heightMeters: 0.5,
+      display: { unitSystem: "metric", label: "Ø 50 cm" },
+    },
+    defaultShape: {
+      ...tinyWhoopFrameGateDefaults,
+      frameProfile: "hoop",
+      width: 0.5,
+      height: 0.5,
+    },
+    tags: ["practice", "whoop", "indoor", "frame", "hoop"],
+    sources: [tinyWhoopSources[1], tinyWhoopSources[0], tinyWhoopSources[2]],
+    render2d: { icon: "gate" },
+    render3d: { modelHint: "closed-frame-gate" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: TINY_WHOOP_HEXAGON_GATE_ELEMENT_ID,
+    name: "Tiny Whoop Hexagon Gate",
+    organization: TINY_WHOOP_ORGANIZATION,
+    kind: "gate",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      widthMeters: 0.6,
+      heightMeters: 0.6,
+      display: { unitSystem: "metric", label: "60 cm across flats" },
+    },
+    defaultShape: {
+      ...tinyWhoopFrameGateDefaults,
+      frameProfile: "hexagon",
+      width: 0.6,
+      height: 0.6,
+    },
+    tags: ["practice", "whoop", "indoor", "frame", "hexagon"],
+    sources: [tinyWhoopSources[2], tinyWhoopSources[0], tinyWhoopSources[1]],
+    render2d: { icon: "gate" },
+    render3d: { modelHint: "closed-frame-gate" },
     exportHints: { simulatorFriendly: false },
   },
   {
@@ -1513,6 +1618,22 @@ export function getCatalogEntriesByKind<
   return (trackElementCatalog as readonly TrackElementCatalogEntry[]).filter(
     (entry): entry is TrackElementCatalogEntry & { kind: K } =>
       entry.kind === kind
+  );
+}
+
+/**
+ * Whether a placed element keeps its catalog identity in `shape.meta.catalog`.
+ * Generic TrackDraw items do not need it, except barriers whose variants share
+ * one shape kind. Every other collection does, so the inspector, Race Pack and
+ * viewer snapshot can tell its presets apart.
+ */
+export function shouldStoreTrackElementCatalogIdentity(
+  entry: TrackElementCatalogEntry
+): boolean {
+  return (
+    entry.official === true ||
+    entry.kind === "barrier" ||
+    (entry.organization !== undefined && entry.organization !== "TrackDraw")
   );
 }
 

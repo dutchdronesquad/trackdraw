@@ -1,3 +1,4 @@
+import { getFrameGateLayout } from "@trackdraw/schema/geometry/frame-gate";
 import { getTowerTopY, Tower3D } from "./Tower3D";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { memo, useRef, type Ref, type RefObject } from "react";
@@ -108,6 +109,8 @@ const shapeTopYDispatch: Record<ShapeKind, (shape: Shape) => number> = {
 };
 
 export function getShapeTopY(shape: Shape): number {
+  if (shape.kind === "gate" && shape.frameProfile)
+    return getFrameGateLayout(shape).topY;
   return shapeTopYDispatch[shape.kind](shape);
 }
 

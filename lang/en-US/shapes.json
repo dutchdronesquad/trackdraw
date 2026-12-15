@@ -62,6 +62,18 @@
       "name": "RaceGOW Gate",
       "size": "24 in x 24 in"
     },
+    "tiny-whoop-square-gate": {
+      "name": "Tiny Whoop Square Gate",
+      "size": "50 x 50 cm"
+    },
+    "tiny-whoop-hoop": {
+      "name": "Tiny Whoop Hoop",
+      "size": "Ø 50 cm"
+    },
+    "tiny-whoop-hexagon-gate": {
+      "name": "Tiny Whoop Hexagon Gate",
+      "size": "60 cm across flats"
+    },
     "trackdraw-generic-tower": {
       "name": "TrackDraw Tower",
       "size": "2 x 2 m, elevated"
@@ -146,5 +158,10 @@
       "name": "MultiGP Hurdle",
       "size": "10 ft wide, 5 ft tall"
     }
+  },
+  "frameGate": {
+    "sizeRectangle": "{width} × {height}",
+    "sizeHoop": "Ø {size}",
+    "sizeHexagon": "{size} across flats"
   }
 }

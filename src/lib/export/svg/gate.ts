@@ -12,6 +12,13 @@ export function gateToSvg(s: GateShape, ppm: number): string {
   const { depth, radius, width } = base;
   const rot = s.rotation;
 
+  if (base.variant === "closed-frame") {
+    const bar = Math.max(depth, 2);
+    return `<g transform="translate(${cx},${cy}) rotate(${rot})">
+    <rect x="${-width / 2}" y="${-bar / 2}" width="${width}" height="${bar}" fill="${color}" fill-opacity="0.92" rx="${bar / 2}"/>
+  </g>`;
+  }
+
   if (base.variant === "pvc-set") {
     const tube = Math.max(depth, 2);
     const postRadius = Math.max(base.fittings.sleeveDiameter / 2, tube * 0.75);

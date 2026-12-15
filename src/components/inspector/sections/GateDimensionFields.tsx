@@ -19,7 +19,8 @@ export function GateDimensionFields({
   hasFixedCatalogDimensions: boolean;
 }) {
   const t = useTranslations("inspector");
-  if (hasFixedCatalogDimensions) return null;
+  // Closed frames edit their size in the Frame section.
+  if (hasFixedCatalogDimensions || shape.frameProfile) return null;
   // PVC set gates keep the catalog pipe diameter and the RaceGOW 24 in minimum.
   const isPvcSet = getGateVisualSpec(shape).variant === "pvc-set";
   const minSizeMeters = isPvcSet ? RACEGOW_GATE_SIZE_METERS : 0.5;

@@ -10,6 +10,8 @@ import {
   getObstacleNumberMap,
   isNumberedObstacle,
 } from "@/lib/track/obstacleNumbering";
+import { getFrameGateSizeLabel } from "@/lib/track/frame-gate";
+import type { MeasurementUnitSystem } from "@/lib/track/units";
 import type { Shape, TrackDesign } from "@/lib/types";
 
 export type { SetupComplexity, SetupProfile };
@@ -23,6 +25,8 @@ export type SetupStep = {
   complexity: SetupComplexity;
   estimatedMinutes: number;
   obstacleNumber: number | null;
+  /** Build size for items whose size is not implied by their kind. */
+  sizeLabel?: string;
 };
 
 export type SetupPlan = {
@@ -53,7 +57,13 @@ export function buildSetupPlan(
   design: TrackDesign,
   t: Translate,
   tShapes: Translate,
-  { includeObstacleNumbers = true }: { includeObstacleNumbers?: boolean } = {}
+  {
+    includeObstacleNumbers = true,
+    unitSystem = "metric",
+  }: {
+    includeObstacleNumbers?: boolean;
+    unitSystem?: MeasurementUnitSystem;
+  } = {}
 ): SetupPlan {
   // Numeric analysis needs the same estimate, without projecting every obstacle onto the route.
   const obstacleNumberMap = includeObstacleNumbers
@@ -92,6 +102,12 @@ export function buildSetupPlan(
         complexity: profile.complexity,
         estimatedMinutes: profile.placeMinutes,
         obstacleNumber,
+        ...(shape.kind === "gate" && shape.frameProfile
+          ? {
+              sizeLabel: getFrameGateSizeLabel(shape, unitSystem, tShapes)
+                ?.text,
+            }
+          : {}),
         _sortPriority: profile.priority,
         _sortIndex: index,
       };

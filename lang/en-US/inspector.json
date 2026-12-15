@@ -405,5 +405,23 @@
     "automaticHint": "Normal and red artwork follow the Race Timing role.",
     "credits": "Artwork credits",
     "unavailableTitle": "Artwork unavailable"
+  },
+  "frameGate": {
+    "sectionTitle": "Frame",
+    "shapeLabel": "Shape",
+    "shapeAriaLabel": "Frame shape",
+    "profiles": {
+      "rectangle": "Rectangle",
+      "hoop": "Hoop",
+      "hexagon": "Hexagon"
+    },
+    "diameterLabel": "Diameter ({unit})",
+    "acrossFlatsLabel": "Across flats ({unit})",
+    "frameLabel": "Frame",
+    "thicknessLabel": "Thickness",
+    "offFloorLabel": "Off floor",
+    "offFloorAriaLabel": "Off floor ({unit})",
+    "cornersValue": "{size} corners",
+    "sketchAriaLabel": "Front view: {size} opening, {thickness} frame, opening {elevation} off the floor"
   }
 }
