@@ -29,6 +29,7 @@ import type {
   Shape,
   ShapeKind,
   TowerShape,
+  TunnelShape,
 } from "@/lib/types";
 import { assertNever } from "@/lib/utils";
 import { Barrier3D, getBarrierTopY } from "./Barrier3D";
@@ -39,6 +40,8 @@ import { Cone3D } from "./Cone3D";
 import { Label3D } from "./Label3D";
 import { StartFinish3D } from "./StartFinish3D";
 import { DiveGate3D } from "./DiveGate3D";
+import { Tunnel3D } from "./Tunnel3D";
+import { getTunnelLayout } from "@trackdraw/schema/geometry/tunnel";
 import { RaceLine3D, getPolylineTubeRadius } from "./RaceLine3D";
 
 const SELECTION_MARKER_MARGIN = 0.35;
@@ -106,6 +109,7 @@ const shapeTopYDispatch: Record<ShapeKind, (shape: Shape) => number> = {
   },
   divegate: (shape) => Math.max(getDiveGateTopY(shape as DiveGateShape), 0.5),
   barrier: (shape) => getBarrierTopY(shape as BarrierShape),
+  tunnel: (shape) => getTunnelLayout(shape as TunnelShape).topY,
 };
 
 export function getShapeTopY(shape: Shape): number {
@@ -262,6 +266,13 @@ function Shape3D({
               depthWrite={false}
             />
           </mesh>
+          {isSelected && <SelectionMarker3D shape={shape} />}
+        </group>
+      );
+    case "tunnel":
+      return (
+        <group onClick={(event) => onSelect(event, shape.id)}>
+          <Tunnel3D shape={shape} selected={isSelected} outerRef={outerRef} />
           {isSelected && <SelectionMarker3D shape={shape} />}
         </group>
       );

@@ -9,6 +9,7 @@ import type {
   ShapeKind,
   StartFinishShape,
   TowerShape,
+  TunnelShape,
 } from "@/lib/types";
 import { addBarrierSceneShapes } from "./flythrough/barrier";
 import { addGateSceneShapes } from "./flythrough/gate";
@@ -18,6 +19,7 @@ import { addStartFinishSceneShapes } from "./flythrough/startfinish";
 import { addDiveGateSceneShapes } from "./flythrough/divegate";
 import { addFlagSceneShapes } from "./flythrough/flag";
 import { addConeSceneShapes } from "./flythrough/cone";
+import { addTunnelSceneShapes } from "./flythrough/tunnel";
 
 type FlythroughRenderer = (
   shape: Shape,
@@ -38,6 +40,7 @@ const flythroughRenderers: Record<
   divegate: (shape, scene) =>
     addDiveGateSceneShapes(shape as DiveGateShape, scene),
   cone: (shape, scene) => addConeSceneShapes(shape as ConeShape, scene),
+  tunnel: (shape, scene) => addTunnelSceneShapes(shape as TunnelShape, scene),
   label: () => undefined,
   polyline: () => undefined,
 };

@@ -148,6 +148,7 @@ export function MultiInspectorView({
       startfinish: 0,
       ladder: 0,
       tower: 0,
+      tunnel: 0,
       divegate: 0,
       barrier: 0,
     }

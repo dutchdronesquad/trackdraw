@@ -48,6 +48,9 @@ export const RACEGOW_GATE_ELEMENT_ID = "racegow-gate";
 export const TINY_WHOOP_SQUARE_GATE_ELEMENT_ID = "tiny-whoop-square-gate";
 export const TINY_WHOOP_HOOP_ELEMENT_ID = "tiny-whoop-hoop";
 export const TINY_WHOOP_HEXAGON_GATE_ELEMENT_ID = "tiny-whoop-hexagon-gate";
+export const TINY_WHOOP_TUNNEL_ELEMENT_ID = "tiny-whoop-tunnel";
+export const TINY_WHOOP_ROUND_TUNNEL_ELEMENT_ID = "tiny-whoop-round-tunnel";
+export const TINY_WHOOP_HEXAGON_TUNNEL_ELEMENT_ID = "tiny-whoop-hexagon-tunnel";
 
 export type TrackElementCatalogId =
   // TrackDraw
@@ -81,7 +84,10 @@ export type TrackElementCatalogId =
   // Tiny Whoop
   | typeof TINY_WHOOP_SQUARE_GATE_ELEMENT_ID
   | typeof TINY_WHOOP_HOOP_ELEMENT_ID
-  | typeof TINY_WHOOP_HEXAGON_GATE_ELEMENT_ID;
+  | typeof TINY_WHOOP_HEXAGON_GATE_ELEMENT_ID
+  | typeof TINY_WHOOP_TUNNEL_ELEMENT_ID
+  | typeof TINY_WHOOP_ROUND_TUNNEL_ELEMENT_ID
+  | typeof TINY_WHOOP_HEXAGON_TUNNEL_ELEMENT_ID;
 
 type PlaceableCatalogShape = Exclude<Shape, PolylineShape>;
 export type TrackElementShapeDraft = ShapeDraft<PlaceableCatalogShape>;
@@ -94,6 +100,7 @@ export interface TrackElementDimensions {
   heightMeters?: number;
   radiusMeters?: number;
   sizeMeters?: number;
+  lengthMeters?: number;
   display: {
     unitSystem: MeasurementUnitSystem;
     label: string;
@@ -296,6 +303,9 @@ export const trackElementIconIds = [
   "barrier-hurdle",
   "barrier-fence",
   "barrier-net",
+  "tunnel",
+  "tunnel-round",
+  "tunnel-hexagon",
   "flag",
   "cone",
   "startfinish",
@@ -365,7 +375,8 @@ function isPlaceableCatalogShapeKind(
     value === "startfinish" ||
     value === "ladder" ||
     value === "divegate" ||
-    value === "barrier"
+    value === "barrier" ||
+    value === "tunnel"
   );
 }
 
@@ -522,6 +533,19 @@ const tinyWhoopSources = [
     url: "https://iflight-rc.eu/en/products/3d-printed-tiny-whoop-gates-with-optional-led-lighting",
   },
 ] satisfies TrackElementSource[];
+
+/** Tiny Whoop tunnels lie on the floor; 60 x 60 cm by 100 cm long to start. */
+const tinyWhoopTunnelDefaults = {
+  kind: "tunnel",
+  x: 0,
+  y: 0,
+  rotation: 0,
+  width: 0.6,
+  height: 0.6,
+  length: 1,
+  thick: 0.02,
+  color: "#65a30d",
+} satisfies TrackElementShapeDraft;
 
 const panelFrameTowerVisual = {
   kind: "tower",
@@ -730,6 +754,66 @@ export const trackElementCatalog = [
     sources: [tinyWhoopSources[2], tinyWhoopSources[0], tinyWhoopSources[1]],
     render2d: { icon: "gate-hexagon" },
     render3d: { modelHint: "closed-frame-gate" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: TINY_WHOOP_TUNNEL_ELEMENT_ID,
+    name: "Tiny Whoop Tunnel",
+    organization: TINY_WHOOP_ORGANIZATION,
+    kind: "tunnel",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      widthMeters: 0.6,
+      heightMeters: 0.6,
+      lengthMeters: 1,
+      display: { unitSystem: "metric", label: "60 x 60 cm, 100 cm long" },
+    },
+    defaultShape: { ...tinyWhoopTunnelDefaults, profile: "rectangle" },
+    tags: ["practice", "whoop", "indoor", "tunnel"],
+    sources: tinyWhoopSources,
+    render2d: { icon: "tunnel" },
+    render3d: { modelHint: "tunnel" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: TINY_WHOOP_ROUND_TUNNEL_ELEMENT_ID,
+    name: "Tiny Whoop Round Tunnel",
+    organization: TINY_WHOOP_ORGANIZATION,
+    kind: "tunnel",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      widthMeters: 0.6,
+      heightMeters: 0.6,
+      lengthMeters: 1,
+      display: { unitSystem: "metric", label: "Ø 60 cm, 100 cm long" },
+    },
+    defaultShape: { ...tinyWhoopTunnelDefaults, profile: "round" },
+    tags: ["practice", "whoop", "indoor", "tunnel", "round"],
+    sources: tinyWhoopSources,
+    render2d: { icon: "tunnel-round" },
+    render3d: { modelHint: "tunnel" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: TINY_WHOOP_HEXAGON_TUNNEL_ELEMENT_ID,
+    name: "Tiny Whoop Hexagon Tunnel",
+    organization: TINY_WHOOP_ORGANIZATION,
+    kind: "tunnel",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      widthMeters: 0.6,
+      heightMeters: 0.6,
+      lengthMeters: 1,
+      display: {
+        unitSystem: "metric",
+        label: "60 cm across flats, 100 cm long",
+      },
+    },
+    defaultShape: { ...tinyWhoopTunnelDefaults, profile: "hexagon" },
+    tags: ["practice", "whoop", "indoor", "tunnel", "hexagon"],
+    sources: tinyWhoopSources,
+    render2d: { icon: "tunnel-hexagon" },
+    render3d: { modelHint: "tunnel" },
     exportHints: { simulatorFriendly: false },
   },
   {

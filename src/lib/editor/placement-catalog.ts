@@ -52,6 +52,7 @@ export const catalogTypeGroups = [
   { id: "ladders", tools: ["ladder"] },
   { id: "towers", tools: ["tower"] },
   { id: "diveGates", tools: ["divegate"] },
+  { id: "tunnels", tools: ["tunnel"] },
   { id: "barriers", tools: ["barrier"] },
   { id: "flags", tools: ["flag"] },
   { id: "cones", tools: ["cone"] },
@@ -70,7 +71,7 @@ export type CatalogTypeGroupId = (typeof catalogTypeGroups)[number]["id"];
 export const catalogSections = [
   {
     id: "raceObstacles",
-    groups: ["gates", "ladders", "towers", "diveGates", "barriers"],
+    groups: ["gates", "ladders", "towers", "diveGates", "tunnels", "barriers"],
   },
   { id: "markers", groups: ["flags", "cones", "markers"] },
 ] as const satisfies readonly {

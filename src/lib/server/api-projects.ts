@@ -252,6 +252,14 @@ function toOverlayObstacle(
         tilt: shape.tilt ?? 0,
         elevation: shape.elevation ?? 3,
       };
+    case "tunnel":
+      return {
+        ...base,
+        profile: shape.profile ?? "rectangle",
+        width: shape.width,
+        height: shape.height,
+        length: shape.length,
+      };
     default:
       return base;
   }

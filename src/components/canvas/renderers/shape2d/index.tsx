@@ -12,6 +12,7 @@ export { renderLabel } from "./label";
 export { renderLadder } from "./ladder";
 export { renderStartFinish } from "./startfinish";
 export { renderTower } from "./tower";
+export { renderTunnel } from "./tunnel";
 import { renderBarrier } from "./barrier";
 import { renderCone } from "./cone";
 import { renderDiveGate } from "./divegate";
@@ -21,6 +22,7 @@ import { renderLabel } from "./label";
 import { renderLadder } from "./ladder";
 import { renderStartFinish } from "./startfinish";
 import { renderTower } from "./tower";
+import { renderTunnel } from "./tunnel";
 
 type Renderable2DShape = Exclude<Shape, { kind: "polyline" }>;
 type Shape2DRendererMap = {
@@ -168,6 +170,7 @@ export const shape2DRenderers: Shape2DRendererMap = {
   ladder: renderLadder,
   startfinish: renderStartFinish,
   tower: renderTower,
+  tunnel: renderTunnel,
 };
 
 export function renderShape2D(

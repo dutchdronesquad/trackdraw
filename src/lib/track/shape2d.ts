@@ -1,4 +1,5 @@
 import { getFrameGateLayout } from "@trackdraw/schema/geometry/frame-gate";
+import { getTunnelLayout } from "@trackdraw/schema/geometry/tunnel";
 import { m2px } from "@/lib/track/units";
 import {
   getTowerVisualSpec,
@@ -19,6 +20,7 @@ import type {
   GateShape,
   LadderShape,
   StartFinishShape,
+  TunnelShape,
 } from "@/lib/types";
 
 const DIVE_GATE_2D_BANNER_VISUAL_SCALE = 0.82;
@@ -464,5 +466,21 @@ export function getDiveGate2DShape(shape: DiveGateShape, ppm: number) {
     size,
     variant: "frame-only" as const,
     visibleDepth,
+  };
+}
+
+export const TUNNEL_DEFAULT_COLOR = "#65a30d";
+
+/** Top-down footprint: side walls along the travel axis, open at both ends. */
+export function getTunnel2DShape(shape: TunnelShape, ppm: number) {
+  const layout = getTunnelLayout(shape);
+  return {
+    color: shape.color ?? TUNNEL_DEFAULT_COLOR,
+    // From above the walls are the outermost span; round and hexagonal
+    // sections show their widest point.
+    openingWidth: m2px(layout.outerWidth - 2 * layout.thick, ppm),
+    width: m2px(layout.outerWidth, ppm),
+    length: m2px(layout.length, ppm),
+    wall: Math.max(m2px(layout.thick, ppm), 1.5),
   };
 }

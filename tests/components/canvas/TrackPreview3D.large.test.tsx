@@ -161,6 +161,7 @@ const inventory = {
   flag: 0,
   cone: 0,
   barrier: 0,
+  tunnel: 0,
 };
 
 function createDensePreviewDesign() {

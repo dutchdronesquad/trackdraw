@@ -8,6 +8,7 @@ import {
   renderShape2D,
 } from "@/components/canvas/renderers/shape2d";
 import { FrameGateSizeTag } from "@/components/canvas/renderers/shape2d/frame-gate-label";
+import { TunnelSizeTag } from "@/components/canvas/renderers/shape2d/tunnel-label";
 import { PolylineShape } from "./PolylineShape";
 
 interface ShareShapeNodeProps {
@@ -40,6 +41,14 @@ function ShareShapeNodeComponent({
         {renderShape2D(shape, false, designPpm)}
         {shape.kind === "gate" && shape.frameProfile && (
           <FrameGateSizeTag
+            isDark={isDark}
+            ppm={designPpm}
+            rotation={renderRotation}
+            shape={shape}
+          />
+        )}
+        {shape.kind === "tunnel" && (
+          <TunnelSizeTag
             isDark={isDark}
             ppm={designPpm}
             rotation={renderRotation}

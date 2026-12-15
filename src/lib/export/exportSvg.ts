@@ -12,6 +12,7 @@ import type {
   LadderShape,
   TowerShape,
   DiveGateShape,
+  TunnelShape,
 } from "../types";
 import { getDesignShapes } from "../track/design";
 import {
@@ -38,6 +39,7 @@ import { ladderToSvg } from "./svg/ladder";
 import { polylineToSvg } from "./svg/polyline";
 import { startfinishToSvg } from "./svg/startfinish";
 import { towerToSvg } from "./svg/tower";
+import { tunnelToSvg } from "./svg/tunnel";
 import { escapeXml, m } from "./svg/utils";
 
 const MIN_EXPORT_GRID_SPACING_PX = 8;
@@ -61,6 +63,7 @@ const shapeToSvgDispatch: Record<
   ladder: (shape, ppm) => ladderToSvg(shape as LadderShape, ppm),
   tower: (shape, ppm) => towerToSvg(shape as TowerShape, ppm),
   divegate: (shape, ppm) => diveGateToSvg(shape as DiveGateShape, ppm),
+  tunnel: (shape, ppm) => tunnelToSvg(shape as TunnelShape, ppm),
 };
 
 function shapeToSvg(
