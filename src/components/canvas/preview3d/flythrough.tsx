@@ -1,5 +1,11 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import * as THREE from "three";
 import { createFpvFlightPath, getFpvCameraPose } from "@/lib/track/fpvCamera";
 import { advanceFpvProgress, type FpvSettings } from "@/lib/track/fpv-settings";
@@ -36,8 +42,9 @@ export function DroneCamera({
     [route]
   );
 
-  // Restore the complete orbit pose and lens when leaving FPV (also on unmount).
-  useEffect(() => {
+  // Restore before OrbitControls can resume on the next frame. A passive
+  // cleanup can run after controls have already consumed the FPV pose.
+  useLayoutEffect(() => {
     cameraRef.current = camera;
     const position = camera.position.clone();
     const quaternion = camera.quaternion.clone();

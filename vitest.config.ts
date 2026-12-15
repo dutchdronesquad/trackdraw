@@ -12,6 +12,10 @@ export default defineConfig({
         import.meta.dirname,
         "node_modules/@react-three/test-renderer/dist/react-three-test-renderer.esm.js"
       ),
+      "@react-three/drei": path.resolve(
+        import.meta.dirname,
+        "node_modules/@react-three/drei/index.js"
+      ),
       "@react-three/fiber": path.resolve(
         import.meta.dirname,
         "node_modules/@react-three/fiber/dist/react-three-fiber.esm.js"
