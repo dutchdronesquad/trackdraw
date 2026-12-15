@@ -4,103 +4,149 @@
   aspect-ratio: 1120 / 518;
   overflow: hidden;
   background: var(--muted);
+  /* The centred dialog sits on a half pixel; keep the zooming slides from
+     peeking out below the fade as a hairline. */
+  clip-path: inset(0 0 1px);
 }
 .slide {
   position: absolute;
   inset: 0;
-  animation: welcome-slide 15s linear infinite;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  animation:
+    welcome-fade 15s infinite,
+    welcome-zoom 15s infinite;
 }
 .slide:nth-child(2) {
-  animation-delay: -10s;
+  animation-delay: 5s;
 }
 .slide:nth-child(3) {
-  animation-delay: -5s;
+  animation-delay: 10s;
 }
-.shade {
+/* Blends the image into the card so the title can sit right below it. */
+.fade {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 65%, rgb(0 0 0 / 35%));
+  inset-inline: 0;
+  bottom: -1px;
+  height: 73px;
+  background: linear-gradient(to bottom, transparent, var(--card));
 }
 .progress {
   position: absolute;
   bottom: 20px;
-  left: 24px;
+  left: 32px;
   display: flex;
-  gap: 5px;
+  gap: 6px;
 }
 .progress span {
-  width: 32px;
+  position: relative;
+  width: 18px;
   height: 3px;
   overflow: hidden;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 35%);
+  border-radius: 2px;
+  background: rgb(15 23 42 / 18%);
 }
 .progress i {
-  display: block;
-  height: 100%;
-  background: white;
+  position: absolute;
+  inset: 0;
+  background: var(--foreground);
+  transform: scaleX(0);
   transform-origin: left;
-  animation: welcome-progress-1 15s linear infinite;
+  animation: welcome-progress 15s linear infinite;
 }
 .progress span:nth-child(2) i {
-  animation-name: welcome-progress-2;
+  animation-delay: 5s;
 }
 .progress span:nth-child(3) i {
-  animation-name: welcome-progress-3;
+  animation-delay: 10s;
 }
-@keyframes welcome-slide {
+:global(.dark) .progress span {
+  background: rgb(255 255 255 / 45%);
+}
+:global(.dark) .progress i {
+  background: white;
+}
+.close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 45%);
+  color: white;
+  backdrop-filter: blur(6px);
+  transition: background-color 150ms;
+}
+.close:hover {
+  background: rgb(15 23 42 / 60%);
+}
+.close:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* Mobile sheet: shorter header with the drag handle on top of the image. */
+.sheet {
+  border-radius: 22px 22px 0 0;
+}
+.sheet > [data-vaul-handle] {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 2;
+  width: 36px;
+  height: 5px;
+  margin: 0 0 0 -18px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 85%);
+  opacity: 1;
+}
+.sheet .hero {
+  aspect-ratio: auto;
+  height: 220px;
+}
+.sheet .progress {
+  bottom: 14px;
+  left: 20px;
+}
+
+@keyframes welcome-fade {
   0% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  28.333% {
-    opacity: 1;
-  }
-  33.333% {
     opacity: 0;
-    transform: scale(1.06);
   }
-  95% {
-    opacity: 0;
-    transform: scale(1);
+  4%,
+  33% {
+    opacity: 1;
   }
+  37%,
   100% {
-    opacity: 1;
-    transform: scale(1);
+    opacity: 0;
   }
 }
-@keyframes welcome-progress-1 {
+@keyframes welcome-zoom {
+  0% {
+    transform: scale(1.02);
+  }
+  37%,
+  100% {
+    transform: scale(1.09);
+  }
+}
+@keyframes welcome-progress {
   0% {
     transform: scaleX(0);
   }
-  33.333%,
-  100% {
+  33.3% {
     transform: scaleX(1);
   }
-}
-@keyframes welcome-progress-2 {
-  0%,
-  33.333% {
+  33.4%,
+  100% {
     transform: scaleX(0);
-  }
-  66.667%,
-  100% {
-    transform: scaleX(1);
-  }
-}
-@keyframes welcome-progress-3 {
-  0%,
-  66.667% {
-    transform: scaleX(0);
-  }
-  100% {
-    transform: scaleX(1);
-  }
-}
-@media (width < 64rem) {
-  .hero {
-    aspect-ratio: 780 / 600;
-    max-height: 28dvh;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -108,10 +154,7 @@
   .progress i {
     animation: none;
   }
-  .slide:not(:first-child) {
-    display: none;
-  }
-  .progress span:not(:first-child) i {
-    transform: scaleX(0);
+  .slide:first-child {
+    opacity: 1;
   }
 }

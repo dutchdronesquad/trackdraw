@@ -1,4 +1,5 @@
-import { ArrowRight, Box, FolderOpen, Route, Share2, X } from "lucide-react";
+import { Box, FolderOpen, Link, PanelsTopLeft, X } from "lucide-react";
+import { useRef } from "react";
 import { useTranslations } from "use-intl";
 import {
   Dialog,
@@ -10,6 +11,7 @@ import { MobileDrawer } from "@/components/MobileDrawer";
 import { DrawerDescription } from "@/components/ui/drawer";
 import { useTheme } from "@/hooks/useTheme";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import styles from "./StudioWelcomeDialog.module.css";
 
 interface StudioWelcomeDialogProps {
@@ -19,45 +21,36 @@ interface StudioWelcomeDialogProps {
   onOpenProject: () => void;
 }
 
-// Temporary product screenshots. Replace each theme slot with the six final
-// course / pilot / overhead WebP captures when applying the approved design.
-const WELCOME_SLIDES = [
-  {
-    id: "course",
-    light: "/assets/screenshots/editor-3d-light.jpg",
-    dark: "/assets/screenshots/editor-3d-light.jpg",
-  },
-  {
-    id: "pilot",
-    light: "/assets/screenshots/editor-3d-flythroug.png",
-    dark: "/assets/screenshots/editor-3d-flythroug.png",
-  },
-  {
-    id: "overhead",
-    light: "/assets/screenshots/editor-layout-light.jpg",
-    dark: "/assets/screenshots/editor-layout-light.jpg",
-  },
+// Course at an angle, pilot view through a gate, and the course from above.
+// Each theme has its own captures; mobile uses taller 780 x 602 crops.
+const WELCOME_SLIDES = ["course", "pilot", "overhead"] as const;
+
+const WELCOME_POINTS = [
+  ["layout", PanelsTopLeft],
+  ["fly", Box],
+  ["share", Link],
 ] as const;
 
-function WelcomeHeader() {
+function WelcomeHeader({ isMobile }: { isMobile: boolean }) {
   const theme = useTheme();
+  const suffix = isMobile ? "-mobile" : "";
   return (
     <div className={styles.hero} aria-hidden="true">
       {WELCOME_SLIDES.map((slide) => (
-        <div key={slide.id} className={styles.slide}>
-          <img
-            src={slide[theme]}
-            alt=""
-            width={1120}
-            height={518}
-            className="size-full object-cover"
-          />
-        </div>
+        <img
+          key={slide}
+          src={`/assets/welcome/${slide}-${theme}${suffix}.webp`}
+          alt=""
+          width={isMobile ? 780 : 1120}
+          height={isMobile ? 602 : 518}
+          decoding="async"
+          className={styles.slide}
+        />
       ))}
-      <div className={styles.shade} />
+      <div className={styles.fade} />
       <div className={styles.progress}>
-        {[0, 1, 2].map((index) => (
-          <span key={index}>
+        {WELCOME_SLIDES.map((slide) => (
+          <span key={slide}>
             <i />
           </span>
         ))}
@@ -73,64 +66,70 @@ export function StudioWelcomeDialog({
   onOpenProject,
 }: StudioWelcomeDialogProps) {
   const t = useTranslations("editor.welcome");
+  const startRef = useRef<HTMLButtonElement>(null);
   if (!open) return null;
 
   const introduction = (
-    <div className="px-6 pt-6 pb-7 lg:px-8 lg:pt-7 lg:pb-8">
+    <div className={isMobile ? "px-5 pt-0.5 pb-6" : "px-8 pt-1 pb-7"}>
       {isMobile ? (
-        <h2 className="text-foreground text-2xl font-semibold tracking-tight">
+        <h2 className="text-foreground text-[21px] leading-tight font-semibold tracking-[-0.015em]">
           {t("title")}
         </h2>
       ) : (
-        <DialogTitle className="text-foreground text-[26px] leading-tight font-semibold tracking-tight">
+        <DialogTitle className="text-foreground text-[22px] leading-tight font-semibold tracking-[-0.015em]">
           {t("title")}
         </DialogTitle>
       )}
       {isMobile ? (
-        <DrawerDescription className="text-muted-foreground mt-3 text-sm leading-relaxed">
+        <DrawerDescription className="text-muted-foreground mt-2 text-[14.5px] leading-[1.55]">
           {t("lead")}
         </DrawerDescription>
       ) : (
-        <DialogDescription className="mt-3 text-sm leading-relaxed">
+        <DialogDescription className="mt-2 text-[14.5px] leading-[1.55]">
           {t("lead")}
         </DialogDescription>
       )}
-      <ul className="my-6 space-y-4 lg:my-7">
-        {(
-          [
-            ["layout", Box],
-            ["fly", Route],
-            ["share", Share2],
-          ] as const
-        ).map(([key, Icon]) => (
-          <li key={key} className="flex items-start gap-3">
-            <Icon
-              className="text-primary mt-0.5 size-[18px] shrink-0"
-              aria-hidden="true"
-            />
-            <div className="text-sm leading-5">
-              <span className="text-foreground font-medium">
+      <ul
+        className={cn(
+          "grid text-[13px] leading-[1.45]",
+          isMobile ? "mt-5 mb-[22px] gap-3" : "mt-6 mb-[26px] grid-cols-3 gap-4"
+        )}
+      >
+        {WELCOME_POINTS.map(([key, Icon]) => (
+          <li key={key} className={cn(isMobile && "flex items-start gap-3")}>
+            {isMobile ? <WelcomePointIcon Icon={Icon} /> : null}
+            <div>
+              <span className="text-foreground mb-1 flex items-center gap-2 text-[13.5px] font-semibold">
+                {isMobile ? null : <WelcomePointIcon Icon={Icon} />}
                 {t(`${key}.title`)}
               </span>
-              <p className="text-muted-foreground mt-0.5">
-                {t(`${key}.description`)}
-              </p>
+              <p className="text-muted-foreground">{t(`${key}.description`)}</p>
             </div>
           </li>
         ))}
       </ul>
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:gap-3">
-        <Button size="lg" onClick={onDismiss} className="lg:flex-1">
+      <div
+        className={cn("flex gap-2.5", isMobile ? "flex-col" : "items-center")}
+      >
+        <Button
+          ref={startRef}
+          onClick={onDismiss}
+          className={cn(
+            "bg-foreground text-background hover:bg-foreground/90 rounded-[11px] px-5 font-semibold shadow-none",
+            isMobile ? "h-12 text-[15px]" : "h-[42px]"
+          )}
+        >
           {t("start")}
-          <ArrowRight className="size-4" aria-hidden="true" />
         </Button>
         <Button
-          size="lg"
           variant="outline"
           onClick={onOpenProject}
-          className="lg:flex-1"
+          className={cn(
+            "rounded-[11px] bg-transparent px-5 shadow-none",
+            isMobile ? "h-12 text-[15px]" : "h-[42px]"
+          )}
         >
-          <FolderOpen className="size-4" aria-hidden="true" />
+          <FolderOpen aria-hidden="true" />
           {t("open")}
         </Button>
       </div>
@@ -148,11 +147,9 @@ export function StudioWelcomeDialog({
         headerless
         handleOnly={false}
         bodyClassName="p-0"
-        contentClassName="max-h-[96dvh]"
+        contentClassName={cn("max-h-[96dvh]", styles.sheet)}
       >
-        <div className="mt-3">
-          <WelcomeHeader />
-        </div>
+        <WelcomeHeader isMobile />
         {introduction}
       </MobileDrawer>
     );
@@ -165,21 +162,40 @@ export function StudioWelcomeDialog({
         if (!open) onDismiss();
       }}
     >
-      <DialogContent className="bg-card max-h-[94dvh] w-[calc(100%-2.5rem)] max-w-[560px] gap-0 overflow-y-auto rounded-3xl p-0 sm:rounded-3xl [&>button:last-child]:hidden">
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          // Land on the primary action instead of the close button on the image.
+          event.preventDefault();
+          startRef.current?.focus();
+        }}
+        className="bg-card max-h-[94dvh] w-[calc(100%-2.5rem)] max-w-[560px] gap-0 overflow-y-auto rounded-[22px] p-0 sm:rounded-[22px] [&>button:last-child]:hidden"
+      >
         <div className="relative">
-          <WelcomeHeader />
+          <WelcomeHeader isMobile={false} />
           <Button
-            variant="secondary"
+            variant="ghost"
             size="icon"
-            className="absolute top-4 right-4 rounded-full bg-black/35 text-white hover:bg-black/50"
+            className={styles.close}
             onClick={onDismiss}
             aria-label={t("dismiss")}
           >
-            <X className="size-4" />
+            <X aria-hidden="true" />
           </Button>
         </div>
         {introduction}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function WelcomePointIcon({
+  Icon,
+}: {
+  Icon: (typeof WELCOME_POINTS)[number][1];
+}) {
+  return (
+    <span className="bg-brand-primary/10 text-brand-primary grid size-[26px] shrink-0 place-items-center rounded-lg [&_svg]:size-[15px]">
+      <Icon aria-hidden="true" />
+    </span>
   );
 }
