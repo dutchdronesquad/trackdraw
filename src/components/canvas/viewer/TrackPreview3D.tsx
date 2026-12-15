@@ -1,3 +1,4 @@
+import { useFpvSettings } from "@/store/fpv-settings";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { FlagMotion } from "@/components/canvas/preview3d/flag-motion";
@@ -86,8 +87,12 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
 
     const [flyMode, setFlyMode] = useState(false);
     const [playing, setPlaying] = useState(false);
-    const [speed, setSpeed] = useState(1);
-    const [bankingEnabled, setBankingEnabled] = useState(true);
+    const fpvSettings = useFpvSettings((state) => state.settings);
+    const finishFlyThrough = useCallback(() => setPlaying(false), []);
+    const unavailableFlyThrough = useCallback(() => {
+      setFlyMode(false);
+      setPlaying(false);
+    }, []);
     const [axisQuaternion, setAxisQuaternion] = useState<QuaternionState>([
       0, 0, 0, 1,
     ]);
@@ -228,14 +233,17 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               <DroneCamera
                 shapes={shapes}
                 playing={playing}
-                speed={speed}
-                bankingEnabled={bankingEnabled}
+                settings={fpvSettings}
+                onFinish={finishFlyThrough}
+                onUnavailable={unavailableFlyThrough}
               />
             </Suspense>
-          ) : isMobile ? (
+          ) : null}
+          {isMobile ? (
             <OrbitControls
               ref={orbitControlsRef}
               makeDefault
+              enabled={!flyMode}
               enableDamping
               dampingFactor={0.08}
               screenSpacePanning
@@ -257,6 +265,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             <OrbitControls
               ref={orbitControlsRef}
               makeDefault
+              enabled={!flyMode}
               enableDamping
               dampingFactor={0.08}
               enableZoom={false}
@@ -280,14 +289,10 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         />
 
         <FlyThroughControlsOverlay
-          bankingEnabled={bankingEnabled}
           flyMode={flyMode}
           playing={playing}
-          setBankingEnabled={setBankingEnabled}
           setFlyMode={setFlyMode}
           setPlaying={setPlaying}
-          setSpeed={setSpeed}
-          speed={speed}
         />
 
         <TrackPreview3DHintOverlays

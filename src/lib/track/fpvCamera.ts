@@ -1,6 +1,13 @@
 import * as THREE from "three";
+import { getPolylineCurve3Derived } from "./polyline-derived-3d";
+import type { PolylineShape } from "@/lib/types";
+import {
+  DEFAULT_FPV_SETTINGS,
+  normalizeFpvSettings,
+  type FpvSettings,
+} from "./fpv-settings";
 
-export const FPV_CAMERA_FOV = 72;
+export const FPV_CAMERA_FOV = DEFAULT_FPV_SETTINGS.fov;
 
 export const FPV_CAMERA_SETTINGS = {
   cameraHeightAbovePath: 0.45,
@@ -20,9 +27,7 @@ export function createCurveSampler(
   mode: SampleMode = "point"
 ) {
   return (t: number) => {
-    const clamped = closed
-      ? ((t % 1) + 1) % 1
-      : THREE.MathUtils.clamp(t, 0, 0.9999);
+    const clamped = closed ? ((t % 1) + 1) % 1 : THREE.MathUtils.clamp(t, 0, 1);
 
     return mode === "pointAt"
       ? curve.getPointAt(clamped)
@@ -34,8 +39,11 @@ export function getFpvCameraPose(
   samplePoint: (t: number) => THREE.Vector3,
   t: number,
   previousBankAngle = 0,
-  delta = 1 / 60
+  delta = 1 / 60,
+  options?: Partial<FpvSettings>,
+  sampleUp?: (t: number) => THREE.Vector3
 ) {
+  const settings = normalizeFpvSettings(options);
   const pos = samplePoint(t);
   const behind = samplePoint(t - 0.015);
   const ahead = samplePoint(t + 0.015);
@@ -80,10 +88,26 @@ export function getFpvCameraPose(
   position.y += FPV_CAMERA_SETTINGS.cameraHeightAbovePath;
   lookTarget.y += FPV_CAMERA_SETTINGS.lookTargetHeightAbovePath;
 
+  // Transported up avoids the world-up singularity in vertical maneuvers.
+  const forward = lookTarget.clone().sub(position);
+  if (forward.lengthSq() < 1e-10) forward.copy(ahead).sub(behind);
+  if (forward.lengthSq() < 1e-10) forward.set(0, 0, -1);
+  forward.normalize();
+  const up = sampleUp?.(t) ?? new THREE.Vector3(0, 1, 0);
+  const right = forward.clone().cross(up);
+  if (right.lengthSq() < 1e-10) right.set(1, 0, 0).cross(forward);
+  right.normalize();
+  up.crossVectors(right, forward).normalize();
+  const tilt = THREE.MathUtils.degToRad(settings.uptilt);
+  forward.applyAxisAngle(right, tilt);
+  up.applyAxisAngle(right, tilt);
+  lookTarget.copy(position).add(forward);
+
   return {
-    bankAngle,
+    bankAngle: settings.bankingEnabled ? bankAngle : 0,
     lookTarget,
     position,
+    up,
   };
 }
 
@@ -91,4 +115,54 @@ export function getInitialFpvCameraPose(
   samplePoint: (t: number) => THREE.Vector3
 ) {
   return getFpvCameraPose(samplePoint, 0, 0);
+}
+
+/** Shared preview/export curve, arc-length sampler and deterministic orientation. */
+export function createFpvFlightPath(path: PolylineShape) {
+  const derived = getPolylineCurve3Derived(path, {
+    heightOffset: 0.6,
+    samplesPerSegment: 18,
+    density: 12,
+  });
+  if (!derived) return null;
+  const { curve } = derived;
+  const length = curve.getLength();
+  if (!Number.isFinite(length) || length < 1e-6) return null;
+  const closed = Boolean(path.closed);
+  const samplePoint = createCurveSampler(curve, closed, "pointAt");
+  // Bounded parallel transport: evaluate once per changed route, never per frame.
+  const count = Math.min(2048, Math.max(256, derived.segmentCount));
+  const tangents = Array.from({ length: count + 1 }, (_, i) =>
+    curve.getTangentAt(i / count).normalize()
+  );
+  const ups: THREE.Vector3[] = [];
+  const initial = new THREE.Vector3(0, 1, 0);
+  if (Math.abs(initial.dot(tangents[0])) > 0.99) initial.set(0, 0, 1);
+  initial.addScaledVector(tangents[0], -initial.dot(tangents[0])).normalize();
+  ups.push(initial);
+  const rotation = new THREE.Quaternion();
+  for (let i = 1; i <= count; i++) {
+    rotation.setFromUnitVectors(tangents[i - 1], tangents[i]);
+    const up = ups[i - 1].clone().applyQuaternion(rotation);
+    up.addScaledVector(tangents[i], -up.dot(tangents[i])).normalize();
+    ups.push(up);
+  }
+  if (closed) {
+    const correction = Math.atan2(
+      tangents[0].dot(ups[count].clone().cross(ups[0])),
+      ups[count].dot(ups[0])
+    );
+    for (let i = 1; i <= count; i++)
+      ups[i].applyAxisAngle(tangents[i], (correction * i) / count);
+  }
+  const sampleUp = (t: number) => {
+    const u =
+      (closed ? ((t % 1) + 1) % 1 : THREE.MathUtils.clamp(t, 0, 1)) * count;
+    const index = Math.min(count - 1, Math.floor(u));
+    return ups[index]
+      .clone()
+      .lerp(ups[index + 1], u - index)
+      .normalize();
+  };
+  return { ...derived, length, closed, samplePoint, sampleUp };
 }

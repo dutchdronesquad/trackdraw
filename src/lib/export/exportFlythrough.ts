@@ -10,21 +10,18 @@ import type { addFlagSceneShapes } from "./flythrough/flag";
 import { addFlythroughShapes } from "@/lib/export/flythroughSceneShapes";
 import { isSharedFlythroughTexture } from "@/lib/export/flythrough/shared";
 import type { FlythroughProgress, FlythroughTheme } from "@/lib/export/shared";
+import { createFpvFlightPath, getFpvCameraPose } from "@/lib/track/fpvCamera";
 import {
-  createCurveSampler,
-  FPV_CAMERA_FOV,
-  getFpvCameraPose,
-  getInitialFpvCameraPose,
-} from "@/lib/track/fpvCamera";
-import { getPolylineCurve3Derived } from "@/lib/track/polyline-derived-3d";
+  normalizeFpvSettings,
+  advanceFpvProgress,
+  type FpvSettings,
+} from "@/lib/track/fpv-settings";
 import type { PolylineShape, Shape, TrackDesign } from "@/lib/types";
 
 const FPS = 60;
 const BITRATE = 8_000_000;
 const WIDTH = 1280;
 const HEIGHT = 720;
-// Target drone speed in m/s: determines video duration from track length.
-const TARGET_SPEED_MS = 7;
 const MAX_GRID_CELLS_PER_AXIS = 4096;
 const TRACK_BORDER_WIDTH = 0.45;
 const TRACK_BORDER_HEIGHT = 0.08;
@@ -391,7 +388,8 @@ export function exportFlythrough(
   design: TrackDesign,
   filename: string,
   themeName: FlythroughTheme,
-  onProgress?: (progress: FlythroughProgress) => void
+  onProgress?: (progress: FlythroughProgress) => void,
+  options?: Partial<FpvSettings>
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const shapes = getOrderedShapes(design);
@@ -403,11 +401,8 @@ export function exportFlythrough(
       return reject(new Error("No track path to fly through"));
     }
 
-    const curveResult = getPolylineCurve3Derived(polyline, {
-      heightOffset: 0.6,
-      samplesPerSegment: 18,
-      density: 12,
-    });
+    const settings = normalizeFpvSettings(options);
+    const curveResult = createFpvFlightPath(polyline);
     if (!curveResult) {
       return reject(new Error("Could not compute flight path"));
     }
@@ -461,7 +456,7 @@ export function exportFlythrough(
     scene.add(skySphere);
 
     const camera = new THREE.PerspectiveCamera(46, WIDTH / HEIGHT, 0.1, 500);
-    camera.fov = FPV_CAMERA_FOV;
+    camera.fov = settings.fov;
     camera.updateProjectionMatrix();
 
     scene.add(new THREE.AmbientLight(0xffffff, t.ambientIntensity));
@@ -505,10 +500,8 @@ export function exportFlythrough(
       if (document.body.contains(canvas)) document.body.removeChild(canvas);
     };
 
-    const trackLengthM = curve.getLength();
-    const loopDurationS = trackLengthM / TARGET_SPEED_MS;
-    const totalFrames = Math.max(1, Math.round(loopDurationS * FPS));
-    const tPerFrame = 1 / totalFrames;
+    const loopDurationS = curveResult.length / settings.speedMps;
+    const totalFrames = Math.max(1, Math.ceil(loopDurationS * FPS));
     const reportProgress = (encodedFrames: number) => {
       onProgress?.({
         progress: encodedFrames / totalFrames,
@@ -519,13 +512,27 @@ export function exportFlythrough(
     };
 
     let bankAngle = 0;
-    const samplePoint = createCurveSampler(curve, closed, "pointAt");
-    const tickCamera = (frame: number) => {
-      const pose = getFpvCameraPose(samplePoint, frame * tPerFrame, bankAngle);
+    const { samplePoint, sampleUp } = curveResult;
+    const tickCamera = (time: number, delta: number) => {
+      const progress = advanceFpvProgress(
+        0,
+        time,
+        curveResult.length,
+        settings.speedMps,
+        closed
+      );
+      const pose = getFpvCameraPose(
+        samplePoint,
+        progress,
+        bankAngle,
+        delta,
+        settings,
+        sampleUp
+      );
       bankAngle = pose.bankAngle;
       camera.position.copy(pose.position);
       skySphere.position.copy(pose.position);
-      camera.up.set(0, 1, 0);
+      camera.up.copy(pose.up);
       camera.lookAt(pose.lookTarget);
       camera.rotateZ(bankAngle);
     };
@@ -562,10 +569,7 @@ export function exportFlythrough(
           scene.add(wm);
         }
 
-        const initialPose = getInitialFpvCameraPose(samplePoint);
-        camera.position.copy(initialPose.position);
-        skySphere.position.copy(initialPose.position);
-        camera.lookAt(initialPose.lookTarget);
+        tickCamera(0, 0);
         renderer.render(scene, camera);
 
         const target = new BufferTarget();
@@ -585,17 +589,20 @@ export function exportFlythrough(
         reportProgress(0);
 
         const frameDuration = 1 / FPS;
-        for (let i = 1; i <= totalFrames; i++) {
-          tickCamera(i);
-          const timestamp = (i - 1) * frameDuration;
+        for (let i = 0; i < totalFrames; i++) {
+          const timestamp = i * frameDuration;
+          tickCamera(timestamp, i === 0 ? 0 : frameDuration);
           for (const flag of flags)
             flag.setTime(reduceMotion ? null : timestamp);
           renderer.render(scene, camera);
 
-          await videoSource.add(timestamp, frameDuration);
+          await videoSource.add(
+            timestamp,
+            Math.min(frameDuration, loopDurationS - timestamp)
+          );
 
-          if (i % 10 === 0) {
-            reportProgress(i);
+          if ((i + 1) % 10 === 0) {
+            reportProgress(i + 1);
             await new Promise<void>((r) => setTimeout(r, 0));
           }
         }
