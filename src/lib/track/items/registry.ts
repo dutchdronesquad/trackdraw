@@ -1,3 +1,4 @@
+import { getFrameGateLayout } from "@trackdraw/schema/geometry/frame-gate";
 import {
   TRACKDRAW_BANNER_ELEMENT_ID,
   TRACKDRAW_CONE_ELEMENT_ID,
@@ -168,6 +169,7 @@ function getDiveGateRouteAnchor(shape: Shape): PolylinePoint {
 }
 
 function getGateRouteElevation(shape: GateShape): number {
+  if (shape.frameProfile) return getFrameGateLayout(shape).centerY;
   const visual = getGateVisualSpec(shape);
   if (visual.variant === "frame-only") {
     return 0;

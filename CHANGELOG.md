@@ -6,6 +6,8 @@ This changelog is intentionally concise. GitHub Releases and Release Drafter can
 
 ## [Unreleased]
 
+- Build Tiny Whoop practice courses with adjustable square, circular and hexagonal frame gates, including clear opening dimensions and setup measurements in the Race Pack.
+
 - Removed the public gallery and showcase publishing. Existing shared tracks, ordinary share links and embeds remain available.
 
 ## [1.20.0]

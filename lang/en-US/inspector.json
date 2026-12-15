@@ -405,5 +405,13 @@
     "automaticHint": "Normal and red artwork follow the Race Timing role.",
     "credits": "Artwork credits",
     "unavailableTitle": "Artwork unavailable"
+  },
+  "frameGate": {
+    "diameter": "Clear diameter ({unit})",
+    "flatToFlat": "Clear flat-to-flat ({unit})",
+    "clearWidth": "Clear width ({unit})",
+    "clearHeight": "Clear height ({unit})",
+    "elevation": "Floor to opening ({unit})",
+    "measurementHint": "Opening sizes exclude the frame. Floor to opening is measured to the bottom of the clear opening."
   }
 }

@@ -61,6 +61,7 @@
     "note1": "Use the map page as the placement reference during setup and pilot briefing.",
     "note2": "Treat the stock check as the source of truth before committing the layout for build.",
     "note3": "Anchor the course first, then secure higher-effort structures such as dive gates and ladders before the standard gate pass.",
-    "note4": "If the route or obstacle count changes, regenerate the Race Pack so the map, stock list, and setup sequence stay aligned."
+    "note4": "If the route or obstacle count changes, regenerate the Race Pack so the map, stock list, and setup sequence stay aligned.",
+    "frameDimensionsTitle": "Frame gate measurements"
   }
 }

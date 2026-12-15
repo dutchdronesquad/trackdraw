@@ -212,6 +212,31 @@ describe("exportPdf", () => {
     expect(pdf.rectCalls.length).toBeGreaterThan(20);
   });
 
+  it("prints edited hexagon flat-to-flat dimensions and floor clearance in the Race Pack", async () => {
+    const design = createDefaultDesign();
+    const shape = {
+      kind: "gate" as const,
+      id: "hex",
+      x: 2,
+      y: 3,
+      rotation: 20,
+      frameProfile: "hexagon" as const,
+      width: 0.8,
+      height: 0.8,
+      thick: 0.03,
+      elevation: 0.5,
+    };
+    design.shapeOrder = [shape.id];
+    design.shapeById = { [shape.id]: shape };
+    await exportPdf(null as never, design, "whoop.pdf", "light", translate, {
+      preset: "race-day",
+    });
+    const texts = JSON.stringify(pdfMock.instances[0].textCalls);
+    expect(texts).toContain("Clear flat-to-flat 0.8 m");
+    expect(texts).toContain("floor to opening 0.5 m");
+    expect(texts).toContain("frame 0.03 m");
+  });
+
   it("smoke-tests standard PDF export with the requested filename", async () => {
     const design = createDefaultDesign();
     design.title = "Standard PDF Smoke";

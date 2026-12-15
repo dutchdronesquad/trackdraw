@@ -44,6 +44,11 @@ export const MULTIGP_HURDLE_ELEMENT_ID = "multigp-hurdle";
 // RaceGOW elements
 export const RACEGOW_GATE_ELEMENT_ID = "racegow-gate";
 
+// Editable Tiny Whoop practice frames; dimensions describe the free opening.
+export const TINYWHOOP_SQUARE_GATE_ELEMENT_ID = "tinywhoop-square-gate";
+export const TINYWHOOP_HOOP_ELEMENT_ID = "tinywhoop-hoop";
+export const TINYWHOOP_HEXAGON_ELEMENT_ID = "tinywhoop-hexagon";
+
 export type TrackElementCatalogId =
   // TrackDraw
   | typeof TRACKDRAW_GATE_ELEMENT_ID
@@ -72,7 +77,10 @@ export type TrackElementCatalogId =
   | typeof MULTIGP_LAUNCH_GATE_7X6_ELEMENT_ID
   | typeof MULTIGP_HURDLE_ELEMENT_ID
   // RaceGOW
-  | typeof RACEGOW_GATE_ELEMENT_ID;
+  | typeof RACEGOW_GATE_ELEMENT_ID
+  | typeof TINYWHOOP_SQUARE_GATE_ELEMENT_ID
+  | typeof TINYWHOOP_HOOP_ELEMENT_ID
+  | typeof TINYWHOOP_HEXAGON_ELEMENT_ID;
 
 type PlaceableCatalogShape = Exclude<Shape, PolylineShape>;
 export type TrackElementShapeDraft = ShapeDraft<PlaceableCatalogShape>;
@@ -564,6 +572,84 @@ export const trackElementCatalog = [
     render3d: { modelHint: "gate-frame" },
     visual: panelFrameChampionshipGateVisual,
     exportHints: { simulatorFriendly: true },
+  },
+  {
+    id: TINYWHOOP_SQUARE_GATE_ELEMENT_ID,
+    name: "Tiny Whoop Square gate",
+    organization: "Tiny Whoop",
+    kind: "gate",
+    official: false,
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      widthMeters: 0.5,
+      heightMeters: 0.5,
+      display: { unitSystem: "metric", label: "50 × 50 cm clear opening" },
+    },
+    defaultShape: {
+      ...frameOnlyGateDefaults,
+      frameProfile: "rectangle",
+      width: 0.5,
+      height: 0.5,
+      thick: 0.03,
+      elevation: 0.03,
+      color: "#f97316",
+    },
+    tags: ["tiny whoop", "indoor", "practice", "rectangle"],
+    render2d: { icon: "gate" },
+    render3d: { modelHint: "closed-frame" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: TINYWHOOP_HOOP_ELEMENT_ID,
+    name: "Tiny Whoop Hoop",
+    organization: "Tiny Whoop",
+    kind: "gate",
+    official: false,
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      widthMeters: 0.5,
+      heightMeters: 0.5,
+      display: { unitSystem: "metric", label: "50 cm clear diameter" },
+    },
+    defaultShape: {
+      ...frameOnlyGateDefaults,
+      frameProfile: "hoop",
+      width: 0.5,
+      height: 0.5,
+      thick: 0.03,
+      elevation: 0.03,
+      color: "#f97316",
+    },
+    tags: ["tiny whoop", "indoor", "practice", "hoop"],
+    render2d: { icon: "gate" },
+    render3d: { modelHint: "closed-frame" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: TINYWHOOP_HEXAGON_ELEMENT_ID,
+    name: "Tiny Whoop Hexagon",
+    organization: "Tiny Whoop",
+    kind: "gate",
+    official: false,
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      widthMeters: 0.6,
+      heightMeters: 0.6,
+      display: { unitSystem: "metric", label: "60 cm clear flat-to-flat" },
+    },
+    defaultShape: {
+      ...frameOnlyGateDefaults,
+      frameProfile: "hexagon",
+      width: 0.6,
+      height: 0.6,
+      thick: 0.03,
+      elevation: 0.03,
+      color: "#f97316",
+    },
+    tags: ["tiny whoop", "indoor", "practice", "hexagon"],
+    render2d: { icon: "gate" },
+    render3d: { modelHint: "closed-frame" },
+    exportHints: { simulatorFriendly: false },
   },
   {
     id: RACEGOW_GATE_ELEMENT_ID,

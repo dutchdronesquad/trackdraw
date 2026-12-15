@@ -228,6 +228,13 @@ function toOverlayObstacle(
         ...base,
         width: shape.width,
         height: shape.height,
+        ...(shape.frameProfile
+          ? {
+              frame_profile: shape.frameProfile,
+              frame_thickness: shape.thick ?? 0.03,
+              floor_to_opening: shape.elevation ?? shape.thick ?? 0.03,
+            }
+          : {}),
       };
     case "ladder":
       return {

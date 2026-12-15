@@ -1,3 +1,4 @@
+import { getFrameGateLayout } from "@trackdraw/schema/geometry/frame-gate";
 import { m2px } from "@/lib/track/units";
 import {
   getTowerVisualSpec,
@@ -25,6 +26,17 @@ const TRACKDRAW_FRAME_2D_DEPTH_METERS = 0.2;
 const PVC_SET_2D_OUTLINE_COLOR = "#475569";
 
 export function getGate2DShape(shape: GateShape, ppm: number) {
+  if (shape.frameProfile) {
+    const layout = getFrameGateLayout(shape);
+    return {
+      variant: "closed-frame" as const,
+      width: m2px(layout.outerWidth, ppm),
+      openingWidth: m2px(layout.clearWidth, ppm),
+      depth: m2px(layout.thick, ppm),
+      color: shape.color ?? "#f97316",
+      radius: 0,
+    };
+  }
   const visual = getGateVisualSpec(shape);
   const openingWidth = m2px(shape.width, ppm);
 

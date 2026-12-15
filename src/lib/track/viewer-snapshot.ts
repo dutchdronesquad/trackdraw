@@ -43,6 +43,8 @@ function computeRequiredViewer(shapes: readonly Shape[]): RequiredViewer {
   const used = new Set<string>();
   for (const shape of shapes) {
     used.add(shapeCapability(shape));
+    if (shape.kind === "gate" && shape.frameProfile)
+      used.add("shape:gate:closed-frame");
     if (shape.kind === "ladder" && shape.thick !== undefined)
       used.add("shape:ladder:thickness");
     if (shape.appearance?.source === "registry")

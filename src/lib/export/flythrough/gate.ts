@@ -1,3 +1,4 @@
+import { createFrameGateGeometry } from "@/lib/track/frame-gate-geometry";
 import { getShapeArtworkReference } from "@/lib/track/appearance";
 import { loadAppearance } from "@trackdraw/schema/appearance/registry";
 import * as THREE from "three";
@@ -248,6 +249,23 @@ export async function addGateSceneShapes(
   shape: GateShape,
   scene: THREE.Scene
 ): Promise<void> {
+  if (shape.frameProfile) {
+    const group = new THREE.Group();
+    group.position.set(shape.x, 0, shape.y);
+    group.rotation.y = getGateLadderYawRadians(shape.rotation);
+    const marker = getShapeTimingMarker(shape);
+    const mesh = new THREE.Mesh(
+      createFrameGateGeometry(shape),
+      makeMat(
+        marker ? getTimingMarkerColor(marker) : (shape.color ?? "#f97316")
+      )
+    );
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    scene.add(group);
+    return;
+  }
   const artwork = getShapeArtworkReference(shape);
   if (artwork) await loadAppearance(artwork).catch(() => undefined);
   const visual = getGateVisualSpec(shape);

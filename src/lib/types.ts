@@ -36,6 +36,10 @@ export interface BaseShape {
 
 export interface GateShape extends BaseShape {
   kind: "gate";
+  /** Closed practice frame. Absent for existing open, panel and PVC gates. */
+  frameProfile?: "rectangle" | "hoop" | "hexagon";
+  /** Floor to bottom of the clear opening, for closed frames only. */
+  elevation?: number;
   width: number; // m (inner opening)
   height: number; // m (clearance height)
   thick?: number; // m (post thickness)

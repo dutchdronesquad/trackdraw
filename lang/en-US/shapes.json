@@ -145,6 +145,29 @@
     "multigp-hurdle": {
       "name": "MultiGP Hurdle",
       "size": "10 ft wide, 5 ft tall"
+    },
+    "tinywhoop-square-gate": {
+      "name": "Tiny Whoop Square gate",
+      "size": "50 × 50 cm clear opening"
+    },
+    "tinywhoop-hoop": {
+      "name": "Tiny Whoop Hoop",
+      "size": "50 cm clear diameter"
+    },
+    "tinywhoop-hexagon": {
+      "name": "Tiny Whoop Hexagon",
+      "size": "60 cm clear flat-to-flat"
+    }
+  },
+  "frameGate": {
+    "rectangle": "Square / rectangular frame",
+    "hoop": "Hoop",
+    "hexagon": "Hexagonal frame",
+    "dimensions": {
+      "rectangle": "Clear opening {width} × {height}",
+      "hoop": "Clear diameter {size}",
+      "hexagon": "Clear flat-to-flat {size}",
+      "details": "{opening}; frame {thickness}; floor to opening {elevation}"
     }
   }
 }

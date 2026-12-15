@@ -1,3 +1,4 @@
+import { normalizeFrameGateDimensions } from "@trackdraw/schema/geometry/frame-gate";
 import { nanoid } from "nanoid";
 import { normalizeMapReference } from "@/lib/map-reference/geometry";
 import { normalizeInventoryProfile } from "@/lib/planning/inventory";
@@ -35,6 +36,13 @@ function normalizePolylinePosition(shape: PolylineShape): PolylineShape {
 }
 
 export function normalizeShape(shape: Shape): Shape {
+  if (shape.kind === "gate" && shape.frameProfile) {
+    return normalizeShapeTimingMeta({
+      ...shape,
+      ...normalizeFrameGateDimensions(shape),
+      frontOffsetDeg: shape.frontOffsetDeg ?? 0,
+    });
+  }
   if (shape.kind === "polyline") {
     return normalizeShapeTimingMeta({
       ...normalizePolylinePosition(shape),

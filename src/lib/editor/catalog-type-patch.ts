@@ -50,7 +50,9 @@ function buildCatalogTypePatchInner<S extends CatalogPatchShape>(
       )
     : {};
   const newCatalogIdentity =
-    entry.official || entry.kind === "barrier"
+    entry.official ||
+    entry.kind === "barrier" ||
+    (draft.kind === "gate" && draft.frameProfile)
       ? createTrackElementCatalogIdentity(entry)
       : undefined;
   const newMeta =
@@ -63,6 +65,9 @@ function buildCatalogTypePatchInner<S extends CatalogPatchShape>(
     shape.appearance &&
     getAppearanceTemplate(nextShape) !== shape.appearance.templateId;
   return {
+    ...(shape.kind === "gate"
+      ? { frameProfile: undefined, elevation: undefined }
+      : {}),
     ...draft,
     meta: newMeta,
     ...(resetAppearance ? { appearance: undefined } : {}),

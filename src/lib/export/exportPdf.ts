@@ -1,3 +1,5 @@
+import { getDesignShapes } from "@/lib/track/design";
+import { formatFrameGateMeasurements } from "@/lib/track/frame-gate-measurements";
 import type Konva from "konva";
 import { jsPDF } from "@/lib/vendor/jspdf";
 import { getLocaleDirectory, type SupportedLocale } from "@/lib/i18n/locales";
@@ -574,7 +576,7 @@ function drawRacePackBuildSheet(
   logoDataUrl: string,
   dateText: string,
   context: ReturnType<typeof buildRacePackContext>,
-  { t }: ExportPdfTranslate
+  { t, tShapes }: ExportPdfTranslate
 ) {
   pdf.addPage("a4", "portrait");
   const pageW = pdf.internal.pageSize.getWidth();
@@ -643,6 +645,40 @@ function drawRacePackBuildSheet(
     pdf.text(String(item.missing), margin + 148, y, { align: "right" });
     y += 5.5;
   });
+
+  const frameGates = getDesignShapes(design).filter(
+    (shape) => shape.kind === "gate" && shape.frameProfile
+  );
+  if (frameGates.length) {
+    y += 8;
+    ensurePageSpace(18, t("buildSheet.frameDimensionsTitle"));
+    drawSectionTitle(
+      pdf,
+      t("buildSheet.frameDimensionsTitle"),
+      margin,
+      y,
+      contentW
+    );
+    y += 10;
+    for (const shape of frameGates) {
+      if (shape.kind !== "gate") continue;
+      const label =
+        shape.name?.trim() || tShapes(`frameGate.${shape.frameProfile}`);
+      const lines = pdf.splitTextToSize(
+        `${label}: ${formatFrameGateMeasurements(shape, context.unitSystem, tShapes)}`,
+        contentW
+      );
+      ensurePageSpace(
+        lines.length * 4.5 + 3,
+        t("buildSheet.frameDimensionsTitle")
+      );
+      setPdfFont(pdf, "normal");
+      pdf.setFontSize(8.5);
+      pdf.setTextColor(...INK);
+      pdf.text(lines, margin, y);
+      y += lines.length * 4.5 + 3;
+    }
+  }
 
   y += 8;
   drawSectionTitle(pdf, t("buildSheet.timingPointsTitle"), margin, y, contentW);

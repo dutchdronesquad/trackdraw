@@ -1,3 +1,4 @@
+import { normalizeFrameGateDimensions } from "@trackdraw/schema/geometry/frame-gate";
 import { nanoid } from "nanoid";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import { getShapeGroupId } from "@/lib/track/shape-groups";
@@ -48,6 +49,22 @@ export function getPolylineAnchor(path: PolylineShape) {
 }
 
 export function applyShapePatch(shape: Shape, patch: Partial<Shape>) {
+  if (
+    shape.kind === "gate" &&
+    shape.frameProfile &&
+    !("frameProfile" in patch && !patch.frameProfile)
+  ) {
+    const next = { ...shape, ...patch };
+    if (next.frameProfile !== "rectangle") {
+      next.width =
+        ("width" in patch
+          ? patch.width
+          : "height" in patch
+            ? patch.height
+            : next.width) ?? next.width;
+    }
+    patch = { ...patch, ...normalizeFrameGateDimensions(next) };
+  }
   if (shape.kind === "polyline") {
     const polyline = shape;
     const nextPatch = { ...patch } as Partial<Shape>;

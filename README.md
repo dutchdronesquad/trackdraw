@@ -48,6 +48,7 @@
 
 TrackDraw keeps the full race-planning workflow in one design:
 
+- **Build a compact practice course.** Place adjustable square, circular and hexagonal [Tiny Whoop frame gates](docs/tiny-whoop-frame-gates.md) from Catalog, with clear opening sizes and floor-to-opening heights.
 - **Design on the real venue.** Work at real-world scale in Metric or Imperial units, place MultiGP-style or custom obstacles, and align the layout with a satellite map when needed.
 - **Edit and preview side by side.** On wide workspaces, edit in 2D and 3D side by side. Rotations appear in both views during the drag, and the 3D view follows track items as you move them in 2D. Drag the divider or choose a preset from the layout menu. Double-click the divider to center it.
 - **Frame the course in 3D.** Studio and shared previews open on the course. Use **Fit course** to return to the overview, or select an item and use **Focus item** for a closer look.

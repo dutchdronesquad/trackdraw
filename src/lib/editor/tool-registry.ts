@@ -99,6 +99,9 @@ export function createShapeForTool(
     x: point.x,
     y: point.y,
     includeCatalogMetadata:
-      resolvedEntry?.official === true || resolvedEntry?.kind === "barrier",
+      resolvedEntry?.official === true ||
+      resolvedEntry?.kind === "barrier" ||
+      (resolvedEntry?.defaultShape.kind === "gate" &&
+        Boolean(resolvedEntry.defaultShape.frameProfile)),
   });
 }
