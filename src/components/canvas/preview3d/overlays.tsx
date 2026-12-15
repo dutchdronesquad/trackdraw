@@ -8,7 +8,18 @@ import {
   Route,
   RotateCcw,
   Wind,
+  Settings2,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import { FpvSettingsControls } from "./fpv-settings-controls";
+import { useFpvSettings } from "@/store/fpv-settings";
+import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
+import { formatMeasurement } from "@/lib/track/units";
 import type { QuaternionState } from "./shared-scene";
 import { useTranslations } from "use-intl";
 
@@ -205,89 +216,70 @@ export function AxisGizmoOverlay({
 }
 
 export function FlyThroughControlsOverlay({
-  bankingEnabled,
   flyMode,
   playing,
-  setBankingEnabled,
   setFlyMode,
   setPlaying,
-  setSpeed,
-  speed,
 }: {
-  bankingEnabled: boolean;
   flyMode: boolean;
   playing: boolean;
-  setBankingEnabled: (
-    value: boolean | ((previous: boolean) => boolean)
-  ) => void;
   setFlyMode: (value: boolean) => void;
   setPlaying: (value: boolean | ((previous: boolean) => boolean)) => void;
-  setSpeed: (value: number) => void;
-  speed: number;
 }) {
   const t = useTranslations("editor.preview3dOverlay");
+  const settings = useFpvSettings((state) => state.settings);
+  const { unitSystem } = useMeasurementUnitSystem();
   if (!flyMode) return null;
-
   return (
-    <div className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-white/10 bg-black/65 px-2.5 py-1.5 text-sm shadow-lg backdrop-blur select-none">
-      <button
-        onClick={() => setPlaying((value) => !value)}
-        className="flex size-7 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-        title={playing ? t("pause") : t("play")}
-      >
-        {playing ? (
-          <Pause className="size-3.5" />
-        ) : (
-          <Play className="size-3.5" />
-        )}
-      </button>
-      <div className="flex items-center gap-1.5">
-        <span className="text-[11px] text-white/60">{t("speed")}</span>
-        <input
-          type="range"
-          min={0.2}
-          max={5}
-          step={0.1}
-          value={speed}
-          onChange={(event) => setSpeed(+event.target.value)}
-          className="w-20 cursor-pointer accent-white"
-        />
-        <span className="w-6 font-mono text-[11px] text-white/60">
-          {speed.toFixed(1)}×
-        </span>
-      </div>
-      <button
+    <div className="absolute bottom-3 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-white/10 bg-black/75 px-2 py-1.5 text-sm text-white shadow-lg backdrop-blur select-none">
+      <Button
         type="button"
-        onClick={() => setBankingEnabled((value) => !value)}
-        className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors ${
-          bankingEnabled
-            ? "bg-white/10 text-white/85 hover:bg-white/14"
-            : "text-white/45 hover:bg-white/8 hover:text-white/75"
-        }`}
-        title={t("toggleFpv")}
-        aria-pressed={bankingEnabled}
+        variant="ghost"
+        size="icon"
+        aria-label={playing ? t("pause") : t("play")}
+        className="size-11"
+        onClick={() => setPlaying((value) => !value)}
       >
-        <span>FPV</span>
-        <span
-          className={`rounded px-1 py-0.5 font-mono text-[9px] ${
-            bankingEnabled
-              ? "bg-white/10 text-white/75"
-              : "bg-white/6 text-white/40"
-          }`}
+        {playing ? <Pause /> : <Play />}
+      </Button>
+      <span className="font-mono text-xs whitespace-nowrap tabular-nums">
+        {t("speedValue", {
+          speed: formatMeasurement(settings.speedMps, unitSystem, {
+            precision: 1,
+          }),
+        })}
+      </span>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("cameraSettings")}
+            className="size-11"
+          >
+            <Settings2 />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="top"
+          className="max-h-[70dvh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto"
         >
-          {bankingEnabled ? t("on") : t("off")}
-        </span>
-      </button>
-      <div className="mx-0.5 h-4 w-px bg-white/10" />
-      <button
+          <FpvSettingsControls />
+        </PopoverContent>
+      </Popover>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="min-h-11"
         onClick={() => {
           setFlyMode(false);
           setPlaying(false);
         }}
-        className="px-1 text-[11px] text-white/40 transition-colors hover:text-white/80"
       >
         {t("exit")}
-      </button>
+      </Button>
     </div>
   );
 }

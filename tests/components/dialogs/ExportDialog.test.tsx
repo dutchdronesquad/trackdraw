@@ -836,7 +836,13 @@ describe("ExportDialog mobile workflow", () => {
           /^New_Track_flythrough_light_\d{4}-\d{2}-\d{2}\.webm$/
         ),
         "light",
-        expect.any(Function)
+        expect.any(Function),
+        expect.objectContaining({
+          fov: 72,
+          uptilt: 0,
+          speedMps: 7,
+          bankingEnabled: true,
+        })
       );
     });
   });

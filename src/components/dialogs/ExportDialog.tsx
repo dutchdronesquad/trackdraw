@@ -1,3 +1,5 @@
+import { FpvSettingsControls } from "@/components/canvas/preview3d/fpv-settings-controls";
+import { useFpvSettings } from "@/store/fpv-settings";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   SidebarDialog,
@@ -322,6 +324,7 @@ function ExportSettingsPanel({
         </div>
 
         {format.id === "render3d" ? render3dOptions : null}
+        {format.id === "webm" ? <FpvSettingsControls /> : null}
 
         {hasOptions ? (
           <ExportOptionsStrip
@@ -1127,7 +1130,8 @@ export default function ExportDialog({
                     }),
                     { id: toastId }
                   );
-                }
+                },
+                useFpvSettings.getState().settings
               );
             } finally {
               setWebmProgress(null);

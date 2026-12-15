@@ -1,117 +1,107 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { getPolylineCurve3Derived } from "@/lib/track/polyline-derived-3d";
-import {
-  createCurveSampler,
-  FPV_CAMERA_FOV,
-  getFpvCameraPose,
-  getInitialFpvCameraPose,
-} from "@/lib/track/fpvCamera";
+import { createFpvFlightPath, getFpvCameraPose } from "@/lib/track/fpvCamera";
+import { advanceFpvProgress, type FpvSettings } from "@/lib/track/fpv-settings";
 import type { PolylineShape, Shape } from "@/lib/types";
 
 export function DroneCamera({
   shapes,
   playing,
-  speed,
-  bankingEnabled,
+  settings,
+  onFinish,
+  onUnavailable,
 }: {
   shapes: Shape[];
   playing: boolean;
-  speed: number;
-  bankingEnabled: boolean;
+  settings: FpvSettings;
+  onFinish: () => void;
+  onUnavailable: () => void;
 }) {
   const { camera } = useThree();
-  const tRef = useRef(0);
-  const bankRef = useRef(0);
   const cameraRef = useRef(camera);
-  const bankingEnabledRef = useRef(bankingEnabled);
-  const worldUpRef = useRef(new THREE.Vector3(0, 1, 0));
+  const progress = useRef(0);
+  const bank = useRef(0);
+  const route = shapes.find(
+    (shape): shape is PolylineShape =>
+      shape.kind === "polyline" && shape.points.length >= 2
+  );
+  const flightPath = useMemo(
+    () => (route ? createFpvFlightPath(route) : null),
+    [route]
+  );
 
+  // Restore the complete orbit pose and lens when leaving FPV (also on unmount).
   useEffect(() => {
     cameraRef.current = camera;
+    const position = camera.position.clone();
+    const quaternion = camera.quaternion.clone();
+    const up = camera.up.clone();
+    const fov = camera instanceof THREE.PerspectiveCamera ? camera.fov : null;
+    return () => {
+      camera.position.copy(position);
+      camera.quaternion.copy(quaternion);
+      camera.up.copy(up);
+      if (camera instanceof THREE.PerspectiveCamera && fov !== null) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+    };
   }, [camera]);
 
   useEffect(() => {
     const perspectiveCamera = cameraRef.current;
-    if (!(perspectiveCamera instanceof THREE.PerspectiveCamera)) return;
-    const previousFov = perspectiveCamera.fov;
-    perspectiveCamera.fov = FPV_CAMERA_FOV;
-    perspectiveCamera.updateProjectionMatrix();
-
-    return () => {
-      perspectiveCamera.fov = previousFov;
+    if (perspectiveCamera instanceof THREE.PerspectiveCamera) {
+      perspectiveCamera.fov = settings.fov;
       perspectiveCamera.updateProjectionMatrix();
-    };
-  }, [camera]);
+    }
+  }, [camera, settings.fov]);
 
-  useEffect(() => {
-    bankingEnabledRef.current = bankingEnabled;
-  }, [bankingEnabled]);
-
-  const flightPath = useMemo(() => {
-    const pl = shapes.find(
-      (shape): shape is PolylineShape =>
-        shape.kind === "polyline" && shape.points.length >= 2
-    );
-    if (!pl) return null;
-
-    const curve = getPolylineCurve3Derived(pl, {
-      heightOffset: 0.6,
-      samplesPerSegment: 18,
-      density: 12,
-    })?.curve;
-
-    if (!curve) return null;
-
-    return {
-      closed: Boolean(pl.closed),
-      curve,
-    };
-  }, [shapes]);
-
-  const sampleFlightPoint = useMemo(
-    () =>
-      flightPath
-        ? createCurveSampler(flightPath.curve, flightPath.closed, "pointAt")
-        : null,
-    [flightPath]
-  );
-
-  const applyCameraPose = useCallback(
-    (t: number, delta: number) => {
-      if (!flightPath || !sampleFlightPoint) return;
+  const applyPose = useCallback(
+    (delta: number) => {
+      if (!flightPath) return;
       const pose = getFpvCameraPose(
-        sampleFlightPoint,
-        t,
-        bankingEnabledRef.current ? bankRef.current : 0,
-        delta
+        flightPath.samplePoint,
+        progress.current,
+        bank.current,
+        delta,
+        settings,
+        flightPath.sampleUp
       );
-      bankRef.current = bankingEnabledRef.current ? pose.bankAngle : 0;
-
+      bank.current = pose.bankAngle;
       camera.position.copy(pose.position);
-      camera.up.copy(worldUpRef.current);
+      camera.up.copy(pose.up);
       camera.lookAt(pose.lookTarget);
-      camera.rotateZ(bankRef.current);
+      camera.rotateZ(pose.bankAngle);
     },
-    [camera, flightPath, sampleFlightPoint]
+    [camera, flightPath, settings]
   );
 
   useEffect(() => {
-    if (!flightPath || !sampleFlightPoint) return;
-    tRef.current = 0;
-    bankRef.current = 0;
-    const initialPose = getInitialFpvCameraPose(sampleFlightPoint);
-    cameraRef.current.position.copy(initialPose.position);
-    cameraRef.current.up.copy(worldUpRef.current);
-    cameraRef.current.lookAt(initialPose.lookTarget);
-  }, [flightPath, sampleFlightPoint]);
+    progress.current = 0;
+    bank.current = 0;
+  }, [flightPath]);
+
+  // Settings also apply while paused. They must not restart the route.
+  useEffect(() => {
+    applyPose(0);
+  }, [applyPose]);
+  useEffect(() => {
+    if (!flightPath) onUnavailable();
+    else if (playing && progress.current >= 1) progress.current = 0;
+  }, [flightPath, playing, onUnavailable]);
 
   useFrame((_, delta) => {
     if (!playing || !flightPath) return;
-    tRef.current = (tRef.current + delta * speed * 0.035) % 1;
-    applyCameraPose(tRef.current, delta);
+    progress.current = advanceFpvProgress(
+      progress.current,
+      delta,
+      flightPath.length,
+      settings.speedMps,
+      flightPath.closed
+    );
+    applyPose(delta);
+    if (!flightPath.closed && progress.current >= 1) onFinish();
   });
-
   return null;
 }

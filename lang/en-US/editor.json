@@ -55,7 +55,15 @@
     "dragDiveGateDesktop": "Drag ring to rotate · drag orange puck to tilt",
     "dragRing": "Drag ring to rotate",
     "orbitHint": "Orbit to inspect, scroll to zoom, middle-drag to pan",
-    "drawRoute": "Draw the route in 2D to enable fly-through"
+    "drawRoute": "Draw the route in 2D to enable fly-through",
+    "cameraSettings": "FPV camera settings",
+    "speedMps": "Flight speed",
+    "fov": "Vertical field of view",
+    "uptilt": "Camera uptilt",
+    "banking": "Banking",
+    "resetCamera": "Reset",
+    "cameraSettingsHint": "Saved in this browser and used for WebM export. Uptilt rotates the camera upward from its route-following view. This is a planning preview.",
+    "speedValue": "{speed}/s"
   },
   "statusBar": {
     "snapActive": "Snap",

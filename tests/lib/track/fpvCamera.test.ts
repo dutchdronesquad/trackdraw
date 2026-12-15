@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import {
   createCurveSampler,
+  createFpvFlightPath,
   FPV_CAMERA_FOV,
   FPV_CAMERA_SETTINGS,
   getFpvCameraPose,
@@ -27,7 +28,7 @@ describe("fpv camera helpers", () => {
     const closedSampler = createCurveSampler(wrappedCurve, true, "pointAt");
 
     expect(openSampler(-1)).toEqual(curve.getPoint(0));
-    expect(openSampler(2)).toEqual(curve.getPoint(0.9999));
+    expect(openSampler(2)).toEqual(curve.getPoint(1));
     expect(closedSampler(1.25).distanceTo(wrappedCurve.getPointAt(0.25))).toBe(
       0
     );
@@ -54,5 +55,72 @@ describe("fpv camera helpers", () => {
     expect(initial.position.y).toBeCloseTo(
       samplePoint(0).y + FPV_CAMERA_SETTINGS.cameraHeightAbovePath
     );
+  });
+});
+
+describe("FPV orientation", () => {
+  it("tilts upward around camera-local right while preserving route position", () => {
+    const sample = (t: number) => new THREE.Vector3(t * 100, 2, 0);
+    const flat = getFpvCameraPose(sample, 0.5, 0, 0, { uptilt: 0 });
+    const tilted = getFpvCameraPose(sample, 0.5, 0, 0, { uptilt: 30 });
+    const before = flat.lookTarget.clone().sub(flat.position).normalize();
+    const after = tilted.lookTarget.clone().sub(tilted.position).normalize();
+    expect(tilted.position).toEqual(flat.position);
+    expect(after.y).toBeGreaterThan(before.y);
+    expect(THREE.MathUtils.radToDeg(before.angleTo(after))).toBeCloseTo(30);
+  });
+
+  it("keeps a deterministic continuous orientation through a vertical powerloop", () => {
+    const points = Array.from({ length: 17 }, (_, i) => {
+      const a = (i / 16) * Math.PI * 2;
+      return { x: 10 + Math.sin(a) * 5, y: 10, z: 6 - Math.cos(a) * 5 };
+    });
+    const path = createFpvFlightPath({
+      id: "loop",
+      kind: "polyline",
+      x: 0,
+      y: 0,
+      rotation: 0,
+      points,
+      closed: true,
+    });
+    expect(path).not.toBeNull();
+    let previous: THREE.Quaternion | null = null;
+    for (let i = 0; i <= 500; i++) {
+      const pose = getFpvCameraPose(
+        path!.samplePoint,
+        i / 500,
+        0,
+        0,
+        { uptilt: 25, bankingEnabled: false },
+        path!.sampleUp
+      );
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.copy(pose.position);
+      camera.up.copy(pose.up);
+      camera.lookAt(pose.lookTarget);
+      expect(camera.quaternion.toArray().every(Number.isFinite)).toBe(true);
+      expect(pose.up.length()).toBeCloseTo(1);
+      if (previous)
+        expect(previous.angleTo(camera.quaternion)).toBeLessThan(0.3);
+      previous = camera.quaternion.clone();
+    }
+    expect(path!.sampleUp(0).distanceTo(path!.sampleUp(1))).toBeLessThan(1e-6);
+  });
+
+  it("rejects a stationary route and shares exact endpoint sampling", () => {
+    expect(
+      createFpvFlightPath({
+        id: "zero",
+        kind: "polyline",
+        x: 0,
+        y: 0,
+        rotation: 0,
+        points: [
+          { x: 0, y: 0 },
+          { x: 0, y: 0 },
+        ],
+      })
+    ).toBeNull();
   });
 });

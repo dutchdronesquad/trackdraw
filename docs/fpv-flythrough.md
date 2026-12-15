@@ -1,0 +1,20 @@
+# FPV flythrough
+
+Studio and TrackDraw's built-in read-only viewer use the same FPV camera and flight-path model as WebM export. Open **Fly-Through**, then **FPV camera settings**, or edit the same settings in the Video export panel.
+
+| Setting                | Default | Range      |
+| ---------------------- | ------- | ---------- |
+| Flight speed           | 7 m/s   | 0.5–40 m/s |
+| Vertical field of view | 72°     | 40–120°    |
+| Camera uptilt          | 0°      | 0–60°      |
+| Banking                | On      | On or off  |
+
+Speed is stored in metres per second and displayed/edited in feet per second when using Imperial measurements. It is physical speed along the smoothed route, so longer routes take longer to fly. It is separate from a video player's playback-rate control. Preview and export share the same arc-length sampler; the derived 3D curve length can differ from a waypoint-based distance summary.
+
+Uptilt rotates the camera upward around its local right axis after applying the existing route-following look-ahead. It is relative to that view, including its pitch on climbs and descents, rather than a fixed world-horizon angle or a simulated drone body. A transported orientation keeps vertical loops from flipping at the world-up singularity. Optional banking adds the existing smoothed turn effect around the resulting viewing direction. Look-ahead, camera offsets and banking remain visual approximations, not flight physics or clearance validation.
+
+Changing settings also updates a paused preview without restarting it. Open routes stop at the endpoint; Play starts them again. Closed routes wrap. Replacing the route starts at its beginning, unavailable/stationary routes exit FPV, and exiting restores the orbit camera's position, orientation and lens while preserving its controls/target.
+
+These settings are functional preferences saved under `trackdraw.fpvSettings` in the current browser. Reset restores all four defaults. Storage failure leaves the controls usable for the current session. Settings are never written into project JSON, cloud projects or published snapshots. A read-only visitor changes only their own browser preferences. WebM export captures the settings when rendering starts and produces one traversal at 60 fps, with a shorter final frame if needed to preserve the intended duration.
+
+The separately published `@trackdraw/viewer` package, its embeds and portable viewer archives do not receive these preferences or a new FPV API in this change. Their course snapshot contract stays unchanged. Still-image exports retain their existing composition controls.
