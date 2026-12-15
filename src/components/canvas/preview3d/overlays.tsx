@@ -244,8 +244,8 @@ function FlyThroughProgress({ compact }: { compact: boolean }) {
       </span>
     );
   return (
-    <div className="flex items-center gap-2.5 px-2 font-mono text-xs text-sky-50/75 tabular-nums">
-      <span>{elapsed}</span>
+    <div className="flex min-w-0 items-center gap-2.5 px-2 font-mono text-xs text-sky-50/75 tabular-nums">
+      <span className="w-[7ch] shrink-0 text-right">{elapsed}</span>
       <SliderPrimitive.Root
         value={[progress]}
         min={0}
@@ -254,7 +254,7 @@ function FlyThroughProgress({ compact }: { compact: boolean }) {
         onValueChange={([next]) => {
           if (typeof next === "number") seek(next);
         }}
-        className="relative flex h-4 w-48 touch-none items-center select-none"
+        className="relative flex h-4 w-48 min-w-12 touch-none items-center select-none"
       >
         <SliderPrimitive.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-white/18">
           <SliderPrimitive.Range className="absolute h-full bg-white" />
@@ -265,7 +265,7 @@ function FlyThroughProgress({ compact }: { compact: boolean }) {
           className="block size-3 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)] focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none"
         />
       </SliderPrimitive.Root>
-      <span>{total}</span>
+      <span className="w-[7ch] shrink-0">{total}</span>
     </div>
   );
 }
@@ -322,7 +322,11 @@ export function FlyThroughControlsOverlay({
     <>
       <button
         type="button"
-        className={cn(flyBarButton, "px-2.5 font-mono text-xs tabular-nums")}
+        className={cn(
+          flyBarButton,
+          "px-2.5 font-mono text-xs tabular-nums",
+          !compact && "w-24"
+        )}
         aria-label={t("cameraSettingsWithSpeed", { speed })}
         onClick={() => setSettingsOpen(true)}
       >
