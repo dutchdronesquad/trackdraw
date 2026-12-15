@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { ChevronDown, Grid3x3, Layers, Sun, Triangle } from "lucide-react";
 import { GroundMarkerSettings } from "./ground-marker-controls";
 import { useTranslations } from "use-intl";
@@ -34,48 +35,80 @@ export function PreviewEnvironmentSwitch({
   const t = useTranslations("editor.preview3dOverlay");
   const mode = usePresentationStore((state) => state.mode);
   const setMode = usePresentationStore((state) => state.setMode);
+  const outdoorGrid = usePresentationStore((state) => state.outdoorGrid);
+  const setOutdoorGrid = usePresentationStore((state) => state.setOutdoorGrid);
   const overlay = variant === "overlay";
   return (
-    <div
-      role="group"
-      aria-label={t("environment")}
-      className={cn(
-        "grid grid-cols-2 gap-0.5 p-0.5",
-        overlay
-          ? "rounded-lg bg-white/8"
-          : "border-border/70 bg-sidebar/90 h-11 rounded-lg border"
-      )}
-    >
-      {ENVIRONMENTS.map(({ mode: option, labelKey, Icon }) => {
-        const selected = mode === option;
-        return (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => setMode(option)}
+    <div className="space-y-2">
+      <div
+        role="group"
+        aria-label={t("environment")}
+        className={cn(
+          "grid grid-cols-2 gap-0.5 p-0.5",
+          overlay
+            ? "rounded-lg bg-white/8"
+            : "border-border/70 bg-sidebar/90 h-11 rounded-lg border"
+        )}
+      >
+        {ENVIRONMENTS.map(({ mode: option, labelKey, Icon }) => {
+          const selected = mode === option;
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => setMode(option)}
+              className={cn(
+                "flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none",
+                overlay
+                  ? cn(
+                      "h-7 text-xs focus-visible:ring-2 focus-visible:ring-sky-200/60",
+                      selected
+                        ? "bg-white/16 text-white"
+                        : "text-sky-50/70 hover:text-white"
+                    )
+                  : cn(
+                      "focus-visible:ring-ring/50 border border-transparent text-xs focus-visible:ring-2",
+                      selected
+                        ? "border-brand-primary/60 bg-brand-primary/38 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+                        : "text-muted-foreground hover:text-foreground"
+                    )
+              )}
+            >
+              <Icon className="size-3.5" aria-hidden="true" />
+              {t(labelKey)}
+            </button>
+          );
+        })}
+      </div>
+      {mode === "outdoor" && (
+        <Button
+          type="button"
+          variant="outline"
+          aria-pressed={outdoorGrid}
+          onClick={() => setOutdoorGrid(!outdoorGrid)}
+          className={cn(
+            "w-full justify-start",
+            !overlay && "h-11",
+            overlay &&
+              "border-white/16 bg-white/5 text-sky-50 hover:bg-white/12 hover:text-white",
+            outdoorGrid &&
+              (overlay
+                ? "border-sky-200/50 bg-sky-200/15 hover:bg-sky-200/20"
+                : "border-brand-primary/60 bg-brand-primary/38 text-foreground hover:bg-brand-primary/38 hover:text-foreground")
+          )}
+        >
+          <Grid3x3 className="size-3.5" aria-hidden="true" />
+          {t("environmentPlanningGrid")}
+          <span
+            aria-hidden="true"
             className={cn(
-              "flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none",
-              overlay
-                ? cn(
-                    "h-7 text-xs focus-visible:ring-2 focus-visible:ring-sky-200/60",
-                    selected
-                      ? "bg-white/16 text-white"
-                      : "text-sky-50/70 hover:text-white"
-                  )
-                : cn(
-                    "focus-visible:ring-ring/50 border border-transparent text-xs focus-visible:ring-2",
-                    selected
-                      ? "border-brand-primary/60 bg-brand-primary/38 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
-                      : "text-muted-foreground hover:text-foreground"
-                  )
+              "ml-auto size-2 rounded-full",
+              outdoorGrid ? "bg-current" : "border border-current opacity-40"
             )}
-          >
-            <Icon className="size-3.5" aria-hidden="true" />
-            {t(labelKey)}
-          </button>
-        );
-      })}
+          />
+        </Button>
+      )}
     </div>
   );
 }

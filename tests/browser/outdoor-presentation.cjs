@@ -107,7 +107,7 @@ async function sample() {
 const screenshot = () => canvasNode().toDataURL("image/png");
 async function png(quality) {
   const design = createPresentationCourse();
-  return renderTrack3dPng(design, "dark", camera, false, quality);
+  return renderTrack3dPng(design, "dark", camera, false, quality, usePresentationStore.getState().outdoorGrid);
 }
 function movie(quality) {
   const design = createPresentationCourse();
@@ -116,7 +116,7 @@ function movie(quality) {
   design.shapeById["race-line"].points = [
     {x:23,y:44,z:0.65},{x:23,y:33,z:0.65},{x:26,y:26,z:1.25},
   ];
-  return exportFlythrough(design, "outdoor-preview.webm", "dark", undefined, quality);
+  return exportFlythrough(design, "outdoor-preview.webm", "dark", undefined, undefined, quality, usePresentationStore.getState().outdoorGrid);
 }
 function snapshotId() {
   return toViewerDesignSnapshot(useEditor.getState().track.design).snapshotId;
@@ -135,18 +135,26 @@ function setupCosts() {
 Object.assign(window,{mount, ready, sample, setCamera, screenshot, png, movie, setupCosts, waitFrames,
   snapshotId,
   cameraPose:()=>[...camera.position.toArray(),...camera.quaternion.toArray()],
+  grid:()=>usePresentationStore.getState().outdoorGrid,
+  setGrid:(visible)=>usePresentationStore.getState().setOutdoorGrid(visible),
+  gridVisible:()=>!!scene.getObjectByName("outdoor-planning-grid"),
   mode:()=>usePresentationStore.getState().mode,
   setMode:(mode)=>usePresentationStore.getState().setMode(mode)});
 `,
     resolveDir: repo,
     loader: "tsx",
   },
+  // This canvas fixture bypasses Start's build plugin; use its actual browser-only helpers.
+  alias: { "@tanstack/react-start": "@tanstack/start-fn-stubs" },
   bundle: true,
   write: false,
   platform: "browser",
   format: "iife",
   tsconfig: path.join(repo, "tsconfig.json"),
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    "import.meta.env.VITE_UI_PREVIEW": '"true"',
+  },
 });
 
 async function savePng(page, name, method = "screenshot", quality) {
@@ -291,6 +299,20 @@ async function savePng(page, name, method = "screenshot", quality) {
           );
           await savePng(page, prefix + "-" + mode);
         }
+        await page.evaluate(() => window.setGrid(true));
+        await page.evaluate(() => window.waitFrames(3));
+        assert.equal(await page.evaluate(() => window.gridVisible()), true);
+        results[prefix].outdoorGrid = await page.evaluate(() =>
+          window.sample()
+        );
+        await savePng(page, prefix + "-outdoor-grid");
+        assert.equal(
+          await page.evaluate(() => window.snapshotId()),
+          snapshotId
+        );
+        await page.evaluate(() => window.setGrid(false));
+        await page.evaluate(() => window.waitFrames(3));
+        assert.equal(await page.evaluate(() => window.gridVisible()), false);
         if (!large && device === "desktop") {
           await page.evaluate(() => window.setCamera("low", false));
           // Set the fixed camera and the orbit target together before each comparison.
@@ -305,6 +327,9 @@ async function savePng(page, name, method = "screenshot", quality) {
           await savePng(page, prefix + "-outdoor-low-angle");
           if (surface === "viewer") {
             await savePng(page, "outdoor-export", "png", "full");
+            await page.evaluate(() => window.setGrid(true));
+            await page.evaluate(() => window.waitFrames(3));
+            await savePng(page, "outdoor-grid-export", "png", "full");
             if (process.env.RECORD_FLYTHROUGH) {
               const download = page.waitForEvent("download");
               await page.evaluate(() => window.movie("full"));
@@ -321,6 +346,7 @@ async function savePng(page, name, method = "screenshot", quality) {
           await setMode("design");
           await page.evaluate(() => window.waitFrames(3));
         }
+        await page.evaluate(() => window.setGrid(false));
         assert.equal(
           await page.evaluate(() => window.snapshotId()),
           snapshotId
@@ -336,6 +362,7 @@ async function savePng(page, name, method = "screenshot", quality) {
         );
       }
       await setMode("outdoor");
+      await page.evaluate(() => window.setGrid(true));
       await page.reload();
       await page.evaluate(() => {
         void window.mount("viewer", false);
@@ -344,6 +371,8 @@ async function savePng(page, name, method = "screenshot", quality) {
         timeout: 10000,
       });
       assert.equal(await page.evaluate(() => window.mode()), "outdoor");
+      assert.equal(await page.evaluate(() => window.grid()), true);
+      assert.equal(await page.evaluate(() => window.gridVisible()), true);
       results[device + "-setup-ms"] = await page.evaluate(() =>
         window.setupCosts()
       );

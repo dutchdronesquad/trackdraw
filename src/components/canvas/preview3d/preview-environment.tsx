@@ -1,3 +1,4 @@
+import { usePresentationStore } from "@/store/presentation";
 import type { ThreeEvent } from "@react-three/fiber";
 import { GradientSky, TrackSurface3D } from "./shared-scene";
 import { OutdoorScene } from "./outdoor-scene";
@@ -15,6 +16,7 @@ export function PreviewEnvironment({
   outdoorQuality: OutdoorQuality | null;
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 }) {
+  const outdoorGrid = usePresentationStore((state) => state.outdoorGrid);
   const { width, height } = field;
   const cx = width / 2;
   const cz = height / 2;
@@ -63,6 +65,8 @@ export function PreviewEnvironment({
     <OutdoorScene
       width={width}
       height={height}
+      gridStep={field.gridStep}
+      showGrid={outdoorGrid}
       quality={outdoorQuality}
       onGroundClick={onGroundClick}
       fallback={designScene}

@@ -10,16 +10,29 @@ type Props = {
   width: number;
   height: number;
   quality: OutdoorQuality;
+  gridStep?: number;
+  showGrid?: boolean;
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 };
 
-function Landscape({ width, height, quality, onGroundClick }: Props) {
+function Landscape({
+  width,
+  height,
+  quality,
+  gridStep = 1,
+  showGrid = false,
+  onGroundClick,
+}: Props) {
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
   const host = useThree((state) => state.gl);
   // Only allocate after commit. Strict Mode and aborted renders must not retain resources.
   useLayoutEffect(() => {
-    const outdoor = createOutdoorPresentation({ width, height }, quality);
+    const outdoor = createOutdoorPresentation(
+      { width, height, gridStep },
+      quality,
+      showGrid
+    );
     const previousFog = scene.fog;
     Object.assign(scene, { fog: outdoor.fog });
     scene.add(outdoor.group);
@@ -30,7 +43,7 @@ function Landscape({ width, height, quality, onGroundClick }: Props) {
       Object.assign(host.shadowMap, { needsUpdate: true });
       invalidate();
     };
-  }, [width, height, quality, scene, invalidate, host]);
+  }, [width, height, quality, gridStep, showGrid, scene, invalidate, host]);
 
   const extent = outdoorGroundExtent(width, height);
   return onGroundClick ? (

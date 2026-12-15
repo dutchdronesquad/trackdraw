@@ -60,6 +60,7 @@ function PresentationScene({
   currentCamera,
   transparent,
   outdoorQuality,
+  outdoorGrid,
   onReady,
   onError,
 }: {
@@ -68,6 +69,7 @@ function PresentationScene({
   currentCamera?: THREE.PerspectiveCamera;
   transparent: boolean;
   outdoorQuality: OutdoorQuality | null;
+  outdoorGrid: boolean;
   onReady: (url: string) => void;
   onError: (error: unknown) => void;
 }) {
@@ -134,6 +136,8 @@ function PresentationScene({
           width={design.field.width}
           height={design.field.height}
           quality={outdoorQuality}
+          gridStep={design.field.gridStep}
+          showGrid={outdoorGrid}
           fallback={
             <>
               {designLights}
@@ -181,7 +185,8 @@ export async function renderTrack3dPng(
   theme: "light" | "dark",
   currentCamera?: THREE.PerspectiveCamera,
   transparent = true,
-  outdoorQuality: OutdoorQuality | null = null
+  outdoorQuality: OutdoorQuality | null = null,
+  outdoorGrid = false
 ): Promise<string> {
   let artworkTimer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -241,6 +246,7 @@ export async function renderTrack3dPng(
                 currentCamera={currentCamera}
                 transparent={transparent}
                 outdoorQuality={transparent ? null : outdoorQuality}
+                outdoorGrid={outdoorGrid}
                 onReady={resolve}
                 onError={reject}
               />
