@@ -252,7 +252,8 @@ async function savePng(page, name, method = "screenshot", quality) {
           : route.abort();
       });
       await page.goto("https://presentation.test/");
-      const setMode = (mode) => page.evaluate((next) => window.setMode(next), mode);
+      const setMode = (mode) =>
+        page.evaluate((next) => window.setMode(next), mode);
       for (const [surface, large] of [
         ["studio", false],
         ["viewer", false],
