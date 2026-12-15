@@ -2,10 +2,11 @@ import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { browserLazy } from "@/lib/browser-lazy";
 import { Link } from "@tanstack/react-router";
+import { getToolbarToolGroups } from "@/components/editor/tool-icons";
 import {
-  getToolbarToolGroups,
-  iconForTool,
-} from "@/components/editor/tool-icons";
+  CatalogTileIcon,
+  getCatalogEntryIconId,
+} from "@/components/editor/catalog-icons";
 import { useTheme } from "@/hooks/useTheme";
 import {
   Tooltip,
@@ -223,7 +224,12 @@ export default function Toolbar({
         key: item.entry.id,
         label: item.shortName,
         tooltip: `${item.shortName} · ${item.collection}`,
-        icon: iconForTool(item.toolId, "size-3.5"),
+        icon: (
+          <CatalogTileIcon
+            icon={getCatalogEntryIconId(item)}
+            className="size-4"
+          />
+        ),
         active: item.active,
         onClick: () => onSelectPlacementElement(item.toolId, item.entry.id),
       })),

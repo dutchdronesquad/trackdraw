@@ -23,13 +23,13 @@ import {
 import type { EditorTool, Translate } from "@/lib/editor/tool-registry";
 import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import { CatalogCollectionFilter } from "./CatalogCollectionFilter";
-import { iconForTool } from "./tool-icons";
+import { CatalogTileIcon, getCatalogEntryIconId } from "./catalog-icons";
 import { useArmedCatalogEntryId } from "./useRecentPlacements";
 import { cn } from "@/lib/utils";
 
 export function typeGroupIcon(id: CatalogTypeGroupId, className: string) {
   const group = catalogTypeGroups.find((item) => item.id === id)!;
-  return iconForTool(group.tools[0], className);
+  return <CatalogTileIcon icon={group.tools[0]} className={className} />;
 }
 
 function CatalogRow({
@@ -57,16 +57,7 @@ function CatalogRow({
         armed ? "bg-brand-primary/8" : "hover:bg-muted focus-visible:bg-muted"
       )}
     >
-      <span
-        className={cn(
-          "grid size-8 place-items-center rounded-[9px] border",
-          armed
-            ? "bg-brand-primary/14 text-brand-primary border-transparent"
-            : "border-border text-foreground"
-        )}
-      >
-        {iconForTool(item.toolId, "size-4")}
-      </span>
+      <CatalogTileIcon icon={getCatalogEntryIconId(item)} className="size-8" />
       <span className="min-w-0">
         <strong className="block truncate text-[13.5px] font-medium">
           {item.shortName}
@@ -291,7 +282,7 @@ export function CatalogDialog({
                       typeCounts.get(id) ?? 0,
                       typeGroup === id,
                       () => setTypeGroup(id),
-                      typeGroupIcon(id, "size-3.75")
+                      typeGroupIcon(id, "size-4")
                     )
                   )}
                 </div>

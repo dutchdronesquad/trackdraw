@@ -19,6 +19,8 @@ import { cn } from "@/lib/utils";
 import { typeGroupIcon } from "../CatalogDialog";
 import { CatalogCollectionFilter } from "../CatalogCollectionFilter";
 import { iconForTool } from "../tool-icons";
+import { CatalogTileIcon, getCatalogEntryIconId } from "../catalog-icons";
+import type { TrackElementIconId } from "@/lib/track/elements/catalog";
 import {
   useArmedCatalogEntryId,
   useRecentPlacements,
@@ -30,25 +32,8 @@ const rowClassName =
 const sectionLabelClassName =
   "text-muted-foreground mx-1 mt-3.5 mb-0.5 text-[11px] font-semibold tracking-[0.08em] uppercase";
 
-function RowIcon({
-  children,
-  armed = false,
-}: {
-  children: React.ReactNode;
-  armed?: boolean;
-}) {
-  return (
-    <span
-      className={cn(
-        "grid size-8.5 shrink-0 place-items-center rounded-[10px] border",
-        armed
-          ? "bg-brand-primary/14 text-brand-primary border-transparent"
-          : "border-border"
-      )}
-    >
-      {children}
-    </span>
-  );
+function RowIcon({ icon }: { icon: TrackElementIconId }) {
+  return <CatalogTileIcon icon={icon} className="size-8.5" />;
 }
 
 function SearchField({
@@ -136,7 +121,7 @@ export function MobileCatalog({
         onClick={() => pick(item)}
         className={rowClassName}
       >
-        <RowIcon armed={armed}>{iconForTool(item.toolId, "size-4.25")}</RowIcon>
+        <RowIcon icon={getCatalogEntryIconId(item)} />
         <span className="min-w-0 flex-1">
           <strong
             className={cn(
@@ -228,9 +213,10 @@ export function MobileCatalog({
       </div>
       {lastPlaced && (
         <div className="border-border mt-3 flex items-center gap-3 rounded-[14px] border py-2 pr-2 pl-2.5">
-          <span className="bg-brand-primary/14 text-brand-primary grid size-9 shrink-0 place-items-center rounded-[10px]">
-            {iconForTool(lastPlaced.toolId, "size-5")}
-          </span>
+          <CatalogTileIcon
+            icon={getCatalogEntryIconId(lastPlaced)}
+            className="size-9"
+          />
           <span className="min-w-0 flex-1 text-left">
             <strong className="block truncate text-sm font-medium">
               {lastPlaced.shortName}
@@ -286,7 +272,7 @@ export function MobileCatalog({
                       onClick={() => setTypeGroup(id)}
                       className={cn(rowClassName, "disabled:opacity-50")}
                     >
-                      <RowIcon>{typeGroupIcon(id, "size-4.25")}</RowIcon>
+                      {typeGroupIcon(id, "size-8.5")}
                       <span className="min-w-0 flex-1">
                         <strong className="block truncate text-sm font-medium">
                           {t(`groups.${id}`)}
