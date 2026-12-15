@@ -2,12 +2,18 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>dutchdronesquad/.github:renovate-node"],
   "constraints": {
-    "npm": "^12.0.0"
+    "npm": "^11.0.0"
   },
   "lockFileMaintenance": {
     "enabled": false
   },
   "packageRules": [
+    {
+      "description": "Keep the npm tool on 11 until #1085 verifies a release fixing npm/cli#9800.",
+      "matchManagers": ["renovate-config"],
+      "matchDepNames": ["npm"],
+      "allowedVersions": "<12"
+    },
     {
       "groupName": "Radix UI",
       "groupSlug": "radix-ui",
