@@ -9,6 +9,7 @@ import type { GateShape } from "@/lib/types";
 import { SizeTag } from "./size-tag";
 
 interface FrameGateSizeTagProps {
+  viewportScale?: number;
   isDark: boolean;
   ppm: number;
   /** Rotation of the parent group, so the tag can stay level. */
@@ -22,6 +23,7 @@ interface FrameGateSizeTagProps {
  */
 export function FrameGateSizeTag({
   isDark,
+  viewportScale = 1,
   ppm,
   rotation,
   shape,
@@ -36,21 +38,31 @@ export function FrameGateSizeTag({
   return (
     <SizeTag
       isDark={isDark}
+      viewportScale={viewportScale}
       ppm={ppm}
       rotation={rotation}
       halfWidth={m2px(layout.outerWidth, ppm) / 2}
       halfDepth={Math.max(m2px(layout.thick, ppm), 7) / 2}
       text={label.text}
-      glyph={({ x, radius: r, color }) => {
+      glyph={({ x, radius: r, color, strokeWidth }) => {
         if (label.profile === "hoop") {
-          return <Circle x={x} radius={r} stroke={color} strokeWidth={1} />;
+          return (
+            <Circle x={x} radius={r} stroke={color} strokeWidth={strokeWidth} />
+          );
         }
         if (label.profile === "hexagon") {
           const points = Array.from({ length: 6 }, (_, index) => {
             const a = (index * Math.PI) / 3;
             return [x + r * Math.cos(a), r * Math.sin(a)];
           }).flat();
-          return <Line points={points} closed stroke={color} strokeWidth={1} />;
+          return (
+            <Line
+              points={points}
+              closed
+              stroke={color}
+              strokeWidth={strokeWidth}
+            />
+          );
         }
         return (
           <Rect
@@ -59,7 +71,7 @@ export function FrameGateSizeTag({
             width={r * 1.7}
             height={r * 1.7}
             stroke={color}
-            strokeWidth={1}
+            strokeWidth={strokeWidth}
           />
         );
       }}

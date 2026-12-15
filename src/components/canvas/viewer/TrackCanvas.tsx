@@ -377,6 +377,7 @@ const TrackCanvas = memo(
           <ShapeNode
             key={shape.id}
             designPpm={design.field.ppm}
+            viewportScale={stageTransform.scale}
             isDark={isDark}
             isPrimaryPolyline={primaryPolylineId === shape.id}
             shape={shape}
@@ -384,7 +385,15 @@ const TrackCanvas = memo(
             zmin={zmin}
           />
         )),
-      [design.field.ppm, designShapes, isDark, primaryPolylineId, zmax, zmin]
+      [
+        design.field.ppm,
+        designShapes,
+        isDark,
+        primaryPolylineId,
+        stageTransform.scale,
+        zmax,
+        zmin,
+      ]
     );
 
     return (

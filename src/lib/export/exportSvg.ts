@@ -28,6 +28,7 @@ import {
   getGate2DShape,
   getLadder2DShape,
   getTower2DShape,
+  getTunnel2DShape,
 } from "../track/shape2d";
 import { barrierToSvg } from "./svg/barrier";
 import { coneToSvg } from "./svg/cone";
@@ -79,6 +80,10 @@ function getNumberedShapeBounds(shape: Shape, ppm: number) {
     case "gate": {
       const { width, depth } = getGate2DShape(shape, ppm);
       return { x: -width / 2, y: -depth / 2, width, height: depth };
+    }
+    case "tunnel": {
+      const { width, length } = getTunnel2DShape(shape, ppm);
+      return { x: -width / 2, y: -length / 2, width, height: length };
     }
     case "ladder": {
       const { width, depth } = getLadder2DShape(shape, ppm);
@@ -183,12 +188,19 @@ function formatExportDate(locale?: string) {
   }
 }
 
+/** Keep fixed-pixel annotations readable on compact fields in every 2D format. */
+export function getExportPixelsPerMeter(design: TrackDesign) {
+  const { width, height, ppm } = design.field;
+  return Math.max(ppm, 800 / Math.max(width, height, 1));
+}
+
 export function designToSvg(
   design: TrackDesign,
   theme: ExportTheme = "dark",
   options?: Export2DOptions
 ): string {
-  const { width, height, ppm, gridStep } = design.field;
+  const { width, height, gridStep } = design.field;
+  const ppm = getExportPixelsPerMeter(design);
   const W = m(width, ppm);
   const H = m(height, ppm);
   const rawStep = m(gridStep, ppm);
@@ -270,6 +282,15 @@ export function designToSvg(
   );
   const dateText = formatExportDate(options?.locale);
 
+  // Reserve separate horizontal space for the title and centred field size.
+  const titleBudget = Math.max(
+    1,
+    Math.floor((W / 2 - sizeText.length * 3 - 24) / 7)
+  );
+  const footerTitle =
+    titleText.length > titleBudget
+      ? `${titleText.slice(0, Math.max(0, titleBudget - 1))}…`
+      : titleText;
   const FOOTER = 26;
   const fBase = H - 8; // text baseline inside footer
 
@@ -299,7 +320,7 @@ export function designToSvg(
   <!-- Footer bar -->
   <rect x="0" y="${H - FOOTER}" width="${W}" height="${FOOTER}" fill="${colors.footerBg}" opacity="0.85"/>
   <line x1="0" y1="${H - FOOTER}" x2="${W}" y2="${H - FOOTER}" stroke="${colors.footerLine}" stroke-width="0.75"/>
-  <text x="10" y="${fBase}" font-size="11" font-weight="600" fill="${colors.footerTitle}" font-family="ui-monospace,monospace">${escapeXml(titleText)}</text>
+  <text x="10" y="${fBase}" font-size="11" font-weight="600" fill="${colors.footerTitle}" font-family="ui-monospace,monospace">${escapeXml(footerTitle)}</text>
   <text x="${W / 2}" y="${fBase}" font-size="10" fill="${colors.footerMeta}" font-family="ui-monospace,monospace" text-anchor="middle">${sizeText}</text>
   <text x="${W - 10}" y="${fBase}" font-size="10" fill="${colors.footerMeta}" font-family="ui-monospace,monospace" text-anchor="end">${dateText}</text>
 </svg>`;

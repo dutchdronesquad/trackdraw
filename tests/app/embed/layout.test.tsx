@@ -15,19 +15,21 @@ describe("viewer route catalogs", () => {
       "dialogs",
       "editor",
       "share",
+      "shapes",
     ]);
   });
 
   it("includes the feedback dialog used by the embed viewer", async () => {
     const catalog = await loadRouteCatalog({ data: "/embed/token" });
     expect(Object.keys(catalog.messages).join(",")).toBe(
-      "common,dialogs,editor,share"
+      "common,dialogs,editor,share,shapes"
     );
     expect(pick).toHaveBeenCalledWith("en", [
       "common",
       "dialogs",
       "editor",
       "share",
+      "shapes",
     ]);
   });
 });

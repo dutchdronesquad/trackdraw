@@ -13,7 +13,7 @@ export function getRouteNamespaces(pathname: string) {
     : pathname.startsWith("/dashboard")
       ? (["common", "dashboard", "dialogs"] as const)
       : /^\/(share|embed)\//.test(pathname)
-        ? (["common", "dialogs", "editor", "share"] as const)
+        ? (["common", "dialogs", "editor", "share", "shapes"] as const)
         : /^\/(login|mcp)/.test(pathname)
           ? (["common", "login"] as const)
           : pathname.startsWith("/teams/")

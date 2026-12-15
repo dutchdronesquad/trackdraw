@@ -447,29 +447,35 @@ export function PolylineElevationHandles3D({
           : isHovered
             ? "#bfdbfe"
             : "#93c5fd";
-        const gripRadius = isMobile
-          ? isHighlighted
-            ? 0.23
-            : 0.2
-          : isHighlighted
-            ? 0.19
-            : 0.16;
-        const gripHeight = isMobile
-          ? isHighlighted
-            ? 0.24
-            : 0.2
-          : isHighlighted
-            ? 0.18
-            : 0.15;
         const tubeRadius = Math.max(
           0.02,
           (path.strokeWidth ?? DEFAULT_POLYLINE_STROKE_WIDTH) / 2
         );
+        // Match thin routes without hiding their obstacles. Keep the existing
+        // upper size and a small visible minimum; hit areas stay independent.
+        const gripScale = Math.min(1, Math.max(0.25, tubeRadius / 0.16));
+        const gripRadius =
+          (isMobile
+            ? isHighlighted
+              ? 0.23
+              : 0.2
+            : isHighlighted
+              ? 0.19
+              : 0.16) * gripScale;
+        const gripHeight =
+          (isMobile
+            ? isHighlighted
+              ? 0.24
+              : 0.2
+            : isHighlighted
+              ? 0.18
+              : 0.15) * gripScale;
+
         const lineCenterY = pointHeight + POLYLINE_3D_HEIGHT_OFFSET;
         const lineTopY = lineCenterY + tubeRadius;
-        const handleGap = isMobile ? 0.04 : 0.025;
+        const handleGap = (isMobile ? 0.04 : 0.025) * gripScale;
         const handleY = lineTopY + gripHeight / 2 + handleGap;
-        const guideHeight = Math.max(0.4, handleY);
+        const guideHeight = Math.max(0.4 * gripScale, handleY);
         const ringY = lineCenterY - tubeRadius * 0.25;
         const ringInnerRadius = tubeRadius * 0.35;
         const ringOuterRadius = tubeRadius * 0.72;
@@ -479,7 +485,9 @@ export function PolylineElevationHandles3D({
         return (
           <group key={`${path.id}-elev-${index}`}>
             <mesh position={[point.x, guideHeight / 2, point.y]}>
-              <cylinderGeometry args={[0.028, 0.028, guideHeight, 16]} />
+              <cylinderGeometry
+                args={[0.028 * gripScale, 0.028 * gripScale, guideHeight, 16]}
+              />
               <meshBasicMaterial
                 color={guideColor}
                 transparent
@@ -554,7 +562,7 @@ export function PolylineElevationHandles3D({
                 args={[
                   gripRadius * 0.72,
                   gripRadius * 0.92,
-                  Math.max(gripHeight * 0.38, 0.05),
+                  Math.max(gripHeight * 0.38, 0.05 * gripScale),
                   24,
                 ]}
               />
@@ -573,8 +581,8 @@ export function PolylineElevationHandles3D({
               />
             </mesh>
             {(isHighlighted || isHovered) && (
-              <mesh position={[point.x, handleY + 0.14, point.y]}>
-                <sphereGeometry args={[0.05, 16, 16]} />
+              <mesh position={[point.x, handleY + 0.14 * gripScale, point.y]}>
+                <sphereGeometry args={[0.05 * gripScale, 16, 16]} />
                 <meshBasicMaterial
                   color={isHighlighted ? "#fbbf24" : "#60a5fa"}
                   transparent

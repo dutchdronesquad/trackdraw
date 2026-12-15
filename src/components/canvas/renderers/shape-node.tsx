@@ -374,6 +374,7 @@ function TrackShapeNodeComponent({
         {renderShape2D(shape, highlighted, designPpm)}
         {shape.kind === "gate" && shape.frameProfile && (
           <FrameGateSizeTag
+            viewportScale={viewportScale}
             isDark={isDark}
             ppm={designPpm}
             rotation={renderRotation}
@@ -382,6 +383,7 @@ function TrackShapeNodeComponent({
         )}
         {shape.kind === "tunnel" && (
           <TunnelSizeTag
+            viewportScale={viewportScale}
             isDark={isDark}
             ppm={designPpm}
             rotation={renderRotation}
@@ -447,9 +449,11 @@ export const TrackShapeNode = memo(TrackShapeNodeComponent, (prev, next) => {
     prev.allowInteraction === next.allowInteraction &&
     prev.designPpm === next.designPpm &&
     prev.isMobile === next.isMobile &&
-    (!prev.isMobile ||
-      !next.isMobile ||
-      prev.viewportScale === next.viewportScale) &&
+    (prev.viewportScale === next.viewportScale ||
+      (!prev.isMobile &&
+        !next.isMobile &&
+        prev.shape.kind !== "tunnel" &&
+        !(prev.shape.kind === "gate" && prev.shape.frameProfile))) &&
     prev.isDark === next.isDark &&
     prev.isHovered === next.isHovered &&
     prev.mobileMultiSelectEnabled === next.mobileMultiSelectEnabled &&

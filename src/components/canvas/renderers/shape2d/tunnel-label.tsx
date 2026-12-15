@@ -9,6 +9,7 @@ import type { TunnelShape } from "@/lib/types";
 import { SizeTag } from "./size-tag";
 
 interface TunnelSizeTagProps {
+  viewportScale?: number;
   isDark: boolean;
   ppm: number;
   /** Rotation of the parent group, so the tag can stay level. */
@@ -19,6 +20,7 @@ interface TunnelSizeTagProps {
 /** Level tag with a tunnel glyph, the clear opening and the travel length. */
 export function TunnelSizeTag({
   isDark,
+  viewportScale = 1,
   ppm,
   rotation,
   shape,
@@ -31,33 +33,34 @@ export function TunnelSizeTag({
   return (
     <SizeTag
       isDark={isDark}
+      viewportScale={viewportScale}
       ppm={ppm}
       rotation={rotation}
       halfWidth={m2px(layout.outerWidth, ppm) / 2}
       halfDepth={m2px(layout.length, ppm) / 2}
       text={label.text}
-      glyph={({ x, radius: r, color }) => (
+      glyph={({ x, radius: r, color, strokeWidth }) => (
         <Group x={x}>
           <Line
             points={[-r, -r * 0.7, r, -r * 0.7]}
             stroke={color}
-            strokeWidth={1}
+            strokeWidth={strokeWidth}
           />
           <Line
             points={[-r, r * 0.7, r, r * 0.7]}
             stroke={color}
-            strokeWidth={1}
+            strokeWidth={strokeWidth}
           />
           <Line
             points={[-r, -r * 0.7, -r, r * 0.7]}
             stroke={color}
-            strokeWidth={1}
+            strokeWidth={strokeWidth}
             dash={[1.5, 1.5]}
           />
           <Line
             points={[r, -r * 0.7, r, r * 0.7]}
             stroke={color}
-            strokeWidth={1}
+            strokeWidth={strokeWidth}
             dash={[1.5, 1.5]}
           />
         </Group>

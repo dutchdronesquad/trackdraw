@@ -12,6 +12,7 @@ import { TunnelSizeTag } from "@/components/canvas/renderers/shape2d/tunnel-labe
 import { PolylineShape } from "./PolylineShape";
 
 interface ShareShapeNodeProps {
+  viewportScale: number;
   designPpm: number;
   isDark: boolean;
   isPrimaryPolyline: boolean;
@@ -21,6 +22,7 @@ interface ShareShapeNodeProps {
 }
 
 function ShareShapeNodeComponent({
+  viewportScale,
   designPpm,
   isDark,
   isPrimaryPolyline,
@@ -41,6 +43,7 @@ function ShareShapeNodeComponent({
         {renderShape2D(shape, false, designPpm)}
         {shape.kind === "gate" && shape.frameProfile && (
           <FrameGateSizeTag
+            viewportScale={viewportScale}
             isDark={isDark}
             ppm={designPpm}
             rotation={renderRotation}
@@ -49,6 +52,7 @@ function ShareShapeNodeComponent({
         )}
         {shape.kind === "tunnel" && (
           <TunnelSizeTag
+            viewportScale={viewportScale}
             isDark={isDark}
             ppm={designPpm}
             rotation={renderRotation}

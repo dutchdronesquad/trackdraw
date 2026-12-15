@@ -22,3 +22,14 @@ it("reuses public catalogs across dialog navigation but isolates locale changes 
   await createRouteCatalogLoader()("/studio");
   expect(pick).toHaveBeenCalledTimes(3);
 });
+
+it.each(["/share/example", "/embed/example"])(
+  "loads shape measurements for a direct read-only visit to %s",
+  async (pathname) => {
+    await createRouteCatalogLoader()(pathname);
+    expect(pick).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.arrayContaining(["shapes"])
+    );
+  }
+);
