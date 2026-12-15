@@ -279,6 +279,31 @@ export type TrackElementVisualSpec =
   | DiveGateVisualSpec
   | BarrierVisualSpec;
 
+/** Catalog icon ids. Each one names a physical shape, so variants of a type can differ. */
+export const trackElementIconIds = [
+  "gate",
+  "gate-square",
+  "gate-hoop",
+  "gate-hexagon",
+  "ladder",
+  "ladder-topless",
+  "tower",
+  "tower-double",
+  "divegate",
+  "divegate-arch",
+  "divegate-launch",
+  "barrier",
+  "barrier-hurdle",
+  "barrier-fence",
+  "barrier-net",
+  "flag",
+  "cone",
+  "startfinish",
+  "label",
+] as const;
+
+export type TrackElementIconId = (typeof trackElementIconIds)[number];
+
 export interface TrackElementCatalogEntry {
   id: TrackElementCatalogId;
   name: string;
@@ -294,7 +319,7 @@ export interface TrackElementCatalogEntry {
   tags: string[];
   sources?: TrackElementSource[];
   render2d?: {
-    icon?: string;
+    icon?: TrackElementIconId;
   };
   render3d?: {
     modelHint?: string;
@@ -657,7 +682,7 @@ export const trackElementCatalog = [
     },
     tags: ["practice", "whoop", "indoor", "frame"],
     sources: tinyWhoopSources,
-    render2d: { icon: "gate" },
+    render2d: { icon: "gate-square" },
     render3d: { modelHint: "closed-frame-gate" },
     exportHints: { simulatorFriendly: false },
   },
@@ -680,7 +705,7 @@ export const trackElementCatalog = [
     },
     tags: ["practice", "whoop", "indoor", "frame", "hoop"],
     sources: [tinyWhoopSources[1], tinyWhoopSources[0], tinyWhoopSources[2]],
-    render2d: { icon: "gate" },
+    render2d: { icon: "gate-hoop" },
     render3d: { modelHint: "closed-frame-gate" },
     exportHints: { simulatorFriendly: false },
   },
@@ -703,7 +728,7 @@ export const trackElementCatalog = [
     },
     tags: ["practice", "whoop", "indoor", "frame", "hexagon"],
     sources: [tinyWhoopSources[2], tinyWhoopSources[0], tinyWhoopSources[1]],
-    render2d: { icon: "gate" },
+    render2d: { icon: "gate-hexagon" },
     render3d: { modelHint: "closed-frame-gate" },
     exportHints: { simulatorFriendly: false },
   },
@@ -848,7 +873,7 @@ export const trackElementCatalog = [
         url: "https://www.multigp.com/multigp-drone-race-course-obstacles/",
       },
     ],
-    render2d: { icon: "tower" },
+    render2d: { icon: "tower-double" },
     render3d: { modelHint: "double-gate-tower" },
     visual: panelFrameTowerVisual,
     exportHints: { simulatorFriendly: true },
@@ -887,7 +912,7 @@ export const trackElementCatalog = [
         url: "https://www.multigp.com/multigp-drone-race-course-obstacles/",
       },
     ],
-    render2d: { icon: "tower" },
+    render2d: { icon: "tower-double" },
     render3d: { modelHint: "double-gate-tower" },
     visual: panelFrameChampionshipTowerVisual,
     exportHints: { simulatorFriendly: true },
@@ -1208,7 +1233,7 @@ export const trackElementCatalog = [
         url: "https://www.multigp.com/multigp-drone-race-course-obstacles/",
       },
     ],
-    render2d: { icon: "ladder" },
+    render2d: { icon: "ladder-topless" },
     render3d: { modelHint: "ladder-gate" },
     visual: {
       kind: "ladder",
@@ -1310,7 +1335,7 @@ export const trackElementCatalog = [
         url: "https://www.multigp.com/multigp-drone-race-course-obstacles/",
       },
     ],
-    render2d: { icon: "divegate" },
+    render2d: { icon: "divegate-arch" },
     render3d: { modelHint: "dive-gate" },
     elevationMinMeters: feetToMeters(4),
     elevationMaxMeters: feetToMeters(15),
@@ -1367,7 +1392,7 @@ export const trackElementCatalog = [
         url: "https://www.multigp.com/multigp-drone-race-course-obstacles/",
       },
     ],
-    render2d: { icon: "divegate" },
+    render2d: { icon: "divegate-launch" },
     render3d: { modelHint: "launch-gate" },
     elevationMinMeters: feetToMeters(1),
     elevationMaxMeters: feetToMeters(15),
@@ -1454,7 +1479,7 @@ export const trackElementCatalog = [
       color: "#94a3b8",
     },
     tags: ["boundary", "fence"],
-    render2d: { icon: "barrier" },
+    render2d: { icon: "barrier-fence" },
     render3d: { modelHint: "barrier-fence" },
     exportHints: { simulatorFriendly: false },
   },
@@ -1479,7 +1504,7 @@ export const trackElementCatalog = [
       color: "#06b6d4",
     },
     tags: ["boundary", "net"],
-    render2d: { icon: "barrier" },
+    render2d: { icon: "barrier-net" },
     render3d: { modelHint: "barrier-net" },
     exportHints: { simulatorFriendly: false },
   },
@@ -1512,7 +1537,7 @@ export const trackElementCatalog = [
         url: "https://www.multigp.com/multigp-drone-race-course-obstacles/",
       },
     ],
-    render2d: { icon: "barrier" },
+    render2d: { icon: "barrier-hurdle" },
     render3d: { modelHint: "barrier-banner" },
     visual: {
       kind: "barrier",
