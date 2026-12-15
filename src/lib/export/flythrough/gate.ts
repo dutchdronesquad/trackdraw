@@ -1,6 +1,7 @@
 import { getShapeArtworkReference } from "@/lib/track/appearance";
 import { loadAppearance } from "@trackdraw/schema/appearance/registry";
 import * as THREE from "three";
+import { createFrameGateGeometry } from "@/lib/track/frame-gate-geometry";
 import {
   PVC_SET_MARKER_OPACITY,
   PVC_SET_METALNESS,
@@ -250,6 +251,19 @@ export async function addGateSceneShapes(
 ): Promise<void> {
   const artwork = getShapeArtworkReference(shape);
   if (artwork) await loadAppearance(artwork).catch(() => undefined);
+  if (shape.frameProfile) {
+    const group = new THREE.Group();
+    group.position.set(shape.x, 0, shape.y);
+    group.rotation.y = getGateLadderYawRadians(shape.rotation);
+    group.add(
+      new THREE.Mesh(
+        createFrameGateGeometry(shape),
+        makeMat(shape.color ?? "#3b82f6")
+      )
+    );
+    scene.add(group);
+    return;
+  }
   const visual = getGateVisualSpec(shape);
   if (visual.variant === "panel-frame") {
     scene.add(await createOfficialGateGroup(shape, visual));

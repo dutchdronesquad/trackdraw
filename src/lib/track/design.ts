@@ -1,3 +1,4 @@
+import { normalizeFrameGateDimensions } from "@trackdraw/schema/geometry/frame-gate";
 import { nanoid } from "nanoid";
 import { normalizeMapReference } from "@/lib/map-reference/geometry";
 import { normalizeInventoryProfile } from "@/lib/planning/inventory";
@@ -5,6 +6,7 @@ import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import { normalizeShapeTimingMeta } from "@/lib/track/timing";
 import type {
   DiveGateShape,
+  GateShape,
   PolylineShape,
   SerializedTrackDesign,
   Shape,
@@ -34,7 +36,35 @@ function normalizePolylinePosition(shape: PolylineShape): PolylineShape {
   };
 }
 
+const FRAME_PROFILES = new Set<GateShape["frameProfile"]>([
+  "rectangle",
+  "hoop",
+  "hexagon",
+]);
+
+/**
+ * Closed frames keep a hoop round and a hexagon regular, and never put the
+ * opening below the frame itself. Unknown profiles fall back to a post gate.
+ */
+function normalizeGateShape(shape: GateShape): GateShape {
+  if (shape.frameProfile === undefined) return shape;
+  if (!FRAME_PROFILES.has(shape.frameProfile)) {
+    const postGate = { ...shape };
+    delete postGate.frameProfile;
+    delete postGate.elevation;
+    return postGate;
+  }
+  return { ...shape, ...normalizeFrameGateDimensions(shape) };
+}
+
 export function normalizeShape(shape: Shape): Shape {
+  if (shape.kind === "gate") {
+    return normalizeShapeTimingMeta({
+      ...normalizeGateShape(shape),
+      frontOffsetDeg: shape.frontOffsetDeg ?? 0,
+    });
+  }
+
   if (shape.kind === "polyline") {
     return normalizeShapeTimingMeta({
       ...normalizePolylinePosition(shape),

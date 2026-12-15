@@ -38,8 +38,12 @@ export interface GateShape extends BaseShape {
   kind: "gate";
   width: number; // m (inner opening)
   height: number; // m (clearance height)
-  thick?: number; // m (post thickness)
+  thick?: number; // m (post thickness, or frame thickness for closed frames)
+  frameProfile?: GateFrameProfile; // closed frame on the floor instead of a post gate
+  elevation?: number; // m floor to bottom of the clear opening (closed frames only)
 }
+
+export type GateFrameProfile = "rectangle" | "hoop" | "hexagon";
 
 export interface TowerShape extends BaseShape {
   kind: "tower";

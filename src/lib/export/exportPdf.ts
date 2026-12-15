@@ -345,7 +345,10 @@ function buildRacePackContext(
     0
   );
   const numberingEnabled = options?.includeObstacleNumbers !== false;
-  const setupPlan = buildSetupPlan(design, tSetup, tShapes);
+  const setupPlan = buildSetupPlan(design, tSetup, tShapes, {
+    includeObstacleNumbers: true,
+    unitSystem: options?.unitSystem ?? "metric",
+  });
   const timingMarkers = getDesignTimingMarkers(design);
 
   return {
@@ -718,10 +721,13 @@ function drawRacePackBuildSheet(
                   number: item.obstacleNumber,
                 })
               : item.kind;
-      const title =
+      const baseTitle =
         item.stepType === "item" && item.label.trim() === item.kind.trim()
           ? item.kind
           : item.label;
+      const title = item.sizeLabel
+        ? `${baseTitle} · ${item.sizeLabel}`
+        : baseTitle;
       const blockHeight = 10 + note.length * 4 + 3;
       ensurePageSpace(blockHeight, t("buildSheet.setupSequenceTitle"));
 

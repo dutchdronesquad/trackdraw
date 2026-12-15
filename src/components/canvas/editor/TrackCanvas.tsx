@@ -1827,6 +1827,7 @@ const TrackCanvas = memo(
               hoveredWaypoint={hoveredWaypoint}
               isPrimaryPolyline={primaryPolylineId === shape.id}
               viewportScale={shapeNodeViewportScale}
+              isDark={isDark}
               isHovered={hoveredShapeId === shape.id}
               isMobile={isMobile}
               mobileMultiSelectEnabled={mobileMultiSelectEnabled}
@@ -1890,6 +1891,7 @@ const TrackCanvas = memo(
         groupDragPreview,
         hoveredShapeId,
         hoveredWaypoint,
+        isDark,
         isMobile,
         mobileMultiSelectEnabled,
         onMobileMultiSelectStart,

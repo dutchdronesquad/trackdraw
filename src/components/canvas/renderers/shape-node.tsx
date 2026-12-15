@@ -16,6 +16,7 @@ import {
   renderHoverIndicator,
   renderShape2D,
 } from "./shape2d";
+import { FrameGateSizeTag } from "./shape2d/frame-gate-label";
 import { PolylineShapeContent } from "./polyline-shape";
 import { getShapeLocalBounds } from "./shape-bounds";
 
@@ -31,6 +32,7 @@ export interface TrackShapeNodeProps {
   viewportScale: number;
   selectedSegmentIndex: number | null;
   selectedSegmentPoint: { x: number; y: number } | null;
+  isDark: boolean;
   isHovered: boolean;
   isMobile: boolean;
   mobileMultiSelectEnabled?: boolean;
@@ -104,6 +106,7 @@ function TrackShapeNodeComponent({
   viewportScale,
   selectedSegmentIndex,
   selectedSegmentPoint,
+  isDark,
   isHovered,
   isMobile,
   mobileMultiSelectEnabled = false,
@@ -249,6 +252,9 @@ function TrackShapeNodeComponent({
     [contentDragActiveRef, setDragSnapPreview]
   );
 
+  const renderRotation =
+    shape.rotation + getShapeCanvasRenderRotationOffset(shape);
+
   useEffect(() => {
     if (!syncSplitView) return;
     return () => {
@@ -270,7 +276,7 @@ function TrackShapeNodeComponent({
         m2px(shape.kind === "polyline" ? 0 : shape.y, designPpm) +
         (groupDragOffsetPx?.y ?? 0)
       }
-      rotation={shape.rotation + getShapeCanvasRenderRotationOffset(shape)}
+      rotation={renderRotation}
       draggable={
         allowInteraction &&
         !shape.locked &&
@@ -365,6 +371,14 @@ function TrackShapeNodeComponent({
           />
         )}
         {renderShape2D(shape, highlighted, designPpm)}
+        {shape.kind === "gate" && shape.frameProfile && (
+          <FrameGateSizeTag
+            isDark={isDark}
+            ppm={designPpm}
+            rotation={renderRotation}
+            shape={shape}
+          />
+        )}
         {shape.kind === "polyline" && (
           <PolylineShapeContent
             allowInteraction={allowInteraction}
@@ -427,6 +441,7 @@ export const TrackShapeNode = memo(TrackShapeNodeComponent, (prev, next) => {
     (!prev.isMobile ||
       !next.isMobile ||
       prev.viewportScale === next.viewportScale) &&
+    prev.isDark === next.isDark &&
     prev.isHovered === next.isHovered &&
     prev.mobileMultiSelectEnabled === next.mobileMultiSelectEnabled &&
     prev.isSelected === next.isSelected &&

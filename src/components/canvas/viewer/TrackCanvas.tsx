@@ -377,13 +377,14 @@ const TrackCanvas = memo(
           <ShapeNode
             key={shape.id}
             designPpm={design.field.ppm}
+            isDark={isDark}
             isPrimaryPolyline={primaryPolylineId === shape.id}
             shape={shape}
             zmax={zmax}
             zmin={zmin}
           />
         )),
-      [design.field.ppm, designShapes, primaryPolylineId, zmax, zmin]
+      [design.field.ppm, designShapes, isDark, primaryPolylineId, zmax, zmin]
     );
 
     return (

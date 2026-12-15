@@ -7,10 +7,12 @@ import {
   renderLockedIndicator,
   renderShape2D,
 } from "@/components/canvas/renderers/shape2d";
+import { FrameGateSizeTag } from "@/components/canvas/renderers/shape2d/frame-gate-label";
 import { PolylineShape } from "./PolylineShape";
 
 interface ShareShapeNodeProps {
   designPpm: number;
+  isDark: boolean;
   isPrimaryPolyline: boolean;
   shape: Shape;
   zmax: number;
@@ -19,20 +21,31 @@ interface ShareShapeNodeProps {
 
 function ShareShapeNodeComponent({
   designPpm,
+  isDark,
   isPrimaryPolyline,
   shape,
   zmax,
   zmin,
 }: ShareShapeNodeProps) {
+  const renderRotation =
+    shape.rotation + getShapeCanvasRenderRotationOffset(shape);
   return (
     <Group
       x={m2px(shape.kind === "polyline" ? 0 : shape.x, designPpm)}
       y={m2px(shape.kind === "polyline" ? 0 : shape.y, designPpm)}
-      rotation={shape.rotation + getShapeCanvasRenderRotationOffset(shape)}
+      rotation={renderRotation}
       listening={false}
     >
       <Group opacity={shape.locked ? 0.58 : 1} listening={false}>
         {renderShape2D(shape, false, designPpm)}
+        {shape.kind === "gate" && shape.frameProfile && (
+          <FrameGateSizeTag
+            isDark={isDark}
+            ppm={designPpm}
+            rotation={renderRotation}
+            shape={shape}
+          />
+        )}
         {shape.kind === "polyline" && (
           <PolylineShape
             designPpm={designPpm}

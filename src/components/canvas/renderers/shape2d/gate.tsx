@@ -12,6 +12,47 @@ export function renderGate(shape: GateShape, selected: boolean, ppm: number) {
   const barHeight = Math.max(base.depth, 7);
   const selectionPad = m2px(0.3, ppm);
 
+  if (base.variant === "closed-frame") {
+    // The frame is only a few centimetres deep, so draw at least a hairline
+    // bar and keep the usual gate hit area around it.
+    const bar = Math.max(base.depth, 2.5);
+    return (
+      <>
+        {selected && (
+          <Rect
+            width={width + selectionPad}
+            height={barHeight + selectionPad}
+            offsetX={(width + selectionPad) / 2}
+            offsetY={(barHeight + selectionPad) / 2}
+            stroke="#60a5fa"
+            strokeWidth={1}
+            opacity={0.85}
+            cornerRadius={2}
+            listening={false}
+          />
+        )}
+        <Rect
+          width={width}
+          height={barHeight}
+          offsetX={width / 2}
+          offsetY={barHeight / 2}
+          fill="transparent"
+          strokeEnabled={false}
+        />
+        <Rect
+          width={width}
+          height={bar}
+          offsetX={width / 2}
+          offsetY={bar / 2}
+          fill={color}
+          opacity={0.92}
+          cornerRadius={bar / 2}
+          listening={false}
+        />
+      </>
+    );
+  }
+
   if (base.variant === "pvc-set") {
     const tube = Math.max(base.depth, 3);
     const postRadius = Math.max(base.fittings.sleeveDiameter / 2, tube * 0.75);

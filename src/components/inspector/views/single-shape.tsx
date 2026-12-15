@@ -4,6 +4,7 @@ import { BarrierDimensionFields } from "@/components/inspector/sections/BarrierS
 import { ConeDimensionFields } from "@/components/inspector/sections/ConeDimensionFields";
 import { DiveGateDimensionFields } from "@/components/inspector/sections/DiveGateDimensionFields";
 import { FlagDimensionFields } from "@/components/inspector/sections/FlagDimensionFields";
+import { FrameGateSection } from "@/components/inspector/sections/FrameGateSection";
 import { GateDimensionFields } from "@/components/inspector/sections/GateDimensionFields";
 import {
   LabelSection,
@@ -622,6 +623,15 @@ export function SingleInspectorView({
               />
             )}
           </Section>
+
+          {shape.kind === "gate" && shape.frameProfile && (
+            <FrameGateSection
+              shape={{ ...shape, frameProfile: shape.frameProfile }}
+              unitSystem={unitSystem}
+              unitLabel={unitLabel}
+              updateShape={updateShape}
+            />
+          )}
 
           {shape.kind === "label" && (
             <LabelSection

@@ -3,6 +3,7 @@ import {
   createCatalogShapeDraft,
   createTrackElementCatalogIdentity,
   getTrackElementCatalogEntry,
+  shouldStoreTrackElementCatalogIdentity,
   type TrackElementCatalogEntry,
   type TrackElementCatalogId,
 } from "@/lib/track/elements/catalog";
@@ -49,10 +50,9 @@ function buildCatalogTypePatchInner<S extends CatalogPatchShape>(
         Object.entries(shape.meta).filter(([k]) => k !== "catalog")
       )
     : {};
-  const newCatalogIdentity =
-    entry.official || entry.kind === "barrier"
-      ? createTrackElementCatalogIdentity(entry)
-      : undefined;
+  const newCatalogIdentity = shouldStoreTrackElementCatalogIdentity(entry)
+    ? createTrackElementCatalogIdentity(entry)
+    : undefined;
   const newMeta =
     newCatalogIdentity || Object.keys(strippedMeta).length > 0
       ? { ...strippedMeta, catalog: newCatalogIdentity }
@@ -62,8 +62,15 @@ function buildCatalogTypePatchInner<S extends CatalogPatchShape>(
   const resetAppearance =
     shape.appearance &&
     getAppearanceTemplate(nextShape) !== shape.appearance.templateId;
+  // A catalog draft only lists the fields its preset uses. Clear the
+  // closed-frame fields explicitly so a post gate does not inherit them.
+  const clearedFrameFields =
+    shape.kind === "gate" && draft.kind === "gate"
+      ? { frameProfile: draft.frameProfile, elevation: draft.elevation }
+      : {};
   return {
     ...draft,
+    ...clearedFrameFields,
     meta: newMeta,
     ...(resetAppearance ? { appearance: undefined } : {}),
   } as unknown as Partial<S>;

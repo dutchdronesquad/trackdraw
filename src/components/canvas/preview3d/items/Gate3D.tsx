@@ -1,3 +1,4 @@
+import { FrameGate3D } from "./FrameGate3D";
 import { PanelTextureBoundary } from "./PanelTextureBoundary";
 
 import { useTexture } from "@react-three/drei";
@@ -385,6 +386,18 @@ export function Gate3D({
     (-(shape.rotation + 180) * Math.PI) / 180,
     0,
   ];
+
+  if (shape.frameProfile) {
+    return (
+      <FrameGate3D
+        shape={shape}
+        selected={selected}
+        outerRef={outerRef}
+        color={color}
+        rot={rot}
+      />
+    );
+  }
 
   if (visual.variant === "pvc-set") {
     return (

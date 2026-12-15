@@ -1,5 +1,6 @@
 import {
   createCatalogShapeDraft,
+  shouldStoreTrackElementCatalogIdentity,
   getTrackElementCatalogName,
   getTrackElementCatalogIdentity,
   getTrackElementCatalogEntry,
@@ -98,7 +99,8 @@ export function createShapeForTool(
   return createCatalogShapeDraft(resolvedEntryId, {
     x: point.x,
     y: point.y,
-    includeCatalogMetadata:
-      resolvedEntry?.official === true || resolvedEntry?.kind === "barrier",
+    includeCatalogMetadata: resolvedEntry
+      ? shouldStoreTrackElementCatalogIdentity(resolvedEntry)
+      : false,
   });
 }
