@@ -17,37 +17,34 @@ afterEach(() => {
   useMeasurementUnitStore.getState().setUnitSystem("metric");
 });
 describe("FPV preference controls", () => {
-  it("accepts precise values, clamps on blur, resets and keeps invalid edits out of playback", () => {
+  it("adjusts values with sliders, toggles banking and resets", () => {
     render(<FpvSettingsControls />);
-    const fov = screen.getByRole("spinbutton", {
-      name: "Vertical field of view",
-    });
-    fireEvent.change(fov, { target: { value: "95" } });
-    expect(useFpvSettings.getState().settings.fov).toBe(95);
-    fireEvent.change(fov, { target: { value: "" } });
-    expect(useFpvSettings.getState().settings.fov).toBe(95);
-    fireEvent.blur(fov);
-    expect((fov as HTMLInputElement).value).toBe("95");
-    fireEvent.change(fov, { target: { value: "150" } });
-    fireEvent.blur(fov);
+    const fov = screen.getByRole("slider", { name: "Field of view" });
+    expect(fov.getAttribute("aria-valuetext")).toBe("72°");
+    fireEvent.keyDown(fov, { key: "End" });
     expect(useFpvSettings.getState().settings.fov).toBe(120);
-    fireEvent.click(screen.getByRole("button", { name: "Banking · On" }));
+    fireEvent.keyDown(fov, { key: "Home" });
+    fireEvent.keyDown(fov, { key: "ArrowRight" });
+    expect(useFpvSettings.getState().settings.fov).toBe(41);
+    fireEvent.click(screen.getByRole("switch", { name: "Banking" }));
     expect(useFpvSettings.getState().settings.bankingEnabled).toBe(false);
+    expect(screen.getByText("Also used for video export.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(useFpvSettings.getState().settings).toEqual(DEFAULT_FPV_SETTINGS);
   });
-  it("edits feet per second while retaining metre-based playback and persists normalized preferences", async () => {
+  it("shows feet per second while keeping metre-based playback and persists normalized preferences", async () => {
     useMeasurementUnitStore.getState().setUnitSystem("imperial");
-    render(<FpvSettingsControls />);
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Flight speed" }), {
-      target: { value: "32.80839895" },
-    });
-    expect(useFpvSettings.getState().settings.speedMps).toBeCloseTo(10);
+    render(<FpvSettingsControls showExportHint={false} />);
+    const speed = screen.getByRole("slider", { name: "Flight speed" });
+    fireEvent.keyDown(speed, { key: "ArrowRight" });
+    expect(useFpvSettings.getState().settings.speedMps).toBe(7.5);
+    expect(speed.getAttribute("aria-valuetext")).toMatch(/ft\/s$/);
+    expect(screen.queryByText("Also used for video export.")).toBeNull();
     const saved = window.localStorage.getItem("trackdraw.fpvSettings")!;
     useFpvSettings.setState({ settings: { ...DEFAULT_FPV_SETTINGS } });
     window.localStorage.setItem("trackdraw.fpvSettings", saved);
     await useFpvSettings.persist.rehydrate();
-    expect(useFpvSettings.getState().settings.speedMps).toBeCloseTo(10);
+    expect(useFpvSettings.getState().settings.speedMps).toBe(7.5);
     window.localStorage.setItem(
       "trackdraw.fpvSettings",
       JSON.stringify({

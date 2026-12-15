@@ -6,6 +6,7 @@ import { DroneCamera } from "@/components/canvas/preview3d/flythrough";
 import { DEFAULT_FPV_SETTINGS } from "@/lib/track/fpv-settings";
 import { createFpvFlightPath, getFpvCameraPose } from "@/lib/track/fpvCamera";
 import type { PolylineShape } from "@/lib/types";
+import { useFlythroughPlayback } from "@/store/flythrough-playback";
 import { expectCleanConsole } from "../../helpers/console";
 
 const expectedConsole = expectCleanConsole();
@@ -119,5 +120,42 @@ describe("live FPV camera lifecycle", () => {
     await renderer.update(element(false, []));
     expect(finish).toHaveBeenCalledTimes(2);
     await renderer.unmount();
+  });
+
+  it("publishes lap progress for the controls and follows a scrub", async () => {
+    expectedConsole.warn(
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    );
+    const camera = new THREE.PerspectiveCamera();
+    const settings = { ...DEFAULT_FPV_SETTINGS, bankingEnabled: false };
+    const element = (playing: boolean) => (
+      <DroneCamera
+        shapes={[route]}
+        playing={playing}
+        settings={settings}
+        onFinish={vi.fn()}
+        onUnavailable={vi.fn()}
+      />
+    );
+    const path = createFpvFlightPath(route)!;
+    const renderer = await create(element(true), { camera });
+    await renderer.advanceFrames(60, 1 / 60);
+    const playback = useFlythroughPlayback.getState();
+    expect(playback.durationSeconds).toBeCloseTo(path.length / 7);
+    expect(playback.progress).toBeCloseTo(7 / path.length, 1);
+    await renderer.update(element(false));
+    useFlythroughPlayback.getState().seek(0.5);
+    const scrubbed = getFpvCameraPose(
+      path.samplePoint,
+      0.5,
+      0,
+      0,
+      settings,
+      path.sampleUp
+    );
+    expect(camera.position.distanceTo(scrubbed.position)).toBeLessThan(1e-6);
+    expect(useFlythroughPlayback.getState().seekRequest).toBeNull();
+    await renderer.unmount();
+    expect(useFlythroughPlayback.getState().durationSeconds).toBeNull();
   });
 });

@@ -4,6 +4,10 @@ import * as THREE from "three";
 import { createFpvFlightPath, getFpvCameraPose } from "@/lib/track/fpvCamera";
 import { advanceFpvProgress, type FpvSettings } from "@/lib/track/fpv-settings";
 import type { PolylineShape, Shape } from "@/lib/types";
+import { useFlythroughPlayback } from "@/store/flythrough-playback";
+
+/** Progress updates for the controls; the camera itself still moves every frame. */
+const PUBLISH_INTERVAL_SECONDS = 0.1;
 
 export function DroneCamera({
   shapes,
@@ -22,6 +26,7 @@ export function DroneCamera({
   const cameraRef = useRef(camera);
   const progress = useRef(0);
   const bank = useRef(0);
+  const sincePublish = useRef(0);
   const route = shapes.find(
     (shape): shape is PolylineShape =>
       shape.kind === "polyline" && shape.points.length >= 2
@@ -77,10 +82,38 @@ export function DroneCamera({
     [camera, flightPath, settings]
   );
 
+  const durationSeconds =
+    flightPath && settings.speedMps > 0
+      ? flightPath.length / settings.speedMps
+      : null;
+  const publish = useCallback(() => {
+    sincePublish.current = 0;
+    useFlythroughPlayback.getState().publish(progress.current, durationSeconds);
+  }, [durationSeconds]);
+
   useEffect(() => {
     progress.current = 0;
     bank.current = 0;
   }, [flightPath]);
+
+  useEffect(() => {
+    publish();
+  }, [publish, flightPath]);
+
+  useEffect(() => () => useFlythroughPlayback.getState().reset(), []);
+
+  // Scrubbing moves the camera directly, playing or paused.
+  useEffect(
+    () =>
+      useFlythroughPlayback.subscribe((state) => {
+        if (state.seekRequest === null) return;
+        progress.current = state.seekRequest;
+        state.clearSeek();
+        applyPose(0);
+        publish();
+      }),
+    [applyPose, publish]
+  );
 
   // Settings also apply while paused. They must not restart the route.
   useEffect(() => {
@@ -88,8 +121,11 @@ export function DroneCamera({
   }, [applyPose]);
   useEffect(() => {
     if (!flightPath) onUnavailable();
-    else if (playing && progress.current >= 1) progress.current = 0;
-  }, [flightPath, playing, onUnavailable]);
+    else if (playing && progress.current >= 1) {
+      progress.current = 0;
+      publish();
+    }
+  }, [flightPath, playing, onUnavailable, publish]);
 
   useFrame((_, delta) => {
     if (!playing || !flightPath) return;
@@ -101,7 +137,10 @@ export function DroneCamera({
       flightPath.closed
     );
     applyPose(delta);
-    if (!flightPath.closed && progress.current >= 1) onFinish();
+    sincePublish.current += delta;
+    const finished = !flightPath.closed && progress.current >= 1;
+    if (finished || sincePublish.current >= PUBLISH_INTERVAL_SECONDS) publish();
+    if (finished) onFinish();
   });
   return null;
 }

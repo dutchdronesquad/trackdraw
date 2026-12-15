@@ -1,6 +1,17 @@
-import { FpvSettingsControls } from "@/components/canvas/preview3d/fpv-settings-controls";
+import {
+  FpvExportCameraSettings,
+  FpvExportDuration,
+} from "@/components/canvas/preview3d/fpv-settings-controls";
 import { useFpvSettings } from "@/store/fpv-settings";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { PolylineShape } from "@/lib/types";
 import {
   SidebarDialog,
   type SidebarDialogNavItem,
@@ -242,6 +253,7 @@ function ExportSettingsPanel({
   webmStartedAt,
   showHeader = true,
   render3dOptions,
+  flythroughRoute = null,
   t,
 }: {
   format: ExportFormat;
@@ -258,6 +270,7 @@ function ExportSettingsPanel({
   webmStartedAt: number | null;
   showHeader?: boolean;
   render3dOptions?: React.ReactNode;
+  flythroughRoute?: PolylineShape | null;
   t: ReturnType<typeof useTranslations>;
 }) {
   const isBusy = busy === format.busyId;
@@ -324,7 +337,7 @@ function ExportSettingsPanel({
         </div>
 
         {format.id === "render3d" ? render3dOptions : null}
-        {format.id === "webm" ? <FpvSettingsControls /> : null}
+        {format.id === "webm" ? <FpvExportCameraSettings /> : null}
 
         {hasOptions ? (
           <ExportOptionsStrip
@@ -371,6 +384,10 @@ function ExportSettingsPanel({
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
             <p>{readiness.message}</p>
           </div>
+        ) : null}
+
+        {format.id === "webm" && webmProgress === null ? (
+          <FpvExportDuration route={flythroughRoute} />
         ) : null}
 
         <button
@@ -972,10 +989,14 @@ export default function ExportDialog({
   const filenameFor = (format: ExportFormat) =>
     `${filenameStemFor(format)}.${format.fileExtension}`;
 
-  const hasFlythroughRoute = design.shapeOrder.some((shapeId) => {
-    const shape = design.shapeById[shapeId];
-    return shape?.kind === "polyline" && shape.points.length >= 2;
-  });
+  const flythroughRoute = useMemo(() => {
+    for (const shapeId of design.shapeOrder) {
+      const shape = design.shapeById[shapeId];
+      if (shape?.kind === "polyline" && shape.points.length >= 2) return shape;
+    }
+    return null;
+  }, [design.shapeById, design.shapeOrder]);
+  const hasFlythroughRoute = flythroughRoute !== null;
   const hasTrackContent = design.shapeOrder.some((shapeId) =>
     Boolean(design.shapeById[shapeId])
   );
@@ -1328,6 +1349,7 @@ export default function ExportDialog({
           onExport={() => handleExport(selectedFormat.id)}
           webmProgress={selectedFormat.id === "webm" ? webmProgress : null}
           webmStartedAt={selectedFormat.id === "webm" ? webmStartedAt : null}
+          flythroughRoute={flythroughRoute}
           t={t}
         />
       </div>

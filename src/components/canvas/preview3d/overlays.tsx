@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import {
   Move3D,
@@ -8,18 +8,26 @@ import {
   Route,
   RotateCcw,
   Wind,
-  Settings2,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import * as SliderPrimitive from "@radix-ui/react-slider";
 import {
   Popover,
-  PopoverTrigger,
+  PopoverAnchor,
   PopoverContent,
 } from "@/components/ui/popover";
-import { FpvSettingsControls } from "./fpv-settings-controls";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { Kbd } from "@/components/ui/kbd";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
+import {
+  formatFlythroughTime,
+  useFlythroughPlayback,
+} from "@/store/flythrough-playback";
+import { FpvSettingsControls, formatFpvSpeed } from "./fpv-settings-controls";
 import { useFpvSettings } from "@/store/fpv-settings";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
-import { formatMeasurement } from "@/lib/track/units";
 import type { QuaternionState } from "./shared-scene";
 import { useTranslations } from "use-intl";
 
@@ -215,6 +223,57 @@ export function AxisGizmoOverlay({
   );
 }
 
+const flyBarButton =
+  "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-[13px] font-medium whitespace-nowrap text-sky-50/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none";
+
+function FlyThroughProgress({ compact }: { compact: boolean }) {
+  const t = useTranslations("editor.preview3dOverlay");
+  const progress = useFlythroughPlayback((state) => state.progress);
+  const durationSeconds = useFlythroughPlayback(
+    (state) => state.durationSeconds
+  );
+  const seek = useFlythroughPlayback((state) => state.seek);
+  if (durationSeconds === null) return null;
+  const elapsed = formatFlythroughTime(progress * durationSeconds);
+  const total = formatFlythroughTime(durationSeconds);
+  if (compact)
+    return (
+      <span className="px-2 font-mono text-xs whitespace-nowrap text-sky-50/80 tabular-nums">
+        {elapsed}
+        <span className="text-sky-50/45"> / {total}</span>
+      </span>
+    );
+  return (
+    <div className="flex items-center gap-2.5 px-2 font-mono text-xs text-sky-50/75 tabular-nums">
+      <span>{elapsed}</span>
+      <SliderPrimitive.Root
+        value={[progress]}
+        min={0}
+        max={1}
+        step={0.001}
+        onValueChange={([next]) => {
+          if (typeof next === "number") seek(next);
+        }}
+        className="relative flex h-4 w-48 touch-none items-center select-none"
+      >
+        <SliderPrimitive.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-white/18">
+          <SliderPrimitive.Range className="absolute h-full bg-white" />
+        </SliderPrimitive.Track>
+        <SliderPrimitive.Thumb
+          aria-label={t("lapProgress")}
+          aria-valuetext={t("lapProgressValue", { elapsed, total })}
+          className="block size-3 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)] focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none"
+        />
+      </SliderPrimitive.Root>
+      <span>{total}</span>
+    </div>
+  );
+}
+
+function FlyBarDivider() {
+  return <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/14" />;
+}
+
 export function FlyThroughControlsOverlay({
   flyMode,
   playing,
@@ -229,57 +288,140 @@ export function FlyThroughControlsOverlay({
   const t = useTranslations("editor.preview3dOverlay");
   const settings = useFpvSettings((state) => state.settings);
   const { unitSystem } = useMeasurementUnitSystem();
+  const compact = useIsMobile();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsAnchorRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!flyMode) setSettingsOpen(false);
+  }, [flyMode]);
+
+  // Esc leaves the fly-through, unless it is closing the settings first.
+  useEffect(() => {
+    if (!flyMode || settingsOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setFlyMode(false);
+      setPlaying(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [flyMode, settingsOpen, setFlyMode, setPlaying]);
+
   if (!flyMode) return null;
-  return (
-    <div className="absolute bottom-3 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-white/10 bg-black/75 px-2 py-1.5 text-sm text-white shadow-lg backdrop-blur select-none">
-      <Button
+
+  const speed = formatFpvSpeed(settings.speedMps, unitSystem, t);
+  const exit = () => {
+    setFlyMode(false);
+    setPlaying(false);
+  };
+  const settingsButtons = (
+    <>
+      <button
         type="button"
-        variant="ghost"
-        size="icon"
+        className={cn(flyBarButton, "px-2.5 font-mono text-xs tabular-nums")}
+        aria-label={t("cameraSettingsWithSpeed", { speed })}
+        onClick={() => setSettingsOpen(true)}
+      >
+        {speed}
+      </button>
+      <button
+        type="button"
+        className={cn(
+          flyBarButton,
+          "w-9",
+          settingsOpen && "bg-white/16 text-white"
+        )}
+        aria-label={t("cameraSettings")}
+        aria-expanded={settingsOpen}
+        onClick={() => setSettingsOpen((open) => !open)}
+      >
+        <SlidersHorizontal className="size-4" />
+      </button>
+    </>
+  );
+
+  return (
+    <div
+      role="toolbar"
+      aria-label={t("flyThrough")}
+      className="absolute bottom-3 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/78 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none"
+    >
+      <button
+        type="button"
         aria-label={playing ? t("pause") : t("play")}
-        className="size-11"
+        className="mr-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-white text-slate-950 transition-colors hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none"
         onClick={() => setPlaying((value) => !value)}
       >
-        {playing ? <Pause /> : <Play />}
-      </Button>
-      <span className="font-mono text-xs whitespace-nowrap tabular-nums">
-        {t("speedValue", {
-          speed: formatMeasurement(settings.speedMps, unitSystem, {
-            precision: 1,
-          }),
-        })}
-      </span>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("cameraSettings")}
-            className="size-11"
+        {playing ? (
+          <Pause className="size-4 fill-current" />
+        ) : (
+          <Play className="size-4 fill-current" />
+        )}
+      </button>
+      <FlyThroughProgress compact={compact} />
+      <FlyBarDivider />
+      {compact ? (
+        <>
+          {settingsButtons}
+          <Drawer open={settingsOpen} onOpenChange={setSettingsOpen}>
+            <DrawerContent>
+              <DrawerTitle className="sr-only">
+                {t("cameraSettings")}
+              </DrawerTitle>
+              <div className="px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                <FpvSettingsControls size="touch" />
+              </div>
+            </DrawerContent>
+          </Drawer>
+        </>
+      ) : (
+        <Popover open={settingsOpen} onOpenChange={setSettingsOpen}>
+          <PopoverAnchor asChild>
+            <span ref={settingsAnchorRef} className="flex items-center">
+              {settingsButtons}
+            </span>
+          </PopoverAnchor>
+          <PopoverContent
+            side="top"
+            align="end"
+            sideOffset={10}
+            className="max-h-[70dvh] w-76 max-w-[calc(100vw-2rem)] overflow-y-auto px-4 pt-3 pb-2.5"
+            onInteractOutside={(event) => {
+              // The bar's own buttons toggle the panel themselves.
+              if (
+                event.target instanceof Node &&
+                settingsAnchorRef.current?.contains(event.target)
+              )
+                event.preventDefault();
+            }}
           >
-            <Settings2 />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent
-          side="top"
-          className="max-h-[70dvh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto"
+            <FpvSettingsControls />
+          </PopoverContent>
+        </Popover>
+      )}
+      <FlyBarDivider />
+      {compact ? (
+        <button
+          type="button"
+          className={cn(flyBarButton, "w-9")}
+          aria-label={t("exitFlyThrough")}
+          onClick={exit}
         >
-          <FpvSettingsControls />
-        </PopoverContent>
-      </Popover>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="min-h-11"
-        onClick={() => {
-          setFlyMode(false);
-          setPlaying(false);
-        }}
-      >
-        {t("exit")}
-      </Button>
+          <X className="size-4" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={cn(flyBarButton, "pr-1.5 pl-3")}
+          onClick={exit}
+        >
+          {t("exit")}
+          <Kbd className="bg-white/12 font-mono text-[10.5px] text-sky-50/75">
+            {t("exitShortcut")}
+          </Kbd>
+        </button>
+      )}
     </div>
   );
 }
