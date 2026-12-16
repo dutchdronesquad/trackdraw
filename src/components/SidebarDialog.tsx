@@ -38,6 +38,8 @@ export interface SidebarDialogProps {
   maxWidth?: string;
   height?: string;
   mobileHeight?: string;
+  /** "tabs" puts one header and a row of tabs above the content on desktop. */
+  layout?: "sidebar" | "tabs";
 }
 
 function DesktopNavList({
@@ -133,6 +135,7 @@ function NavButton({
   return (
     <button
       type="button"
+      aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={cn(
         "group relative flex h-9 items-center justify-start gap-2.5 overflow-hidden text-left text-sm transition-all duration-150",
@@ -219,6 +222,7 @@ export function SidebarDialog({
   maxWidth = "max-w-4xl",
   height = "h-[34rem]",
   mobileHeight,
+  layout = "sidebar",
 }: SidebarDialogProps) {
   const isMobile = useIsMobile();
   const t = useTranslations("common");
@@ -299,6 +303,72 @@ export function SidebarDialog({
           </motion.div>
         </AnimatePresence>
       </MobileDrawer>
+    );
+  }
+
+  if (layout === "tabs") {
+    return (
+      <DesktopModal
+        open={open}
+        onOpenChange={onOpenChange}
+        title={title}
+        headerless
+        maxWidth={maxWidth}
+        panelClassName={cn(
+          "relative flex flex-col overflow-hidden rounded-3xl p-0",
+          height
+        )}
+      >
+        <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-6">
+          <div className="min-w-0 flex-1">
+            <p className="text-foreground text-lg font-semibold tracking-[-0.02em]">
+              {title}
+            </p>
+            {contentDescription ? (
+              <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                {contentDescription}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {contentActions}
+            <CloseDialogButton
+              onClick={() => onOpenChange(false)}
+              label={t("actions.close")}
+            />
+          </div>
+        </div>
+        {navItems.length > 1 ? (
+          <nav
+            aria-label={title}
+            className="border-border/60 mt-4 flex shrink-0 items-end gap-1 border-b px-4"
+          >
+            {navItems.map((item) => (
+              <NavButton
+                key={item.id}
+                item={item}
+                active={activeItem === item.id}
+                layoutId="sidebarDialogTabsPill"
+                onClick={() => onItemChange(item.id)}
+                compact
+              />
+            ))}
+          </nav>
+        ) : (
+          <div className="border-border/60 mt-4 border-b" />
+        )}
+        <div
+          data-slot="sidebar-dialog-content"
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto px-6 py-5",
+            contentBodyClassName
+          )}
+        >
+          <AnimatedContentPanel activeItem={activeItem}>
+            {children}
+          </AnimatedContentPanel>
+        </div>
+      </DesktopModal>
     );
   }
 
