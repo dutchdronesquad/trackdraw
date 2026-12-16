@@ -6,7 +6,17 @@ This changelog is intentionally concise. GitHub Releases and Release Drafter can
 
 ## [Unreleased]
 
-- Removed the public gallery and showcase publishing. Existing shared tracks, ordinary share links and embeds remain available.
+### Design compact Tiny Whoop tracks
+
+Build with adjustable frame gates and straight tunnels, using grid steps down to 10 cm and snapping suited to tight layouts. Compact tracks stay readable while editing and in exported plans, including Race Pack PDFs. Find obstacles in the new searchable Catalog, filter by type or collection, and place recent choices again on desktop or mobile. A refreshed Studio introduction helps you get started or open an existing project.
+
+### Explore and present your track in 3D
+
+View your course on an outdoor Daylight field with an optional planning grid and ground cones along the Race Line. Fit the whole course or focus on a selected item, with improved framing on desktop and mobile. Tune FPV flight speed, field of view, camera uptilt and banking for both flythrough playback and video export. Check lap progress and estimated video duration, and return to your previous orbit view when you finish flying.
+
+### Sharing and support
+
+The public gallery and showcase publishing have been removed. Existing shared tracks, ordinary share links and embeds remain available. The new Contact page brings together email, Studio feedback, issue reporting, answers and translation contributions.
 
 ## [1.20.0]
 
