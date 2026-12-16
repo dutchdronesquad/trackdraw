@@ -950,7 +950,23 @@
     "startFreshTitle": "Start from a blank canvas",
     "startFreshBody": "Clear the field and build your track from scratch.",
     "exportFirstTitle": "Back up the current project",
-    "exportFirstBody": "Save a copy of the current track before starting a new one."
+    "exportFirstBody": "Save a copy of the current track before starting a new one.",
+    "lead": "Name your track and pick the field. You place the gates and obstacles yourself.",
+    "nameLabel": "Name",
+    "namePlaceholder": "Club night practice",
+    "fieldLabel": "Field",
+    "fields": {
+      "indoor": "Indoor hall",
+      "outdoor": "Outdoor field",
+      "custom": "Custom",
+      "customHint": "Set your own size"
+    },
+    "widthLabel": "Width ({unit})",
+    "lengthLabel": "Length ({unit})",
+    "create": "Create project",
+    "cancel": "Cancel",
+    "replacesCurrent": "Replaces the current track.",
+    "backUp": "Back it up"
   },
   "keyboardShortcuts": {
     "dialogTitle": "Keyboard Shortcuts",

@@ -1,4 +1,5 @@
 import { createClientOnlyFn } from "@tanstack/react-start";
+import type { NewProjectOptions } from "@/components/dialogs/NewProjectDialog";
 
 import { browserLazy } from "@/lib/browser-lazy";
 import { useState, type RefObject } from "react";
@@ -110,9 +111,8 @@ export interface EditorDialogsHostProps {
   newProjectOpen: boolean;
   onNewProjectOpenChange: (open: boolean) => void;
   newProjectHasContent: boolean;
-  onNewProject: () => void;
+  onNewProject: (options: NewProjectOptions) => void;
   onNewProjectBackup: () => void;
-  onNewProjectStarterLayout: (layoutId: string) => void;
 
   // Project manager
   projectManagerOpen: boolean;
@@ -199,7 +199,6 @@ export function EditorDialogsHost({
   newProjectHasContent,
   onNewProject,
   onNewProjectBackup,
-  onNewProjectStarterLayout,
 
   projectManagerOpen,
   onProjectManagerOpenChange,
@@ -293,9 +292,8 @@ export function EditorDialogsHost({
           open={newProjectOpen}
           onOpenChange={onNewProjectOpenChange}
           hasContent={newProjectHasContent}
-          onNewProject={onNewProject}
+          onCreateProject={onNewProject}
           onBackupProject={onNewProjectBackup}
-          onStartStarterLayout={onNewProjectStarterLayout}
         />
       ) : null}
 

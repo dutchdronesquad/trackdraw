@@ -86,27 +86,41 @@ export function useStarterExperience({
     ]
   );
 
-  const applyStarterDesign = useCallback(() => {
-    const nextDesign = createBlankDesign();
-    replaceDesign(nextDesign);
-    setStarterDismissed(true);
-    handleTabChange("2d");
+  const applyStarterDesign = useCallback(
+    (options?: { title: string; width: number; height: number }) => {
+      const blankDesign = createBlankDesign();
+      const nextDesign = options
+        ? {
+            ...blankDesign,
+            title: options.title,
+            field: {
+              ...blankDesign.field,
+              width: options.width,
+              height: options.height,
+            },
+          }
+        : blankDesign;
+      replaceDesign(nextDesign);
+      setStarterDismissed(true);
+      handleTabChange("2d");
 
-    setActiveTool("select");
+      setActiveTool("select");
 
-    window.requestAnimationFrame(() => {
-      fitCanvas();
-    });
+      window.requestAnimationFrame(() => {
+        fitCanvas();
+      });
 
-    syncStarterDesign(nextDesign, "[TrackDraw new-project sync]");
-  }, [
-    createBlankDesign,
-    fitCanvas,
-    handleTabChange,
-    replaceDesign,
-    setActiveTool,
-    syncStarterDesign,
-  ]);
+      syncStarterDesign(nextDesign, "[TrackDraw new-project sync]");
+    },
+    [
+      createBlankDesign,
+      fitCanvas,
+      handleTabChange,
+      replaceDesign,
+      setActiveTool,
+      syncStarterDesign,
+    ]
+  );
 
   const applyStarterLayout = useCallback(
     (layoutId: string) => {
