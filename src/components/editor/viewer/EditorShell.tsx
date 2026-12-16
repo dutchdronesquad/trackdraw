@@ -26,6 +26,16 @@ import { useSyncedEditorView } from "@/hooks/editor/useSyncedEditorView";
 import type { EditorView } from "@/lib/editor/view";
 import { useEditor } from "@/store/editor";
 import { selectHasPath } from "@/store/selectors";
+import { MobileDrawer } from "@/components/MobileDrawer";
+import { TrackInfo } from "./TrackInfo";
+
+/** Track info panel for shared links: a side panel on desktop, a sheet on mobile. */
+export interface ViewerTrackInfoOptions {
+  /** Open the mobile sheet on load, e.g. on a first visit to a share link. */
+  mobileInitiallyOpen?: boolean;
+  /** Called when the mobile sheet is closed. */
+  onMobileClose?: () => void;
+}
 
 function loadTrackPreview3D() {
   return import("@/components/canvas/viewer/TrackPreview3D");
@@ -83,6 +93,7 @@ export default function EditorShell({
   title,
   studioHref,
   existingShareMode = false,
+  trackInfo,
 }: {
   initialTab?: EditorView;
   embedMode?: boolean;
@@ -90,6 +101,7 @@ export default function EditorShell({
   title?: string;
   studioHref?: string;
   existingShareMode?: boolean;
+  trackInfo?: ViewerTrackInfoOptions;
 }) {
   usePerfMetric("render:viewer/EditorShell");
 
@@ -114,6 +126,21 @@ export default function EditorShell({
   const [mobileFlyModeActive, setMobileFlyModeActive] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [trackInfoOpen, setTrackInfoOpen] = useState(true);
+  const mobileTrackInfoInitiallyOpen = trackInfo?.mobileInitiallyOpen ?? false;
+  const [mobileTrackInfoOpen, setMobileTrackInfoOpen] = useState(
+    mobileTrackInfoInitiallyOpen
+  );
+  // Storage is read after hydration, so the first-visit flag can arrive late.
+  const [seenInitiallyOpen, setSeenInitiallyOpen] = useState(
+    mobileTrackInfoInitiallyOpen
+  );
+  if (mobileTrackInfoInitiallyOpen !== seenInitiallyOpen) {
+    setSeenInitiallyOpen(mobileTrackInfoInitiallyOpen);
+    if (mobileTrackInfoInitiallyOpen) setMobileTrackInfoOpen(true);
+  }
+  const showTrackInfoPanel = Boolean(trackInfo) && isMobile === false;
+  const showMobileTrackInfo = Boolean(trackInfo) && isMobile === true;
 
   useEffect(() => {
     if (hasVisited3D) return;
@@ -158,6 +185,19 @@ export default function EditorShell({
     [pathname, navigate, searchParams, setTab, tab]
   );
 
+  const startFlyThrough = useCallback(() => {
+    handleTabChange("3d");
+    setPendingFlyThroughStart(true);
+  }, [handleTabChange]);
+
+  const handleMobileTrackInfoChange = useCallback(
+    (open: boolean) => {
+      setMobileTrackInfoOpen(open);
+      if (!open) trackInfo?.onMobileClose?.();
+    },
+    [trackInfo]
+  );
+
   return (
     <>
       <div className="bg-background text-foreground relative flex h-full min-h-0 overflow-hidden">
@@ -175,9 +215,28 @@ export default function EditorShell({
             }
             onShare={privateProject ? undefined : () => setShareOpen(true)}
             onFeedback={() => setFeedbackOpen(true)}
+            trackInfoOpen={showTrackInfoPanel ? trackInfoOpen : undefined}
+            onToggleTrackInfo={
+              showTrackInfoPanel
+                ? () => setTrackInfoOpen((current) => !current)
+                : undefined
+            }
           />
 
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
+            {showTrackInfoPanel && trackInfoOpen ? (
+              <aside
+                aria-label={t("trackInfo")}
+                className="border-border bg-background flex w-72 shrink-0 flex-col border-r lg:w-80"
+              >
+                <TrackInfo
+                  layout="panel"
+                  title={effectiveTitle}
+                  studioHref={studioHref ?? "/studio"}
+                  onStartFlyThrough={hasPath ? startFlyThrough : undefined}
+                />
+              </aside>
+            ) : null}
             <div className="flex min-h-0 flex-1 flex-col">
               <div className="bg-canvas relative min-h-0 flex-1 overflow-hidden">
                 <div
@@ -233,10 +292,12 @@ export default function EditorShell({
               setReadOnlyMenuOpen(false);
             }}
             onFeedback={() => setFeedbackOpen(true)}
-            onStartFlyThrough={() => {
-              handleTabChange("3d");
-              setPendingFlyThroughStart(true);
-            }}
+            onStartFlyThrough={startFlyThrough}
+            onOpenTrackInfo={
+              showMobileTrackInfo
+                ? () => handleMobileTrackInfoChange(true)
+                : undefined
+            }
             onTabChange={handleTabChange}
             onSetReadOnlyMenuOpen={setReadOnlyMenuOpen}
             readOnlyMenuOpen={readOnlyMenuOpen}
@@ -252,6 +313,30 @@ export default function EditorShell({
           />
         ) : null}
       </div>
+
+      {showMobileTrackInfo ? (
+        <MobileDrawer
+          open={mobileTrackInfoOpen && !mobileFlyModeActive}
+          onOpenChange={handleMobileTrackInfoChange}
+          title={t("trackInfo")}
+          headerless
+          bodyClassName="flex flex-col px-0 pt-2 pb-0"
+        >
+          <TrackInfo
+            layout="sheet"
+            title={effectiveTitle}
+            studioHref={studioHref ?? "/studio"}
+            onStartFlyThrough={
+              hasPath
+                ? () => {
+                    handleMobileTrackInfoChange(false);
+                    startFlyThrough();
+                  }
+                : undefined
+            }
+          />
+        </MobileDrawer>
+      ) : null}
 
       {shareOpen && !embedMode && !privateProject ? (
         <ShareDialog

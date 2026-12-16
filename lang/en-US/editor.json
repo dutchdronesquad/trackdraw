@@ -198,6 +198,8 @@
     "collapseSidebar": "Collapse sidebar",
     "sharedReviewBadge": "Shared review",
     "makeEditableCopy": "Make editable copy",
+    "showTrackInfo": "Show track info",
+    "hideTrackInfo": "Hide track info",
     "undo": "Undo",
     "redo": "Redo",
     "saveSnapshot": "Save snapshot",
@@ -426,7 +428,8 @@
         "share": "Share",
         "feedback": "Feedback",
         "editCopy": "Edit copy",
-        "preview": "Preview"
+        "preview": "Preview",
+        "info": "Info"
       },
       "inspector": {
         "designSettingsHint": "Design settings",
@@ -523,6 +526,7 @@
   },
   "shell": {
     "untitledTrack": "Untitled track",
+    "trackInfo": "Track info",
     "untitledFallback": "Untitled",
     "untitledTrackCopy": "Untitled track copy",
     "copyOfTitle": "Copy of {title}",

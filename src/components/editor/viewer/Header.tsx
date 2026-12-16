@@ -1,7 +1,7 @@
 import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { Link } from "@tanstack/react-router";
-import { CircleHelp, Hash, Share2, Tag } from "lucide-react";
+import { CircleHelp, Hash, PanelLeft, Share2, Tag } from "lucide-react";
 import { useTranslations } from "use-intl";
 import {
   Tooltip,
@@ -23,6 +23,8 @@ interface HeaderProps {
   onToggleObstacleNumbers?: () => void;
   onShare?: () => void;
   onFeedback: () => void;
+  trackInfoOpen?: boolean;
+  onToggleTrackInfo?: () => void;
 }
 
 export default function Header({
@@ -36,6 +38,8 @@ export default function Header({
   onToggleObstacleNumbers,
   onShare,
   onFeedback,
+  trackInfoOpen,
+  onToggleTrackInfo,
 }: HeaderProps) {
   const t = useTranslations("editor");
   const resolvedTitle = title ?? t("shell.untitledTrack");
@@ -66,6 +70,31 @@ export default function Header({
             />
           </span>
         </Link>
+
+        {onToggleTrackInfo ? (
+          <Tooltip>
+            <TooltipTrigger
+              onClick={onToggleTrackInfo}
+              aria-pressed={trackInfoOpen}
+              aria-label={
+                trackInfoOpen
+                  ? t("header.hideTrackInfo")
+                  : t("header.showTrackInfo")
+              }
+              className={cn(
+                "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring hidden size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none md:flex",
+                trackInfoOpen && "text-foreground"
+              )}
+            >
+              <PanelLeft className="size-3.5" />
+            </TooltipTrigger>
+            <TooltipContent>
+              {trackInfoOpen
+                ? t("header.hideTrackInfo")
+                : t("header.showTrackInfo")}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
 
         <ViewModeSwitch
           value={tab}
@@ -100,7 +129,12 @@ export default function Header({
         </Link>
       </div>
 
-      <div className="pointer-events-none absolute inset-y-0 left-1/2 z-10 hidden -translate-x-1/2 items-center justify-center lg:flex">
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-y-0 left-1/2 z-10 hidden -translate-x-1/2 items-center justify-center",
+          !trackInfoOpen && "lg:flex"
+        )}
+      >
         <div className="flex max-w-[42vw] items-center justify-center gap-2 px-6">
           <span className="text-foreground/70 truncate text-center text-sm">
             {resolvedTitle}
@@ -174,7 +208,10 @@ export default function Header({
             <Link<RegisteredRouter, string, string>
               href={studioHref}
               preload={false}
-              className="border-brand-primary/30 bg-brand-primary/8 text-brand-primary hover:bg-brand-primary/12 hidden h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors sm:inline-flex sm:h-7 sm:px-2.5"
+              className={cn(
+                "border-brand-primary/30 bg-brand-primary/8 text-brand-primary hover:bg-brand-primary/12 hidden h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors sm:h-7 sm:px-2.5",
+                trackInfoOpen ? "sm:hidden" : "sm:inline-flex"
+              )}
             >
               {t("header.makeEditableCopy")}
             </Link>

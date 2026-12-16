@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 
-import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ShareViewer from "@/app/share/ShareViewer";
 import { createDefaultDesign } from "@/lib/track/design";
+
+let lastTrackInfo:
+  { mobileInitiallyOpen?: boolean; onMobileClose?: () => void } | undefined;
 
 vi.mock("@/lib/browser-lazy", () => ({
   browserLazy: () =>
@@ -13,18 +15,24 @@ vi.mock("@/lib/browser-lazy", () => ({
       initialTab,
       studioHref,
       title,
+      trackInfo,
     }: {
       existingShareMode?: boolean;
       initialTab?: string;
       studioHref?: string;
       title?: string;
+      trackInfo?: { mobileInitiallyOpen?: boolean; onMobileClose?: () => void };
     }) {
+      lastTrackInfo = trackInfo;
       return (
         <div
           data-existing-share-mode={existingShareMode ? "true" : "false"}
           data-initial-tab={initialTab}
           data-studio-href={studioHref}
           data-title={title}
+          data-track-info-open={
+            trackInfo?.mobileInitiallyOpen ? "true" : "false"
+          }
           data-testid="editor-shell"
         />
       );
@@ -57,7 +65,7 @@ describe("ShareViewer", () => {
     vi.unstubAllGlobals();
   });
 
-  it("opens stored shares in read-only mode with an editable Studio copy link", () => {
+  it("opens stored shares in read-only mode with track info and a Studio copy link", () => {
     const design = createDefaultDesign();
     design.title = "Race day handoff";
     design.authorName = "Pilot";
@@ -78,48 +86,37 @@ describe("ShareViewer", () => {
       "/studio?token=seed-token&view=3d"
     );
     expect(shell.getAttribute("data-title")).toBe("Race day handoff");
-    expect(screen.getByText("Race day handoff")).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Shared by Pilot. Read-only, no edits are saved. Switch to 2D or make your own editable copy in Studio."
-      )
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Open 2D" }).getAttribute("href")
-    ).toBe("/share/share-token?view=2d");
-    expect(
-      screen
-        .getByRole("link", { name: /Make editable copy/ })
-        .getAttribute("href")
-    ).toBe("/studio?token=seed-token&view=3d");
+    expect(shell.getAttribute("data-track-info-open")).toBe("true");
+    expect(screen.queryByRole("button", { name: /Dismiss/ })).toBeNull();
   });
 
-  it("removes the shared track intro when dismissed", async () => {
-    const user = userEvent.setup();
+  it("keeps the mobile track info closed after a visitor dismissed it", () => {
     const design = createDefaultDesign();
-    design.title = "Race day handoff";
 
-    render(
+    const { rerender } = render(
       <ShareViewer
         design={design}
         initialTab="2d"
-        shareToken="share-token"
+        shareToken="share-token-dismiss"
         studioSeedToken="seed-token"
       />
     );
 
-    await user.click(
-      screen.getByRole("button", { name: "Dismiss shared track intro" })
+    act(() => {
+      lastTrackInfo?.onMobileClose?.();
+      window.dispatchEvent(new Event("storage"));
+    });
+    rerender(
+      <ShareViewer
+        design={design}
+        initialTab="2d"
+        shareToken="share-token-dismiss"
+        studioSeedToken="seed-token"
+      />
     );
 
     expect(
-      screen.queryByRole("button", { name: "Dismiss shared track intro" })
-    ).toBeNull();
-    expect(
-      screen.queryByText(
-        "Read-only, no edits are saved. Switch to 3D or make your own editable copy in Studio."
-      )
-    ).toBeNull();
-    expect(screen.queryByRole("link", { name: "Open 2D" })).toBeNull();
+      screen.getByTestId("editor-shell").getAttribute("data-track-info-open")
+    ).toBe("false");
   });
 });
