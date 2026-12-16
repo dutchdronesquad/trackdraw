@@ -2,7 +2,7 @@ import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Eye, Play } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "use-intl";
 import { CatalogTileIcon } from "@/components/editor/catalog-icons";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
@@ -27,6 +27,8 @@ interface TrackInfoProps {
   studioHref: string;
   onStartFlyThrough?: () => void;
   layout: "panel" | "sheet";
+  /** Shown beside the eyebrow, e.g. the panel's collapse button. */
+  headerAction?: ReactNode;
 }
 
 /**
@@ -38,6 +40,7 @@ export function TrackInfo({
   studioHref,
   onStartFlyThrough,
   layout,
+  headerAction,
 }: TrackInfoProps) {
   const t = useTranslations("share.viewer.info");
   const tShapes = useTranslations("shapes") as unknown as Translate;
@@ -100,11 +103,14 @@ export function TrackInfo({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={isPanel ? "px-5 pt-5 pb-4" : "px-4 pt-1 pb-4"}>
-          <p className="text-muted-foreground inline-flex items-center gap-1.5 text-[11px] font-medium">
-            <Eye className="size-3" />
-            {t("eyebrow")}
-          </p>
+        <div className={isPanel ? "px-5 pt-3 pb-4" : "px-4 pt-1 pb-4"}>
+          <div className="flex min-h-8 items-center justify-between gap-2">
+            <p className="text-muted-foreground inline-flex items-center gap-1.5 text-[11px] font-medium">
+              <Eye className="size-3" />
+              {t("eyebrow")}
+            </p>
+            {headerAction}
+          </div>
           <h1
             className={cn(
               "text-foreground mt-1.5 leading-tight font-semibold break-words",

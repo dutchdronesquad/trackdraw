@@ -198,8 +198,6 @@
     "collapseSidebar": "Collapse sidebar",
     "sharedReviewBadge": "Shared review",
     "makeEditableCopy": "Make editable copy",
-    "showTrackInfo": "Show track info",
-    "hideTrackInfo": "Hide track info",
     "undo": "Undo",
     "redo": "Redo",
     "saveSnapshot": "Save snapshot",
@@ -527,6 +525,8 @@
   "shell": {
     "untitledTrack": "Untitled track",
     "trackInfo": "Track info",
+    "showTrackInfo": "Show track info",
+    "hideTrackInfo": "Hide track info",
     "untitledFallback": "Untitled",
     "untitledTrackCopy": "Untitled track copy",
     "copyOfTitle": "Copy of {title}",

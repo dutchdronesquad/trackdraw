@@ -27,6 +27,8 @@ import type { EditorView } from "@/lib/editor/view";
 import { useEditor } from "@/store/editor";
 import { selectHasPath } from "@/store/selectors";
 import { MobileDrawer } from "@/components/MobileDrawer";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { TrackInfo } from "./TrackInfo";
 
 /** Track info panel for shared links: a side panel on desktop, a sheet on mobile. */
@@ -216,25 +218,60 @@ export default function EditorShell({
             onShare={privateProject ? undefined : () => setShareOpen(true)}
             onFeedback={() => setFeedbackOpen(true)}
             trackInfoOpen={showTrackInfoPanel ? trackInfoOpen : undefined}
-            onToggleTrackInfo={
-              showTrackInfoPanel
-                ? () => setTrackInfoOpen((current) => !current)
-                : undefined
-            }
           />
 
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
-            {showTrackInfoPanel && trackInfoOpen ? (
+            {showTrackInfoPanel ? (
               <aside
+                id="viewer-track-info-panel"
                 aria-label={t("trackInfo")}
-                className="border-border bg-background flex w-72 shrink-0 flex-col border-r lg:w-80"
+                className={cn(
+                  "border-border bg-background flex shrink-0 flex-col border-r",
+                  trackInfoOpen ? "w-72 lg:w-80" : "w-12"
+                )}
               >
-                <TrackInfo
-                  layout="panel"
-                  title={effectiveTitle}
-                  studioHref={studioHref ?? "/studio"}
-                  onStartFlyThrough={hasPath ? startFlyThrough : undefined}
-                />
+                {trackInfoOpen ? (
+                  <TrackInfo
+                    layout="panel"
+                    title={effectiveTitle}
+                    studioHref={studioHref ?? "/studio"}
+                    onStartFlyThrough={hasPath ? startFlyThrough : undefined}
+                    headerAction={
+                      <button
+                        type="button"
+                        aria-controls="viewer-track-info-panel"
+                        aria-expanded
+                        aria-label={t("hideTrackInfo")}
+                        title={t("hideTrackInfo")}
+                        onClick={() => setTrackInfoOpen(false)}
+                        className="text-muted-foreground hover:bg-muted hover:text-foreground -mr-1.5 inline-flex size-8 items-center justify-center rounded-md transition-colors"
+                      >
+                        <PanelLeftClose className="size-4" />
+                      </button>
+                    }
+                  />
+                ) : (
+                  <>
+                    <div className="border-border/60 flex h-12 shrink-0 items-center justify-center border-b px-2">
+                      <button
+                        type="button"
+                        aria-controls="viewer-track-info-panel"
+                        aria-expanded={false}
+                        aria-label={t("showTrackInfo")}
+                        title={t("showTrackInfo")}
+                        onClick={() => setTrackInfoOpen(true)}
+                        className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 items-center justify-center rounded-md transition-colors"
+                      >
+                        <PanelLeftOpen className="size-4" />
+                      </button>
+                    </div>
+                    <div className="flex min-h-0 flex-1 items-start justify-center overflow-hidden px-2 py-4">
+                      <span className="text-muted-foreground font-mono text-[10px] tracking-[0.18em] uppercase [writing-mode:vertical-rl]">
+                        {t("trackInfo")}
+                      </span>
+                    </div>
+                  </>
+                )}
               </aside>
             ) : null}
             <div className="flex min-h-0 flex-1 flex-col">
