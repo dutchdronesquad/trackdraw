@@ -123,6 +123,9 @@ function buildIframeCode(embedUrl: string, title: string) {
 
 const shareDialogButtonClassName =
   "h-9 cursor-pointer rounded-lg px-3 text-sm shadow-none";
+// Primary actions use the foreground colour, like Export and the welcome dialog.
+const shareDialogPrimaryClassName =
+  "bg-foreground text-background hover:bg-foreground/90";
 const shareDialogSmallButtonClassName =
   "h-8 cursor-pointer rounded-lg px-3 text-xs shadow-none";
 
@@ -752,7 +755,11 @@ export default function ShareDialog({
                 ) : null}
                 <Button
                   onClick={handleCopyCurrentUrl}
-                  className={cn(shareDialogButtonClassName, "w-full")}
+                  className={cn(
+                    shareDialogButtonClassName,
+                    shareDialogPrimaryClassName,
+                    "w-full"
+                  )}
                 >
                   {copied ? (
                     <Check className="size-4" />
@@ -889,7 +896,11 @@ export default function ShareDialog({
                     <Button
                       onClick={primaryAction}
                       disabled={busy}
-                      className={cn(shareDialogButtonClassName, "w-full")}
+                      className={cn(
+                        shareDialogButtonClassName,
+                        shareDialogPrimaryClassName,
+                        "w-full"
+                      )}
                     >
                       <PrimaryIcon className="size-4" />
                       {primaryActionLabel}
@@ -952,7 +963,11 @@ export default function ShareDialog({
                 <Button
                   onClick={() => handlePublish()}
                   disabled={busy}
-                  className={cn(shareDialogButtonClassName, "w-full")}
+                  className={cn(
+                    shareDialogButtonClassName,
+                    shareDialogPrimaryClassName,
+                    "w-full"
+                  )}
                 >
                   {publishing ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -982,7 +997,11 @@ export default function ShareDialog({
                 <Button
                   onClick={() => handlePublish(true)}
                   disabled={busy}
-                  className={cn(shareDialogButtonClassName, "w-full")}
+                  className={cn(
+                    shareDialogButtonClassName,
+                    shareDialogPrimaryClassName,
+                    "w-full"
+                  )}
                 >
                   {publishing ? (
                     <Loader2 className="size-4 animate-spin" />
