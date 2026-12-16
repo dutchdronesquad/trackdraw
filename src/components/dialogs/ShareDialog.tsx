@@ -597,7 +597,7 @@ export default function ShareDialog({
     ? [
         {
           id: "share",
-          label: t("share.nav.shareLink"),
+          label: t("share.nav.link"),
           icon: <Link2 className="size-4" />,
         },
         {
@@ -609,7 +609,7 @@ export default function ShareDialog({
     : [
         {
           id: "share",
-          label: t("share.nav.share"),
+          label: t("share.nav.link"),
           icon: <Link2 className="size-4" />,
         },
         ...(showEmbedSection
@@ -665,11 +665,9 @@ export default function ShareDialog({
       <SidebarDialog
         open={open}
         onOpenChange={onOpenChange}
-        eyebrow={
-          existingShareMode
-            ? t("share.dialog.existingEyebrow")
-            : t("share.dialog.eyebrow")
-        }
+        layout="tabs"
+        maxWidth="max-w-xl"
+        height="max-h-[85vh]"
         title={t("share.dialog.title")}
         mobileSubtitle={t("share.dialog.mobileSubtitle")}
         navItems={navItems}
