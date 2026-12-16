@@ -248,7 +248,6 @@ export default function ProjectManagerDialog({
             return;
           onOpenChange(next);
         }}
-        eyebrow={t("projectManager.dialog.eyebrow")}
         title={t("projectManager.dialog.title")}
         mobileSubtitle={t("projectManager.dialog.mobileSubtitle")}
         navItems={navItems.map((item) => ({

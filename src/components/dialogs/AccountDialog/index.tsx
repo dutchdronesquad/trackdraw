@@ -750,7 +750,6 @@ export default function AccountDialog({
       <TeamAccountDialog
         open={open}
         onOpenChange={onOpenChange}
-        eyebrow={t("account.dialog.eyebrow")}
         title={tCommon("labels.account")}
         mobileSubtitle={
           view === "teams" ? undefined : t("account.dialog.mobileSubtitle")
