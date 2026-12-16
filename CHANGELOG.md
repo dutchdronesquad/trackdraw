@@ -8,15 +8,19 @@ This changelog is intentionally concise. GitHub Releases and Release Drafter can
 
 ### Build and organise your track
 
-Build with adjustable frame gates and straight tunnels, using grid steps down to 10 cm and snapping suited to tight layouts. Compact tracks stay readable while editing and in exported plans, including Race Pack PDFs. Find obstacles in the new searchable Catalog, filter by type or collection, and place recent choices again on desktop or mobile. A refreshed Studio introduction helps you get started or open an existing project. The Studio header now shows your project name and save status, with quick renaming and a project menu on mobile.
+Name your project and choose an indoor hall, an outdoor field or custom dimensions when you start. The Studio header shows your project name and save status, with quick renaming and a project menu on mobile. Search the Catalog, reuse recent obstacles and check the Inventory tiles to see what you have in stock and what you still need.
+
+Build compact Tiny Whoop tracks with adjustable frame gates, straight tunnels, finer snapping and grid steps down to 10 cm. Small layouts stay readable in Studio and in exported plans, including Race Pack PDFs.
 
 ### Explore and present your track in 3D
 
-View your course on an outdoor Daylight field with an optional planning grid and ground cones along the Race Line. Fit the whole course or focus on a selected item, with improved framing on desktop and mobile. Tune FPV flight speed, field of view, camera uptilt and banking for both flythrough playback and video export. Check lap progress and estimated video duration, and return to your previous orbit view when you finish flying.
+Explore the outdoor Daylight field with an optional planning grid and ground cones along the Race Line. Fit the whole course, focus on a selection or use Top view to look straight down. Adjust FPV speed, field of view, camera uptilt and banking for playback and video export. Check lap progress and estimated video duration, then return to your previous orbit view.
 
 ### Sharing and support
 
-The public gallery and showcase publishing have been removed. Existing shared tracks, ordinary share links and embeds remain available. The new Contact page brings together email, Studio feedback, issue reporting, answers and translation contributions.
+The Share dialog groups options into Link, Embed and Actions tabs. On shared tracks, open Track info to check field dimensions, lap length and the list of obstacles needed to build the course. The public gallery and showcase publishing have been removed. Existing share links and embeds still work.
+
+The new Contact page brings together email, Studio feedback, issue reporting, answers and translation contributions.
 
 ## [1.20.0]
 
