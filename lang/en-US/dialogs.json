@@ -1203,7 +1203,8 @@
       "awaitingDelivery": "Waiting for notice delivery",
       "deliveryPeriod": "The 30-day waiting period starts after notices are delivered."
     },
-    "editorSharingHelp": "Can create, edit and publish team tracks, and manage public links."
+    "editorSharingHelp": "Can create, edit and publish team tracks, and manage public links.",
+    "goHome": "Go to homepage"
   },
   "teamLibrary": {
     "library": "Show projects from",
