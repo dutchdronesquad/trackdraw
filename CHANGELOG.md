@@ -6,7 +6,21 @@ This changelog is intentionally concise. GitHub Releases and Release Drafter can
 
 ## [Unreleased]
 
-- Removed the public gallery and showcase publishing. Existing shared tracks, ordinary share links and embeds remain available.
+### Build and organise your track
+
+Name your project and choose an indoor hall, an outdoor field or custom dimensions when you start. The Studio header shows your project name and save status, with quick renaming and a project menu on mobile. Search the Catalog, reuse recent obstacles and check the Inventory tiles to see what you have in stock and what you still need.
+
+Build compact Tiny Whoop tracks with adjustable frame gates, straight tunnels, finer snapping and grid steps down to 10 cm. Small layouts stay readable in Studio and in exported plans, including Race Pack PDFs.
+
+### Explore and present your track in 3D
+
+Explore the outdoor Daylight field with an optional planning grid and ground cones along the Race Line. Fit the whole course, focus on a selection or use Top view to look straight down. Adjust FPV speed, field of view, camera uptilt and banking for playback and video export. Check lap progress and estimated video duration, then return to your previous orbit view.
+
+### Sharing and support
+
+The Share dialog groups options into Link, Embed and Actions tabs. On shared tracks, open Track info to check field dimensions, lap length and the list of obstacles needed to build the course. The public gallery and showcase publishing have been removed. Existing share links and embeds still work.
+
+The new Contact page brings together email, Studio feedback, issue reporting, answers and translation contributions.
 
 ## [1.20.0]
 
