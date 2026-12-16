@@ -489,7 +489,6 @@ export default function EditorShell({
     setStarterDismissed,
     shouldShowStarter: starterShouldShow,
     applyStarterDesign,
-    applyStarterLayout,
   } = useStarterExperience({
     readOnly: readOnly || Boolean(managedProject),
     authUserId: authUser?.id ?? null,
@@ -1164,19 +1163,15 @@ export default function EditorShell({
           newProjectHasContent={Boolean(
             design.title.trim() || designShapes.length
           )}
-          onNewProject={() => {
+          onNewProject={(options) => {
             snapshotCurrentDesign();
-            applyStarterDesign();
+            applyStarterDesign(options);
             setNewProjectOpen(false);
             setMobileToolsOpen(false);
           }}
           onNewProjectBackup={() => {
             setNewProjectOpen(false);
             setExportOpen(true);
-          }}
-          onNewProjectStarterLayout={(layoutId) => {
-            applyStarterLayout(layoutId);
-            setNewProjectOpen(false);
           }}
           projectManagerOpen={!managedProject && projectManagerOpen}
           onProjectManagerOpenChange={setProjectManagerOpen}
