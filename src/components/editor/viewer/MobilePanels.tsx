@@ -1,7 +1,7 @@
 import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, MessageCircle, Scan, Share2 } from "lucide-react";
+import { ArrowRight, Info, MessageCircle, Scan, Share2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import { ViewControls } from "@/components/editor/mobile/ViewControls";
@@ -21,6 +21,8 @@ export interface MobilePanelsProps {
   onShare: () => void;
   onFeedback: () => void;
   onStartFlyThrough: () => void;
+  /** Shows an Info button in place of Feedback, which stays in the View drawer. */
+  onOpenTrackInfo?: () => void;
   onTabChange: (tab: "2d" | "3d") => void;
   onSetReadOnlyMenuOpen: (open: boolean) => void;
   readOnlyMenuOpen: boolean;
@@ -43,6 +45,7 @@ export default function MobilePanels({
   onShare,
   onFeedback,
   onStartFlyThrough,
+  onOpenTrackInfo,
   onTabChange,
   onSetReadOnlyMenuOpen,
   readOnlyMenuOpen,
@@ -79,19 +82,30 @@ export default function MobilePanels({
             <Scan className="size-3.5" />
             <span>{embedMode ? t("nav.view") : t("nav.preview")}</span>
           </button>
-          <button
-            type="button"
-            onClick={onFeedback}
-            className={cn(
-              "flex min-w-0 items-center font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white",
-              embedMode
-                ? "gap-1.5 rounded-full px-3 py-2 text-xs"
-                : "flex-1 flex-col gap-1 rounded-lg px-2 py-2 text-[11px]"
-            )}
-          >
-            <MessageCircle className="size-3.5" />
-            <span>{t("nav.feedback")}</span>
-          </button>
+          {onOpenTrackInfo ? (
+            <button
+              type="button"
+              onClick={onOpenTrackInfo}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <Info className="size-3.5" />
+              <span>{t("nav.info")}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onFeedback}
+              className={cn(
+                "flex min-w-0 items-center font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white",
+                embedMode
+                  ? "gap-1.5 rounded-full px-3 py-2 text-xs"
+                  : "flex-1 flex-col gap-1 rounded-lg px-2 py-2 text-[11px]"
+              )}
+            >
+              <MessageCircle className="size-3.5" />
+              <span>{t("nav.feedback")}</span>
+            </button>
+          )}
           {!embedMode ? (
             <button
               onClick={onShare}

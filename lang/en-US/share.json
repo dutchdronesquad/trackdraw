@@ -37,7 +37,18 @@
     "readOnlyNoAuthor": "Read-only, no edits are saved. Switch to {view} or make your own editable copy in Studio.",
     "openView": "Open {view}",
     "makeEditableCopy": "Make editable copy",
-    "loading": "Loading shared track…"
+    "loading": "Loading shared track…",
+    "info": {
+      "eyebrow": "Shared track · read-only",
+      "by": "By {author}",
+      "updated": "Updated {date}",
+      "obstacles": "Obstacles",
+      "field": "Field",
+      "lap": "Lap",
+      "buildList": "What you need to build it",
+      "editCopy": "Edit a copy in Studio",
+      "flyThrough": "Fly through in 3D"
+    }
   },
   "fallback": {
     "untitled": "Untitled track",

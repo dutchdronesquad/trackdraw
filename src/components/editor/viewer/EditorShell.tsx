@@ -26,6 +26,18 @@ import { useSyncedEditorView } from "@/hooks/editor/useSyncedEditorView";
 import type { EditorView } from "@/lib/editor/view";
 import { useEditor } from "@/store/editor";
 import { selectHasPath } from "@/store/selectors";
+import { MobileDrawer } from "@/components/MobileDrawer";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { TrackInfo } from "./TrackInfo";
+
+/** Track info panel for shared links: a side panel on desktop, a sheet on mobile. */
+export interface ViewerTrackInfoOptions {
+  /** Open the mobile sheet on load, e.g. on a first visit to a share link. */
+  mobileInitiallyOpen?: boolean;
+  /** Called when the mobile sheet is closed. */
+  onMobileClose?: () => void;
+}
 
 function loadTrackPreview3D() {
   return import("@/components/canvas/viewer/TrackPreview3D");
@@ -83,6 +95,7 @@ export default function EditorShell({
   title,
   studioHref,
   existingShareMode = false,
+  trackInfo,
 }: {
   initialTab?: EditorView;
   embedMode?: boolean;
@@ -90,6 +103,7 @@ export default function EditorShell({
   title?: string;
   studioHref?: string;
   existingShareMode?: boolean;
+  trackInfo?: ViewerTrackInfoOptions;
 }) {
   usePerfMetric("render:viewer/EditorShell");
 
@@ -114,6 +128,21 @@ export default function EditorShell({
   const [mobileFlyModeActive, setMobileFlyModeActive] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [trackInfoOpen, setTrackInfoOpen] = useState(true);
+  const mobileTrackInfoInitiallyOpen = trackInfo?.mobileInitiallyOpen ?? false;
+  const [mobileTrackInfoOpen, setMobileTrackInfoOpen] = useState(
+    mobileTrackInfoInitiallyOpen
+  );
+  // Storage is read after hydration, so the first-visit flag can arrive late.
+  const [seenInitiallyOpen, setSeenInitiallyOpen] = useState(
+    mobileTrackInfoInitiallyOpen
+  );
+  if (mobileTrackInfoInitiallyOpen !== seenInitiallyOpen) {
+    setSeenInitiallyOpen(mobileTrackInfoInitiallyOpen);
+    if (mobileTrackInfoInitiallyOpen) setMobileTrackInfoOpen(true);
+  }
+  const showTrackInfoPanel = Boolean(trackInfo) && isMobile === false;
+  const showMobileTrackInfo = Boolean(trackInfo) && isMobile === true;
 
   useEffect(() => {
     if (hasVisited3D) return;
@@ -158,6 +187,19 @@ export default function EditorShell({
     [pathname, navigate, searchParams, setTab, tab]
   );
 
+  const startFlyThrough = useCallback(() => {
+    handleTabChange("3d");
+    setPendingFlyThroughStart(true);
+  }, [handleTabChange]);
+
+  const handleMobileTrackInfoChange = useCallback(
+    (open: boolean) => {
+      setMobileTrackInfoOpen(open);
+      if (!open) trackInfo?.onMobileClose?.();
+    },
+    [trackInfo]
+  );
+
   return (
     <>
       <div className="bg-background text-foreground relative flex h-full min-h-0 overflow-hidden">
@@ -175,9 +217,63 @@ export default function EditorShell({
             }
             onShare={privateProject ? undefined : () => setShareOpen(true)}
             onFeedback={() => setFeedbackOpen(true)}
+            trackInfoOpen={showTrackInfoPanel ? trackInfoOpen : undefined}
           />
 
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
+            {showTrackInfoPanel ? (
+              <aside
+                id="viewer-track-info-panel"
+                aria-label={t("trackInfo")}
+                className={cn(
+                  "border-border bg-background flex shrink-0 flex-col border-r",
+                  trackInfoOpen ? "w-72 lg:w-80" : "w-12"
+                )}
+              >
+                {trackInfoOpen ? (
+                  <TrackInfo
+                    layout="panel"
+                    title={effectiveTitle}
+                    studioHref={studioHref ?? "/studio"}
+                    onStartFlyThrough={hasPath ? startFlyThrough : undefined}
+                    headerAction={
+                      <button
+                        type="button"
+                        aria-controls="viewer-track-info-panel"
+                        aria-expanded
+                        aria-label={t("hideTrackInfo")}
+                        title={t("hideTrackInfo")}
+                        onClick={() => setTrackInfoOpen(false)}
+                        className="text-muted-foreground hover:bg-muted hover:text-foreground -mr-1.5 inline-flex size-8 items-center justify-center rounded-md transition-colors"
+                      >
+                        <PanelLeftClose className="size-4" />
+                      </button>
+                    }
+                  />
+                ) : (
+                  <>
+                    <div className="border-border/60 flex h-12 shrink-0 items-center justify-center border-b px-2">
+                      <button
+                        type="button"
+                        aria-controls="viewer-track-info-panel"
+                        aria-expanded={false}
+                        aria-label={t("showTrackInfo")}
+                        title={t("showTrackInfo")}
+                        onClick={() => setTrackInfoOpen(true)}
+                        className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-8 items-center justify-center rounded-md transition-colors"
+                      >
+                        <PanelLeftOpen className="size-4" />
+                      </button>
+                    </div>
+                    <div className="flex min-h-0 flex-1 items-start justify-center overflow-hidden px-2 py-4">
+                      <span className="text-muted-foreground font-mono text-[10px] tracking-[0.18em] uppercase [writing-mode:vertical-rl]">
+                        {t("trackInfo")}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </aside>
+            ) : null}
             <div className="flex min-h-0 flex-1 flex-col">
               <div className="bg-canvas relative min-h-0 flex-1 overflow-hidden">
                 <div
@@ -233,10 +329,12 @@ export default function EditorShell({
               setReadOnlyMenuOpen(false);
             }}
             onFeedback={() => setFeedbackOpen(true)}
-            onStartFlyThrough={() => {
-              handleTabChange("3d");
-              setPendingFlyThroughStart(true);
-            }}
+            onStartFlyThrough={startFlyThrough}
+            onOpenTrackInfo={
+              showMobileTrackInfo
+                ? () => handleMobileTrackInfoChange(true)
+                : undefined
+            }
             onTabChange={handleTabChange}
             onSetReadOnlyMenuOpen={setReadOnlyMenuOpen}
             readOnlyMenuOpen={readOnlyMenuOpen}
@@ -252,6 +350,30 @@ export default function EditorShell({
           />
         ) : null}
       </div>
+
+      {showMobileTrackInfo ? (
+        <MobileDrawer
+          open={mobileTrackInfoOpen && !mobileFlyModeActive}
+          onOpenChange={handleMobileTrackInfoChange}
+          title={t("trackInfo")}
+          headerless
+          bodyClassName="flex flex-col px-0 pt-2 pb-0"
+        >
+          <TrackInfo
+            layout="sheet"
+            title={effectiveTitle}
+            studioHref={studioHref ?? "/studio"}
+            onStartFlyThrough={
+              hasPath
+                ? () => {
+                    handleMobileTrackInfoChange(false);
+                    startFlyThrough();
+                  }
+                : undefined
+            }
+          />
+        </MobileDrawer>
+      ) : null}
 
       {shareOpen && !embedMode && !privateProject ? (
         <ShareDialog

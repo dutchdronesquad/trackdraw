@@ -426,7 +426,8 @@
         "share": "Share",
         "feedback": "Feedback",
         "editCopy": "Edit copy",
-        "preview": "Preview"
+        "preview": "Preview",
+        "info": "Info"
       },
       "inspector": {
         "designSettingsHint": "Design settings",
@@ -523,6 +524,9 @@
   },
   "shell": {
     "untitledTrack": "Untitled track",
+    "trackInfo": "Track info",
+    "showTrackInfo": "Show track info",
+    "hideTrackInfo": "Hide track info",
     "untitledFallback": "Untitled",
     "untitledTrackCopy": "Untitled track copy",
     "copyOfTitle": "Copy of {title}",
