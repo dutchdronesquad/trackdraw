@@ -48,53 +48,61 @@ export default function Header({
   return (
     <header className="border-border bg-sidebar relative z-20 flex h-12 shrink-0 items-center gap-2 border-b px-3 select-none lg:h-11">
       <div className="flex min-w-0 flex-1 shrink-0 items-center gap-2">
-        <Link
-          to="/"
-          preload={false}
-          aria-label={t("toolbar.homepageLabel")}
-          className="hidden shrink-0 items-center rounded-xs opacity-90 transition-opacity hover:opacity-100 lg:flex"
+        <div
+          className={cn(
+            "flex shrink-0 items-center",
+            // Line the panel toggle up with the right edge of the track info panel.
+            onToggleTrackInfo && "lg:w-[calc(20rem-1.25rem)]"
+          )}
         >
-          <span className="relative block h-7 w-37">
-            <img
-              src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
-              alt="TrackDraw"
+          <Link
+            to="/"
+            preload={false}
+            aria-label={t("toolbar.homepageLabel")}
+            className="hidden shrink-0 items-center rounded-xs opacity-90 transition-opacity hover:opacity-100 lg:flex"
+          >
+            <span className="relative block h-7 w-37">
+              <img
+                src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
+                alt="TrackDraw"
 
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "contain",
-              }}
-              draggable={false}
-            />
-          </span>
-        </Link>
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                }}
+                draggable={false}
+              />
+            </span>
+          </Link>
 
-        {onToggleTrackInfo ? (
-          <Tooltip>
-            <TooltipTrigger
-              onClick={onToggleTrackInfo}
-              aria-pressed={trackInfoOpen}
-              aria-label={
-                trackInfoOpen
+          {onToggleTrackInfo ? (
+            <Tooltip>
+              <TooltipTrigger
+                onClick={onToggleTrackInfo}
+                aria-pressed={trackInfoOpen}
+                aria-label={
+                  trackInfoOpen
+                    ? t("header.hideTrackInfo")
+                    : t("header.showTrackInfo")
+                }
+                className={cn(
+                  "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring ml-auto hidden size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none md:flex",
+                  trackInfoOpen && "text-foreground"
+                )}
+              >
+                <PanelLeft className="size-3.5" />
+              </TooltipTrigger>
+              <TooltipContent>
+                {trackInfoOpen
                   ? t("header.hideTrackInfo")
-                  : t("header.showTrackInfo")
-              }
-              className={cn(
-                "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring hidden size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none md:flex",
-                trackInfoOpen && "text-foreground"
-              )}
-            >
-              <PanelLeft className="size-3.5" />
-            </TooltipTrigger>
-            <TooltipContent>
-              {trackInfoOpen
-                ? t("header.hideTrackInfo")
-                : t("header.showTrackInfo")}
-            </TooltipContent>
-          </Tooltip>
-        ) : null}
+                  : t("header.showTrackInfo")}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
+        </div>
 
         <ViewModeSwitch
           value={tab}
