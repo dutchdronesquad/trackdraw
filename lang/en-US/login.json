@@ -21,8 +21,8 @@
     "description": "Use a passkey when available, or fall back to a sign-in link sent to your email."
   },
   "signIn": {
-    "title": "Sign in",
-    "description": "Sign in with a passkey on this device, or use your email to receive a magic link without a password.",
+    "title": "Sign in to TrackDraw",
+    "description": "Keep your layouts in sync across devices. Use a passkey, or get a one-time link by email. No password needed.",
     "checkInboxTitle": "Check your inbox",
     "checkInboxBody": "Your one-time sign-in link was sent to {email}. Open it on this device, or another one, to continue. If it does not show up soon, check your spam folder.",
     "howItWorksTitle": "How magic link sign-in works",

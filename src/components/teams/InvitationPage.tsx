@@ -2,7 +2,9 @@ import type { RegisteredRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
+import { Users } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { TeamInvitation, TeamErrorCode } from "@/lib/teams";
 import { teamRequest, TeamRequestError } from "./team-client";
@@ -78,56 +80,63 @@ export function InvitationPage({ invitationId }: { invitationId: string }) {
     { data, isPending } = authClient.useSession();
   const callbackURL = `/teams/invitation/${encodeURIComponent(invitationId)}`;
   return (
-    <main className="bg-background text-foreground min-h-screen px-6 py-12">
-      <section className="mx-auto max-w-xl">
+    <AuthShell
+      backdrop="loop"
+      homeLabel={t("goHome")}
+      back={{
+        href: "/studio?dialog=account&section=teams",
+        label: t("back"),
+      }}
+      labelledBy="invitation-title"
+    >
+      <span className="flex size-11 items-center justify-center rounded-xl bg-violet-600 text-white">
+        <Users className="size-5" aria-hidden="true" />
+      </span>
+      <h1
+        id="invitation-title"
+        className="mt-4 text-2xl font-semibold tracking-tight"
+      >
+        {t("invitationTitle")}
+      </h1>
+      <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+        {t("invitationHelp")}
+      </p>
+      {isPending ? (
+        <p className="mt-6">{t("loading")}</p>
+      ) : data?.user ? (
+        <>
+          <div className="border-border mt-5 flex items-center gap-3 rounded-xl border px-3 py-2.5">
+            <p className="min-w-0 flex-1 text-sm font-medium break-all">
+              {data.user.email}
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                void authClient.signOut({
+                  fetchOptions: {
+                    onSuccess: () =>
+                      window.location.assign(
+                        `/login?${new URLSearchParams({ callbackURL })}`
+                      ),
+                  },
+                })
+              }
+            >
+              {t("switchAccount")}
+            </Button>
+          </div>
+          <InvitationForAccount key={data.user.id} id={invitationId} />
+        </>
+      ) : (
         <Link<RegisteredRouter, string, string>
-          href="/studio?dialog=account&section=teams"
+          href={`/login?${new URLSearchParams({ callbackURL })}`}
           preload={false}
-          className="text-muted-foreground text-sm underline underline-offset-4"
+          className={buttonVariants({ className: "mt-6 h-11 w-full" })}
         >
-          {t("back")}
+          {t("signIn")}
         </Link>
-        <h1 className="mt-8 text-3xl font-semibold">{t("invitationTitle")}</h1>
-        <p className="text-muted-foreground mt-4 text-sm leading-6">
-          {t("invitationHelp")}
-        </p>
-        {isPending ? (
-          <p className="mt-6">{t("loading")}</p>
-        ) : data?.user ? (
-          <>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <p className="text-muted-foreground text-sm break-all">
-                {data.user.email}
-              </p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  void authClient.signOut({
-                    fetchOptions: {
-                      onSuccess: () =>
-                        window.location.assign(
-                          `/login?${new URLSearchParams({ callbackURL })}`
-                        ),
-                    },
-                  })
-                }
-              >
-                {t("switchAccount")}
-              </Button>
-            </div>
-            <InvitationForAccount key={data.user.id} id={invitationId} />
-          </>
-        ) : (
-          <Link<RegisteredRouter, string, string>
-            href={`/login?${new URLSearchParams({ callbackURL })}`}
-            preload={false}
-            className={buttonVariants({ className: "mt-6" })}
-          >
-            {t("signIn")}
-          </Link>
-        )}
-      </section>
-    </main>
+      )}
+    </AuthShell>
   );
 }

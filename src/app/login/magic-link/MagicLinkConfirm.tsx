@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Link } from "@tanstack/react-router";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { useUrlSearchParams } from "@/hooks/use-url-location";
 
 import { useTranslations } from "use-intl";
@@ -143,179 +144,109 @@ export function MagicLinkConfirm() {
   ] as const;
 
   return (
-    <main className="bg-background text-foreground relative min-h-screen overflow-hidden">
-      <div className="bg-brand-primary/10 absolute top-16 left-1/2 hidden h-72 w-72 -translate-x-[135%] rounded-full blur-3xl sm:block" />
-      <div className="bg-brand-secondary/10 absolute right-0 bottom-10 hidden h-80 w-80 translate-x-1/4 rounded-full blur-3xl sm:block" />
+    <AuthShell
+      backdrop="s-curve"
+      homeLabel={t("goHome")}
+      back={{ href: "/login", label: t("magicLinkVerify.backToLogin") }}
+      labelledBy="magic-link-title"
+    >
+      <span
+        className={
+          readyToVerify
+            ? "bg-muted text-foreground flex size-11 items-center justify-center rounded-xl"
+            : "flex size-11 items-center justify-center rounded-xl bg-amber-500/14 text-amber-600 dark:text-amber-400"
+        }
+      >
+        {isVerifying ? (
+          <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+        ) : readyToVerify ? (
+          <MailCheck className="size-5" aria-hidden="true" />
+        ) : (
+          <AlertTriangle className="size-5" aria-hidden="true" />
+        )}
+      </span>
+      <h1
+        id="magic-link-title"
+        className="mt-4 text-2xl font-semibold tracking-tight"
+      >
+        {title}
+      </h1>
+      <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+        {description}
+      </p>
 
-      <div className="relative mx-auto flex min-h-screen w-full max-w-4xl flex-col px-6 py-6 sm:px-8 lg:px-10">
-        <header className="flex items-center justify-between">
-          <Link
-            to="/"
-            preload={false}
-            className="flex items-center rounded-sm opacity-90 transition-opacity hover:opacity-100"
-            aria-label={t("goHome")}
-          >
-            <span className="relative block h-8 w-36 sm:h-9 sm:w-40">
-              <img
-                src="/assets/brand/trackdraw-logo-mono-lightbg.svg"
-                alt="TrackDraw"
+      {readyToVerify ? (
+        <ol className="mt-6 space-y-3">
+          {statusItems.map((item, index) => (
+            <li key={item.label} className="flex items-center gap-3">
+              <span
+                className={
+                  item.state === "done"
+                    ? "bg-brand-primary flex size-6 shrink-0 items-center justify-center rounded-full text-white"
+                    : item.state === "active"
+                      ? "text-brand-primary flex size-6 shrink-0 items-center justify-center"
+                      : "border-border text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full border"
+                }
+              >
+                {item.state === "done" ? (
+                  <Check className="size-3.5" aria-hidden="true" />
+                ) : item.state === "active" ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <span className="text-[11px] font-semibold">{index + 1}</span>
+                )}
+              </span>
+              <span
+                className={
+                  item.state === "idle"
+                    ? "text-muted-foreground text-sm"
+                    : "text-foreground text-sm font-medium"
+                }
+              >
+                {item.label}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
 
-                fetchPriority="high"
-                loading="eager"
-
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "contain",
-                }}
-                className="dark:hidden"
-                draggable={false}
-              />
-              <img
-                src="/assets/brand/trackdraw-logo-mono-darkbg.svg"
-                alt="TrackDraw"
-
-                fetchPriority="high"
-                loading="eager"
-
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "contain",
-                }}
-                className="hidden dark:block"
-                draggable={false}
-              />
-            </span>
-          </Link>
-
-          <Link
-            to="/login"
-            preload={false}
-            className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-          >
-            {t("magicLinkVerify.backToLogin")}
-          </Link>
-        </header>
-
-        <div className="flex flex-1 items-center justify-center py-10">
-          <section className="border-border/70 bg-card/94 w-full max-w-lg overflow-hidden rounded-3xl border shadow-[0_24px_80px_rgba(15,23,42,0.10)] backdrop-blur-xl sm:rounded-[1.75rem]">
-            <div className="border-border/55 bg-muted/18 border-b px-6 py-5 sm:px-8">
-              <div className="flex items-center gap-3">
-                <div className="bg-background text-foreground border-border/60 flex size-10 items-center justify-center rounded-2xl border">
-                  {isVerifying ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : readyToVerify ? (
-                    <MailCheck className="size-4" />
-                  ) : (
-                    <AlertTriangle className="size-4" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.18em] uppercase">
-                    {t("magicLinkVerify.eyebrow")}
-                  </p>
-                  <p className="text-sm font-medium">
-                    {readyToVerify
-                      ? t("magicLinkVerify.secureSession")
-                      : t("magicLinkVerify.needsNewLink")}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6 sm:p-8">
-              <div className="space-y-2">
-                <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.7rem]">
-                  {title}
-                </h1>
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  {description}
-                </p>
-              </div>
-
-              <div className="border-border/60 bg-background/55 mt-6 rounded-2xl border px-4 py-4">
-                <div className="space-y-3">
-                  {statusItems.map((item, index) => (
-                    <div key={item.label} className="flex items-center gap-3">
-                      <span
-                        className={
-                          item.state === "done"
-                            ? "bg-brand-primary flex size-7 shrink-0 items-center justify-center rounded-full text-white"
-                            : item.state === "active"
-                              ? "border-brand-primary/45 text-brand-primary bg-brand-primary/8 flex size-7 shrink-0 items-center justify-center rounded-full border"
-                              : "border-border bg-muted/40 text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-full border"
-                        }
-                      >
-                        {item.state === "done" ? (
-                          <Check className="size-3.5" />
-                        ) : item.state === "active" ? (
-                          <Loader2 className="size-3.5 animate-spin" />
-                        ) : (
-                          <span className="text-[11px] font-semibold">
-                            {index + 1}
-                          </span>
-                        )}
-                      </span>
-                      <span
-                        className={
-                          item.state === "idle"
-                            ? "text-muted-foreground text-sm"
-                            : "text-foreground text-sm font-medium"
-                        }
-                      >
-                        {item.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {error ? (
-                <div
-                  role="alert"
-                  className="mt-5 rounded-xl border border-rose-500/20 bg-rose-500/8 px-3.5 py-3 text-sm text-rose-600 dark:text-rose-300"
-                >
-                  {error}
-                </div>
-              ) : null}
-
-              <div className="mt-7 space-y-3">
-                {showContinueButton ? (
-                  <Button
-                    type="button"
-                    className="h-11 w-full"
-                    disabled={pending}
-                    aria-busy={pending}
-                    onClick={handleContinue}
-                  >
-                    <ArrowRight className="size-4" />
-                    {pending
-                      ? t("magicLinkVerify.continuing")
-                      : t("magicLinkVerify.continue")}
-                  </Button>
-                ) : null}
-
-                <Button
-                  type="button"
-                  variant={readyToVerify ? "ghost" : "outline"}
-                  className="h-11 w-full"
-                  asChild
-                >
-                  <Link to="/login" preload={false}>
-                    <MailCheck className="size-4" />
-                    {t("magicLinkVerify.requestNewLink")}
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          </section>
+      {error ? (
+        <div
+          role="alert"
+          className="mt-5 rounded-xl border border-rose-500/20 bg-rose-500/8 px-3.5 py-3 text-sm text-rose-600 dark:text-rose-300"
+        >
+          {error}
         </div>
+      ) : null}
+
+      <div className="mt-7 space-y-3">
+        {showContinueButton ? (
+          <Button
+            type="button"
+            className="h-11 w-full"
+            disabled={pending}
+            aria-busy={pending}
+            onClick={handleContinue}
+          >
+            <ArrowRight className="size-4" />
+            {pending
+              ? t("magicLinkVerify.continuing")
+              : t("magicLinkVerify.continue")}
+          </Button>
+        ) : null}
+
+        <Button
+          type="button"
+          variant={readyToVerify ? "ghost" : "default"}
+          className="h-11 w-full"
+          asChild
+        >
+          <Link to="/login" preload={false}>
+            <MailCheck className="size-4" />
+            {t("magicLinkVerify.requestNewLink")}
+          </Link>
+        </Button>
       </div>
-    </main>
+    </AuthShell>
   );
 }
