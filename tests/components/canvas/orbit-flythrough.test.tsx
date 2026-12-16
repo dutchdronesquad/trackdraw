@@ -71,7 +71,6 @@ it.each([true, false])(
           orbitControlsRef={controls}
           savedFrame={savedFrame}
           shapes={shapes}
-          showGizmo={false}
         />
         <ResumeProbe fly={fly} />
       </>

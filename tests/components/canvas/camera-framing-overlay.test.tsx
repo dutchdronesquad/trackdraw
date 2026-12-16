@@ -15,11 +15,12 @@ describe("3D camera framing controls", () => {
         disabled={false}
         focusItemId="gate-1"
         onFrame={onFrame}
-        showGizmo
       />
     );
     fireEvent.click(screen.getByRole("button", { name: "Fit course" }));
     expect(onFrame).toHaveBeenLastCalledWith();
+    fireEvent.click(screen.getByRole("button", { name: "Top view" }));
+    expect(onFrame).toHaveBeenLastCalledWith(undefined, "top");
     fireEvent.click(screen.getByRole("button", { name: "Focus item" }));
     expect(onFrame).toHaveBeenLastCalledWith("gate-1");
 
@@ -36,12 +37,7 @@ describe("3D camera framing controls", () => {
     const { rerender } = render(
       <>
         <input aria-label="Title" />
-        <CameraFramingOverlay
-          active
-          disabled={false}
-          onFrame={onFrame}
-          showGizmo={false}
-        />
+        <CameraFramingOverlay active disabled={false} onFrame={onFrame} />
       </>
     );
     expect(screen.queryByRole("button", { name: "Focus item" })).toBeNull();
@@ -52,12 +48,7 @@ describe("3D camera framing controls", () => {
     expect(onFrame).not.toHaveBeenCalled();
 
     rerender(
-      <CameraFramingOverlay
-        active={false}
-        disabled={false}
-        onFrame={onFrame}
-        showGizmo={false}
-      />
+      <CameraFramingOverlay active={false} disabled={false} onFrame={onFrame} />
     );
     fireEvent.keyDown(window, { key: "Home" });
     expect(onFrame).not.toHaveBeenCalled();

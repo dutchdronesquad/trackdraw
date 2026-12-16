@@ -69,7 +69,6 @@ interface EditorWorkspaceProps {
   mobileRulersEnabled: boolean;
   mobileMultiSelectEnabled: boolean;
   showObstacleNumbers: boolean;
-  mobileGizmoEnabled: boolean;
   cursorPos: { x: number; y: number } | null;
   snapActive: boolean;
   onCursorChange: (pos: { x: number; y: number } | null) => void;
@@ -99,7 +98,6 @@ export function EditorWorkspace({
   mobileRulersEnabled,
   mobileMultiSelectEnabled,
   showObstacleNumbers,
-  mobileGizmoEnabled,
   cursorPos,
   snapActive,
   onCursorChange,
@@ -172,7 +170,6 @@ export function EditorWorkspace({
                 key={designLoadVersion}
                 ref={preview3DRef}
                 active={show3D}
-                showGizmo={mobileGizmoEnabled}
                 onFlyModeChange={onFlyModeChange}
                 readOnly={readOnly}
                 syncSplitView={split.active}

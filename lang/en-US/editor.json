@@ -43,6 +43,7 @@
   "preview3dOverlay": {
     "fitCourse": "Fit course",
     "focusItem": "Focus item",
+    "topView": "Top view",
     "pause": "Pause",
     "play": "Play",
     "speed": "Speed",

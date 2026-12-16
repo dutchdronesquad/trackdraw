@@ -51,7 +51,6 @@ interface EditorMobilePanelsProps {
   mobileInspectorOpen: boolean;
   mobileMultiSelectEnabled: boolean;
   snapEnabled: boolean;
-  mobileGizmoEnabled: boolean;
   mobileObstacleNumbersEnabled: boolean;
   mobileRulersEnabled: boolean;
   mobileFlyModeActive: boolean;
@@ -95,7 +94,6 @@ interface EditorMobilePanelsProps {
   onRotateSelection: (delta: number) => void;
   onResumeSelectedPath: (shapeId?: string) => void;
   onSetMobileRulersEnabled: (enabled: boolean) => void;
-  onSetMobileGizmoEnabled: (enabled: boolean) => void;
   onSetMobileObstacleNumbersEnabled: (enabled: boolean) => void;
   onToggleSnapEnabled: () => void;
   onSelectPlacementElement: (
@@ -374,7 +372,6 @@ export function EditorMobilePanels({
   mobileInspectorOpen,
   mobileMultiSelectEnabled,
   snapEnabled,
-  mobileGizmoEnabled,
   mobileObstacleNumbersEnabled,
   mobileRulersEnabled,
   mobileFlyModeActive,
@@ -415,7 +412,6 @@ export function EditorMobilePanels({
   onRotateSelection,
   onResumeSelectedPath,
   onSetMobileRulersEnabled,
-  onSetMobileGizmoEnabled,
   onSetMobileObstacleNumbersEnabled,
   onToggleSnapEnabled,
   onSelectPlacementElement,
@@ -768,11 +764,9 @@ export function EditorMobilePanels({
           <ViewControls
             hasPath={hasPath}
             inspectorHint={inspectorHint}
-            mobileGizmoEnabled={mobileGizmoEnabled}
             mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}
             mobileRulersEnabled={mobileRulersEnabled}
             onFitView={onFitView}
-            onSetMobileGizmoEnabled={onSetMobileGizmoEnabled}
             onSetMobileObstacleNumbersEnabled={
               onSetMobileObstacleNumbersEnabled
             }
@@ -799,11 +793,9 @@ export function EditorMobilePanels({
           <ViewControls
             hasPath={hasPath}
             inspectorHint=""
-            mobileGizmoEnabled={mobileGizmoEnabled}
             mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}
             mobileRulersEnabled={mobileRulersEnabled}
             onFitView={onFitView}
-            onSetMobileGizmoEnabled={onSetMobileGizmoEnabled}
             onSetMobileObstacleNumbersEnabled={
               onSetMobileObstacleNumbersEnabled
             }

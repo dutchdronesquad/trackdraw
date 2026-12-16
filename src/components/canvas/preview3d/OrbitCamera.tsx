@@ -23,7 +23,12 @@ import {
   WheelBridge,
 } from "./shared-scene";
 
-export type FrameTrack = (itemId?: string) => void;
+export type CameraView = "top";
+export type FrameTrack = (itemId?: string, view?: CameraView) => void;
+
+// Straight down with a sliver of tilt, so the orbit keeps a stable heading and
+// the field reads like the 2D plan (far side at the top).
+const TOP_DIRECTION = new THREE.Vector3(0, 1, 0.002).normalize();
 
 type Transition = {
   startTarget: THREE.Vector3;
@@ -59,7 +64,6 @@ export function OrbitCamera({
   orbitControlsRef,
   savedFrame,
   shapes,
-  showGizmo,
 }: {
   active: boolean;
   enabled: boolean;
@@ -70,7 +74,6 @@ export function OrbitCamera({
   orbitControlsRef: RefObject<OrbitControlsImpl | null>;
   savedFrame: RefObject<CameraFrame | null>;
   shapes: readonly Shape[];
-  showGizmo: boolean;
 }) {
   const { camera, gl, scene, size } = useThree();
   const bounds = useMemo(
@@ -93,13 +96,13 @@ export function OrbitCamera({
   const transition = useRef<Transition | null>(null);
   const wheelDistance = useRef<number | null>(null);
   const frameSize = useRef("");
-  const viewport = [size.width, size.height, mobileLayout, showGizmo].join(":");
-  const lastFraming = useRef<{ itemId?: string } | null>({});
+  const viewport = [size.width, size.height, mobileLayout].join(":");
+  const lastFraming = useRef<{ itemId?: string; view?: CameraView } | null>({});
   const restored = useRef(false);
   const offset = useMemo(() => new THREE.Vector3(), []);
   const spherical = useMemo(() => new THREE.Spherical(), []);
 
-  function targetFrame(itemId?: string) {
+  function targetFrame(itemId?: string, view?: CameraView) {
     const shape =
       itemId === undefined
         ? undefined
@@ -110,8 +113,8 @@ export function OrbitCamera({
     ).clone();
     targetBounds.max.y = Math.max(targetBounds.max.y, -targetBounds.min.y);
     // Canvas size already excludes adjoining panels. Reserve bands for the
-    // overlapping hint, view controls, compass and fixed mobile navigation.
-    const verticalInset = Math.max(mobileLayout ? 82 : 52, showGizmo ? 146 : 0);
+    // overlapping hint, view controls and fixed mobile navigation.
+    const verticalInset = mobileLayout ? 82 : 52;
     const visibleHeight = 1 - 2 * Math.min(verticalInset / size.height, 0.38);
     const visibleWidth = 1 - 2 * Math.min(12 / size.width, 0.15);
     return fitPerspectiveBounds(
@@ -120,7 +123,11 @@ export function OrbitCamera({
         fov: PRESENTATION_FOV,
         aspect: size.width / size.height,
       },
-      { visibleWidth, visibleHeight }
+      {
+        visibleWidth,
+        visibleHeight,
+        ...(view === "top" ? { direction: TOP_DIRECTION } : {}),
+      }
     );
   }
 
@@ -135,10 +142,10 @@ export function OrbitCamera({
     controls.update();
   }
 
-  useImperativeHandle(frameRef, () => (itemId) => {
+  useImperativeHandle(frameRef, () => (itemId, view) => {
     const controls = orbitControlsRef.current;
     if (!controls?.enabled || !active || !size.width || !size.height) return;
-    lastFraming.current = { itemId };
+    lastFraming.current = { itemId, view };
     wheelDistance.current = null;
     // Consume the previous drag's damping before taking ownership of the pose.
     const startPosition = camera.position.clone();
@@ -148,7 +155,7 @@ export function OrbitCamera({
     controls.enableDamping = true;
     camera.position.copy(startPosition);
     controls.target.copy(startTarget);
-    const frame = targetFrame(itemId);
+    const frame = targetFrame(itemId, view);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       transition.current = null;
       applyFrame(frame, controls);
@@ -218,7 +225,10 @@ export function OrbitCamera({
     ) {
       transition.current = null;
       wheelDistance.current = null;
-      applyFrame(targetFrame(lastFraming.current.itemId), controls);
+      applyFrame(
+        targetFrame(lastFraming.current.itemId, lastFraming.current.view),
+        controls
+      );
     }
     restored.current = true;
     if (enabled) frameSize.current = viewport;

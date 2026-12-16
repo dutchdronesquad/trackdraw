@@ -62,11 +62,9 @@ import {
   useUiActions,
 } from "@/store/actions";
 import {
-  CameraAxisTracker,
   CameraCapture,
   MemoShape3D,
   ScreenshotHelper,
-  type QuaternionState,
   useCatalogTextureWarmup,
 } from "@/components/canvas/preview3d/shared-scene";
 import {
@@ -78,7 +76,6 @@ import {
   TowerElevationHandle3D,
 } from "@/components/canvas/editor/edit-scene-content";
 import {
-  AxisGizmoOverlay,
   CameraFramingOverlay,
   FieldWatermark,
   FlyThroughControlsOverlay,
@@ -323,7 +320,6 @@ export interface TrackPreview3DHandle {
 
 export interface TrackPreview3DProps {
   active?: boolean;
-  showGizmo?: boolean;
   onFlyModeChange?: (active: boolean) => void;
   readOnly?: boolean;
   syncSplitView?: boolean;
@@ -333,7 +329,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
   function TrackPreview3D(
     {
       active = true,
-      showGizmo = true,
       onFlyModeChange,
       readOnly = false,
       syncSplitView = false,
@@ -429,14 +424,11 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       setFlyMode(false);
       setPlaying(false);
     }, []);
-    const [axisQuaternion, setAxisQuaternion] = useState<QuaternionState>([
-      0, 0, 0, 1,
-    ]);
     const screenshotFnRef = useRef<(() => string) | null>(null);
     const orbitControlsRef = useRef<OrbitControlsImpl | null>(null);
     const frameTrackRef = useRef<FrameTrack | null>(null);
-    const frameCamera = useCallback(
-      (itemId?: string) => frameTrackRef.current?.(itemId),
+    const frameCamera = useCallback<FrameTrack>(
+      (itemId, view) => frameTrackRef.current?.(itemId, view),
       []
     );
     const savedOrbitFrame = useRef<CameraFrame | null>(null);
@@ -840,9 +832,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
 
           <ScreenshotHelper onReady={handleScreenshotReady} />
           <CameraCapture onCamera={handleCameraCapture} />
-          {showGizmo ? (
-            <CameraAxisTracker onChange={setAxisQuaternion} />
-          ) : null}
           {flyMode ? (
             <Suspense fallback={null}>
               <DroneCamera
@@ -864,7 +853,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             orbitControlsRef={orbitControlsRef}
             savedFrame={savedOrbitFrame}
             shapes={shapes}
-            showGizmo={showGizmo}
           />
         </Canvas>
 
@@ -874,14 +862,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             disabled={isManipulating}
             focusItemId={focusItemId}
             onFrame={frameCamera}
-            showGizmo={showGizmo}
           />
         )}
         {!flyMode && <PreviewViewControl />}
-        <AxisGizmoOverlay
-          axisQuaternion={axisQuaternion}
-          showGizmo={showGizmo}
-        />
 
         <FlyThroughControlsOverlay
           flyMode={flyMode}

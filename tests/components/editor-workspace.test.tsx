@@ -39,7 +39,6 @@ function Workspace({ tab }: { tab: EditorView }) {
       mobileRulersEnabled={false}
       mobileMultiSelectEnabled={false}
       showObstacleNumbers
-      mobileGizmoEnabled={false}
       cursorPos={null}
       snapActive={false}
       onCursorChange={vi.fn()}
