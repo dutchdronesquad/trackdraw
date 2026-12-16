@@ -89,7 +89,6 @@ vi.mock("@/hooks/account/useDeveloperMode", () => ({
 }));
 
 vi.mock("@/components/canvas/preview3d/shared-scene", () => ({
-  CameraAxisTracker: () => <div data-testid="axis-tracker" />,
   CameraCapture: () => <div data-testid="camera-capture" />,
   MemoShape3D: ({
     isSelected,
@@ -164,7 +163,6 @@ vi.mock("@/components/canvas/editor/edit-scene-content", () => ({
 
 vi.mock("@/components/canvas/preview3d/overlays", () => ({
   CameraFramingOverlay: () => <div data-testid="camera-framing" />,
-  AxisGizmoOverlay: () => <div data-testid="axis-gizmo" />,
   FieldWatermark: () => <div data-testid="field-watermark" />,
   FlyThroughControlsOverlay: () => <div data-testid="fly-controls" />,
   TrackPreview3DHintOverlays: ({

@@ -122,7 +122,6 @@ export default function EditorShell({
   const [hasVisited3D, setHasVisited3D] = useState(initialTab === "3d");
   const [readOnlyMenuOpen, setReadOnlyMenuOpen] = useState(false);
   const [mobileRulersEnabled, setMobileRulersEnabled] = useState(false);
-  const [mobileGizmoEnabled, setMobileGizmoEnabled] = useState(false);
   const [showObstacleNumbers, setShowObstacleNumbers] = useState(true);
   const [pendingFlyThroughStart, setPendingFlyThroughStart] = useState(false);
   const [mobileFlyModeActive, setMobileFlyModeActive] = useState(false);
@@ -298,7 +297,6 @@ export default function EditorShell({
                       key={designLoadVersion}
                       ref={preview3DRef}
                       active={tab === "3d"}
-                      showGizmo={mobileGizmoEnabled}
                       onFlyModeChange={setMobileFlyModeActive}
                       readOnly
                     />
@@ -313,7 +311,6 @@ export default function EditorShell({
           <MobilePanels
             hasPath={hasPath}
             mobileFlyModeActive={mobileFlyModeActive}
-            mobileGizmoEnabled={mobileGizmoEnabled}
             mobileObstacleNumbersEnabled={showObstacleNumbers}
             mobileRulersEnabled={mobileRulersEnabled}
             embedMode={embedMode || privateProject}
@@ -321,7 +318,6 @@ export default function EditorShell({
               if (tab === "3d") preview3DRef.current?.fitCourse();
               else canvasRef.current?.fitToWindow();
             }}
-            onSetMobileGizmoEnabled={setMobileGizmoEnabled}
             onSetMobileObstacleNumbersEnabled={setShowObstacleNumbers}
             onSetMobileRulersEnabled={setMobileRulersEnabled}
             onShare={() => {

@@ -21,11 +21,9 @@ const toolProps: React.ComponentProps<typeof ToolsControls> = {
 const viewProps: React.ComponentProps<typeof ViewControls> = {
   hasPath: true,
   inspectorHint: "1 selected",
-  mobileGizmoEnabled: false,
   mobileObstacleNumbersEnabled: true,
   mobileRulersEnabled: false,
   onFitView: vi.fn(),
-  onSetMobileGizmoEnabled: vi.fn(),
   onSetMobileObstacleNumbersEnabled: vi.fn(),
   onSetMobileRulersEnabled: vi.fn(),
   onStartFlyThrough: vi.fn(),

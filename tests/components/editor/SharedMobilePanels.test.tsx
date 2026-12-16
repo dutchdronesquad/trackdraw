@@ -29,11 +29,9 @@ function renderMobilePanels(
   const props: React.ComponentProps<typeof MobilePanels> = {
     hasPath: true,
     mobileFlyModeActive: false,
-    mobileGizmoEnabled: false,
     mobileObstacleNumbersEnabled: true,
     mobileRulersEnabled: false,
     onFitView: vi.fn(),
-    onSetMobileGizmoEnabled: vi.fn(),
     onSetMobileObstacleNumbersEnabled: vi.fn(),
     onSetMobileRulersEnabled: vi.fn(),
     onShare: vi.fn(),

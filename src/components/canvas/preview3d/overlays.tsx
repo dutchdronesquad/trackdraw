@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import {
   Focus,
+  Grid2x2,
   Move3D,
   MoveVertical,
   Play,
@@ -28,6 +29,7 @@ import {
 } from "@/components/AppTooltip";
 import { Kbd } from "@/components/ui/kbd";
 import { useIsMobile } from "@/hooks/use-mobile";
+import type { FrameTrack } from "./OrbitCamera";
 import { cn } from "@/lib/utils";
 import {
   formatFlythroughTime,
@@ -36,7 +38,6 @@ import {
 import { FpvSettingsControls, formatFpvSpeed } from "./fpv-settings-controls";
 import { useFpvSettings } from "@/store/fpv-settings";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
-import type { QuaternionState } from "./shared-scene";
 import { useTranslations } from "use-intl";
 
 function CanvasHintPill({
@@ -135,102 +136,6 @@ export function FieldWatermark({
   );
 }
 
-export function AxisGizmoOverlay({
-  axisQuaternion,
-  showGizmo,
-}: {
-  axisQuaternion: QuaternionState;
-  showGizmo: boolean;
-}) {
-  if (!showGizmo) return null;
-
-  return (
-    <div className="pointer-events-none absolute top-3 right-3 select-none">
-      <div className="rounded-full border border-white/10 bg-black/45 p-2 shadow-md backdrop-blur-xs">
-        <svg width="68" height="68" viewBox="0 0 68 68" aria-hidden="true">
-          <circle
-            cx="34"
-            cy="34"
-            r="28"
-            fill="none"
-            stroke="rgba(255,255,255,0.08)"
-            strokeWidth="1"
-          />
-          <circle cx="34" cy="34" r="2.5" fill="rgba(255,255,255,0.65)" />
-
-          {(
-            [
-              ["x", "#ef4444", "#fca5a5", "X"],
-              ["y", "#22c55e", "#86efac", "Y"],
-              ["z", "#3b82f6", "#93c5fd", "Z"],
-            ] as const
-          )
-            .map(([axis, stroke, label, text]) => {
-              const q = new THREE.Quaternion(...axisQuaternion);
-              const base =
-                axis === "x"
-                  ? new THREE.Vector3(1, 0, 0)
-                  : axis === "y"
-                    ? new THREE.Vector3(0, 1, 0)
-                    : new THREE.Vector3(0, 0, 1);
-              const v = base.applyQuaternion(q);
-              return {
-                axis,
-                stroke,
-                label,
-                text,
-                x: v.x,
-                y: -v.y,
-                depth: v.z,
-              };
-            })
-            .sort((a, b) => a.depth - b.depth)
-            .map(({ axis, stroke, label, text, x, y, depth }) => {
-              const len = 22;
-              const head = 6;
-              const ex = 34 + x * len;
-              const ey = 34 + y * len;
-              const nx = Math.hypot(x, y) || 1;
-              const px = (-y / nx) * 3.5;
-              const py = (x / nx) * 3.5;
-              const bx = ex - (x / nx) * head;
-              const by = ey - (y / nx) * head;
-              const opacity = 0.45 + ((depth + 1) / 2) * 0.55;
-
-              return (
-                <g key={axis} opacity={opacity}>
-                  <line
-                    x1="34"
-                    y1="34"
-                    x2={ex}
-                    y2={ey}
-                    stroke={stroke}
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                  <polygon
-                    points={`${ex},${ey} ${bx + px},${by + py} ${bx - px},${by - py}`}
-                    fill={stroke}
-                  />
-                  <text
-                    x={ex + (x / nx) * 7}
-                    y={ey + (y / nx) * 7 + 3}
-                    fill={label}
-                    fontSize="10"
-                    fontWeight="700"
-                    textAnchor="middle"
-                  >
-                    {text}
-                  </text>
-                </g>
-              );
-            })}
-        </svg>
-      </div>
-    </div>
-  );
-}
-
 const cameraButton =
   "inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-sky-50/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
 
@@ -252,7 +157,7 @@ function CameraFramingButton({
   disabled: boolean;
   icon: ReactNode;
   label: string;
-  shortcut: string;
+  shortcut?: string;
   onClick: () => void;
 }) {
   return (
@@ -262,7 +167,9 @@ function CameraFramingButton({
           type="button"
           className={cameraButton}
           aria-label={label}
-          aria-keyshortcuts={shortcut === "." ? "Period" : shortcut}
+          aria-keyshortcuts={
+            shortcut === "." ? "Period" : (shortcut ?? undefined)
+          }
           disabled={disabled}
           onClick={onClick}
         >
@@ -271,30 +178,31 @@ function CameraFramingButton({
       </TooltipTrigger>
       <TooltipContent side="left" className="flex items-center gap-2">
         {label}
-        <Kbd className="bg-white/12 font-mono text-[10.5px] text-neutral-50/75">
-          {shortcut}
-        </Kbd>
+        {shortcut ? (
+          <Kbd className="bg-white/12 font-mono text-[10.5px] text-neutral-50/75">
+            {shortcut}
+          </Kbd>
+        ) : null}
       </TooltipContent>
     </Tooltip>
   );
 }
 
 /**
- * Camera actions sit as one group directly under the axis gizmo, in the same
- * glass as the 3D hints. Home fits the course; "." focuses the selected item.
+ * Camera actions sit as one group in the top-right corner, in the same glass
+ * as the 3D hints. Home fits the course, top view looks straight down like the
+ * 2D plan, and "." focuses the selected item.
  */
 export function CameraFramingOverlay({
   active,
   disabled,
   focusItemId,
   onFrame,
-  showGizmo,
 }: {
   active: boolean;
   disabled: boolean;
   focusItemId?: string;
-  onFrame: (itemId?: string) => void;
-  showGizmo: boolean;
+  onFrame: FrameTrack;
 }) {
   const t = useTranslations("editor.preview3dOverlay");
 
@@ -326,11 +234,7 @@ export function CameraFramingOverlay({
       <div
         role="group"
         aria-label={t("camera")}
-        className={cn(
-          "absolute z-20 flex flex-col gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/72 p-[3px] shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none",
-          // Centred under the 86px gizmo, or in its corner when it is hidden.
-          showGizmo ? "top-[106px] right-[34px]" : "top-3 right-3"
-        )}
+        className="absolute top-3 right-3 z-20 flex flex-col gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/72 p-[3px] shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none"
       >
         <CameraFramingButton
           disabled={disabled}
@@ -338,6 +242,12 @@ export function CameraFramingOverlay({
           label={t("fitCourse")}
           shortcut={t("fitCourseShortcut")}
           onClick={() => onFrame()}
+        />
+        <CameraFramingButton
+          disabled={disabled}
+          icon={<Grid2x2 className="size-4" aria-hidden="true" />}
+          label={t("topView")}
+          onClick={() => onFrame(undefined, "top")}
         />
         {focusItemId ? (
           <CameraFramingButton

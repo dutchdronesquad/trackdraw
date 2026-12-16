@@ -12,11 +12,9 @@ import type { EditorViewportTab } from "@/components/editor/mobile/Panels";
 interface EditorMobileViewControlsProps {
   hasPath: boolean;
   inspectorHint: string;
-  mobileGizmoEnabled: boolean;
   mobileObstacleNumbersEnabled: boolean;
   mobileRulersEnabled: boolean;
   onFitView: () => void;
-  onSetMobileGizmoEnabled: (enabled: boolean) => void;
   onSetMobileObstacleNumbersEnabled: (enabled: boolean) => void;
   onSetMobileRulersEnabled: (enabled: boolean) => void;
   onShare?: () => void;
@@ -80,11 +78,9 @@ export function ViewControls({
   closePanel,
   hasPath,
   inspectorHint,
-  mobileGizmoEnabled,
   mobileObstacleNumbersEnabled,
   mobileRulersEnabled,
   onFitView,
-  onSetMobileGizmoEnabled,
   onSetMobileObstacleNumbersEnabled,
   onSetMobileRulersEnabled,
   onShare,
@@ -241,12 +237,6 @@ export function ViewControls({
               </div>
               <Play className="size-4 shrink-0" />
             </button>
-            <ToggleRow
-              title={t("controls.gizmo.label")}
-              description={t("controls.gizmo.description")}
-              enabled={mobileGizmoEnabled}
-              onClick={() => onSetMobileGizmoEnabled(!mobileGizmoEnabled)}
-            />
           </>
         )}
       </div>

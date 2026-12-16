@@ -10,12 +10,10 @@ import { cn } from "@/lib/utils";
 export interface MobilePanelsProps {
   hasPath: boolean;
   mobileFlyModeActive: boolean;
-  mobileGizmoEnabled: boolean;
   mobileObstacleNumbersEnabled: boolean;
   mobileRulersEnabled: boolean;
   embedMode?: boolean;
   onFitView: () => void;
-  onSetMobileGizmoEnabled: (enabled: boolean) => void;
   onSetMobileObstacleNumbersEnabled: (enabled: boolean) => void;
   onSetMobileRulersEnabled: (enabled: boolean) => void;
   onShare: () => void;
@@ -35,11 +33,9 @@ export default function MobilePanels({
   embedMode = false,
   hasPath,
   mobileFlyModeActive,
-  mobileGizmoEnabled,
   mobileObstacleNumbersEnabled,
   mobileRulersEnabled,
   onFitView,
-  onSetMobileGizmoEnabled,
   onSetMobileObstacleNumbersEnabled,
   onSetMobileRulersEnabled,
   onShare,
@@ -138,11 +134,9 @@ export default function MobilePanels({
         <ViewControls
           hasPath={hasPath}
           inspectorHint=""
-          mobileGizmoEnabled={mobileGizmoEnabled}
           mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}
           mobileRulersEnabled={mobileRulersEnabled}
           onFitView={onFitView}
-          onSetMobileGizmoEnabled={onSetMobileGizmoEnabled}
           onSetMobileObstacleNumbersEnabled={onSetMobileObstacleNumbersEnabled}
           onSetMobileRulersEnabled={onSetMobileRulersEnabled}
           onShare={onShare}

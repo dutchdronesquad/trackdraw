@@ -99,7 +99,6 @@ vi.mock("@/hooks/usePerfMetric", () => ({
 }));
 
 vi.mock("@/components/canvas/preview3d/shared-scene", () => ({
-  CameraAxisTracker: () => <div data-testid="axis-tracker" />,
   GradientSky: () => null,
   ORBIT_MAX_POLAR_ANGLE: Math.PI / 2 - (4 * Math.PI) / 180,
   MemoShape3D: ({ shape }: { shape: { id: string } }) => (
@@ -129,7 +128,6 @@ vi.mock("@/components/canvas/preview3d/shared-scene", () => ({
 
 vi.mock("@/components/canvas/preview3d/overlays", () => ({
   CameraFramingOverlay: () => <div data-testid="camera-framing" />,
-  AxisGizmoOverlay: () => <div data-testid="axis-gizmo" />,
   FieldWatermark: () => <div data-testid="field-watermark" />,
   FlyThroughControlsOverlay: () => <div data-testid="fly-controls" />,
   TrackPreview3DHintOverlays: ({

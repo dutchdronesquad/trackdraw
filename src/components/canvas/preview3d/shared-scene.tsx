@@ -16,7 +16,6 @@ if (typeof window !== "undefined") {
 }
 
 type WebKitGestureEvent = Event & { scale: number };
-export type QuaternionState = [number, number, number, number];
 
 // Leave a small angle above the horizon so the camera cannot skim underneath
 // the field when the orbit target is at ground level.
@@ -238,28 +237,6 @@ export function TrackSurface3D({
       />
     </group>
   );
-}
-
-export function CameraAxisTracker({
-  onChange,
-}: {
-  onChange: (state: QuaternionState) => void;
-}) {
-  const { camera } = useThree();
-  const lastKeyRef = useRef("");
-
-  useFrame(() => {
-    const inverse = camera.quaternion.clone().invert();
-    const next: QuaternionState = [inverse.x, inverse.y, inverse.z, inverse.w];
-    const key = next.map((value) => value.toFixed(4)).join("|");
-
-    if (key !== lastKeyRef.current) {
-      lastKeyRef.current = key;
-      onChange(next);
-    }
-  });
-
-  return null;
 }
 
 export function clampOrbitTargetAboveGround(

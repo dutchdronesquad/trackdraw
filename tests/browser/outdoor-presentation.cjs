@@ -73,7 +73,7 @@ async function mount(surface, large) {
   useEditor.getState().setSelection(large ? [] : ["entry"]);
   activeCamera = view("overview", large);
   root.render(<IntlProvider locale="en" messages={messages}>
-    <Preview key={surface + large} showGizmo={false} />
+    <Preview key={surface + large} />
   </IntlProvider>);
 }
 

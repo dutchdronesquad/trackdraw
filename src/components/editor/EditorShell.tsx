@@ -234,7 +234,6 @@ export default function EditorShell({
   const [readOnlyMenuOpen, setReadOnlyMenuOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useStudioDialog("feedback");
   const [mobileRulersEnabled, setMobileRulersEnabled] = useState(false);
-  const [mobileGizmoEnabled, setMobileGizmoEnabled] = useState(!readOnly);
   const [showObstacleNumbers, setShowObstacleNumbers] = useState(readOnly);
   const [mobileMultiSelectEnabled, setMobileMultiSelectEnabled] =
     useState(false);
@@ -789,7 +788,6 @@ export default function EditorShell({
             mobileRulersEnabled={mobileRulersEnabled}
             mobileMultiSelectEnabled={mobileMultiSelectEnabled}
             showObstacleNumbers={showObstacleNumbers}
-            mobileGizmoEnabled={mobileGizmoEnabled}
             cursorPos={cursorPos}
             snapActive={snapActive}
             onCursorChange={setCursorPos}
@@ -828,7 +826,6 @@ export default function EditorShell({
             mobileViewOpen={mobileViewOpen}
             mobileMultiSelectEnabled={mobileMultiSelectEnabled}
             snapEnabled={snapEnabled}
-            mobileGizmoEnabled={mobileGizmoEnabled}
             mobileObstacleNumbersEnabled={showObstacleNumbers}
             mobileRulersEnabled={mobileRulersEnabled}
             mobileFlyModeActive={mobileFlyModeActive}
@@ -960,7 +957,6 @@ export default function EditorShell({
               if (!selection.length) return;
               setShapesLocked(selection, !selectionLocked);
             }}
-            onSetMobileGizmoEnabled={setMobileGizmoEnabled}
             onSetMobileObstacleNumbersEnabled={setShowObstacleNumbers}
             onSetMobileRulersEnabled={setMobileRulersEnabled}
             onToggleSnapEnabled={toggleSnapEnabled}
@@ -1021,14 +1017,12 @@ export default function EditorShell({
           <SharedMobilePanels
             hasPath={hasPath}
             mobileFlyModeActive={mobileFlyModeActive}
-            mobileGizmoEnabled={mobileGizmoEnabled}
             mobileObstacleNumbersEnabled={showObstacleNumbers}
             mobileRulersEnabled={mobileRulersEnabled}
             onFitView={() => {
               if (tab === "3d") preview3DRef.current?.fitCourse();
               else canvasRef.current?.fitToWindow();
             }}
-            onSetMobileGizmoEnabled={setMobileGizmoEnabled}
             onSetMobileObstacleNumbersEnabled={setShowObstacleNumbers}
             onSetMobileRulersEnabled={setMobileRulersEnabled}
             onShare={() => {
