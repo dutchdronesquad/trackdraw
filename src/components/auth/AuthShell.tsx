@@ -1,18 +1,21 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { Link, type RegisteredRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type AuthBackdrop =
-  | "s-curve"
-  | "loop"
-  | "long-line"
-  | "field-outdoor"
-  | "field-hall"
-  | "field-ladder";
+const BACKDROPS = ["s-curve", "loop", "long-line"] as const;
+
+type AuthBackdrop = (typeof BACKDROPS)[number];
+
+let pickedBackdrop: AuthBackdrop | undefined;
+const subscribeToBackdrop = () => () => {};
+
+function getPickedBackdrop() {
+  pickedBackdrop ??= BACKDROPS[Math.floor(Math.random() * BACKDROPS.length)];
+  return pickedBackdrop;
+}
 
 type AuthShellProps = {
-  backdrop: AuthBackdrop;
   homeLabel: string;
   back: { href: string; label: string };
   width?: "default" | "wide";
@@ -27,31 +30,43 @@ function backdropSrc(backdrop: AuthBackdrop, theme: "light" | "dark") {
 /**
  * Full-screen frame for sign-in and access pages: a drawn light-trail
  * backdrop with one floating card that holds the logo and the way back.
+ * The trail colour is picked per visit after hydration, so server and
+ * client markup stay identical.
  */
 export function AuthShell({
-  backdrop,
   homeLabel,
   back,
   width = "default",
   labelledBy,
   children,
 }: AuthShellProps) {
+  const backdrop = useSyncExternalStore(
+    subscribeToBackdrop,
+    getPickedBackdrop,
+    () => null
+  );
+
   return (
     <main className="bg-background text-foreground relative min-h-dvh overflow-x-hidden">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0">
-        <img
-          src={backdropSrc(backdrop, "light")}
-          alt=""
-          className="size-full object-cover object-[70%_50%] dark:hidden"
-          draggable={false}
-        />
-        <img
-          src={backdropSrc(backdrop, "dark")}
-          alt=""
-          className="hidden size-full object-cover object-[70%_50%] dark:block"
-          draggable={false}
-        />
-      </div>
+      {backdrop ? (
+        <div
+          aria-hidden="true"
+          className="animate-in fade-in pointer-events-none fixed inset-0 duration-700"
+        >
+          <img
+            src={backdropSrc(backdrop, "light")}
+            alt=""
+            className="size-full object-cover object-[70%_50%] dark:hidden"
+            draggable={false}
+          />
+          <img
+            src={backdropSrc(backdrop, "dark")}
+            alt=""
+            className="hidden size-full object-cover object-[70%_50%] dark:block"
+            draggable={false}
+          />
+        </div>
+      ) : null}
 
       <div className="relative flex min-h-dvh items-center px-4 py-6 sm:px-8 sm:py-10 lg:px-[72px]">
         <section

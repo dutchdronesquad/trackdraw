@@ -16,7 +16,6 @@ export default function ConsentPage({
 
   return (
     <AuthShell
-      backdrop="field-ladder"
       homeLabel={t("brand")}
       back={{ href: "/studio", label: t("backToStudio") }}
       labelledBy="consent-invalid-title"

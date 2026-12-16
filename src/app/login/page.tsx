@@ -125,7 +125,6 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      backdrop="field-outdoor"
       homeLabel={t("goHome")}
       back={{ href: "/studio", label: t("backToStudio") }}
       labelledBy="sign-in-title"

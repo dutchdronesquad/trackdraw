@@ -81,7 +81,6 @@ export function InvitationPage({ invitationId }: { invitationId: string }) {
   const callbackURL = `/teams/invitation/${encodeURIComponent(invitationId)}`;
   return (
     <AuthShell
-      backdrop="loop"
       homeLabel={t("goHome")}
       back={{
         href: "/studio?dialog=account&section=teams",

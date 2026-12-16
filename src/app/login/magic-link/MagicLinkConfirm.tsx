@@ -145,7 +145,6 @@ export function MagicLinkConfirm() {
 
   return (
     <AuthShell
-      backdrop="s-curve"
       homeLabel={t("goHome")}
       back={{ href: "/login", label: t("magicLinkVerify.backToLogin") }}
       labelledBy="magic-link-title"

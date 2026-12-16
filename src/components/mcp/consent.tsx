@@ -59,7 +59,6 @@ export function McpConsent({ request }: { request: ConsentRequest }) {
 
   return (
     <AuthShell
-      backdrop="field-ladder"
       homeLabel={t("brand")}
       back={{ href: "/studio", label: t("backToStudio") }}
       width="wide"
