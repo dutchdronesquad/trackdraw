@@ -219,6 +219,14 @@
         "types": "Types"
       },
       "description": "TrackDraw compares the current layout against the obstacle stock saved in this project.",
+      "inLayout": "{count} in layout",
+      "inLayoutShort": "{count} in layout · {missing} short",
+      "summaryShort": "{count} short",
+      "stockLabel": "{kind} in stock",
+      "decrease": "Remove one {kind} from stock",
+      "increase": "Add one {kind} to stock",
+      "showOtherTypes": "{count, plural, one {Show 1 other type} other {Show # other types}}",
+      "hideOtherTypes": "Hide other types",
       "needCountSuffix": "need {count}",
       "stockOk": "ok"
     },
