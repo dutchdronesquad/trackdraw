@@ -6,9 +6,9 @@ This changelog is intentionally concise. GitHub Releases and Release Drafter can
 
 ## [Unreleased]
 
-### Design compact Tiny Whoop tracks
+### Build and organise your track
 
-Build with adjustable frame gates and straight tunnels, using grid steps down to 10 cm and snapping suited to tight layouts. Compact tracks stay readable while editing and in exported plans, including Race Pack PDFs. Find obstacles in the new searchable Catalog, filter by type or collection, and place recent choices again on desktop or mobile. A refreshed Studio introduction helps you get started or open an existing project.
+Build with adjustable frame gates and straight tunnels, using grid steps down to 10 cm and snapping suited to tight layouts. Compact tracks stay readable while editing and in exported plans, including Race Pack PDFs. Find obstacles in the new searchable Catalog, filter by type or collection, and place recent choices again on desktop or mobile. A refreshed Studio introduction helps you get started or open an existing project. The Studio header now shows your project name and save status, with quick renaming and a project menu on mobile.
 
 ### Explore and present your track in 3D
 
