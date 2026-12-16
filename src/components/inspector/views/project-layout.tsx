@@ -3,17 +3,13 @@ import { Eye, EyeOff, MapPinned, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import ElevationChart from "@/components/inspector/ElevationChart";
 import { PreflightSummary } from "@/components/inspector/PreflightSummary";
+import { InventorySection } from "@/components/inspector/sections/InventorySection";
 import { MeasurementUnitToggle } from "@/components/MeasurementUnitToggle";
 import { MapReferenceDialog } from "@/components/map-reference/MapReferenceDialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { MIN_GRID_STEP_METERS } from "@/lib/canvas/snap";
-import { getShapeKindLabel, type Translate } from "@/lib/track/items/registry";
-import {
-  getInventoryComparison,
-  inventoryKinds,
-  normalizeInventoryProfile,
-} from "@/lib/planning/inventory";
+import type { Translate } from "@/lib/track/items/registry";
 import { getObstacleNumberingReport } from "@/lib/track/obstacleNumbering";
 import { getTrackPreflightReport } from "@/lib/track/preflight";
 import {
@@ -23,7 +19,6 @@ import {
 } from "@/lib/track/generated-route";
 import type {
   FieldSpec,
-  InventoryShapeKind,
   MapReference,
   PolylineShape,
   Shape,
@@ -350,9 +345,6 @@ export function ProjectLayoutInspectorView({
   const { unitSystem } = useMeasurementUnitSystem();
   const fieldUnitLabel = unitSystem === "imperial" ? "ft" : "m";
   const isDesktop = useIsDesktopInspector();
-  const inventory = normalizeInventoryProfile(design.inventory);
-  const inventoryActive = inventoryKinds.some((kind) => inventory[kind] > 0);
-  const inventoryComparison = getInventoryComparison(design, tShapes);
   const obstacleNumberingReport = useMemo(
     () => getObstacleNumberingReport(design),
     [design]
@@ -366,68 +358,12 @@ export function ProjectLayoutInspectorView({
     [shapes]
   );
 
-  const updateInventoryCount = (kind: InventoryShapeKind, value: number) => {
-    updateDesignMeta({
-      inventory: {
-        ...inventory,
-        [kind]:
-          typeof value === "number" && Number.isFinite(value)
-            ? Math.max(0, Math.floor(value))
-            : 0,
-      },
-    });
-  };
-
   const inventoryContent = (
-    <Section title={t("layout.sections.inventory")}>
-      <div className="space-y-3">
-        <p className="text-muted-foreground/70 text-[13px] leading-relaxed">
-          {t("layout.inventory.description")}
-        </p>
-        <div className="space-y-1">
-          {inventoryKinds.map((kind) => {
-            const comparison = inventoryComparison.find(
-              (item) => item.kind === kind
-            );
-            const missing = inventoryActive ? (comparison?.missing ?? 0) : 0;
-            return (
-              <Row key={kind} label={getShapeKindLabel(kind, tShapes)}>
-                <div className="flex min-w-0 items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <Num
-                      value={inventory[kind]}
-                      onChange={(value) => updateInventoryCount(kind, value)}
-                      step={1}
-                      min={0}
-                    />
-                  </div>
-                  <span className="text-muted-foreground/65 shrink-0 text-[12px] font-medium tracking-[0.08em] uppercase">
-                    {t("layout.inventory.needCountSuffix", {
-                      count: comparison?.required ?? 0,
-                    })}
-                  </span>
-                  <span
-                    className={
-                      missing > 0
-                        ? "shrink-0 rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-1 font-mono text-[12px] font-medium text-amber-500"
-                        : inventoryActive
-                          ? "shrink-0 rounded-md border border-emerald-500/20 bg-emerald-500/8 px-2 py-1 font-mono text-[12px] font-medium text-emerald-500"
-                          : "border-border/35 bg-muted/25 text-muted-foreground/55 shrink-0 rounded-md border px-2 py-1 font-mono text-[12px] font-medium"
-                    }
-                  >
-                    {missing > 0
-                      ? `-${missing}`
-                      : inventoryActive
-                        ? t("layout.inventory.stockOk")
-                        : "—"}
-                  </span>
-                </div>
-              </Row>
-            );
-          })}
-        </div>
-      </div>
-    </Section>
+    <InventorySection
+      design={design}
+      tShapes={tShapes}
+      updateInventory={(inventory) => updateDesignMeta({ inventory })}
+    />
   );
 
   const projectContent = (
