@@ -749,6 +749,10 @@ export default function EditorShell({
               collapsed={sidebarCollapsed}
               onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
               title={design.title || t("shell.untitledTrack")}
+              editableTitle={design.title}
+              onRenameTitle={(nextTitle) =>
+                useEditor.getState().updateDesignMeta({ title: nextTitle })
+              }
               studioHref={studioHref}
               lastSnapshotLabel={lastSnapshotLabel}
               statusLabel={managedProject ? undefined : headerStatus?.label}

@@ -208,7 +208,11 @@
     "feedbackSupport": "Feedback",
     "openAppMenu": "Open app menu",
     "hideObstacleNumbers": "Hide obstacle numbers",
-    "showObstacleNumbers": "Show obstacle numbers"
+    "showObstacleNumbers": "Show obstacle numbers",
+    "projectTitleLabel": "Project name",
+    "renameProject": "Rename project",
+    "projectMenu": "Project menu for {title}",
+    "allProjects": "All projects…"
   },
   "sharedHeader": {
     "embedLabel": "Embed",

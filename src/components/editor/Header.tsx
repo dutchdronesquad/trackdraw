@@ -33,6 +33,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/useTheme";
+import {
+  DesktopProjectTitle,
+  MobileProjectTitle,
+  type ProjectTitleStatus,
+} from "@/components/editor/ProjectTitle";
 import ViewModeSwitch, {
   type SplitViewOption,
 } from "@/components/editor/ViewModeSwitch";
@@ -85,6 +90,8 @@ interface HeaderProps {
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
   title?: string;
+  editableTitle?: string;
+  onRenameTitle?: (title: string) => void;
   studioHref?: string;
   lastSnapshotLabel?: string | null;
   statusLabel?: string;
@@ -111,6 +118,8 @@ export default function Header({
   collapsed,
   onToggleCollapsed,
   title,
+  editableTitle,
+  onRenameTitle,
   studioHref = "/studio",
   lastSnapshotLabel,
   statusLabel,
@@ -147,6 +156,36 @@ export default function Header({
           ? t("statusSyncing")
           : t("statusSynced");
   const canRetryStatus = statusTone === "error" && Boolean(onRetrySync);
+  const projectStatus: ProjectTitleStatus | undefined = statusLabel
+    ? {
+        icon: statusIcon,
+        word: statusWord,
+        label: statusLabel,
+        toneClassName:
+          statusTone === "error"
+            ? "text-destructive/85"
+            : statusTone === "pending"
+              ? "text-foreground/80"
+              : statusTone === "success"
+                ? "text-primary/80"
+                : statusTone === "syncing"
+                  ? "text-foreground/65"
+                  : "text-muted-foreground/80",
+        onRetry: canRetryStatus ? onRetrySync : undefined,
+        retryLabel: canRetryStatus
+          ? t("retrySync", { status: statusLabel })
+          : undefined,
+      }
+    : undefined;
+  const projectTitleProps = {
+    title: resolvedTitle,
+    editableTitle: editableTitle ?? title ?? "",
+    onRename: onRenameTitle,
+    status: projectStatus,
+    onSaveSnapshot,
+    saveLabel,
+    onOpenProjectManager,
+  };
 
   const openFeedback = () => {
     onFeedback?.();
@@ -215,38 +254,36 @@ export default function Header({
           <div className="flex items-center gap-2 lg:hidden">
             {mobileTabToggle}
           </div>
-          {!readOnly && (
-            <div className="pointer-events-none hidden min-w-0 flex-1 items-center justify-center px-6 xl:flex">
-              <span className="text-foreground/70 max-w-md truncate text-center text-sm">
-                {resolvedTitle}
-              </span>
-            </div>
-          )}
+          {!readOnly && <DesktopProjectTitle {...projectTitleProps} />}
         </div>
 
         <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
-          <Link
-            to="/"
-            preload={false}
-            aria-label={tToolbar("homepageLabel")}
-            className="flex items-center rounded-xs opacity-90 transition-opacity hover:opacity-100"
-          >
-            <span className="relative block h-9 w-36 sm:w-40">
-              <img
-                src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
-                alt="TrackDraw"
+          {readOnly ? (
+            <Link
+              to="/"
+              preload={false}
+              aria-label={tToolbar("homepageLabel")}
+              className="flex items-center rounded-xs opacity-90 transition-opacity hover:opacity-100"
+            >
+              <span className="relative block h-9 w-36 sm:w-40">
+                <img
+                  src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
+                  alt="TrackDraw"
 
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "contain",
-                }}
-                draggable={false}
-              />
-            </span>
-          </Link>
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                  }}
+                  draggable={false}
+                />
+              </span>
+            </Link>
+          ) : (
+            <MobileProjectTitle {...projectTitleProps} />
+          )}
         </div>
 
         <div className="ml-auto flex h-full shrink-0 items-center gap-1">
@@ -381,39 +418,6 @@ export default function Header({
                   <TooltipContent>{t("keyboardShortcuts")}</TooltipContent>
                 </Tooltip>
               )}
-              {statusLabel ? (
-                <>
-                  <div className="bg-border/80 mx-1 hidden h-4 w-px lg:block" />
-                  <Tooltip>
-                    <TooltipTrigger
-                      onClick={canRetryStatus ? onRetrySync : undefined}
-                      className={cn(
-                        "hidden items-center gap-1 rounded-md px-1 py-0.5 text-[10px] transition-colors lg:inline-flex",
-                        canRetryStatus &&
-                          "hover:bg-destructive/10 cursor-pointer",
-                        statusTone === "error"
-                          ? "text-destructive/85"
-                          : statusTone === "pending"
-                            ? "text-foreground/80"
-                            : statusTone === "success"
-                              ? "text-primary/80"
-                              : statusTone === "syncing"
-                                ? "text-foreground/65"
-                                : "text-muted-foreground/80"
-                      )}
-                      aria-label={
-                        canRetryStatus
-                          ? t("retrySync", { status: statusLabel ?? "" })
-                          : statusLabel
-                      }
-                    >
-                      {statusIcon}
-                      <span>{statusWord}</span>
-                    </TooltipTrigger>
-                    <TooltipContent>{statusLabel}</TooltipContent>
-                  </Tooltip>
-                </>
-              ) : null}
             </div>
           )}
 
