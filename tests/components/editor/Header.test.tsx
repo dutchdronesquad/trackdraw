@@ -139,8 +139,90 @@ describe("Header", () => {
         .getByRole("button", { name: "Side by side" })
         .getAttribute("aria-pressed")
     ).toBe("true");
-    expect(screen.getByText("A long course title")).toBeTruthy();
+    expect(screen.getAllByText("A long course title").length).toBeGreaterThan(
+      0
+    );
     expect(screen.queryByRole("button", { name: "View options" })).toBeNull();
+  });
+
+  it("renames the project inline from the desktop title", async () => {
+    const user = userEvent.setup();
+    const onRenameTitle = vi.fn();
+    render(
+      <Header
+        tab="2d"
+        onTabChange={vi.fn()}
+        title="Club practice"
+        editableTitle="Club practice"
+        onRenameTitle={onRenameTitle}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Rename project" }));
+    const input = screen.getByRole("textbox", { name: "Project name" });
+    await user.clear(input);
+    await user.type(input, "  Winter league  {Enter}");
+
+    expect(onRenameTitle).toHaveBeenCalledTimes(1);
+    expect(onRenameTitle).toHaveBeenCalledWith("Winter league");
+    expect(screen.queryByRole("textbox", { name: "Project name" })).toBeNull();
+  });
+
+  it("keeps the title when rename is cancelled or left empty", async () => {
+    const user = userEvent.setup();
+    const onRenameTitle = vi.fn();
+    render(
+      <Header
+        tab="2d"
+        onTabChange={vi.fn()}
+        title="Club practice"
+        editableTitle="Club practice"
+        onRenameTitle={onRenameTitle}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Rename project" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Project name" }),
+      " draft{Escape}"
+    );
+    await user.click(screen.getByRole("button", { name: "Rename project" }));
+    await user.clear(screen.getByRole("textbox", { name: "Project name" }));
+    await user.keyboard("{Enter}");
+
+    expect(onRenameTitle).not.toHaveBeenCalled();
+  });
+
+  it("opens the mobile project menu and renames from it", async () => {
+    const user = userEvent.setup();
+    const onRenameTitle = vi.fn();
+    const onOpenProjectManager = vi.fn();
+    render(
+      <Header
+        tab="2d"
+        onTabChange={vi.fn()}
+        title="Club practice"
+        editableTitle="Club practice"
+        onRenameTitle={onRenameTitle}
+        onOpenProjectManager={onOpenProjectManager}
+        statusLabel="Synced 16:32"
+        statusTone="success"
+      />
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Project menu for Club practice" })
+    );
+    expect(
+      screen.getByRole("menuitem", { name: "All projects…" })
+    ).toBeTruthy();
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    const input = screen.getByRole("textbox", { name: "Project name" });
+    await user.clear(input);
+    await user.type(input, "Venue layout{Enter}");
+
+    expect(onRenameTitle).toHaveBeenCalledWith("Venue layout");
+    expect(onOpenProjectManager).not.toHaveBeenCalled();
   });
 
   it("switches tabs and toggles obstacle numbers", async () => {
