@@ -1,25 +1,82 @@
 import { motion, useInView } from "framer-motion";
 import { useTranslations } from "use-intl";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
+import { LockKeyhole } from "lucide-react";
 import { cn } from "@/lib/utils";
+import styles from "./Screenshot.module.css";
 
-// ── Section screenshot — quiet frame, natural image proportions ──
+type ScreenAccent = "blue" | "purple" | "green" | "orange";
+
+export function ScreenFrame({
+  children,
+  presentation = "screen",
+  accent = "blue",
+  className,
+}: {
+  children: ReactNode;
+  presentation?: "screen" | "phone";
+  accent?: ScreenAccent;
+  className?: string;
+}) {
+  const isPhone = presentation === "phone";
+
+  return (
+    <div
+      className={cn(styles.stage, className)}
+      data-accent={accent}
+      data-presentation={presentation}
+    >
+      <div
+        className={cn(styles.frame, isPhone ? styles.phone : styles.browser)}
+      >
+        {isPhone ? (
+          <div className={styles.phoneTop} aria-hidden="true">
+            <span className={styles.speaker} />
+            <span className={styles.camera} />
+          </div>
+        ) : (
+          <div className={styles.browserChrome} aria-hidden="true">
+            <div className={styles.windowControls}>
+              <span />
+              <span />
+              <span />
+            </div>
+            <div className={styles.address}>
+              <LockKeyhole size={10} strokeWidth={1.5} />
+              <span>{"trackdraw.app"}</span>
+            </div>
+            <span className={styles.browserMenu}>
+              <span />
+              <span />
+            </span>
+          </div>
+        )}
+        <div className={styles.display}>{children}</div>
+        {isPhone ? (
+          <div className={styles.phoneBottom} aria-hidden="true">
+            <span />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function Screenshot({
   src,
   alt,
   presentation = "screen",
-  frameClassName = "",
-  imageClassName = "",
-  className = "",
+  accent = "blue",
+  imageClassName,
+  className,
 }: {
   src: string;
   alt: string;
   presentation?: "screen" | "phone";
-  frameClassName?: string;
+  accent?: ScreenAccent;
   imageClassName?: string;
   className?: string;
 }) {
-  const isPhone = presentation === "phone";
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
 
@@ -29,32 +86,17 @@ export function Screenshot({
       initial={{ opacity: 0, y: 20 }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className={`relative ${className}`}
+      className={className}
     >
-      <div
-        className={cn(
-          "relative border shadow-[0_20px_48px_-24px_rgba(15,23,42,0.35)]",
-          isPhone
-            ? "rounded-[1.8rem] border-slate-700 bg-slate-800 p-[3px] dark:border-slate-600"
-            : "rounded-[1.15rem] border-slate-900/10 bg-white/80 p-1.5 dark:border-white/12 dark:bg-slate-900/70",
-          frameClassName
-        )}
-      >
-        <div
-          className={cn(
-            "overflow-hidden ring-1 ring-black/5 dark:ring-white/10",
-            isPhone ? "rounded-[1.55rem]" : "rounded-xl"
-          )}
-        >
-          <img
-            src={src}
-            alt={alt}
-            loading="lazy"
-            decoding="async"
-            className={`block h-auto w-full ${imageClassName}`}
-          />
-        </div>
-      </div>
+      <ScreenFrame presentation={presentation} accent={accent}>
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          className={cn("block h-auto w-full", imageClassName)}
+        />
+      </ScreenFrame>
     </motion.div>
   );
 }

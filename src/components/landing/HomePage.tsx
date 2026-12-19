@@ -26,7 +26,7 @@ import {
   FileText,
   Languages,
 } from "lucide-react";
-import { Screenshot } from "@/components/landing/Screenshot";
+import { ScreenFrame, Screenshot } from "@/components/landing/Screenshot";
 import { FaqAccordion } from "@/components/landing/FaqAccordion";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { CollaborationSection } from "@/components/landing/CollaborationSection";
@@ -95,7 +95,7 @@ const videoObjectJsonLd = {
 function LandingVideo({ className = "" }: { className?: string }) {
   return (
     <div className={className}>
-      <div className="bg-background/40 overflow-hidden rounded-2xl border border-white/10 shadow-[0_24px_56px_rgba(15,23,42,0.18)] ring-1 ring-white/5 backdrop-blur-[2px]">
+      <ScreenFrame>
         <video
           autoPlay
           muted
@@ -110,7 +110,7 @@ function LandingVideo({ className = "" }: { className?: string }) {
         >
           <source src={landingDemoVideoSrc} type="video/webm" />
         </video>
-      </div>
+      </ScreenFrame>
     </div>
   );
 }
@@ -385,7 +385,7 @@ export default function Home() {
 
             <div className="space-y-16 sm:space-y-28">
               <Reveal>
-                <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-12">
+                <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-10">
                   <Screenshot
                     src="/assets/screenshots/studio-tiny-whoop-catalog.jpg"
                     alt={t("workflow.layout.screenshotAlt")}
@@ -419,10 +419,11 @@ export default function Home() {
               </Reveal>
 
               <Reveal>
-                <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-12">
+                <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-10">
                   <Screenshot
                     src="/assets/screenshots/studio-daylight-split.jpg"
                     alt={t("workflow.preview.screenshotAlt")}
+                    accent="purple"
                     className="order-last"
                   />
                   <div className="order-first">
@@ -483,7 +484,8 @@ export default function Home() {
                     src="/assets/screenshots/studio-fine-tune-phone.jpg"
                     alt={t("workflow.fineTune.screenshotAlt")}
                     presentation="phone"
-                    className="order-last mx-auto w-full max-w-72 self-center lg:order-first"
+                    accent="green"
+                    className="order-last mx-auto w-full max-w-76 self-center lg:order-first"
                   />
                 </div>
               </Reveal>
@@ -518,6 +520,7 @@ export default function Home() {
                   <Screenshot
                     src="/assets/screenshots/shared-track-info-desktop.jpg"
                     alt={t("workflow.handOff.screenshotAlt")}
+                    accent="orange"
                   />
                 </div>
               </Reveal>
