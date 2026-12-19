@@ -387,7 +387,7 @@ export default function Home() {
               <Reveal>
                 <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-10">
                   <Screenshot
-                    src="/assets/screenshots/studio-tiny-whoop-catalog.jpg"
+                    src="/assets/screenshots/studio-tiny-whoop-catalog-content.jpg"
                     alt={t("workflow.layout.screenshotAlt")}
                     className="order-last lg:order-first"
                   />
