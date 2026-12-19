@@ -358,7 +358,9 @@ function PanelFrameGate3D({
         <meshBasicMaterial
           color={frame.color}
           transparent
-          opacity={selected ? 0.1 : 0.045}
+          visible={selected}
+          depthWrite={false}
+          opacity={0.1}
           side={THREE.DoubleSide}
         />
       </mesh>
