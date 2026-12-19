@@ -1,13 +1,15 @@
 import * as shared from "@/lib/export/flythrough/shared";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { addLadderSceneShapes } from "@/lib/export/flythrough/ladder";
 import { addGateSceneShapes } from "@/lib/export/flythrough/gate";
 import {
   createCatalogShapeDraft,
+  MULTIGP_STANDARD_LADDER_5X5_ELEMENT_ID,
   RACEGOW_GATE_ELEMENT_ID,
   MULTIGP_STANDARD_GATE_5X5_ELEMENT_ID,
 } from "@/lib/track/elements/catalog";
-import type { GateShape } from "@/lib/types";
+import type { GateShape, LadderShape } from "@/lib/types";
 
 function createRaceGowGate(meta?: Record<string, unknown>): GateShape {
   const draft = createCatalogShapeDraft(RACEGOW_GATE_ELEMENT_ID, {
@@ -32,6 +34,36 @@ function countMeshes(object: THREE.Object3D) {
 
 describe("flythrough gate scene", () => {
   afterEach(() => vi.restoreAllMocks());
+  it("leaves all three MultiGP ladder openings clear in flythroughs", async () => {
+    vi.spyOn(shared, "loadPanelTextures").mockResolvedValue({
+      left: new THREE.Texture(),
+      right: new THREE.Texture(),
+      top: new THREE.Texture(),
+    });
+    const draft = createCatalogShapeDraft(
+      MULTIGP_STANDARD_LADDER_5X5_ELEMENT_ID,
+      {
+        x: 0,
+        y: 0,
+        includeCatalogMetadata: true,
+      }
+    );
+    const scene = new THREE.Scene();
+    await addLadderSceneShapes(
+      { ...draft, id: "ladder" } as LadderShape,
+      scene
+    );
+    scene.updateMatrixWorld();
+    const ray = new THREE.Raycaster();
+    // Check that the ray hits the first banner before probing the openings.
+    ray.set(new THREE.Vector3(0, 1.6, 2), new THREE.Vector3(0, 0, -1));
+    expect(ray.intersectObject(scene).length).toBeGreaterThan(0);
+    for (const y of [0.75, 2.5, 4.25]) {
+      ray.set(new THREE.Vector3(0, y, 2), new THREE.Vector3(0, 0, -1));
+      expect(ray.intersectObject(scene)).toHaveLength(0);
+    }
+  });
+
   it("builds the RaceGOW gate from PVC tubes and modelled fittings", async () => {
     const scene = new THREE.Scene();
     await addGateSceneShapes(createRaceGowGate(), scene);

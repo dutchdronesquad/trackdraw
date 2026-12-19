@@ -20,7 +20,7 @@ async function createPanelFrameLadderGroup(
   shape: LadderShape,
   visual: PanelFrameLadderVisualSpec
 ): Promise<THREE.Group> {
-  const { frame, panels } = visual;
+  const { panels } = visual;
   const topPanel = panels.top;
   const panelTextures = await loadPanelTextures(visual.textures);
   const {
@@ -79,13 +79,6 @@ async function createPanelFrameLadderGroup(
         metalness: 0.03,
       })
     : null;
-  const fillMat = new THREE.MeshBasicMaterial({
-    color: frame.color,
-    transparent: true,
-    opacity: 0.045,
-    side: THREE.DoubleSide,
-  });
-
   addCylinder(
     group,
     frameTube / 2,
@@ -176,10 +169,6 @@ async function createPanelFrameLadderGroup(
         [0, section.bannerMidY, frontZ]
       );
     }
-
-    const fill = new THREE.Mesh(new THREE.PlaneGeometry(w, openingH), fillMat);
-    fill.position.set(0, section.openingMidY, -panelDepth / 2 - 0.004);
-    group.add(fill);
   }
 
   return group;

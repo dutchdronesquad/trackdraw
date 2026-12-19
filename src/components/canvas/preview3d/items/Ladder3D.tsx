@@ -452,13 +452,15 @@ function PanelFrameLadder3D({
                 emissiveIntensity={panelEmissiveIntensity}
               />
             </mesh>
-            {/* Opening fill */}
+            {/* Keep the opening pickable even when the selection tint is hidden. */}
             <mesh position={[0, section.openingMidY, -panelDepth / 2 - 0.004]}>
               <planeGeometry args={[w, openingH]} />
               <meshBasicMaterial
                 color={frame.color}
                 transparent
-                opacity={selected ? 0.1 : 0.045}
+                visible={selected}
+                depthWrite={false}
+                opacity={0.1}
                 side={THREE.DoubleSide}
               />
             </mesh>
