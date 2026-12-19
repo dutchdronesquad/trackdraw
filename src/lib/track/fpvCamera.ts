@@ -141,10 +141,18 @@ export function createFpvFlightPath(path: PolylineShape) {
   initial.addScaledVector(tangents[0], -initial.dot(tangents[0])).normalize();
   ups.push(initial);
   const rotation = new THREE.Quaternion();
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  const tiltAxis = new THREE.Vector3();
+  // Relax residual roll over two metres, independent of sampling density.
+  const recovery = 1 - Math.exp(-length / count / 2);
   for (let i = 1; i <= count; i++) {
     rotation.setFromUnitVectors(tangents[i - 1], tangents[i]);
     const up = ups[i - 1].clone().applyQuaternion(rotation);
     up.addScaledVector(tangents[i], -up.dot(tangents[i])).normalize();
+    // The cross product fades at vertical and vanishes when inverted, so
+    // a powerloop can pass through both poles without a horizon flip.
+    const roll = tangents[i].dot(tiltAxis.crossVectors(up, worldUp));
+    up.applyAxisAngle(tangents[i], roll * recovery);
     ups.push(up);
   }
   if (closed) {
@@ -152,8 +160,12 @@ export function createFpvFlightPath(path: PolylineShape) {
       tangents[0].dot(ups[count].clone().cross(ups[0])),
       ups[count].dot(ups[0])
     );
-    for (let i = 1; i <= count; i++)
-      ups[i].applyAxisAngle(tangents[i], (correction * i) / count);
+    // Blend the seam locally so the final turn cannot tilt the entire lap.
+    const blendStart = Math.max(0, 1 - 6 / length);
+    for (let i = 1; i <= count; i++) {
+      const weight = THREE.MathUtils.smoothstep(i / count, blendStart, 1);
+      ups[i].applyAxisAngle(tangents[i], correction * weight);
+    }
   }
   const sampleUp = (t: number) => {
     const u =
