@@ -1,7 +1,6 @@
 import { motion, useInView } from "framer-motion";
 import { useTranslations } from "use-intl";
 import { useRef, type ReactNode } from "react";
-import { LockKeyhole } from "lucide-react";
 import { cn } from "@/lib/utils";
 import styles from "./Screenshot.module.css";
 
@@ -26,31 +25,13 @@ export function ScreenFrame({
       data-accent={accent}
       data-presentation={presentation}
     >
-      <div
-        className={cn(styles.frame, isPhone ? styles.phone : styles.browser)}
-      >
+      <div className={cn(styles.frame, isPhone ? styles.phone : styles.screen)}>
         {isPhone ? (
           <div className={styles.phoneTop} aria-hidden="true">
             <span className={styles.speaker} />
             <span className={styles.camera} />
           </div>
-        ) : (
-          <div className={styles.browserChrome} aria-hidden="true">
-            <div className={styles.windowControls}>
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className={styles.address}>
-              <LockKeyhole size={10} strokeWidth={1.5} />
-              <span>{"trackdraw.app"}</span>
-            </div>
-            <span className={styles.browserMenu}>
-              <span />
-              <span />
-            </span>
-          </div>
-        )}
+        ) : null}
         <div className={styles.display}>{children}</div>
         {isPhone ? (
           <div className={styles.phoneBottom} aria-hidden="true">
