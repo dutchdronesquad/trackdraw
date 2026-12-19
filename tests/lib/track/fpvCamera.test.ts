@@ -124,3 +124,61 @@ describe("FPV orientation", () => {
     ).toBeNull();
   });
 });
+
+it("levels the horizon on a straight after a descending turn", () => {
+  const path = createFpvFlightPath({
+    id: "descending-turn",
+    kind: "polyline",
+    x: 0,
+    y: 0,
+    rotation: 0,
+    points: [
+      { x: 0, y: 0, z: 6 },
+      { x: 10, y: 0, z: 6 },
+      { x: 12, y: 2, z: 3 },
+      { x: 10, y: 4, z: 1 },
+      { x: 0, y: 4, z: 1 },
+      { x: -20, y: 4, z: 1 },
+    ],
+  })!;
+  for (const bankingEnabled of [true, false]) {
+    const pose = getFpvCameraPose(
+      path.samplePoint,
+      0.85,
+      0,
+      1 / 60,
+      { bankingEnabled },
+      path.sampleUp
+    );
+    // The camera looks slightly down. Roll is measured around that sightline.
+    const forward = pose.lookTarget.clone().sub(pose.position).normalize();
+    const level = new THREE.Vector3(0, 1, 0)
+      .projectOnPlane(forward)
+      .normalize();
+    expect(pose.up.angleTo(level)).toBeLessThan(0.01);
+    expect(pose.bankAngle).toBeCloseTo(0);
+  }
+});
+
+it("keeps a closed route level before a descending final turn", () => {
+  const path = createFpvFlightPath({
+    id: "closed-descent",
+    kind: "polyline",
+    closed: true,
+    x: 0,
+    y: 0,
+    rotation: 0,
+    points: [
+      { x: 0, y: 0, z: 1 },
+      { x: 20, y: 0, z: 1 },
+      { x: 40, y: 0, z: 1 },
+      { x: 50, y: 10, z: 1 },
+      { x: 40, y: 20, z: 1 },
+      { x: 0, y: 20, z: 8 },
+      { x: -3, y: 4, z: 6 },
+      { x: -2, y: 1, z: 3 },
+    ],
+  })!;
+  expect(path.sampleUp(0.2).y).toBeGreaterThan(0.999);
+  expect(path.sampleUp(0.99999).angleTo(path.sampleUp(0))).toBeLessThan(0.01);
+});
