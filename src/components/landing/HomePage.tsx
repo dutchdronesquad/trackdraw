@@ -453,7 +453,7 @@ export default function Home() {
               </Reveal>
 
               <Reveal>
-                <div className="grid items-center gap-8 sm:gap-9 lg:grid-cols-[0.72fr_1.28fr] lg:gap-14">
+                <div className="grid items-center gap-8 sm:gap-9 lg:grid-cols-2 lg:gap-14">
                   <div className="order-first lg:order-last">
                     <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/8 px-3 py-1 text-[11px] font-semibold tracking-[0.15em] text-emerald-400 uppercase">
                       <ClipboardCheck className="size-3" />{" "}
@@ -480,17 +480,15 @@ export default function Home() {
                     </ul>
                   </div>
                   <Screenshot
-                    src="/assets/screenshots/studio-tunnel-mobile.jpg"
+                    src="/assets/screenshots/studio-tiny-whoop-layout.jpg"
                     alt={t("workflow.fineTune.screenshotAlt")}
-                    aspect="portrait"
-                    accentClassName="bg-emerald-500/16"
-                    className="order-last mx-auto w-full max-w-51.25 self-center sm:max-w-57.5 lg:order-first lg:max-w-62.5"
+                    className="order-last lg:order-first"
                   />
                 </div>
               </Reveal>
 
               <Reveal>
-                <div className="grid items-center gap-8 sm:gap-9 lg:grid-cols-[1.28fr_0.72fr] lg:gap-14">
+                <div className="grid items-center gap-8 sm:gap-9 lg:grid-cols-2 lg:gap-14">
                   <div>
                     <div className="border-brand-secondary/20 bg-brand-secondary/8 text-brand-secondary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
                       <Share2 className="size-3" />{" "}
@@ -517,11 +515,8 @@ export default function Home() {
                     </ul>
                   </div>
                   <Screenshot
-                    src="/assets/screenshots/shared-track-info-mobile.jpg"
+                    src="/assets/screenshots/shared-track-info-desktop.jpg"
                     alt={t("workflow.handOff.screenshotAlt")}
-                    aspect="portrait"
-                    accentClassName="bg-brand-secondary/18"
-                    className="mx-auto w-full max-w-51.25 self-center sm:max-w-57.5 lg:max-w-62.5"
                   />
                 </div>
               </Reveal>

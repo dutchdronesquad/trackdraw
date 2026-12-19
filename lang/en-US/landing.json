@@ -85,7 +85,7 @@
       "title": "2D Layout",
       "subtitle": "From an indoor hall to an outdoor field.",
       "description": "Name your project, choose the field size, and find obstacles in the Catalog. Use adjustable frame gates and tunnels for Tiny Whoop practice, or plan a full-size FPV course with the equipment your crew will bring.",
-      "screenshotAlt": "TrackDraw Studio Catalog filtered to Tiny Whoop frame gates and tunnels, with a compact layout behind it",
+      "screenshotAlt": "TrackDraw Catalog showing Tiny Whoop frame gates and tunnels with their dimensions",
       "bullets": [
         "Searchable Catalog and recent obstacles",
         "Adjustable frame gates and tunnels for Tiny Whoop tracks",
@@ -96,7 +96,7 @@
       "title": "Fine-Tune",
       "subtitle": "Keep editing when the venue forces a change.",
       "description": "Adjust dimensions, spacing and rotation on a phone or tablet. Your project name and save status stay in the header, and the Inventory shows what you have in stock and what you still need.",
-      "screenshotAlt": "TrackDraw mobile Studio editing the opening and length of a Tiny Whoop tunnel",
+      "screenshotAlt": "TrackDraw Studio with a compact Tiny Whoop layout, field settings and inventory counts",
       "bullets": [
         "Obstacle dimensions and properties in the inspector",
         "Project name, save status and renaming in the header",
@@ -118,7 +118,7 @@
       "title": "Hand-Off",
       "subtitle": "Give pilots and crew the same current version.",
       "description": "Publish a saved version for pilots and crew while further edits stay private until you update the link. Track info brings the field dimensions, lap length and obstacle list together. Export a Race Pack for setup or a portable viewer archive for offline review.",
-      "screenshotAlt": "TrackDraw shared track on mobile with Track info showing course dimensions and obstacles",
+      "screenshotAlt": "TrackDraw shared track with a 3D course preview beside Track info, dimensions and the obstacle list",
       "gallery": "Browse the gallery for inspiration",
       "bullets": [
         "Read-only links and website embeds",
