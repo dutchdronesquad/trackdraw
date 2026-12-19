@@ -154,9 +154,9 @@ export default function ContactPage() {
             <div className="relative h-60 overflow-hidden rounded-2xl border border-white/10 bg-zinc-100 shadow-[0_24px_60px_rgba(0,0,0,0.4)] ring-1 ring-white/5 sm:h-71">
               {/* oxlint-disable-next-line nextjs/no-img-element */}
               <img
-                src="/assets/screenshots/editor-layout-light.jpg"
+                src="/assets/screenshots/studio-tiny-whoop-layout.jpg"
                 alt={t("studio.screenshotAlt")}
-                className="absolute top-[-600px] left-0 w-[1600px] max-w-none sm:top-[-556px]"
+                className="absolute top-[-700px] left-0 w-[1600px] max-w-none sm:top-[-656px]"
               />
               <span
                 aria-hidden="true"

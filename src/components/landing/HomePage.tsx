@@ -387,7 +387,7 @@ export default function Home() {
               <Reveal>
                 <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-12">
                   <Screenshot
-                    src="/assets/screenshots/editor-layout-light.jpg"
+                    src="/assets/screenshots/studio-tiny-whoop-catalog.jpg"
                     alt={t("workflow.layout.screenshotAlt")}
                     className="order-last lg:order-first"
                   />
@@ -421,7 +421,7 @@ export default function Home() {
               <Reveal>
                 <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-12">
                   <Screenshot
-                    src="/assets/screenshots/editor-side-by-side.jpg"
+                    src="/assets/screenshots/studio-daylight-split.jpg"
                     alt={t("workflow.preview.screenshotAlt")}
                     className="order-last"
                   />
@@ -480,7 +480,7 @@ export default function Home() {
                     </ul>
                   </div>
                   <Screenshot
-                    src="/assets/screenshots/editor-mobile-inspector-light.jpg"
+                    src="/assets/screenshots/studio-tunnel-mobile.jpg"
                     alt={t("workflow.fineTune.screenshotAlt")}
                     aspect="portrait"
                     accentClassName="bg-emerald-500/16"
@@ -517,7 +517,7 @@ export default function Home() {
                     </ul>
                   </div>
                   <Screenshot
-                    src="/assets/screenshots/shared-mobile-light.jpg"
+                    src="/assets/screenshots/shared-track-info-mobile.jpg"
                     alt={t("workflow.handOff.screenshotAlt")}
                     aspect="portrait"
                     accentClassName="bg-brand-secondary/18"
