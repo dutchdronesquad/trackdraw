@@ -156,7 +156,7 @@ export default function ContactPage() {
               <img
                 src="/assets/screenshots/studio-tiny-whoop-layout.jpg"
                 alt={t("studio.screenshotAlt")}
-                className="absolute top-[-700px] left-0 w-[1600px] max-w-none sm:top-[-656px]"
+                className="absolute top-[-739px] left-0 w-[1600px] max-w-none sm:top-[-695px]"
               />
               <span
                 aria-hidden="true"

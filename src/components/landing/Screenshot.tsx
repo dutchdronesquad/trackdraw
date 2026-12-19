@@ -1,21 +1,25 @@
 import { motion, useInView } from "framer-motion";
 import { useTranslations } from "use-intl";
 import { useRef } from "react";
+import { cn } from "@/lib/utils";
 
 // ── Section screenshot — quiet frame, natural image proportions ──
 export function Screenshot({
   src,
   alt,
+  presentation = "screen",
   frameClassName = "",
   imageClassName = "",
   className = "",
 }: {
   src: string;
   alt: string;
+  presentation?: "screen" | "phone";
   frameClassName?: string;
   imageClassName?: string;
   className?: string;
 }) {
+  const isPhone = presentation === "phone";
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
 
@@ -28,15 +32,28 @@ export function Screenshot({
       className={`relative ${className}`}
     >
       <div
-        className={`border-border/60 overflow-hidden rounded-xl border shadow-[0_8px_28px_rgba(0,0,0,0.10)] ${frameClassName}`}
+        className={cn(
+          "relative border shadow-[0_20px_48px_-24px_rgba(15,23,42,0.35)]",
+          isPhone
+            ? "rounded-[1.8rem] border-slate-700 bg-slate-800 p-[3px] dark:border-slate-600"
+            : "rounded-[1.15rem] border-slate-900/10 bg-white/80 p-1.5 dark:border-white/12 dark:bg-slate-900/70",
+          frameClassName
+        )}
       >
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          decoding="async"
-          className={`block h-auto w-full ${imageClassName}`}
-        />
+        <div
+          className={cn(
+            "overflow-hidden ring-1 ring-black/5 dark:ring-white/10",
+            isPhone ? "rounded-[1.55rem]" : "rounded-xl"
+          )}
+        >
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+            className={`block h-auto w-full ${imageClassName}`}
+          />
+        </div>
       </div>
     </motion.div>
   );

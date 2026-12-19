@@ -480,9 +480,10 @@ export default function Home() {
                     </ul>
                   </div>
                   <Screenshot
-                    src="/assets/screenshots/studio-tiny-whoop-layout.jpg"
+                    src="/assets/screenshots/studio-fine-tune-phone.jpg"
                     alt={t("workflow.fineTune.screenshotAlt")}
-                    className="order-last lg:order-first"
+                    presentation="phone"
+                    className="order-last mx-auto w-full max-w-72 self-center lg:order-first"
                   />
                 </div>
               </Reveal>

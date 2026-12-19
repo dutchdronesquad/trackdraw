@@ -95,12 +95,12 @@
     "fineTune": {
       "title": "Fine-Tune",
       "subtitle": "Keep editing when the venue forces a change.",
-      "description": "Adjust dimensions, spacing and rotation on a phone or tablet. Your project name and save status stay in the header, and the Inventory shows what you have in stock and what you still need.",
-      "screenshotAlt": "TrackDraw Studio with a compact Tiny Whoop layout, field settings and inventory counts",
+      "description": "Refine the layout on your phone or tablet. Select an obstacle, nudge it into place or turn it in small steps, then open the inspector for dimensions and other details. Your project name and save status stay close at hand.",
+      "screenshotAlt": "TrackDraw on a phone with a selected gate, the race layout and touch controls for precise movement and rotation",
       "bullets": [
-        "Obstacle dimensions and properties in the inspector",
-        "Project name, save status and renaming in the header",
-        "Inventory counts for the equipment you need"
+        "Touch controls for precise movement and rotation",
+        "Dimensions and properties in the inspector",
+        "Project name and save status in the header"
       ]
     },
     "preview": {
