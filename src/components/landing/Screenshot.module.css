@@ -1,0 +1,113 @@
+.stage {
+  --screen-accent: #1e93db;
+  position: relative;
+  isolation: isolate;
+}
+
+.stage[data-accent="purple"] {
+  --screen-accent: #8b5cf6;
+}
+.stage[data-accent="green"] {
+  --screen-accent: #10b981;
+}
+.stage[data-accent="orange"] {
+  --screen-accent: #f0761d;
+}
+
+.stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -32px;
+  border-radius: 40%;
+  background: color-mix(in srgb, var(--screen-accent) 20%, transparent);
+  filter: blur(32px);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.frame {
+  position: relative;
+  box-shadow:
+    0 28px 56px -28px rgb(15 23 42 / 30%),
+    0 5px 16px -8px rgb(15 23 42 / 18%);
+}
+
+.screen {
+  overflow: hidden;
+  border: 1px solid rgb(148 163 184 / 35%);
+  border-radius: 13px;
+  background: #f8fafc;
+}
+
+.display {
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.phone {
+  padding: 6px;
+  border: 1px solid #475569;
+  border-radius: 36px;
+  background: linear-gradient(135deg, #475569, #111827 30%, #020617);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 12%),
+    0 30px 60px -28px rgb(15 23 42 / 45%);
+}
+
+.phone .display {
+  border: 1px solid rgb(0 0 0 / 60%);
+  border-radius: 27px;
+}
+
+.phoneTop {
+  display: flex;
+  height: 12px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.speaker {
+  width: 32px;
+  height: 3px;
+  border-radius: 3px;
+  background: #020617;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 8%);
+}
+
+.camera {
+  width: 4px;
+  height: 4px;
+  border: 1px solid #334155;
+  border-radius: 50%;
+  background: #0c1932;
+}
+
+.phoneBottom {
+  display: grid;
+  height: 12px;
+  place-items: center;
+}
+
+.phoneBottom span {
+  width: 42px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(203 213 225 / 40%);
+}
+
+:global(.dark) .stage::before {
+  background: color-mix(in srgb, var(--screen-accent) 28%, transparent);
+}
+
+:global(.dark) .screen {
+  border-color: rgb(148 163 184 / 24%);
+  box-shadow: 0 28px 64px -24px rgb(0 0 0 / 55%);
+}
+
+@media (max-width: 639px) {
+  .stage::before {
+    inset: -24px -12px;
+  }
+}

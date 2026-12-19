@@ -17,14 +17,14 @@ export const SITE_AUTHOR = {
   url: "https://dutchdronesquad.nl",
 };
 export const DEFAULT_SOCIAL_IMAGE_PATH =
-  "/assets/screenshots/editor-layout-light.jpg";
+  "/assets/screenshots/studio-daylight-overview.jpg";
 export const DEFAULT_SOCIAL_IMAGE_WIDTH = 1600;
-export const DEFAULT_SOCIAL_IMAGE_HEIGHT = 900;
+export const DEFAULT_SOCIAL_IMAGE_HEIGHT = 1000;
 export const DEFAULT_OG_IMAGE_ALT =
   "TrackDraw interface for planning FPV race tracks";
 export const SITE_MEDIA_BASE_URL = "https://media.trackdraw.app";
 export const DEFAULT_LANDING_DEMO_POSTER =
-  "/assets/screenshots/editor-3d-light.jpg";
+  "/assets/screenshots/studio-daylight-overview.jpg";
 export const LANDING_DEMO_VIDEO_PATH = "/landing/video-demo.webm";
 
 const JSON_LD_ESCAPE_LOOKUP: Record<string, string> = {

@@ -4,6 +4,7 @@ import { ArrowRight, Bot, CheckCircle2, Users } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { Reveal } from "@/components/landing/Motion";
+import { ScreenFrame } from "@/components/landing/Screenshot";
 
 export function CollaborationSection() {
   const t = useTranslations("landing.collaboration");
@@ -53,20 +54,22 @@ export function CollaborationSection() {
             </Link>
           </Reveal>
           <figure className="order-last mx-auto w-full max-w-sm min-w-0 lg:order-first lg:max-w-none">
-            <Reveal className="overflow-hidden rounded-2xl border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.4)] ring-1 ring-white/5">
-              <picture>
-                <source
-                  media="(min-width: 1024px)"
-                  srcSet="/assets/screenshots/team-project-library-light.jpg"
-                />
-                {/* oxlint-disable-next-line nextjs/no-img-element */}
-                <img
-                  src="/assets/screenshots/team-project-library-mobile-light.jpg"
-                  alt={t("teams.screenshotAlt")}
-                  className="block h-auto w-full"
-                  loading="lazy"
-                />
-              </picture>
+            <Reveal>
+              <ScreenFrame>
+                <picture>
+                  <source
+                    media="(min-width: 1024px)"
+                    srcSet="/assets/screenshots/team-project-library-content.jpg"
+                  />
+                  {/* oxlint-disable-next-line nextjs/no-img-element */}
+                  <img
+                    src="/assets/screenshots/team-project-library-mobile-content.jpg"
+                    alt={t("teams.screenshotAlt")}
+                    className="block h-auto w-full"
+                    loading="lazy"
+                  />
+                </picture>
+              </ScreenFrame>
             </Reveal>
             <Reveal>
               <figcaption className="text-muted-foreground mt-4 text-center text-xs leading-5">

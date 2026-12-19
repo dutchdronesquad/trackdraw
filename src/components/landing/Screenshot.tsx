@@ -1,71 +1,83 @@
 import { motion, useInView } from "framer-motion";
 import { useTranslations } from "use-intl";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import styles from "./Screenshot.module.css";
 
-// ── Section screenshot — scroll-triggered reveal, hover lift ──
+type ScreenAccent = "blue" | "purple" | "green" | "orange";
+
+export function ScreenFrame({
+  children,
+  presentation = "screen",
+  accent = "blue",
+  className,
+}: {
+  children: ReactNode;
+  presentation?: "screen" | "phone";
+  accent?: ScreenAccent;
+  className?: string;
+}) {
+  const isPhone = presentation === "phone";
+
+  return (
+    <div
+      className={cn(styles.stage, className)}
+      data-accent={accent}
+      data-presentation={presentation}
+    >
+      <div className={cn(styles.frame, isPhone ? styles.phone : styles.screen)}>
+        {isPhone ? (
+          <div className={styles.phoneTop} aria-hidden="true">
+            <span className={styles.speaker} />
+            <span className={styles.camera} />
+          </div>
+        ) : null}
+        <div className={styles.display}>{children}</div>
+        {isPhone ? (
+          <div className={styles.phoneBottom} aria-hidden="true">
+            <span />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function Screenshot({
   src,
   alt,
-  aspect = "landscape",
-  accentClassName = "",
-  frameClassName = "",
-  imageClassName = "",
-  className = "",
+  presentation = "screen",
+  accent = "blue",
+  imageClassName,
+  className,
 }: {
   src: string;
   alt: string;
-  aspect?: "landscape" | "portrait";
-  accentClassName?: string;
-  frameClassName?: string;
+  presentation?: "screen" | "phone";
+  accent?: ScreenAccent;
   imageClassName?: string;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
-  const isPortrait = aspect === "portrait";
 
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 28 }}
+      initial={{ opacity: 0, y: 20 }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{ y: -4, transition: { duration: 0.25 } }}
-      className={`relative ${className}`}
+      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      className={className}
     >
-      {isPortrait ? (
-        <div className={`relative mx-auto w-full ${frameClassName}`}>
-          <div
-            className={`pointer-events-none absolute inset-x-8 top-8 bottom-10 rounded-full opacity-70 blur-3xl ${accentClassName || "bg-brand-primary/18"}`}
-          />
-          <div className="bg-canvas/92 relative mx-auto overflow-hidden rounded-[2.35rem] border-[7px] border-slate-800/85 shadow-[0_24px_72px_rgba(0,0,0,0.32)] ring-1 ring-white/8 transition-shadow duration-300 hover:shadow-[0_34px_88px_rgba(0,0,0,0.4)] dark:border-slate-700/80">
-            <div className="absolute top-20 -left-2.5 h-10 w-0.5 rounded-l-lg bg-slate-700/90 dark:bg-slate-600/80" />
-            <div className="absolute top-33 -left-2.5 h-12 w-0.5 rounded-l-lg bg-slate-700/90 dark:bg-slate-600/80" />
-            <div className="absolute top-47 -left-2.5 h-12 w-0.5 rounded-l-lg bg-slate-700/90 dark:bg-slate-600/80" />
-            <div className="absolute top-30 -right-2.5 h-16 w-0.5 rounded-r-lg bg-slate-700/90 dark:bg-slate-600/80" />
-
-            <div className="overflow-hidden rounded-[1.9rem] bg-black">
-              {/* oxlint-disable-next-line nextjs/no-img-element */}
-              <img
-                src={src}
-                alt={alt}
-                className={`block h-auto w-full ${imageClassName}`}
-              />
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div
-          className={`overflow-hidden rounded-2xl border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.4)] ring-1 ring-white/5 transition-shadow duration-300 hover:shadow-[0_32px_72px_rgba(0,0,0,0.5)] ${frameClassName}`}
-        >
-          {/* oxlint-disable-next-line nextjs/no-img-element */}
-          <img
-            src={src}
-            alt={alt}
-            className={`block h-auto w-full ${imageClassName}`}
-          />
-        </div>
-      )}
+      <ScreenFrame presentation={presentation} accent={accent}>
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          className={cn("block h-auto w-full", imageClassName)}
+        />
+      </ScreenFrame>
     </motion.div>
   );
 }
