@@ -1,6 +1,5 @@
-import { DEFAULT_TURN_RADIUS, isTurn } from "@/lib/track/turns";
-import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { CornerUpRight, Diamond, Minus, Plus, Trash2 } from "lucide-react";
+import { useMemo, type RefObject } from "react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { MeasurementNum } from "@/components/inspector/shared";
@@ -19,20 +18,13 @@ export function positionPointMenu(
   y: number,
   width: number,
   height: number,
-  rail: boolean,
-  preferred?: "above" | "left"
+  preferLeft: boolean
 ) {
   const w = element.offsetWidth,
     h = element.offsetHeight;
-  const placeLeft = (preferred === "left" && x > w + 24) || x + w + 24 > width;
-  const left = rail ? (placeLeft ? x - w - 20 : x + 20) : x - w / 2;
-  const top = rail
-    ? y - h / 2
-    : preferred === "above" && y >= h + 26
-      ? y - h - 20
-      : y + h + 26 <= height
-        ? y + 20
-        : y - h - 20;
+  const placeLeft = (preferLeft && x > w + 24) || x + w + 24 > width;
+  const left = placeLeft ? x - w - 20 : x + 20;
+  const top = y - h / 2;
   element.style.transform = `translate(${Math.round(Math.max(6, Math.min(width - w - 6, left)))}px,${Math.round(Math.max(6, Math.min(height - h - 6, top)))}px)`;
 }
 
@@ -40,19 +32,16 @@ type Props = {
   path: PolylineShape;
   idx: number;
   mobile: boolean;
-  anchor?: { x: number; y: number; width: number; height: number };
-  railRef?: RefObject<HTMLDivElement | null>;
+  railRef: RefObject<HTMLDivElement | null>;
   previous?: number;
 };
 export function RaceLinePointMenu({
   path,
   idx,
   mobile,
-  anchor,
   railRef,
   previous,
 }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
   const t = useTranslations("editor.raceLinePoint");
   const labels = useTranslations("shapes") as unknown as Translate;
   const { unitSystem } = useMeasurementUnitSystem();
@@ -78,25 +67,6 @@ export function RaceLinePointMenu({
   );
   const measure = (value: number) =>
     formatMeasurement(value, unitSystem, { precision: 2 });
-  useLayoutEffect(() => {
-    const node = ref.current;
-    if (!anchor || !node || mobile) return;
-    positionPointMenu(
-      node,
-      anchor.x,
-      anchor.y,
-      anchor.width,
-      anchor.height,
-      false,
-      point &&
-        isTurn(point) &&
-        (path.points[idx - 1] ?? path.points.at(-1)!).y +
-          (path.points[idx + 1] ?? path.points[0]).y >=
-          2 * point.y
-        ? "above"
-        : undefined
-    );
-  }, [anchor, mobile, obstacle, point, path, idx]);
   if (!point || path.locked) return null;
   const change = (height: number) =>
     update(path.id, idx, { z: Math.max(0, +height.toFixed(2)) });
@@ -108,7 +78,7 @@ export function RaceLinePointMenu({
       {number} {obstacle.name || getShapeKindLabel(obstacle.kind, labels)}
     </div>
   );
-  const rail = railRef && (
+  const rail = (
     <div className="flex items-center gap-2 px-2 py-1">
       <div className="border-muted-foreground/50 relative my-2 h-24 w-7 border-l-2 text-[10px] tabular-nums">
         {Array.from({ length: 6 }, (_, i) => (
@@ -140,63 +110,9 @@ export function RaceLinePointMenu({
       </div>
     </div>
   );
-  const turn = isTurn(point);
-  const canTurn =
-    path.points.length >= 3 &&
-    (path.closed || (idx > 0 && idx < path.points.length - 1));
-  const radius = point.turnRadius ?? DEFAULT_TURN_RADIUS;
-  const changeRadius = (r: number) =>
-    update(path.id, idx, { turnRadius: Math.max(0.1, +r.toFixed(1)) });
-  const toggleLabel = t(turn ? "makePoint" : "makeTurn");
-  const radiusControls = turn && (
-    <div className="flex items-center gap-1">
-      <Button
-        size="icon"
-        variant="ghost"
-        className={action}
-        aria-label={t("reduceRadius")}
-        disabled={radius <= 0.1}
-        onClick={() => changeRadius(radius - 0.1)}
-      >
-        <Minus />
-      </Button>
-      <span
-        className="min-w-16 text-center text-xs font-medium tabular-nums"
-        title={t("radius")}
-      >
-        R {unitSystem === "metric" ? radius.toFixed(1) + " m" : measure(radius)}
-      </span>
-      <Button
-        size="icon"
-        variant="ghost"
-        className={action}
-        aria-label={t("increaseRadius")}
-        onClick={() => changeRadius(radius + 0.1)}
-      >
-        <Plus />
-      </Button>
-    </div>
-  );
   const controls = (
     <>
-      {radiusControls}
       <div className="flex items-center gap-1">
-        {(canTurn || turn) && (
-          <Button
-            size="icon"
-            variant="ghost"
-            title={toggleLabel}
-            aria-label={toggleLabel}
-            className={action}
-            onClick={() =>
-              update(path.id, idx, {
-                turnRadius: turn ? undefined : DEFAULT_TURN_RADIUS,
-              })
-            }
-          >
-            {turn ? <Diamond /> : <CornerUpRight />}
-          </Button>
-        )}
         <Button
           size="icon"
           variant="ghost"
@@ -244,18 +160,15 @@ export function RaceLinePointMenu({
   );
   return (
     <>
-      {(!mobile || railRef) && (
-        <div
-          ref={railRef ?? ref}
-          className={surface + " absolute top-0 left-0 z-30 flex-col"}
-          role="group"
-          aria-label={t("label", { index: idx + 1 })}
-        >
-          {rail}
-          {!mobile && controls}
-          {!railRef && caption}
-        </div>
-      )}
+      <div
+        ref={railRef}
+        className={surface + " absolute top-0 left-0 z-30 flex-col"}
+        role="group"
+        aria-label={t("label", { index: idx + 1 })}
+      >
+        {rail}
+        {!mobile && controls}
+      </div>
       {mobile && (
         <div
           className={surface + " fixed left-1/2 z-30 -translate-x-1/2 flex-col"}
@@ -264,7 +177,6 @@ export function RaceLinePointMenu({
           aria-label={t("label", { index: idx + 1 })}
         >
           {controls}
-          {!railRef && caption}
         </div>
       )}
     </>

@@ -367,8 +367,7 @@ function ProjectPointMenu({
         ((1 - y) * size.height) / 2,
         size.width,
         size.height,
-        true,
-        preferLeft ? "left" : undefined
+        Boolean(preferLeft)
       );
   });
   return null;

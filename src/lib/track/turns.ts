@@ -1,9 +1,11 @@
 import type { PolylinePoint as Point } from "@/lib/types";
 
-export const DEFAULT_TURN_RADIUS = 2;
+export const MIN_TURN_RADIUS = 0.5;
 const EPS = 1e-8;
 export function isTurn(p: Point) {
-  return Number.isFinite(p.turnRadius) && (p.turnRadius ?? 0) > 0;
+  return (
+    Number.isFinite(p.turnRadius) && (p.turnRadius ?? 0) >= MIN_TURN_RADIUS
+  );
 }
 type Direction = { x: number; y: number };
 function direction(a: Point, b: Point) {

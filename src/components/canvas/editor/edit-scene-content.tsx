@@ -455,7 +455,7 @@ export function PolylineElevationHandles3D({
       {turn && (
         <>
           <DreiLine
-            color="#8b5cf6"
+            color="#2465f5"
             dashed
             dashSize={0.16}
             gapSize={0.12}
@@ -470,7 +470,7 @@ export function PolylineElevationHandles3D({
             )}
           />
           <DreiLine
-            color="#8b5cf6"
+            color="#2465f5"
             raycast={() => null}
             points={[
               [turn.center.x, level, turn.center.y],
@@ -481,7 +481,7 @@ export function PolylineElevationHandles3D({
             (p, i) => (
               <mesh key={i} raycast={() => null} position={[p.x, level, p.y]}>
                 <sphereGeometry args={[0.085, 12, 8]} />
-                <meshBasicMaterial color="#8b5cf6" />
+                <meshBasicMaterial color="#2465f5" />
               </mesh>
             )
           )}

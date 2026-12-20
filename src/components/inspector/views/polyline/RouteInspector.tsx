@@ -1,7 +1,7 @@
-import { deriveTurns, isTurn, DEFAULT_TURN_RADIUS } from "@/lib/track/turns";
+import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
-import { Diamond, Plus, Trash2 } from "lucide-react";
+import { Circle, Diamond, Plus, Trash2 } from "lucide-react";
 import { useEditor } from "@/store/editor";
 import { Button } from "@/components/ui/button";
 import { MeasurementNum } from "@/components/inspector/shared";
@@ -54,57 +54,14 @@ export function RouteInspector({
   );
   const idx = vertex?.shapeId === shape.id ? vertex.idx : -1;
   const point = shape.points[idx];
-  const segment = useEditor((state) => state.ui.segmentSelection);
   const turns = useMemo(
     () => deriveTurns(shape.points, shape.closed),
     [shape.points, shape.closed]
   );
   const rows = [
     ...profile.passages.map((p) => ({ d: p.d, passage: p })),
-    ...profile.handles.flatMap((h, index) =>
-      isTurn(shape.points[index]) ? [{ d: h.d, index }] : []
-    ),
+    ...profile.handles.map((h, index) => ({ d: h.d, index })),
   ].sort((a, b) => a.d - b.d);
-  function addTurn() {
-    const pts = shape.points;
-    const count = shape.closed ? pts.length : pts.length - 1;
-    const selected = segment?.shapeId === shape.id ? segment.segmentIndex : idx;
-    let edge = selected;
-    if (edge < 0 || edge >= count) {
-      let longest = -1;
-      for (let i = 0; i < count; i++) {
-        const a = pts[i],
-          b = pts[(i + 1) % pts.length];
-        const distance = Math.hypot(b.x - a.x, b.y - a.y);
-        if (distance > longest) {
-          edge = i;
-          longest = distance;
-        }
-      }
-    }
-    const a = pts[edge],
-      b = pts[(edge + 1) % pts.length];
-    if (!a || !b) return;
-    const mid = getInsertedWaypointMidpoint(a, b);
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    // Bend away from the adjacent circle so a new vertex doesn't land
-    // on the returning leg of a hairpin.
-    const center =
-      turns[edge]?.center ?? turns[(edge + 1) % pts.length]?.center;
-    const side =
-      center && (b.x - a.x) * (center.y - a.y) > (b.y - a.y) * (center.x - a.x)
-        ? -1
-        : 1;
-    const offset =
-      (side * Math.min(DEFAULT_TURN_RADIUS, length / 2)) / (length || 1);
-    insertPolylinePoint(shape.id, edge + 1, {
-      ...mid,
-      x: mid.x - (b.y - a.y) * offset,
-      y: mid.y + (b.x - a.x) * offset,
-      turnRadius: DEFAULT_TURN_RADIUS,
-    });
-    select({ shapeId: shape.id, idx: edge + 1 });
-  }
   const next = shape.points[idx + 1] ?? (shape.closed ? shape.points[0] : null);
   const measure = (value: number) =>
     formatMeasurement(value, unitSystem, { precision: 1 });
@@ -203,19 +160,21 @@ export function RouteInspector({
         {rows.map((row, i) => {
           if ("index" in row) {
             const index = row.index,
-              turn = turns[index];
+              turn = turns[index],
+              wp = shape.points[index],
+              Icon = isTurn(wp) ? Diamond : Circle;
             return (
               <Button
-                key={"turn-" + index}
+                key={"waypoint-" + index}
                 variant="ghost"
-                className="h-auto min-h-9 w-full justify-start gap-2 rounded-none border-t px-0 text-xs"
+                className="h-auto min-h-9 w-full justify-start gap-2 rounded-none border-t px-0 text-xs aria-pressed:bg-blue-500/15"
                 aria-pressed={idx === index}
                 onClick={() => select({ shapeId: shape.id, idx: index })}
               >
-                <Diamond className="size-4 text-violet-500" />
-                {t("turn")}
+                <Icon className="size-4 text-[#2465f5]" />
+                {t("waypoint")}
                 <span className="ml-auto text-right font-mono">
-                  R {measure(shape.points[index].turnRadius!)}
+                  {isTurn(wp) && <>R {measure(wp.turnRadius!)}</>}
                   {turn?.clamped && (
                     <span className="block font-sans text-amber-600 dark:text-amber-400">
                       {t("turnLimited", { radius: measure(turn.radius) })}
@@ -230,7 +189,7 @@ export function RouteInspector({
             <Button
               key={i}
               variant="ghost"
-              className="h-10 w-full justify-start gap-2 rounded-none border-t px-0 text-xs lg:h-8"
+              className="h-10 w-full justify-start gap-2 rounded-none border-t px-0 text-xs aria-pressed:bg-blue-500/15 lg:h-8"
               onClick={() => setSelection([obstacle.id])}
             >
               <span className="bg-foreground text-background grid size-4 shrink-0 place-items-center rounded-full text-[10px]">
@@ -250,16 +209,6 @@ export function RouteInspector({
             </Button>
           );
         })}
-        {!shape.locked && shape.points.length >= 2 && (
-          <Button
-            variant="ghost"
-            onClick={addTurn}
-            className="w-full justify-start gap-2 px-0 text-xs"
-          >
-            <Plus />
-            {t("addTurn")}
-          </Button>
-        )}
       </div>
     </>
   );

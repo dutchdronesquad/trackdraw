@@ -1,5 +1,4 @@
-import { DEFAULT_TURN_RADIUS, isTurn } from "@/lib/track/turns";
-import { RaceLinePointMenu } from "./RaceLinePointMenu";
+import { WaypointEditor } from "./WaypointEditor";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
@@ -183,7 +182,6 @@ const TrackCanvas = memo(
       updateShape,
       setShapesLocked,
       insertPolylinePoint,
-      updatePolylinePoint,
       setPolylinePoints,
       removePolylinePoint,
       addShape,
@@ -1774,7 +1772,7 @@ const TrackCanvas = memo(
         ? pointPath.points[effectiveVertexSel.idx]
         : null;
     const shapeNodeViewportScale =
-      isMobile || pointPath?.points.some(isTurn) ? stageTransform.scale : 1;
+      isMobile || !!pointPath ? stageTransform.scale : 1;
 
     // Memoize the shape nodes so that high-frequency local state changes
     // (cursor position, snap target, stage transform) do not trigger O(n)
@@ -2479,7 +2477,16 @@ const TrackCanvas = memo(
         </ContextMenuTrigger>
 
         {menuPoint && pointPath && effectiveVertexSel && (
-          <RaceLinePointMenu
+          <WaypointEditor
+            key={pointPath.id + ":" + effectiveVertexSel.idx}
+            pixelsPerMeter={design.field.ppm * stageTransform.scale}
+            panBy={(dy) => {
+              const stage = stageRef.current;
+              if (!stage) return;
+              stage.y(stage.y() + dy);
+              setManualView(true);
+              syncTransform();
+            }}
             path={pointPath}
             idx={effectiveVertexSel.idx}
             mobile={mobileLayout}
@@ -2542,31 +2549,6 @@ const TrackCanvas = memo(
             onRotate={rotateShapes}
             onUngroupSelection={ungroupSelection}
             onDelete={removeShapes}
-            turnAction={
-              pointPath &&
-              menuPoint &&
-              effectiveVertexSel &&
-              contextMenu.editablePolylineId === pointPath.id &&
-              contextMenu.deleteWaypointIndex === effectiveVertexSel.idx &&
-              (isTurn(menuPoint) ||
-                pointPath.closed ||
-                (effectiveVertexSel.idx > 0 &&
-                  effectiveVertexSel.idx < pointPath.points.length - 1))
-                ? {
-                    turn: isTurn(menuPoint),
-                    toggle: () =>
-                      updatePolylinePoint(
-                        pointPath.id,
-                        effectiveVertexSel.idx,
-                        {
-                          turnRadius: isTurn(menuPoint)
-                            ? undefined
-                            : DEFAULT_TURN_RADIUS,
-                        }
-                      ),
-                  }
-                : undefined
-            }
             onDeleteWaypoint={deleteSelectedWaypoint}
           />
         )}
