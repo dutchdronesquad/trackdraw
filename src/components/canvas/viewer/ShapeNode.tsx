@@ -61,6 +61,7 @@ function ShareShapeNodeComponent({
         )}
         {shape.kind === "polyline" && (
           <PolylineShape
+            viewportScale={viewportScale}
             designPpm={designPpm}
             isPrimaryPolyline={isPrimaryPolyline}
             path={shape}

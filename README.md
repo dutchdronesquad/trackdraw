@@ -52,6 +52,7 @@ TrackDraw keeps the full race-planning workflow in one design:
 - **Edit and preview side by side.** On wide workspaces, edit in 2D and 3D side by side. Rotations appear in both views during the drag, and the 3D view follows track items as you move them in 2D. Drag the divider or choose a preset from the layout menu. Double-click the divider to center it.
 - **Frame the course in 3D.** Studio and shared previews open on the course. Use **Fit course** to return to the overview, or select an item and use **Focus item** for a closer look.
 - **Present your track outdoors.** Open **View** in the 3D view and switch from the design grid to a daylight field, in Studio or a shared link. Opaque 3D images and fly-throughs can use the same surroundings.
+- **Read the Race Line by height.** New lines run from blue at the lowest point through violet to orange at the highest. A translucent curtain shows elevation in 3D. Choose **Solid** in the inspector for one color. Existing lines keep their original appearance.
 - **Validate before race day.** Review an editable race line in 2D, 3D, elevation, and [FPV fly-through](docs/fpv-flythrough.md) views with adjustable camera settings and flight speed, and catch route or inventory problems before loading the van.
 - **Hand off one clear plan.** Publish a read-only link or export a Race Pack with the course map, obstacle numbering, material requirements, stock status, and setup guidance.
 

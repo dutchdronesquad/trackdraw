@@ -1,3 +1,6 @@
+import { RaceLineElevation } from "./RaceLineElevation";
+import { colorRaceLineTube } from "@/lib/track/race-line-color-3d";
+import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { Scene3DTheme } from "@/components/canvas/preview3d/theme";
@@ -103,6 +106,10 @@ export function RaceLine3D({
       shape.closed ?? false
     );
 
+    if (shape.colorMode === "height") {
+      colorRaceLineTube(tubeGeo, shape, POLYLINE_3D_HEIGHT_OFFSET);
+      return tubeGeo;
+    }
     if (!hasWarnings) return tubeGeo;
 
     const waypointFractions = computeWaypointArcFractions(
@@ -164,16 +171,27 @@ export function RaceLine3D({
   return (
     <group>
       <mesh geometry={geometry}>
-        <meshStandardMaterial
-          color={hasWarnings ? "#ffffff" : baseColor}
-          vertexColors={hasWarnings}
-          emissive={selected ? theme.routeSelectedEmissive : "#000000"}
-          emissiveIntensity={
-            selected ? theme.routeSelectedEmissiveIntensity : 0
-          }
-          roughness={0.4}
-        />
+        {shape.colorMode === "height" ? (
+          <meshBasicMaterial vertexColors toneMapped={false} />
+        ) : (
+          <meshStandardMaterial
+            color={hasWarnings ? "#ffffff" : baseColor}
+            vertexColors={hasWarnings}
+            emissive={selected ? theme.routeSelectedEmissive : "#000000"}
+            emissiveIntensity={
+              selected ? theme.routeSelectedEmissiveIntensity : 0
+            }
+            roughness={0.4}
+          />
+        )}
       </mesh>
+      {shape.colorMode === "height" && (
+        <RaceLineElevation
+          shape={shape}
+          tube={geometry}
+          dark={theme.bg === SCENE_3D_THEME.dark.bg}
+        />
+      )}
     </group>
   );
 }

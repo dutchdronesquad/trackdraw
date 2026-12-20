@@ -132,6 +132,7 @@ export interface PolylinePoint {
 
 export interface PolylineShape extends BaseShape {
   kind: "polyline";
+  colorMode?: "height" | "solid";
   points: PolylinePoint[];
   closed?: boolean;
   strokeWidth?: number; // m

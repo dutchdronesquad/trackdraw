@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { polylineDraft } from "../../helpers/editor-store";
 import { expectCleanConsole } from "../../helpers/console";
 import type React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -76,6 +77,21 @@ beforeEach(() => {
   });
 });
 
+describe("SingleInspectorView Race Line appearance", () => {
+  afterEach(cleanup);
+  it("shows legacy lines as solid and changes only the color mode", async () => {
+    const user = userEvent.setup();
+    const { updateShape } = renderSingleInspector({
+      id: "old",
+      ...polylineDraft({ color: "#abcd12" }),
+    });
+    expect(
+      screen.getByRole("button", { name: "Solid" }).getAttribute("aria-pressed")
+    ).toBe("true");
+    await user.click(screen.getByRole("button", { name: "By height" }));
+    expect(updateShape).toHaveBeenCalledWith("old", { colorMode: "height" });
+  });
+});
 describe("SingleInspectorView race timing controls", () => {
   afterEach(() => {
     cleanup();

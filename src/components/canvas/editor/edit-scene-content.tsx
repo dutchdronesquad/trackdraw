@@ -1,3 +1,4 @@
+import { raceLinePalette } from "@/lib/track/race-line-color";
 import { Line as DreiLine } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
@@ -29,7 +30,10 @@ import type {
   TowerShape,
 } from "@/lib/types";
 import { useEditor } from "@/store/editor";
-import { selectHoveredWaypoint } from "@/store/selectors";
+import {
+  selectHoveredWaypoint,
+  selectVertexSelection,
+} from "@/store/selectors";
 
 export function TowerElevationHandle3D({
   shape,
@@ -430,6 +434,8 @@ export function PolylineElevationHandles3D({
   onDragStart: (event: ThreeEvent<PointerEvent>, index: number) => void;
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const palette = raceLinePalette(path);
+  const selected = useEditor(selectVertexSelection);
   const inspectorHoveredIndex = useEditor((state) => {
     const waypoint = selectHoveredWaypoint(state);
     return waypoint?.shapeId === path.id ? waypoint.idx : null;
@@ -439,8 +445,13 @@ export function PolylineElevationHandles3D({
     <group>
       {path.points.map((point, index) => {
         const pointHeight = Math.max(point.z ?? 0, 0);
+        const tint = palette?.(pointHeight);
         const isHighlighted =
-          activeIndex === index || inspectorHoveredIndex === index;
+          activeIndex === index ||
+          inspectorHoveredIndex === index ||
+          (Boolean(tint) &&
+            selected?.shapeId === path.id &&
+            selected.idx === index);
         const isHovered = hoveredIndex === index;
         const guideColor = isHighlighted
           ? "#f59e0b"
@@ -484,43 +495,6 @@ export function PolylineElevationHandles3D({
         const touchTargetHeight = isMobile ? 0.58 : gripHeight;
         return (
           <group key={`${path.id}-elev-${index}`}>
-            <mesh position={[point.x, guideHeight / 2, point.y]}>
-              <cylinderGeometry
-                args={[0.028 * gripScale, 0.028 * gripScale, guideHeight, 16]}
-              />
-              <meshBasicMaterial
-                color={guideColor}
-                transparent
-                opacity={isHighlighted ? 0.95 : isHovered ? 0.82 : 0.48}
-              />
-            </mesh>
-            <mesh
-              position={[point.x, ringY, point.y]}
-              rotation={[-Math.PI / 2, 0, 0]}
-            >
-              <ringGeometry args={[ringInnerRadius, ringOuterRadius, 40]} />
-              <meshBasicMaterial
-                color={isHighlighted ? "#fbbf24" : "#60a5fa"}
-                transparent
-                opacity={isHighlighted ? 0.92 : isHovered ? 0.62 : 0.34}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-            {(isHighlighted || isHovered) && (
-              <mesh
-                position={[point.x, ringY + 0.001, point.y]}
-                rotation={[-Math.PI / 2, 0, 0]}
-              >
-                <circleGeometry args={[hoverDiscRadius, 36]} />
-                <meshBasicMaterial
-                  color={isHighlighted ? "#fbbf24" : "#93c5fd"}
-                  transparent
-                  opacity={isHighlighted ? 0.14 : 0.09}
-                  side={THREE.DoubleSide}
-                  depthWrite={false}
-                />
-              </mesh>
-            )}
             <mesh
               position={[point.x, handleY, point.y]}
               onPointerDown={(event) => onDragStart(event, index)}
@@ -541,54 +515,152 @@ export function PolylineElevationHandles3D({
               />
               <meshBasicMaterial transparent opacity={0} depthWrite={false} />
             </mesh>
-            <mesh position={[point.x, handleY, point.y]}>
-              <cylinderGeometry
-                args={[gripRadius, gripRadius, gripHeight, 24]}
-              />
-              <meshStandardMaterial
-                color={
-                  isHighlighted ? "#f59e0b" : isHovered ? "#38bdf8" : "#1e293b"
-                }
-                emissive={
-                  isHighlighted ? "#fbbf24" : isHovered ? "#7dd3fc" : "#60a5fa"
-                }
-                emissiveIntensity={isHighlighted ? 1 : isHovered ? 0.62 : 0.28}
-                roughness={0.16}
-                metalness={0.14}
-              />
-            </mesh>
-            <mesh position={[point.x, handleY + gripHeight * 0.22, point.y]}>
-              <cylinderGeometry
-                args={[
-                  gripRadius * 0.72,
-                  gripRadius * 0.92,
-                  Math.max(gripHeight * 0.38, 0.05 * gripScale),
-                  24,
-                ]}
-              />
-              <meshStandardMaterial
-                color={
-                  isHighlighted ? "#fff3c4" : isHovered ? "#f8fbff" : "#cbd5e1"
-                }
-                emissive={
-                  isHighlighted ? "#fbbf24" : isHovered ? "#bae6fd" : "#93c5fd"
-                }
-                emissiveIntensity={
-                  isHighlighted ? 0.7 : isHovered ? 0.38 : 0.16
-                }
-                roughness={0.12}
-                metalness={0.08}
-              />
-            </mesh>
-            {(isHighlighted || isHovered) && (
-              <mesh position={[point.x, handleY + 0.14 * gripScale, point.y]}>
-                <sphereGeometry args={[0.05 * gripScale, 16, 16]} />
-                <meshBasicMaterial
-                  color={isHighlighted ? "#fbbf24" : "#60a5fa"}
-                  transparent
-                  opacity={0.95}
-                />
-              </mesh>
+            {tint ? (
+              <group position={[point.x, handleY, point.y]}>
+                <mesh raycast={() => null}>
+                  <sphereGeometry args={[gripRadius, 20, 16]} />
+                  <meshBasicMaterial
+                    color={isHighlighted ? tint : "#fff"}
+                    toneMapped={false}
+                  />
+                </mesh>
+                <mesh raycast={() => null}>
+                  <sphereGeometry args={[gripRadius * 1.35, 20, 16]} />
+                  <meshBasicMaterial
+                    color={isHighlighted ? "#fff" : tint}
+                    side={THREE.BackSide}
+                    toneMapped={false}
+                  />
+                </mesh>
+                {(isHighlighted || isHovered) && (
+                  <mesh raycast={() => null}>
+                    <sphereGeometry args={[gripRadius * 2, 20, 16]} />
+                    <meshBasicMaterial
+                      color={tint}
+                      transparent
+                      opacity={0.22}
+                      depthWrite={false}
+                    />
+                  </mesh>
+                )}
+              </group>
+            ) : (
+              <>
+                {" "}
+                <mesh position={[point.x, guideHeight / 2, point.y]}>
+                  <cylinderGeometry
+                    args={[
+                      0.028 * gripScale,
+                      0.028 * gripScale,
+                      guideHeight,
+                      16,
+                    ]}
+                  />
+                  <meshBasicMaterial
+                    color={guideColor}
+                    transparent
+                    opacity={isHighlighted ? 0.95 : isHovered ? 0.82 : 0.48}
+                  />
+                </mesh>
+                <mesh
+                  position={[point.x, ringY, point.y]}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                >
+                  <ringGeometry args={[ringInnerRadius, ringOuterRadius, 40]} />
+                  <meshBasicMaterial
+                    color={isHighlighted ? "#fbbf24" : "#60a5fa"}
+                    transparent
+                    opacity={isHighlighted ? 0.92 : isHovered ? 0.62 : 0.34}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+                {(isHighlighted || isHovered) && (
+                  <mesh
+                    position={[point.x, ringY + 0.001, point.y]}
+                    rotation={[-Math.PI / 2, 0, 0]}
+                  >
+                    <circleGeometry args={[hoverDiscRadius, 36]} />
+                    <meshBasicMaterial
+                      color={isHighlighted ? "#fbbf24" : "#93c5fd"}
+                      transparent
+                      opacity={isHighlighted ? 0.14 : 0.09}
+                      side={THREE.DoubleSide}
+                      depthWrite={false}
+                    />
+                  </mesh>
+                )}
+                <mesh position={[point.x, handleY, point.y]}>
+                  <cylinderGeometry
+                    args={[gripRadius, gripRadius, gripHeight, 24]}
+                  />
+                  <meshStandardMaterial
+                    color={
+                      isHighlighted
+                        ? "#f59e0b"
+                        : isHovered
+                          ? "#38bdf8"
+                          : "#1e293b"
+                    }
+                    emissive={
+                      isHighlighted
+                        ? "#fbbf24"
+                        : isHovered
+                          ? "#7dd3fc"
+                          : "#60a5fa"
+                    }
+                    emissiveIntensity={
+                      isHighlighted ? 1 : isHovered ? 0.62 : 0.28
+                    }
+                    roughness={0.16}
+                    metalness={0.14}
+                  />
+                </mesh>
+                <mesh
+                  position={[point.x, handleY + gripHeight * 0.22, point.y]}
+                >
+                  <cylinderGeometry
+                    args={[
+                      gripRadius * 0.72,
+                      gripRadius * 0.92,
+                      Math.max(gripHeight * 0.38, 0.05 * gripScale),
+                      24,
+                    ]}
+                  />
+                  <meshStandardMaterial
+                    color={
+                      isHighlighted
+                        ? "#fff3c4"
+                        : isHovered
+                          ? "#f8fbff"
+                          : "#cbd5e1"
+                    }
+                    emissive={
+                      isHighlighted
+                        ? "#fbbf24"
+                        : isHovered
+                          ? "#bae6fd"
+                          : "#93c5fd"
+                    }
+                    emissiveIntensity={
+                      isHighlighted ? 0.7 : isHovered ? 0.38 : 0.16
+                    }
+                    roughness={0.12}
+                    metalness={0.08}
+                  />
+                </mesh>
+                {(isHighlighted || isHovered) && (
+                  <mesh
+                    position={[point.x, handleY + 0.14 * gripScale, point.y]}
+                  >
+                    <sphereGeometry args={[0.05 * gripScale, 16, 16]} />
+                    <meshBasicMaterial
+                      color={isHighlighted ? "#fbbf24" : "#60a5fa"}
+                      transparent
+                      opacity={0.95}
+                    />
+                  </mesh>
+                )}
+              </>
             )}
           </group>
         );

@@ -1,3 +1,4 @@
+import { HeightRaceLine } from "@/components/canvas/renderers/HeightRaceLine";
 import { memo, useMemo } from "react";
 import { Arrow, Group, Line } from "react-konva";
 import {
@@ -14,6 +15,7 @@ import type { PolylineShape as TrackPolylineShape } from "@/lib/types";
 
 interface SharePolylineShapeProps {
   designPpm: number;
+  viewportScale: number;
   isPrimaryPolyline: boolean;
   path: TrackPolylineShape;
   zmax: number;
@@ -22,6 +24,7 @@ interface SharePolylineShapeProps {
 
 function SharePolylineShapeComponent({
   designPpm,
+  viewportScale,
   isPrimaryPolyline,
   path,
   zmax,
@@ -67,6 +70,15 @@ function SharePolylineShapeComponent({
     isPrimaryPolyline && warningSegments.length > 0;
 
   if (!pointsPx.length) return null;
+  if (path.colorMode === "height")
+    return (
+      <HeightRaceLine
+        viewportScale={viewportScale}
+        path={path}
+        ppm={designPpm}
+        width={strokePx}
+      />
+    );
 
   return (
     <Group listening={false}>

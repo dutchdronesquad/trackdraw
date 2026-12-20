@@ -118,9 +118,10 @@ export function getInitialFpvCameraPose(
 }
 
 /** Shared preview/export curve, arc-length sampler and deterministic orientation. */
+export const FPV_PATH_HEIGHT_OFFSET = 0.6;
 export function createFpvFlightPath(path: PolylineShape) {
   const derived = getPolylineCurve3Derived(path, {
-    heightOffset: 0.6,
+    heightOffset: FPV_PATH_HEIGHT_OFFSET,
     samplesPerSegment: 18,
     density: 12,
   });

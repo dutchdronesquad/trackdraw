@@ -212,6 +212,7 @@ export function generateRaceLineDraft(
       points,
       closed: false,
       smooth: true,
+      colorMode: "height",
       showArrows: true,
       meta: { generatedRoute: true },
     },

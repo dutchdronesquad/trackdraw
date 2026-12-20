@@ -1,3 +1,5 @@
+import { IntlProvider } from "use-intl";
+import shapes from "@lang/en-US/shapes.json";
 import { Component, Suspense, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -245,18 +247,20 @@ export async function renderTrack3dPng(
             camera={{ fov: PRESENTATION_FOV }}
             gl={{ alpha: true, antialias: true, preserveDrawingBuffer: true }}
           >
-            <Suspense fallback={null}>
-              <PresentationScene
-                design={design}
-                theme={theme}
-                currentCamera={currentCamera}
-                transparent={transparent}
-                outdoorQuality={transparent ? null : outdoorQuality}
-                outdoorGrid={outdoorGrid}
-                onReady={resolve}
-                onError={reject}
-              />
-            </Suspense>
+            <IntlProvider locale="en" messages={{ shapes }}>
+              <Suspense fallback={null}>
+                <PresentationScene
+                  design={design}
+                  theme={theme}
+                  currentCamera={currentCamera}
+                  transparent={transparent}
+                  outdoorQuality={transparent ? null : outdoorQuality}
+                  outdoorGrid={outdoorGrid}
+                  onReady={resolve}
+                  onError={reject}
+                />
+              </Suspense>
+            </IntlProvider>
           </Canvas>
         </ExportBoundary>
       );
