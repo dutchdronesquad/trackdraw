@@ -41,7 +41,7 @@
 </p>
 
 <p align="center">
-  <img alt="TrackDraw editor showcase" src="https://raw.githubusercontent.com/dutchdronesquad/trackdraw/main/public/assets/social-preview-1920x1080.png" width="800">
+  <img alt="TrackDraw Studio showing the DDS track in 3D with MultiGP gates, a blue race line and the project inventory" src="docs/assets/studio-dds-track.png" width="800">
 </p>
 
 ## Plan, validate, and hand off
