@@ -37,12 +37,7 @@ import {
   useUiActions,
 } from "@/store/actions";
 import { useEditor } from "@/store/editor";
-import {
-  selectDesignShapes,
-  selectDesignPolylineZRange,
-  selectPrimaryPolyline,
-  selectShapeRecordMap,
-} from "@/store/selectors";
+import { selectDesignShapes, selectShapeRecordMap } from "@/store/selectors";
 import {
   formatCompactFieldSize,
   formatMeasurement,
@@ -167,11 +162,7 @@ const TrackCanvas = memo(
     const { unitSystem } = useMeasurementUnitSystem();
     const design = useEditor((state) => state.track.design);
     const designShapes = useEditor(selectDesignShapes);
-    const [zmin, zmax] = useEditor(selectDesignPolylineZRange);
     const shapeById = useEditor(selectShapeRecordMap);
-    const primaryPolylineId = useEditor(
-      (state) => selectPrimaryPolyline(state)?.id ?? null
-    );
     const fieldLabel = formatCompactFieldSize(
       design.field.width,
       design.field.height,
@@ -1235,7 +1226,7 @@ const TrackCanvas = memo(
             points,
             closed: nextClosed,
             strokeWidth: DEFAULT_POLYLINE_STROKE_WIDTH,
-            showArrows: false,
+            showArrows: true,
             arrowSpacing: 15,
             smooth: true,
             color: "#3b82f6",
@@ -1828,7 +1819,6 @@ const TrackCanvas = memo(
               dragSnapRef={dragSnapRef}
               effectiveVertexSel={effectiveVertexSel}
               hoveredWaypoint={hoveredWaypoint}
-              isPrimaryPolyline={primaryPolylineId === shape.id}
               viewportScale={shapeNodeViewportScale}
               isDark={isDark}
               isHovered={hoveredShapeId === shape.id}
@@ -1872,8 +1862,6 @@ const TrackCanvas = memo(
               resolveWaypointDragPosition={resolveWaypointDragPosition}
               setPolylinePoints={setPolylinePoints}
               updateShape={updateShape}
-              zmax={zmax}
-              zmin={zmin}
             />
           );
         });
@@ -1899,7 +1887,6 @@ const TrackCanvas = memo(
         mobileMultiSelectEnabled,
         onMobileMultiSelectStart,
         openShapeContextMenu,
-        primaryPolylineId,
         readOnly,
         resolveShapeDragPosition,
         resolveWaypointDragPosition,
@@ -1917,8 +1904,6 @@ const TrackCanvas = memo(
         setVertexSel,
         toggleShapeSelection,
         updateShape,
-        zmax,
-        zmin,
       ]
     );
 

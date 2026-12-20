@@ -521,7 +521,7 @@ export function SingleInspectorView({
                 />
               </Row>
             )}
-            {!hasFixedCatalogColor ? (
+            {shape.kind !== "polyline" && !hasFixedCatalogColor ? (
               <Row label={t("transform.colorLabel")}>
                 <div className="flex items-center gap-2">
                   <label className="group relative block cursor-pointer">

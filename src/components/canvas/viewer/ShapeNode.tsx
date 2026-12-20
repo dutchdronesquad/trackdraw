@@ -9,26 +9,20 @@ import {
 } from "@/components/canvas/renderers/shape2d";
 import { FrameGateSizeTag } from "@/components/canvas/renderers/shape2d/frame-gate-label";
 import { TunnelSizeTag } from "@/components/canvas/renderers/shape2d/tunnel-label";
-import { PolylineShape } from "./PolylineShape";
+import { HeightRaceLine } from "@/components/canvas/renderers/HeightRaceLine";
 
 interface ShareShapeNodeProps {
   viewportScale: number;
   designPpm: number;
   isDark: boolean;
-  isPrimaryPolyline: boolean;
   shape: Shape;
-  zmax: number;
-  zmin: number;
 }
 
 function ShareShapeNodeComponent({
   viewportScale,
   designPpm,
   isDark,
-  isPrimaryPolyline,
   shape,
-  zmax,
-  zmin,
 }: ShareShapeNodeProps) {
   const renderRotation =
     shape.rotation + getShapeCanvasRenderRotationOffset(shape);
@@ -60,12 +54,10 @@ function ShareShapeNodeComponent({
           />
         )}
         {shape.kind === "polyline" && (
-          <PolylineShape
-            designPpm={designPpm}
-            isPrimaryPolyline={isPrimaryPolyline}
+          <HeightRaceLine
+            viewportScale={viewportScale}
+            ppm={designPpm}
             path={shape}
-            zmax={zmax}
-            zmin={zmin}
           />
         )}
       </Group>

@@ -31,11 +31,7 @@ import {
   m2px,
 } from "@/lib/track/units";
 import { useEditor } from "@/store/editor";
-import {
-  selectDesignPolylineZRange,
-  selectDesignShapes,
-  selectPrimaryPolyline,
-} from "@/store/selectors";
+import { selectDesignShapes } from "@/store/selectors";
 import type {
   TrackCanvasHandle,
   TrackCanvasProps,
@@ -54,10 +50,6 @@ const TrackCanvas = memo(
     const { unitSystem } = useMeasurementUnitSystem();
     const design = useEditor((state) => state.track.design);
     const designShapes = useEditor(selectDesignShapes);
-    const [zmin, zmax] = useEditor(selectDesignPolylineZRange);
-    const primaryPolylineId = useEditor(
-      (state) => selectPrimaryPolyline(state)?.id ?? null
-    );
     const fieldLabel = formatCompactFieldSize(
       design.field.width,
       design.field.height,
@@ -379,21 +371,10 @@ const TrackCanvas = memo(
             designPpm={design.field.ppm}
             viewportScale={stageTransform.scale}
             isDark={isDark}
-            isPrimaryPolyline={primaryPolylineId === shape.id}
             shape={shape}
-            zmax={zmax}
-            zmin={zmin}
           />
         )),
-      [
-        design.field.ppm,
-        designShapes,
-        isDark,
-        primaryPolylineId,
-        stageTransform.scale,
-        zmax,
-        zmin,
-      ]
+      [design.field.ppm, designShapes, isDark, stageTransform.scale]
     );
 
     return (

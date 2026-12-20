@@ -1,6 +1,6 @@
 import {
   getPolyline2DPoints,
-  getPolylineSegment2DPoints,
+  smoothPolylinePointSegments,
   getPolylineSegment3DPoints,
   getPolylineArrowMarkers,
 } from "./geometry";
@@ -18,7 +18,7 @@ type Cached2DPolylineMetrics = {
     { x: number; y: number; width: number; height: number }
   >;
   elevationSamples: Array<{ d: number; z: number }>;
-  smoothSegmentPoints: Array<Array<{ x: number; y: number }>>;
+  smoothSegmentPoints: PolylinePoint[][];
   smoothPoints: Array<{ x: number; y: number }>;
   smoothPxByPpm: Map<number, number[]>;
   smoothSegmentPxByPpm: Map<number, number[][]>;
@@ -77,9 +77,8 @@ export function getPolyline2DDerived(
       : [],
     boundsByPpm: new Map(),
     elevationSamples,
-    smoothSegmentPoints: getPolylineSegment2DPoints(path.points, {
+    smoothSegmentPoints: smoothPolylinePointSegments(path.points, {
       closed: path.closed ?? false,
-      smooth: true,
       samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
     }),
     smoothPoints: getPolyline2DPoints(path.points, {

@@ -228,7 +228,7 @@ function smoothPolylinePoints(
   return result;
 }
 
-function smoothPolylinePointSegments(
+export function smoothPolylinePointSegments(
   points: PolylinePoint[],
   samplesPerSegmentOrOptions?: number | SmoothPolylineOptions
 ) {

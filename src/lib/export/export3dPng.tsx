@@ -1,3 +1,5 @@
+import { IntlProvider } from "use-intl";
+import shapes from "@lang/en-US/shapes.json";
 import { Component, Suspense, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -84,9 +86,6 @@ function PresentationScene({
   const started = useRef(false);
   const { gl, scene, camera } = useThree();
   const t = SCENE_3D_THEME[theme];
-  const primary = design.shapeOrder
-    .map((id) => design.shapeById[id])
-    .find((shape) => shape.kind === "polyline");
   useFrame(() => {
     if (started.current || !group.current || ++frames.current < 3) return;
     started.current = true;
@@ -175,7 +174,6 @@ function PresentationScene({
               key={shape.id}
               shape={shape}
               theme={t}
-              isPrimaryPolyline={shape.id === primary?.id}
               isSelected={false}
               onSelect={() => {}}
             />
@@ -245,18 +243,20 @@ export async function renderTrack3dPng(
             camera={{ fov: PRESENTATION_FOV }}
             gl={{ alpha: true, antialias: true, preserveDrawingBuffer: true }}
           >
-            <Suspense fallback={null}>
-              <PresentationScene
-                design={design}
-                theme={theme}
-                currentCamera={currentCamera}
-                transparent={transparent}
-                outdoorQuality={transparent ? null : outdoorQuality}
-                outdoorGrid={outdoorGrid}
-                onReady={resolve}
-                onError={reject}
-              />
-            </Suspense>
+            <IntlProvider locale="en" messages={{ shapes }}>
+              <Suspense fallback={null}>
+                <PresentationScene
+                  design={design}
+                  theme={theme}
+                  currentCamera={currentCamera}
+                  transparent={transparent}
+                  outdoorQuality={transparent ? null : outdoorQuality}
+                  outdoorGrid={outdoorGrid}
+                  onReady={resolve}
+                  onError={reject}
+                />
+              </Suspense>
+            </IntlProvider>
           </Canvas>
         </ExportBoundary>
       );

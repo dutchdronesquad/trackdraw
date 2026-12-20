@@ -51,29 +51,21 @@ function getExportGridStepPx(gridStepMeters: number, ppm: number) {
 
 const shapeToSvgDispatch: Record<
   ShapeKind,
-  (shape: Shape, ppm: number, primaryPolylineId: string | null) => string
+  (shape: Shape, ppm: number, index: number, theme: ExportTheme) => string
 > = {
   barrier: (shape, ppm) => barrierToSvg(shape as BarrierShape, ppm),
   gate: (shape, ppm) => gateToSvg(shape as GateShape, ppm),
   flag: (shape, ppm) => flagToSvg(shape as FlagShape, ppm),
   cone: (shape, ppm) => coneToSvg(shape as ConeShape, ppm),
   label: (shape, ppm) => labelToSvg(shape as LabelShape, ppm),
-  polyline: (shape, ppm, primaryPolylineId) =>
-    polylineToSvg(shape as PolylineShape, ppm, primaryPolylineId === shape.id),
+  polyline: (shape, ppm, index, theme) =>
+    polylineToSvg(shape as PolylineShape, ppm, index, theme),
   startfinish: (shape, ppm) => startfinishToSvg(shape as StartFinishShape, ppm),
   ladder: (shape, ppm) => ladderToSvg(shape as LadderShape, ppm),
   tower: (shape, ppm) => towerToSvg(shape as TowerShape, ppm),
   divegate: (shape, ppm) => diveGateToSvg(shape as DiveGateShape, ppm),
   tunnel: (shape, ppm) => tunnelToSvg(shape as TunnelShape, ppm),
 };
-
-function shapeToSvg(
-  shape: Shape,
-  ppm: number,
-  primaryPolylineId: string | null
-): string {
-  return shapeToSvgDispatch[shape.kind](shape, ppm, primaryPolylineId);
-}
 
 function getNumberedShapeBounds(shape: Shape, ppm: number) {
   switch (shape.kind) {
@@ -255,18 +247,15 @@ export function designToSvg(
   }
 
   const shapes = getDesignShapes(design);
-  const primaryPolylineId =
-    shapes.find((shape): shape is PolylineShape => shape.kind === "polyline")
-      ?.id ?? null;
   const shapeBoundsCache = new Map<
     string,
     ReturnType<typeof getNumberedShapeBounds>
   >();
   const shapeMarkup = shapes
-    .map((s) => {
+    .map((s, index) => {
       if (isNumberedObstacle(s))
         shapeBoundsCache.set(s.id, getNumberedShapeBounds(s, ppm));
-      return shapeToSvg(s, ppm, primaryPolylineId);
+      return shapeToSvgDispatch[s.kind](s, ppm, index, theme);
     })
     .join("\n  ");
   const obstacleNumberMarkup =

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { polylineDraft } from "../../helpers/editor-store";
 import { expectCleanConsole } from "../../helpers/console";
 import type React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -76,6 +77,17 @@ beforeEach(() => {
   });
 });
 
+describe("SingleInspectorView Race Line appearance", () => {
+  afterEach(cleanup);
+  it("omits color controls even when a Race Line has a saved color", () => {
+    renderSingleInspector({
+      id: "old",
+      ...polylineDraft({ color: "#abcd12" }),
+    });
+    expect(screen.queryByRole("group", { name: "Color" })).toBeNull();
+    expect(screen.queryByLabelText("Pick color")).toBeNull();
+  });
+});
 describe("SingleInspectorView race timing controls", () => {
   afterEach(() => {
     cleanup();

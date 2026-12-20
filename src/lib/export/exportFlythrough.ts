@@ -1,3 +1,4 @@
+import { colorRaceLineTube } from "@/lib/track/race-line-color-3d";
 import * as THREE from "three";
 import {
   BufferTarget,
@@ -10,7 +11,11 @@ import type { addFlagSceneShapes } from "./flythrough/flag";
 import { addFlythroughShapes } from "@/lib/export/flythroughSceneShapes";
 import { isSharedFlythroughTexture } from "@/lib/export/flythrough/shared";
 import type { FlythroughProgress, FlythroughTheme } from "@/lib/export/shared";
-import { createFpvFlightPath, getFpvCameraPose } from "@/lib/track/fpvCamera";
+import {
+  FPV_PATH_HEIGHT_OFFSET,
+  createFpvFlightPath,
+  getFpvCameraPose,
+} from "@/lib/track/fpvCamera";
 import {
   normalizeFpvSettings,
   advanceFpvProgress,
@@ -45,9 +50,6 @@ const THEME = {
     gridSection: 0x6f8498,
     gridCellThickness: 0.45,
     gridSectionThickness: 0.8,
-    routeColor: "#93c5fd",
-    routeEmissive: "#60a5fa",
-    routeEmissiveIntensity: 0.8,
   },
   light: {
     bg: "#e4f0fa",
@@ -63,9 +65,6 @@ const THEME = {
     gridSection: 0x526f8b,
     gridCellThickness: 0.75,
     gridSectionThickness: 1.0,
-    routeColor: "#1d4ed8",
-    routeEmissive: "#1e40af",
-    routeEmissiveIntensity: 0.15,
   },
 } as const;
 
@@ -510,13 +509,17 @@ export function exportFlythrough(
     }
 
     const tubeSegments = Math.min(curveResult.segmentCount * 3, 800);
+    const geometry = new THREE.TubeGeometry(
+      curve,
+      tubeSegments,
+      0.06,
+      6,
+      closed
+    );
+    colorRaceLineTube(geometry, polyline, FPV_PATH_HEIGHT_OFFSET);
     const tube = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, tubeSegments, 0.06, 6, closed),
-      new THREE.MeshStandardMaterial({
-        color: t.routeColor,
-        emissive: t.routeEmissive,
-        emissiveIntensity: t.routeEmissiveIntensity,
-      })
+      geometry,
+      new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
     );
     scene.add(tube);
 
