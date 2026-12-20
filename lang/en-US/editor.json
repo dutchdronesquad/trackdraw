@@ -1,6 +1,11 @@
 {
   "raceLinePoint": {
     "label": "Race Line point {index}",
+    "makeTurn": "Make turn",
+    "makePoint": "Make point",
+    "reduceRadius": "Decrease turn radius",
+    "increaseRadius": "Increase turn radius",
+    "radius": "Turn radius",
     "lower": "Lower point",
     "raise": "Raise point",
     "delete": "Delete point",

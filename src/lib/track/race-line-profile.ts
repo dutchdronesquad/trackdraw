@@ -71,8 +71,9 @@ export function getRaceLineProfile(design: TrackDesign, line: PolylineShape) {
     samples.push(sample);
     return sample;
   }
-  if (line.points.length) handles.push(add(line.points[0]));
-  for (const segment of getPolyline2DDerived(line).smoothSegmentPoints) {
+  const segments = getPolyline2DDerived(line).smoothSegmentPoints;
+  if (line.points.length) handles.push(add(segments[0]?.[0] ?? line.points[0]));
+  for (const segment of segments) {
     for (const point of segment.slice(1)) add(point);
     if (handles.length < line.points.length) handles.push(samples.at(-1)!);
   }

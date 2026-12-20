@@ -61,6 +61,7 @@ interface CanvasContextMenuContentProps {
   onRotate: (ids: string[], delta: number) => void;
   onUngroupSelection: (ids: string[]) => void;
   onDelete: (ids: string[]) => void;
+  turnAction?: { turn: boolean; toggle: () => void };
   onDeleteWaypoint: (shapeId: string, waypointIndex: number) => void;
 }
 
@@ -79,9 +80,11 @@ export function CanvasContextMenuContent({
   onRotate,
   onUngroupSelection,
   onDelete,
+  turnAction,
   onDeleteWaypoint,
 }: CanvasContextMenuContentProps) {
   const t = useTranslations("editor.contextMenu");
+  const pointLabels = useTranslations("editor.raceLinePoint");
   const tActions = useTranslations("inspector.actions");
   const tCommon = useTranslations("common");
   const { data: authSession } = authClient.useSession();
@@ -140,6 +143,16 @@ export function CanvasContextMenuContent({
                 {t("addWaypoint")}
               </ContextMenuItem>
             )}
+          {turnAction && (
+            <ContextMenuItem
+              onClick={() => {
+                turnAction.toggle();
+                onClose();
+              }}
+            >
+              {pointLabels(turnAction.turn ? "makePoint" : "makeTurn")}
+            </ContextMenuItem>
+          )}
           {contextMenu.editablePolylineId &&
             contextMenu.deleteWaypointIndex !== null && (
               <ContextMenuItem

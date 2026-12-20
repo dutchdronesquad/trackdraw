@@ -1,5 +1,6 @@
+import { DEFAULT_TURN_RADIUS, isTurn } from "@/lib/track/turns";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { CornerUpRight, Diamond, Minus, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { MeasurementNum } from "@/components/inspector/shared";
@@ -18,12 +19,20 @@ export function positionPointMenu(
   y: number,
   width: number,
   height: number,
-  rail: boolean
+  rail: boolean,
+  preferred?: "above" | "left"
 ) {
   const w = element.offsetWidth,
     h = element.offsetHeight;
-  const left = rail ? (x + w + 24 <= width ? x + 20 : x - w - 20) : x - w / 2;
-  const top = rail ? y - h / 2 : y + h + 26 <= height ? y + 20 : y - h - 20;
+  const placeLeft = (preferred === "left" && x > w + 24) || x + w + 24 > width;
+  const left = rail ? (placeLeft ? x - w - 20 : x + 20) : x - w / 2;
+  const top = rail
+    ? y - h / 2
+    : preferred === "above" && y >= h + 26
+      ? y - h - 20
+      : y + h + 26 <= height
+        ? y + 20
+        : y - h - 20;
   element.style.transform = `translate(${Math.round(Math.max(6, Math.min(width - w - 6, left)))}px,${Math.round(Math.max(6, Math.min(height - h - 6, top)))}px)`;
 }
 
@@ -78,9 +87,16 @@ export function RaceLinePointMenu({
       anchor.y,
       anchor.width,
       anchor.height,
-      false
+      false,
+      point &&
+        isTurn(point) &&
+        (path.points[idx - 1] ?? path.points.at(-1)!).y +
+          (path.points[idx + 1] ?? path.points[0]).y >=
+          2 * point.y
+        ? "above"
+        : undefined
     );
-  }, [anchor, mobile, obstacle]);
+  }, [anchor, mobile, obstacle, point, path, idx]);
   if (!point || path.locked) return null;
   const change = (height: number) =>
     update(path.id, idx, { z: Math.max(0, +height.toFixed(2)) });
@@ -124,51 +140,107 @@ export function RaceLinePointMenu({
       </div>
     </div>
   );
-  const controls = (
+  const turn = isTurn(point);
+  const canTurn =
+    path.points.length >= 3 &&
+    (path.closed || (idx > 0 && idx < path.points.length - 1));
+  const radius = point.turnRadius ?? DEFAULT_TURN_RADIUS;
+  const changeRadius = (r: number) =>
+    update(path.id, idx, { turnRadius: Math.max(0.1, +r.toFixed(1)) });
+  const toggleLabel = t(turn ? "makePoint" : "makeTurn");
+  const radiusControls = turn && (
     <div className="flex items-center gap-1">
       <Button
         size="icon"
         variant="ghost"
         className={action}
-        aria-label={t("lower")}
-        disabled={z <= 0}
-        onClick={(e) => change(z - (e.shiftKey ? 0.5 : 0.1))}
+        aria-label={t("reduceRadius")}
+        disabled={radius <= 0.1}
+        onClick={() => changeRadius(radius - 0.1)}
       >
         <Minus />
       </Button>
-      <span className="size-2 rounded-full" style={{ background: color }} />
-      <div className="w-14">
-        <MeasurementNum
-          key={idx}
-          valueMeters={z}
-          unitSystem={unitSystem}
-          ariaLabel={t("height")}
-          minMeters={0}
-          onChange={change}
-        />
-      </div>
-      <span className="text-xs">{unitSystem === "metric" ? "m" : "ft"}</span>
+      <span
+        className="min-w-16 text-center text-xs font-medium tabular-nums"
+        title={t("radius")}
+      >
+        R {unitSystem === "metric" ? radius.toFixed(1) + " m" : measure(radius)}
+      </span>
       <Button
         size="icon"
         variant="ghost"
         className={action}
-        aria-label={t("raise")}
-        onClick={(e) => change(z + (e.shiftKey ? 0.5 : 0.1))}
+        aria-label={t("increaseRadius")}
+        onClick={() => changeRadius(radius + 0.1)}
       >
         <Plus />
       </Button>
-      <div className="bg-border h-6 w-px" />
-      <Button
-        size="icon"
-        variant="ghost"
-        className={action + " text-destructive"}
-        aria-label={t("delete")}
-        disabled={path.points.length <= 2}
-        onClick={() => remove(path.id, idx)}
-      >
-        <Trash2 />
-      </Button>
     </div>
+  );
+  const controls = (
+    <>
+      {radiusControls}
+      <div className="flex items-center gap-1">
+        {(canTurn || turn) && (
+          <Button
+            size="icon"
+            variant="ghost"
+            title={toggleLabel}
+            aria-label={toggleLabel}
+            className={action}
+            onClick={() =>
+              update(path.id, idx, {
+                turnRadius: turn ? undefined : DEFAULT_TURN_RADIUS,
+              })
+            }
+          >
+            {turn ? <Diamond /> : <CornerUpRight />}
+          </Button>
+        )}
+        <Button
+          size="icon"
+          variant="ghost"
+          className={action}
+          aria-label={t("lower")}
+          disabled={z <= 0}
+          onClick={(e) => change(z - (e.shiftKey ? 0.5 : 0.1))}
+        >
+          <Minus />
+        </Button>
+        <span className="size-2 rounded-full" style={{ background: color }} />
+        <div className="w-14">
+          <MeasurementNum
+            key={idx}
+            valueMeters={z}
+            unitSystem={unitSystem}
+            ariaLabel={t("height")}
+            minMeters={0}
+            onChange={change}
+          />
+        </div>
+        <span className="text-xs">{unitSystem === "metric" ? "m" : "ft"}</span>
+        <Button
+          size="icon"
+          variant="ghost"
+          className={action}
+          aria-label={t("raise")}
+          onClick={(e) => change(z + (e.shiftKey ? 0.5 : 0.1))}
+        >
+          <Plus />
+        </Button>
+        <div className="bg-border h-6 w-px" />
+        <Button
+          size="icon"
+          variant="ghost"
+          className={action + " text-destructive"}
+          aria-label={t("delete")}
+          disabled={path.points.length <= 2}
+          onClick={() => remove(path.id, idx)}
+        >
+          <Trash2 />
+        </Button>
+      </div>
+    </>
   );
   return (
     <>

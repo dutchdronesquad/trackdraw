@@ -1,3 +1,4 @@
+import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { Line as DreiLine } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -441,8 +442,51 @@ export function PolylineElevationHandles3D({
     return waypoint?.shapeId === path.id ? waypoint.idx : null;
   });
 
+  const turn = useMemo(
+    () =>
+      selected?.shapeId === path.id
+        ? deriveTurns(path.points, path.closed)[selected.idx]
+        : null,
+    [selected, path]
+  );
+  const level = (turn?.center.z ?? 0) + POLYLINE_3D_HEIGHT_OFFSET;
   return (
     <group>
+      {turn && (
+        <>
+          <DreiLine
+            color="#8b5cf6"
+            dashed
+            dashSize={0.16}
+            gapSize={0.12}
+            raycast={() => null}
+            points={Array.from(
+              { length: 97 },
+              (_, i): [number, number, number] => [
+                turn.center.x + turn.radius * Math.cos((i * Math.PI) / 48),
+                level,
+                turn.center.y + turn.radius * Math.sin((i * Math.PI) / 48),
+              ]
+            )}
+          />
+          <DreiLine
+            color="#8b5cf6"
+            raycast={() => null}
+            points={[
+              [turn.center.x, level, turn.center.y],
+              [turn.exit[0].x, level, turn.exit[0].y],
+            ]}
+          />
+          {[turn.center, turn.entry[0], turn.exit[turn.exit.length - 1]].map(
+            (p, i) => (
+              <mesh key={i} raycast={() => null} position={[p.x, level, p.y]}>
+                <sphereGeometry args={[0.085, 12, 8]} />
+                <meshBasicMaterial color="#8b5cf6" />
+              </mesh>
+            )
+          )}
+        </>
+      )}
       {path.points.map((point, index) => {
         const pointHeight = Math.max(point.z ?? 0, 0);
         const tint = palette(pointHeight);
@@ -528,14 +572,22 @@ export function PolylineElevationHandles3D({
 
             <group position={[point.x, handleY, point.y]}>
               <mesh raycast={() => null}>
-                <sphereGeometry args={[gripRadius, 20, 16]} />
+                {isTurn(point) ? (
+                  <octahedronGeometry args={[gripRadius * 1.6]} />
+                ) : (
+                  <sphereGeometry args={[gripRadius, 20, 16]} />
+                )}
                 <meshBasicMaterial
                   color={isHighlighted ? tint : "#fff"}
                   toneMapped={false}
                 />
               </mesh>
               <mesh raycast={() => null}>
-                <sphereGeometry args={[gripRadius * 1.35, 20, 16]} />
+                {isTurn(point) ? (
+                  <octahedronGeometry args={[gripRadius * 1.35 * 1.6]} />
+                ) : (
+                  <sphereGeometry args={[gripRadius * 1.35, 20, 16]} />
+                )}
                 <meshBasicMaterial
                   color={isHighlighted ? "#fff" : tint}
                   side={THREE.BackSide}

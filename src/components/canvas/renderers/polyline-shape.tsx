@@ -1,3 +1,6 @@
+import { deriveTurns, isTurn } from "@/lib/track/turns";
+import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
+import { formatMeasurement } from "@/lib/track/units";
 import { useEditor } from "@/store/editor";
 import {
   nearestRaceLinePoint,
@@ -7,7 +10,7 @@ import {
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { HeightRaceLine } from "@/components/canvas/renderers/HeightRaceLine";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Circle, Group, Line } from "react-konva";
+import { Circle, Group, Line, Text, Rect } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { Vector2d } from "konva/lib/types";
@@ -458,6 +461,16 @@ export function PolylineShapeContent({
     ]
   );
 
+  const { unitSystem } = useMeasurementUnitSystem();
+  const turn = useMemo(
+    () =>
+      effectiveVertexSel?.shapeId === path.id &&
+      path.points[effectiveVertexSel.idx] &&
+      isTurn(path.points[effectiveVertexSel.idx])
+        ? deriveTurns(path.points, path.closed)[effectiveVertexSel.idx]
+        : null,
+    [path, effectiveVertexSel]
+  );
   if (!pointsPxMemo.length) return null;
 
   const palette = raceLinePalette(path);
@@ -611,6 +624,68 @@ export function PolylineShapeContent({
             </Group>
           );
         })()}
+      {canSelectPath && turn && (
+        <Group listening={false}>
+          <Circle
+            x={turn.center.x * designPpm}
+            y={turn.center.y * designPpm}
+            radius={turn.radius * designPpm}
+            stroke="#8b5cf6"
+            dash={[5 / viewportScale, 4 / viewportScale]}
+            strokeWidth={1.5 / viewportScale}
+          />
+          <Line
+            stroke="#8b5cf6"
+            strokeWidth={1.5 / viewportScale}
+            points={[
+              turn.center.x * designPpm,
+              turn.center.y * designPpm,
+              turn.exit[0].x * designPpm,
+              turn.exit[0].y * designPpm,
+            ]}
+          />
+          {[turn.center, turn.entry[0], turn.exit[turn.exit.length - 1]].map(
+            (p, i) => (
+              <Circle
+                key={i}
+                x={p.x * designPpm}
+                y={p.y * designPpm}
+                radius={3 / viewportScale}
+                fill="#8b5cf6"
+                stroke="white"
+                strokeWidth={1 / viewportScale}
+              />
+            )
+          )}
+          <Group
+            x={turn.center.x * designPpm}
+            y={turn.center.y * designPpm}
+            scaleX={1 / viewportScale}
+            scaleY={1 / viewportScale}
+          >
+            <Rect
+              x={7}
+              y={-10}
+              width={66}
+              height={20}
+              cornerRadius={5}
+              fill="#172033"
+            />
+            <Text
+              x={7}
+              y={-6}
+              width={66}
+              align="center"
+              fontSize={12}
+              fill="white"
+              text={
+                "R " +
+                formatMeasurement(turn.radius, unitSystem, { precision: 1 })
+              }
+            />
+          </Group>
+        </Group>
+      )}
       {canSelectPath &&
         path.points.map((point, index) => {
           const x = m2px(point.x, designPpm);
@@ -684,17 +759,33 @@ export function PolylineShapeContent({
                   opacity={0.001}
                 />
               )}
-              <Circle
-                x={isMobile ? 0 : x}
-                y={isMobile ? 0 : y}
-                radius={hovered ? waypointRadius * 1.6 : waypointRadius}
-                shadowColor={active ? tint : undefined}
-                shadowBlur={active ? 10 : 0}
-                fill={active ? tint : "#fff"}
-                stroke={active ? "#fff" : tint}
-                strokeWidth={hovered ? 2.5 : 2}
-                listening={!isMobile}
-              />
+              {isTurn(point) ? (
+                <Rect
+                  x={isMobile ? 0 : x}
+                  y={isMobile ? 0 : y}
+                  rotation={45}
+                  width={10 / viewportScale}
+                  height={10 / viewportScale}
+                  offsetX={5 / viewportScale}
+                  offsetY={5 / viewportScale}
+                  fill={active ? "#8b5cf6" : "white"}
+                  stroke={active ? "white" : "#8b5cf6"}
+                  strokeWidth={2 / viewportScale}
+                  listening={false}
+                />
+              ) : (
+                <Circle
+                  x={isMobile ? 0 : x}
+                  y={isMobile ? 0 : y}
+                  radius={hovered ? waypointRadius * 1.6 : waypointRadius}
+                  shadowColor={active ? tint : undefined}
+                  shadowBlur={active ? 10 : 0}
+                  fill={active ? tint : "#fff"}
+                  stroke={active ? "#fff" : tint}
+                  strokeWidth={hovered ? 2.5 : 2}
+                  listening={!isMobile}
+                />
+              )}
             </Group>
           );
         })}

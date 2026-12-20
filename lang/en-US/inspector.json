@@ -150,6 +150,9 @@
     "closed": "Loop closed",
     "open": "Open",
     "elevation": "Elevation",
+    "turn": "Turn",
+    "addTurn": "Add turn",
+    "turnLimited": "Radius limited to {radius}",
     "route": "On this route",
     "empty": "No obstacles on this route.",
     "point": "Point {index}",
@@ -371,6 +374,13 @@
         "title": "Gate rhythm changes abruptly",
         "problem": "The distance before and after a waypoint changes suddenly, which can make the route feel uneven.",
         "fix": "Reposition nearby waypoints so the spacing changes more gradually."
+      },
+      "turn-radius": {
+        "summary": "{count, plural, one {Turn radius reduced at point {first}} other {# turn radii reduced, starting at point {first}}}",
+        "shortLabel": "Turn radius reduced",
+        "title": "Turn needs more room",
+        "problem": "The requested radius extends beyond a neighbouring point or turn.",
+        "fix": "Reduce the radius or move the points farther apart."
       },
       "rhythm-break": {
         "summary": "{count, plural, one {Short correction segment near waypoint {first}} other {{count} short correction segments, starting near waypoint {first}}}",

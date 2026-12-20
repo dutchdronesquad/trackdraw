@@ -1,3 +1,4 @@
+import { isTurn, turnSegments } from "./turns";
 import type { PolylinePoint, PolylineShape } from "../types";
 
 export function distance2D(
@@ -196,6 +197,11 @@ function smoothPolylinePoints(
     }));
   }
 
+  if (points.some(isTurn))
+    return smoothPolylinePointSegments(
+      points,
+      samplesPerSegmentOrOptions
+    ).flatMap((segment, i) => (i ? segment.slice(1) : segment));
   const segmentCount = getSegmentCount(points, closed);
   const result: PolylinePoint[] = [];
 
@@ -245,6 +251,7 @@ export function smoothPolylinePointSegments(
     return segments;
   }
 
+  const hasTurns = points.some(isTurn);
   const segmentCount = getSegmentCount(points, closed);
   const segments: PolylinePoint[][] = [];
 
@@ -268,7 +275,7 @@ export function smoothPolylinePointSegments(
           p2,
           p3,
           alpha,
-          dimensions
+          hasTurns ? "2d" : dimensions
         )
       );
     }
@@ -277,7 +284,7 @@ export function smoothPolylinePointSegments(
     segments.push(segmentPoints);
   }
 
-  return segments;
+  return hasTurns ? turnSegments(points, closed, segments) : segments;
 }
 
 function withClosedPoint<T extends { x: number; y: number }>(

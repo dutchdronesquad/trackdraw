@@ -125,6 +125,8 @@ export interface TunnelShape extends BaseShape {
 export type TunnelProfile = "rectangle" | "round" | "hexagon";
 
 export interface PolylinePoint {
+  turnRadius?: number; // Requested tangent radius in metres.
+
   x: number;
   y: number;
   z?: number; // meters AGL

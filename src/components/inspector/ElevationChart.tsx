@@ -223,6 +223,7 @@ function formatManeuverRange(maneuver: RouteManeuverDetection, t: Translate) {
 
 function isWarningKind(kind: RouteWarningKind) {
   return (
+    kind === "turn-radius" ||
     kind === "hairpin" ||
     kind === "steep" ||
     kind === "close-points" ||
@@ -232,6 +233,7 @@ function isWarningKind(kind: RouteWarningKind) {
 }
 
 const WARNING_SUMMARY_PRIORITY: Partial<Record<RouteWarningKind, number>> = {
+  "turn-radius": 0,
   "close-points": 1,
   steep: 2,
   hairpin: 3,

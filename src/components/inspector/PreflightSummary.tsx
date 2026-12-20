@@ -23,6 +23,8 @@ function getRouteWarningLabel(
       return t("elevationChart.warnings.stub.shortLabel");
     case "steep":
       return t("elevationChart.warnings.steep.shortLabel");
+    case "turn-radius":
+      return t("elevationChart.warnings.turn-radius.shortLabel");
     case "hairpin":
       return t("elevationChart.warnings.hairpin.shortLabel");
     case "close-points":

@@ -20,7 +20,7 @@ export const HeightRaceLine = memo(function HeightRaceLine({
   const dark = useTheme() === "dark";
   const foreground = dark ? "#ffffff" : "#0f172a";
   const strokes = useMemo(() => raceLineStrokes(path, ppm), [path, ppm]);
-  const first = path.points[0];
+  const first = getPolyline2DDerived(path).smoothPoints[0];
   const width = ppm * (path.strokeWidth ?? DEFAULT_POLYLINE_STROKE_WIDTH);
   const size = Math.max(6, width * 1.6);
   const start = t("raceLineStart");

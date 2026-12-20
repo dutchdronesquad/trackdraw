@@ -97,6 +97,7 @@ function arePolylinePointsEqual(a: PolylinePoint[], b: PolylinePoint[]) {
     return (
       point.x === other.x &&
       point.y === other.y &&
+      point.turnRadius === other.turnRadius &&
       (point.z ?? 0) === (other.z ?? 0)
     );
   });
