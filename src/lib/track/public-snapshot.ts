@@ -38,7 +38,6 @@ const shapeFields = new Set([
   "closed",
   "strokeWidth",
   "showArrows",
-  "colorMode",
   "arrowSpacing",
   "smooth",
 ]);

@@ -1,19 +1,15 @@
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { HeightRaceLine } from "@/components/canvas/renderers/HeightRaceLine";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Arrow, Circle, Group, Line } from "react-konva";
+import { Circle, Group, Line } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { Vector2d } from "konva/lib/types";
 import {
-  getPolyline2DDerived,
-  getRouteWarningSegmentColor,
-  getPolylineRouteWarningSegmentVisuals,
   getPolylineSmoothSegmentPointsPx,
   getPolylineSmoothPointsPx,
 } from "@/lib/track/polyline-derived";
 import { isTouchLikeEvent } from "@/lib/canvas/shared";
-import { zToColor } from "@/lib/track/alt";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import { m2px, px2m } from "@/lib/track/units";
 import type { PolylinePoint, PolylineShape } from "@/lib/types";
@@ -24,7 +20,6 @@ export interface PolylineShapeContentProps {
   dragSnapRef: React.RefObject<boolean>;
   effectiveVertexSel: { shapeId: string; idx: number } | null;
   hoveredWaypoint: { shapeId: string; idx: number } | null;
-  isPrimaryPolyline: boolean;
   isMobile: boolean;
   isSelected: boolean;
   onPathContextMenu?: (segmentIndex: number) => void;
@@ -51,8 +46,6 @@ export interface PolylineShapeContentProps {
   setVertexSel: (value: { shapeId: string; idx: number } | null) => void;
   setPolylinePoints: (id: string, points: PolylinePoint[]) => void;
   viewportScale: number;
-  zmax: number;
-  zmin: number;
 }
 
 function startAnimationLoop(
@@ -74,7 +67,6 @@ export function PolylineShapeContent({
   dragSnapRef,
   effectiveVertexSel,
   hoveredWaypoint,
-  isPrimaryPolyline,
   isMobile,
   isSelected,
   onPathContextMenu,
@@ -89,8 +81,6 @@ export function PolylineShapeContent({
   setVertexSel,
   setPolylinePoints,
   viewportScale,
-  zmax,
-  zmin,
 }: PolylineShapeContentProps) {
   const [previewPoints, setPreviewPoints] = useState<PolylinePoint[] | null>(
     null
@@ -128,26 +118,10 @@ export function PolylineShapeContent({
   const selectionStrokePx = isMobile
     ? Math.max(22, minSelectionStrokePx, strokePx + 18)
     : Math.max(14, minSelectionStrokePx, strokePx + 10);
-  const polylineMetrics = useMemo(
-    () => getPolyline2DDerived(displayPath),
-    [displayPath]
-  );
-  const warningSegments = useMemo(
-    () => getPolylineRouteWarningSegmentVisuals(displayPath),
-    [displayPath]
-  );
-  const warningKindBySegment = useMemo(
-    () =>
-      new Map(
-        warningSegments.map((segment) => [segment.segmentIndex, segment.kind])
-      ),
-    [warningSegments]
-  );
   const smoothSegmentPx = useMemo(
     () => getPolylineSmoothSegmentPointsPx(displayPath, designPpm),
     [designPpm, displayPath]
   );
-  const showWarningVisuals = isPrimaryPolyline || isSelected;
   const pointsPxMemo = useMemo(() => {
     const basePoints =
       displayPath.closed && displayPath.points.length > 1
@@ -163,11 +137,6 @@ export function PolylineShapeContent({
     () => getPolylineSmoothPointsPx(displayPath, designPpm),
     [designPpm, displayPath]
   );
-  const shouldRenderPerSegment =
-    (showWarningVisuals && warningSegments.length > 0) ||
-    (isSelected && selectedSegmentIndex !== null);
-  const arrowMarkers = polylineMetrics.arrowMarkers;
-  const color = displayPath.color ?? "#3b82f6";
   const waypointRadius = Math.max(4, m2px(0.08, designPpm));
   const waypointDesktopHitRadius = Math.max(10, waypointRadius * 2.35);
   const waypointTouchRadius = isMobile
@@ -579,84 +548,11 @@ export function PolylineShapeContent({
           listening={false}
         />
       )}
-      {palette ? (
-        <HeightRaceLine
-          viewportScale={viewportScale}
-          path={displayPath}
-          ppm={designPpm}
-          width={strokePx}
-        />
-      ) : (
-        <Group listening={false}>
-          {shouldRenderPerSegment ? (
-            smoothSegmentPx.map((points, segmentIndex) => {
-              if (!points || points.length < 4) return null;
-              const warningKind = warningKindBySegment.get(segmentIndex);
-              const baseStroke = path.color
-                ? color
-                : zToColor(path.points.at(0)?.z ?? 0, zmin, zmax);
-              const stroke = getRouteWarningSegmentColor(
-                warningKind,
-                baseStroke
-              );
-
-              return (
-                <Line
-                  key={`${path.id}-segment-${segmentIndex}`}
-                  points={points}
-                  stroke={stroke}
-                  strokeWidth={strokePx}
-                  lineCap="round"
-                  lineJoin="round"
-                  opacity={0.92}
-                />
-              );
-            })
-          ) : (
-            <Line
-              points={displayPts}
-              stroke={
-                path.color
-                  ? color
-                  : zToColor(path.points.at(0)?.z ?? 0, zmin, zmax)
-              }
-              strokeWidth={strokePx}
-              lineCap="round"
-              lineJoin="round"
-              opacity={0.92}
-            />
-          )}
-          {arrowMarkers.map((marker, index) => {
-            const arrowLength = Math.max(12, strokePx * 7);
-            const tailLength = arrowLength * 0.55;
-            const x = m2px(marker.x, designPpm);
-            const y = m2px(marker.y, designPpm);
-            const dx = Math.cos(marker.angle);
-            const dy = Math.sin(marker.angle);
-
-            return (
-              <Arrow
-                key={`${path.id}-flow-${index}`}
-                points={[
-                  x - dx * tailLength * 0.5,
-                  y - dy * tailLength * 0.5,
-                  x + dx * tailLength,
-                  y + dy * tailLength,
-                ]}
-                stroke={color}
-                fill={color}
-                strokeWidth={Math.max(1.2, strokePx * 0.9)}
-                pointerLength={Math.max(8, strokePx * 2.8)}
-                pointerWidth={Math.max(7, strokePx * 2.2)}
-                opacity={0.82}
-                lineCap="round"
-                lineJoin="round"
-                pointerAtEnding
-              />
-            );
-          })}
-        </Group>
-      )}
+      <HeightRaceLine
+        path={displayPath}
+        ppm={designPpm}
+        viewportScale={viewportScale}
+      />
       {canSelectPath &&
         isMobile &&
         selectedSegmentIndex !== null &&
@@ -689,7 +585,7 @@ export function PolylineShapeContent({
         displayPath.points.map((point, index) => {
           const x = m2px(point.x, designPpm);
           const y = m2px(point.y, designPpm);
-          const tint = palette?.(point.z ?? 0);
+          const tint = palette(point.z ?? 0);
           const active =
             effectiveVertexSel &&
             effectiveVertexSel.shapeId === path.id &&
@@ -759,29 +655,9 @@ export function PolylineShapeContent({
                 y={isMobile ? 0 : y}
                 radius={hovered ? waypointRadius * 1.6 : waypointRadius}
                 shadowColor={active ? tint : undefined}
-                shadowBlur={active && tint ? 10 : 0}
-                fill={
-                  tint
-                    ? active
-                      ? tint
-                      : "#fff"
-                    : active
-                      ? "#3b82f6"
-                      : hovered
-                        ? "#f59e0b"
-                        : "#1e293b"
-                }
-                stroke={
-                  tint
-                    ? active
-                      ? "#fff"
-                      : tint
-                    : active
-                      ? "#ffffff"
-                      : hovered
-                        ? "#ffffff"
-                        : "#3b82f6"
-                }
+                shadowBlur={active ? 10 : 0}
+                fill={active ? tint : "#fff"}
+                stroke={active ? "#fff" : tint}
                 strokeWidth={hovered ? 2.5 : 2}
                 listening={!isMobile}
               />

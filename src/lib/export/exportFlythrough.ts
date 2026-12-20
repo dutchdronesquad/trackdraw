@@ -50,9 +50,6 @@ const THEME = {
     gridSection: 0x6f8498,
     gridCellThickness: 0.45,
     gridSectionThickness: 0.8,
-    routeColor: "#93c5fd",
-    routeEmissive: "#60a5fa",
-    routeEmissiveIntensity: 0.8,
   },
   light: {
     bg: "#e4f0fa",
@@ -68,9 +65,6 @@ const THEME = {
     gridSection: 0x526f8b,
     gridCellThickness: 0.75,
     gridSectionThickness: 1.0,
-    routeColor: "#1d4ed8",
-    routeEmissive: "#1e40af",
-    routeEmissiveIntensity: 0.15,
   },
 } as const;
 
@@ -525,13 +519,7 @@ export function exportFlythrough(
     colorRaceLineTube(geometry, polyline, FPV_PATH_HEIGHT_OFFSET);
     const tube = new THREE.Mesh(
       geometry,
-      polyline.colorMode === "height"
-        ? new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
-        : new THREE.MeshStandardMaterial({
-            color: t.routeColor,
-            emissive: t.routeEmissive,
-            emissiveIntensity: t.routeEmissiveIntensity,
-          })
+      new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
     );
     scene.add(tube);
 

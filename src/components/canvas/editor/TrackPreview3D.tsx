@@ -40,7 +40,6 @@ import type {
 import {
   selectDesignShapes,
   selectHasPath,
-  selectPrimaryPolyline,
   selectSelectedPolyline,
   selectShapeRecordMap,
 } from "@/store/selectors";
@@ -404,7 +403,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const groundMarkers = useGroundMarkerPreview(designShapes, field);
     useCatalogTextureWarmup(designShapes);
     const hasPath = useEditor(selectHasPath);
-    const primaryPolyline = useEditor(selectPrimaryPolyline);
     const shapeById = useEditor(selectShapeRecordMap);
     const selectedPolyline = useEditor(selectSelectedPolyline);
     const editableSelectedPolyline =
@@ -616,7 +614,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             {shapes.map((shape) => (
               <Suspense key={shape.id} fallback={null}>
                 <MemoShape3D
-                  isPrimaryPolyline={primaryPolyline?.id === shape.id}
                   isSelected={selectedIdSet.has(shape.id)}
                   onSelect={handleShapeSelect}
                   theme={t}

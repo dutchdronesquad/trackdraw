@@ -51,27 +51,15 @@ function getExportGridStepPx(gridStepMeters: number, ppm: number) {
 
 const shapeToSvgDispatch: Record<
   ShapeKind,
-  (
-    shape: Shape,
-    ppm: number,
-    primaryPolylineId: string | null,
-    index: number,
-    theme: ExportTheme
-  ) => string
+  (shape: Shape, ppm: number, index: number, theme: ExportTheme) => string
 > = {
   barrier: (shape, ppm) => barrierToSvg(shape as BarrierShape, ppm),
   gate: (shape, ppm) => gateToSvg(shape as GateShape, ppm),
   flag: (shape, ppm) => flagToSvg(shape as FlagShape, ppm),
   cone: (shape, ppm) => coneToSvg(shape as ConeShape, ppm),
   label: (shape, ppm) => labelToSvg(shape as LabelShape, ppm),
-  polyline: (shape, ppm, primaryPolylineId, index, theme) =>
-    polylineToSvg(
-      shape as PolylineShape,
-      ppm,
-      primaryPolylineId === shape.id,
-      index,
-      theme
-    ),
+  polyline: (shape, ppm, index, theme) =>
+    polylineToSvg(shape as PolylineShape, ppm, index, theme),
   startfinish: (shape, ppm) => startfinishToSvg(shape as StartFinishShape, ppm),
   ladder: (shape, ppm) => ladderToSvg(shape as LadderShape, ppm),
   tower: (shape, ppm) => towerToSvg(shape as TowerShape, ppm),
@@ -259,9 +247,6 @@ export function designToSvg(
   }
 
   const shapes = getDesignShapes(design);
-  const primaryPolylineId =
-    shapes.find((shape): shape is PolylineShape => shape.kind === "polyline")
-      ?.id ?? null;
   const shapeBoundsCache = new Map<
     string,
     ReturnType<typeof getNumberedShapeBounds>
@@ -270,13 +255,7 @@ export function designToSvg(
     .map((s, index) => {
       if (isNumberedObstacle(s))
         shapeBoundsCache.set(s.id, getNumberedShapeBounds(s, ppm));
-      return shapeToSvgDispatch[s.kind](
-        s,
-        ppm,
-        primaryPolylineId,
-        index,
-        theme
-      );
+      return shapeToSvgDispatch[s.kind](s, ppm, index, theme);
     })
     .join("\n  ");
   const obstacleNumberMarkup =

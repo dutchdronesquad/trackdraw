@@ -89,8 +89,6 @@
     "positionLabel": "Position",
     "rotationLabel": "Rotation (deg)",
     "colorLabel": "Color",
-    "byHeight": "By height",
-    "solid": "Solid",
     "pickColorAriaLabel": "Pick color",
     "editingSubtitle": "Editing {kind} properties and placement."
   },

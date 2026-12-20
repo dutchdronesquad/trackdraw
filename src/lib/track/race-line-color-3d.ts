@@ -10,7 +10,6 @@ export function colorRaceLineTube(
   heightOffset: number
 ) {
   const palette = raceLinePalette(path);
-  if (!palette) return;
   const { path: curve, tubularSegments, radialSegments } = tube.parameters;
   const colors = new Float32Array(tube.getAttribute("position").count * 3);
   const color = new THREE.Color();

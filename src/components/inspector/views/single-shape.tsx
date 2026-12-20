@@ -21,7 +21,6 @@ import {
   TowerDimensionFields,
   TowerSection,
 } from "@/components/inspector/sections/TowerSection";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { buildCatalogTypePatch } from "@/lib/editor/catalog-type-patch";
 import {
@@ -522,36 +521,7 @@ export function SingleInspectorView({
                 />
               </Row>
             )}
-            {shape.kind === "polyline" ? (
-              <Row label={t("transform.colorLabel")}>
-                <div
-                  role="group"
-                  aria-label={t("transform.colorLabel")}
-                  className="bg-muted flex rounded-md p-0.5"
-                >
-                  {(["height", "solid"] as const).map((mode) => {
-                    const active = (shape.colorMode ?? "solid") === mode;
-                    return (
-                      <Button
-                        key={mode}
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        aria-pressed={active}
-                        className="aria-pressed:bg-background hover:bg-background/70 hover:text-foreground h-8 flex-1 px-2 text-xs aria-pressed:shadow-sm"
-                        onClick={() =>
-                          updateShape(shape.id, { colorMode: mode })
-                        }
-                      >
-                        {mode === "height"
-                          ? t("transform.byHeight")
-                          : t("transform.solid")}
-                      </Button>
-                    );
-                  })}
-                </div>
-              </Row>
-            ) : !hasFixedCatalogColor ? (
+            {shape.kind !== "polyline" && !hasFixedCatalogColor ? (
               <Row label={t("transform.colorLabel")}>
                 <div className="flex items-center gap-2">
                   <label className="group relative block cursor-pointer">

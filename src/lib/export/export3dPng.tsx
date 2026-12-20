@@ -86,9 +86,6 @@ function PresentationScene({
   const started = useRef(false);
   const { gl, scene, camera } = useThree();
   const t = SCENE_3D_THEME[theme];
-  const primary = design.shapeOrder
-    .map((id) => design.shapeById[id])
-    .find((shape) => shape.kind === "polyline");
   useFrame(() => {
     if (started.current || !group.current || ++frames.current < 3) return;
     started.current = true;
@@ -177,7 +174,6 @@ function PresentationScene({
               key={shape.id}
               shape={shape}
               theme={t}
-              isPrimaryPolyline={shape.id === primary?.id}
               isSelected={false}
               onSelect={() => {}}
             />

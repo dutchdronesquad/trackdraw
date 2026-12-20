@@ -39,29 +39,25 @@ describe("Race Line appearance", () => {
     ]);
     expect(raceLineHeightColor(3, 3, 3)).toBe("#2465f5");
   });
-  it.each([undefined, "solid", "height"] as const)(
-    "preserves %s across JSON and sharing",
-    (colorMode) => {
-      const line = colorMode ? { ...path, colorMode } : path;
-      const design = normalizeDesign({
-        ...serializeDesign(createDefaultDesign()),
-        shapes: [line],
-      });
-      for (const copy of [
-        parseDesign(JSON.parse(JSON.stringify(serializeDesign(design)))),
-        decodeDesign(encodeDesign(design)),
-      ]) {
-        const saved = getDesignShapes(copy!)[0] as PolylineShape;
-        expect(saved.colorMode).toBe(colorMode);
-        expect(Boolean(raceLinePalette(saved))).toBe(colorMode === "height");
-        const svg = polylineToSvg(saved, 20);
-        if (colorMode === "height") expect(svg).toContain("linearGradient");
-        else expect(svg).toContain('stroke="#ff0044"');
-      }
+  it("renders old lines by height without replacing their stored color on JSON and share round trips", () => {
+    const design = normalizeDesign({
+      ...serializeDesign(createDefaultDesign()),
+      shapes: [path],
+    });
+    for (const copy of [
+      parseDesign(JSON.parse(JSON.stringify(serializeDesign(design)))),
+      decodeDesign(encodeDesign(design)),
+    ]) {
+      const saved = getDesignShapes(copy!)[0] as PolylineShape;
+      expect(saved.color).toBe(path.color);
+      expect(raceLinePalette(saved)(1)).toBe("#2465f5");
+      const svg = polylineToSvg(saved, 20);
+      expect(svg).toContain("#f97316");
+      expect(svg).not.toContain(path.color);
     }
-  );
+  });
   it("matches the projected stroke, SVG/PNG and every vertex of a 3D ring", () => {
-    const line = { ...path, colorMode: "height" as const };
+    const line = path;
     const [stroke] = raceLineStrokes(line, 20);
     const curve = new THREE.LineCurve3(
       new THREE.Vector3(0, 1.3, 0),

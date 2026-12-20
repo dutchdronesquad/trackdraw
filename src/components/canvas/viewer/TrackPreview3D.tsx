@@ -32,11 +32,7 @@ import { GroundMarkers3D } from "@/components/canvas/preview3d/GroundMarkers3D";
 import { useGroundMarkerPreview } from "@/components/canvas/preview3d/ground-marker-controls";
 import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
 import { useEditor } from "@/store/editor";
-import {
-  selectDesignShapes,
-  selectHasPath,
-  selectPrimaryPolyline,
-} from "@/store/selectors";
+import { selectDesignShapes, selectHasPath } from "@/store/selectors";
 import {
   MemoShape3D,
   ScreenshotHelper,
@@ -78,9 +74,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const field = useEditor((state) => state.track.design.field);
     const shapes = useEditor(selectDesignShapes);
     const groundMarkers = useGroundMarkerPreview(shapes, field);
-    const primaryPolylineId = useEditor(
-      (state) => selectPrimaryPolyline(state)?.id ?? null
-    );
     useCatalogTextureWarmup(shapes);
     const hasPath = useEditor(selectHasPath);
     const theme = useTheme();
@@ -158,7 +151,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         shapes.map((shape) => (
           <Suspense key={shape.id} fallback={null}>
             <MemoShape3D
-              isPrimaryPolyline={primaryPolylineId === shape.id}
               isSelected={focusItemId === shape.id}
               onSelect={handleShapeSelect}
               shape={shape}
@@ -166,7 +158,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             />
           </Suspense>
         )),
-      [focusItemId, handleShapeSelect, primaryPolylineId, shapes, t]
+      [focusItemId, handleShapeSelect, shapes, t]
     );
 
     return (

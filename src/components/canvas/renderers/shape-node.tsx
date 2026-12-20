@@ -29,7 +29,6 @@ export interface TrackShapeNodeProps {
   dragSnapRef: React.RefObject<boolean>;
   effectiveVertexSel: { shapeId: string; idx: number } | null;
   hoveredWaypoint: { shapeId: string; idx: number } | null;
-  isPrimaryPolyline: boolean;
   viewportScale: number;
   selectedSegmentIndex: number | null;
   selectedSegmentPoint: { x: number; y: number } | null;
@@ -75,8 +74,6 @@ export interface TrackShapeNodeProps {
   ) => Vector2d;
   setPolylinePoints: (id: string, points: PolylinePoint[]) => void;
   updateShape: (id: string, patch: Partial<Shape>) => void;
-  zmax: number;
-  zmin: number;
 }
 
 function sameOffset(
@@ -103,7 +100,6 @@ function TrackShapeNodeComponent({
   dragSnapRef,
   effectiveVertexSel,
   hoveredWaypoint,
-  isPrimaryPolyline,
   viewportScale,
   selectedSegmentIndex,
   selectedSegmentPoint,
@@ -130,8 +126,6 @@ function TrackShapeNodeComponent({
   resolveWaypointDragPosition,
   setPolylinePoints,
   updateShape,
-  zmax,
-  zmin,
 }: TrackShapeNodeProps) {
   const getDragPatch = (position: Vector2d): Partial<Shape> => {
     const x = px2m(position.x, designPpm);
@@ -397,7 +391,6 @@ function TrackShapeNodeComponent({
             dragSnapRef={dragSnapRef}
             effectiveVertexSel={effectiveVertexSel}
             hoveredWaypoint={hoveredWaypoint}
-            isPrimaryPolyline={isPrimaryPolyline}
             isMobile={isMobile}
             isSelected={selected}
             onPathContextMenu={(segmentIndex) =>
@@ -414,8 +407,6 @@ function TrackShapeNodeComponent({
             setVertexSel={setVertexSel}
             setPolylinePoints={setPolylinePoints}
             viewportScale={viewportScale}
-            zmax={zmax}
-            zmin={zmin}
           />
         )}
       </Group>
@@ -458,15 +449,12 @@ export const TrackShapeNode = memo(TrackShapeNodeComponent, (prev, next) => {
     prev.isHovered === next.isHovered &&
     prev.mobileMultiSelectEnabled === next.mobileMultiSelectEnabled &&
     prev.isSelected === next.isSelected &&
-    prev.isPrimaryPolyline === next.isPrimaryPolyline &&
     prev.snapEnabled === next.snapEnabled &&
     prev.syncSplitView === next.syncSplitView &&
     prev.selectedSegmentIndex === next.selectedSegmentIndex &&
     samePoint(prev.selectedSegmentPoint, next.selectedSegmentPoint) &&
     prev.selectionCount === next.selectionCount &&
     prev.shape === next.shape &&
-    prev.zmin === next.zmin &&
-    prev.zmax === next.zmax &&
     prevVertexActive === nextVertexActive &&
     prevHoveredWaypoint === nextHoveredWaypoint &&
     sameOffset(prev.groupDragOffsetPx, next.groupDragOffsetPx)

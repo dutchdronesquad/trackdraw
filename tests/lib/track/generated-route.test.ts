@@ -174,7 +174,6 @@ describe("generateRaceLineDraft", () => {
       rotation: 0,
       closed: false,
       smooth: true,
-      colorMode: "height",
       showArrows: true,
       meta: { generatedRoute: true },
     });

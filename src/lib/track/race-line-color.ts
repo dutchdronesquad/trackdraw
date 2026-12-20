@@ -22,7 +22,6 @@ export function raceLineHeightColor(z: number, min: number, max: number) {
 }
 
 export function raceLinePalette(path: PolylineShape) {
-  if (path.colorMode !== "height") return null;
   let min = Infinity,
     max = -Infinity;
   for (const p of path.points) {
@@ -35,7 +34,6 @@ export function raceLinePalette(path: PolylineShape) {
 // Follow each bend instead of projecting a single gradient across the canvas.
 export function raceLineStrokes(path: PolylineShape, ppm: number) {
   const color = raceLinePalette(path);
-  if (!color) return [];
   return getPolyline2DDerived(path).smoothSegmentPoints.flatMap((segment) =>
     segment.slice(1).map((end, i) => {
       const start = segment[i];

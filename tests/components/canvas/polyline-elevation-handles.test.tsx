@@ -36,9 +36,7 @@ function renderHandles(strokeWidth: number, isMobile = false) {
   const geometries = Array.from(
     result.container.querySelectorAll("cylinderGeometry")
   );
-  const grip = geometries.find((geometry) =>
-    geometry.parentElement?.querySelector("meshStandardMaterial")
-  );
+  const grip = result.container.querySelector("sphereGeometry");
   const hit = geometries.find(
     (geometry) =>
       geometry.parentElement?.getAttribute("position")?.split(",")[0] === "1" &&

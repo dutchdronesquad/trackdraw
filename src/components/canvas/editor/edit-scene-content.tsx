@@ -445,19 +445,12 @@ export function PolylineElevationHandles3D({
     <group>
       {path.points.map((point, index) => {
         const pointHeight = Math.max(point.z ?? 0, 0);
-        const tint = palette?.(pointHeight);
+        const tint = palette(pointHeight);
         const isHighlighted =
           activeIndex === index ||
           inspectorHoveredIndex === index ||
-          (Boolean(tint) &&
-            selected?.shapeId === path.id &&
-            selected.idx === index);
+          (selected?.shapeId === path.id && selected.idx === index);
         const isHovered = hoveredIndex === index;
-        const guideColor = isHighlighted
-          ? "#f59e0b"
-          : isHovered
-            ? "#bfdbfe"
-            : "#93c5fd";
         const tubeRadius = Math.max(
           0.02,
           (path.strokeWidth ?? DEFAULT_POLYLINE_STROKE_WIDTH) / 2
@@ -486,11 +479,6 @@ export function PolylineElevationHandles3D({
         const lineTopY = lineCenterY + tubeRadius;
         const handleGap = (isMobile ? 0.04 : 0.025) * gripScale;
         const handleY = lineTopY + gripHeight / 2 + handleGap;
-        const guideHeight = Math.max(0.4 * gripScale, handleY);
-        const ringY = lineCenterY - tubeRadius * 0.25;
-        const ringInnerRadius = tubeRadius * 0.35;
-        const ringOuterRadius = tubeRadius * 0.72;
-        const hoverDiscRadius = tubeRadius * 0.82;
         const touchTargetRadius = isMobile ? 0.38 : gripRadius + 0.06;
         const touchTargetHeight = isMobile ? 0.58 : gripHeight;
         return (
@@ -515,153 +503,35 @@ export function PolylineElevationHandles3D({
               />
               <meshBasicMaterial transparent opacity={0} depthWrite={false} />
             </mesh>
-            {tint ? (
-              <group position={[point.x, handleY, point.y]}>
+
+            <group position={[point.x, handleY, point.y]}>
+              <mesh raycast={() => null}>
+                <sphereGeometry args={[gripRadius, 20, 16]} />
+                <meshBasicMaterial
+                  color={isHighlighted ? tint : "#fff"}
+                  toneMapped={false}
+                />
+              </mesh>
+              <mesh raycast={() => null}>
+                <sphereGeometry args={[gripRadius * 1.35, 20, 16]} />
+                <meshBasicMaterial
+                  color={isHighlighted ? "#fff" : tint}
+                  side={THREE.BackSide}
+                  toneMapped={false}
+                />
+              </mesh>
+              {(isHighlighted || isHovered) && (
                 <mesh raycast={() => null}>
-                  <sphereGeometry args={[gripRadius, 20, 16]} />
+                  <sphereGeometry args={[gripRadius * 2, 20, 16]} />
                   <meshBasicMaterial
-                    color={isHighlighted ? tint : "#fff"}
-                    toneMapped={false}
-                  />
-                </mesh>
-                <mesh raycast={() => null}>
-                  <sphereGeometry args={[gripRadius * 1.35, 20, 16]} />
-                  <meshBasicMaterial
-                    color={isHighlighted ? "#fff" : tint}
-                    side={THREE.BackSide}
-                    toneMapped={false}
-                  />
-                </mesh>
-                {(isHighlighted || isHovered) && (
-                  <mesh raycast={() => null}>
-                    <sphereGeometry args={[gripRadius * 2, 20, 16]} />
-                    <meshBasicMaterial
-                      color={tint}
-                      transparent
-                      opacity={0.22}
-                      depthWrite={false}
-                    />
-                  </mesh>
-                )}
-              </group>
-            ) : (
-              <>
-                {" "}
-                <mesh position={[point.x, guideHeight / 2, point.y]}>
-                  <cylinderGeometry
-                    args={[
-                      0.028 * gripScale,
-                      0.028 * gripScale,
-                      guideHeight,
-                      16,
-                    ]}
-                  />
-                  <meshBasicMaterial
-                    color={guideColor}
+                    color={tint}
                     transparent
-                    opacity={isHighlighted ? 0.95 : isHovered ? 0.82 : 0.48}
+                    opacity={0.22}
+                    depthWrite={false}
                   />
                 </mesh>
-                <mesh
-                  position={[point.x, ringY, point.y]}
-                  rotation={[-Math.PI / 2, 0, 0]}
-                >
-                  <ringGeometry args={[ringInnerRadius, ringOuterRadius, 40]} />
-                  <meshBasicMaterial
-                    color={isHighlighted ? "#fbbf24" : "#60a5fa"}
-                    transparent
-                    opacity={isHighlighted ? 0.92 : isHovered ? 0.62 : 0.34}
-                    side={THREE.DoubleSide}
-                  />
-                </mesh>
-                {(isHighlighted || isHovered) && (
-                  <mesh
-                    position={[point.x, ringY + 0.001, point.y]}
-                    rotation={[-Math.PI / 2, 0, 0]}
-                  >
-                    <circleGeometry args={[hoverDiscRadius, 36]} />
-                    <meshBasicMaterial
-                      color={isHighlighted ? "#fbbf24" : "#93c5fd"}
-                      transparent
-                      opacity={isHighlighted ? 0.14 : 0.09}
-                      side={THREE.DoubleSide}
-                      depthWrite={false}
-                    />
-                  </mesh>
-                )}
-                <mesh position={[point.x, handleY, point.y]}>
-                  <cylinderGeometry
-                    args={[gripRadius, gripRadius, gripHeight, 24]}
-                  />
-                  <meshStandardMaterial
-                    color={
-                      isHighlighted
-                        ? "#f59e0b"
-                        : isHovered
-                          ? "#38bdf8"
-                          : "#1e293b"
-                    }
-                    emissive={
-                      isHighlighted
-                        ? "#fbbf24"
-                        : isHovered
-                          ? "#7dd3fc"
-                          : "#60a5fa"
-                    }
-                    emissiveIntensity={
-                      isHighlighted ? 1 : isHovered ? 0.62 : 0.28
-                    }
-                    roughness={0.16}
-                    metalness={0.14}
-                  />
-                </mesh>
-                <mesh
-                  position={[point.x, handleY + gripHeight * 0.22, point.y]}
-                >
-                  <cylinderGeometry
-                    args={[
-                      gripRadius * 0.72,
-                      gripRadius * 0.92,
-                      Math.max(gripHeight * 0.38, 0.05 * gripScale),
-                      24,
-                    ]}
-                  />
-                  <meshStandardMaterial
-                    color={
-                      isHighlighted
-                        ? "#fff3c4"
-                        : isHovered
-                          ? "#f8fbff"
-                          : "#cbd5e1"
-                    }
-                    emissive={
-                      isHighlighted
-                        ? "#fbbf24"
-                        : isHovered
-                          ? "#bae6fd"
-                          : "#93c5fd"
-                    }
-                    emissiveIntensity={
-                      isHighlighted ? 0.7 : isHovered ? 0.38 : 0.16
-                    }
-                    roughness={0.12}
-                    metalness={0.08}
-                  />
-                </mesh>
-                {(isHighlighted || isHovered) && (
-                  <mesh
-                    position={[point.x, handleY + 0.14 * gripScale, point.y]}
-                  >
-                    <sphereGeometry args={[0.05 * gripScale, 16, 16]} />
-                    <meshBasicMaterial
-                      color={isHighlighted ? "#fbbf24" : "#60a5fa"}
-                      transparent
-                      opacity={0.95}
-                    />
-                  </mesh>
-                )}
-              </>
-            )}
+              )}
+            </group>
           </group>
         );
       })}

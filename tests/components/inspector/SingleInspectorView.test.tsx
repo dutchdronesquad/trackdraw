@@ -79,17 +79,13 @@ beforeEach(() => {
 
 describe("SingleInspectorView Race Line appearance", () => {
   afterEach(cleanup);
-  it("shows legacy lines as solid and changes only the color mode", async () => {
-    const user = userEvent.setup();
-    const { updateShape } = renderSingleInspector({
+  it("omits color controls even when a Race Line has a saved color", () => {
+    renderSingleInspector({
       id: "old",
       ...polylineDraft({ color: "#abcd12" }),
     });
-    expect(
-      screen.getByRole("button", { name: "Solid" }).getAttribute("aria-pressed")
-    ).toBe("true");
-    await user.click(screen.getByRole("button", { name: "By height" }));
-    expect(updateShape).toHaveBeenCalledWith("old", { colorMode: "height" });
+    expect(screen.queryByRole("group", { name: "Color" })).toBeNull();
+    expect(screen.queryByLabelText("Pick color")).toBeNull();
   });
 });
 describe("SingleInspectorView race timing controls", () => {

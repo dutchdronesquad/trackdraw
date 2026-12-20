@@ -145,7 +145,6 @@ function SelectionMarker3D({ shape }: { shape: Shape }) {
 }
 
 function Shape3D({
-  isPrimaryPolyline,
   isSelected,
   onSelect,
   shape,
@@ -154,7 +153,6 @@ function Shape3D({
   elevationOverrideRef,
   theme,
 }: {
-  isPrimaryPolyline: boolean;
   isSelected: boolean;
   onSelect: (event: ThreeEvent<MouseEvent>, shapeId: string) => void;
   shape: Shape;
@@ -207,12 +205,7 @@ function Shape3D({
     case "polyline":
       return (
         <group onClick={(event) => onSelect(event, shape.id)}>
-          <RaceLine3D
-            isPrimary={isPrimaryPolyline}
-            shape={shape}
-            selected={isSelected}
-            theme={theme}
-          />
+          <RaceLine3D shape={shape} theme={theme} />
           {isSelected && <SelectionMarker3D shape={shape} />}
         </group>
       );
@@ -285,7 +278,6 @@ export const MemoShape3D = memo(
   Shape3D,
   (prev, next) =>
     prev.shape === next.shape &&
-    prev.isPrimaryPolyline === next.isPrimaryPolyline &&
     prev.isSelected === next.isSelected &&
     prev.onSelect === next.onSelect &&
     prev.outerRef === next.outerRef &&

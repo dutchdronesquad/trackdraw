@@ -44,7 +44,6 @@ export const labelShape = baseShape.extend({
 
 export const polylineShape = baseShape.extend({
   kind: z.literal("polyline"),
-  colorMode: z.enum(["height", "solid"]).optional(),
   points: z.array(vec3).min(2),
   closed: z.boolean().optional(),
   strokeWidth: z.number().positive().optional(),

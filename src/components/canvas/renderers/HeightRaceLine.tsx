@@ -1,3 +1,4 @@
+import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import { memo, useMemo } from "react";
 import { Group, Line, Shape, Text, Rect } from "react-konva";
 import { useTranslations } from "use-intl";
@@ -9,12 +10,10 @@ import type { PolylineShape } from "@/lib/types";
 export const HeightRaceLine = memo(function HeightRaceLine({
   path,
   ppm,
-  width,
   viewportScale,
 }: {
   path: PolylineShape;
   ppm: number;
-  width: number;
   viewportScale: number;
 }) {
   const t = useTranslations("shapes");
@@ -22,6 +21,7 @@ export const HeightRaceLine = memo(function HeightRaceLine({
   const foreground = dark ? "#ffffff" : "#0f172a";
   const strokes = useMemo(() => raceLineStrokes(path, ppm), [path, ppm]);
   const first = path.points[0];
+  const width = ppm * (path.strokeWidth ?? DEFAULT_POLYLINE_STROKE_WIDTH);
   const size = Math.max(6, width * 1.6);
   const start = t("raceLineStart");
   const labelWidth = 20 + start.length * 7;
