@@ -25,15 +25,12 @@ import {
 import { useTranslations } from "use-intl";
 import Inspector from "@/components/inspector/Inspector";
 import { MultiSelectOverlay } from "@/components/editor/mobile/MultiSelectOverlay";
-import { PathBuilderOverlay } from "@/components/editor/mobile/PathBuilderOverlay";
 import { ToolsControls } from "@/components/editor/mobile/ToolsControls";
 import { ViewControls } from "@/components/editor/mobile/ViewControls";
 import { MobileDrawer } from "@/components/MobileDrawer";
-import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import type { EditorTool, Translate } from "@/lib/editor/tool-registry";
 import { getEditorMobilePanelsViewModel } from "@/lib/editor/mobile/view-model";
 import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
-import { formatMeasurement } from "@/lib/track/units";
 import { cn } from "@/lib/utils";
 
 export type EditorViewportTab = "2d" | "3d";
@@ -42,12 +39,7 @@ interface EditorMobilePanelsProps {
   activeTool: EditorTool;
   activePlacementElementId: Partial<Record<EditorTool, TrackElementCatalogId>>;
   activePresetLabel?: string | null;
-  draftPathActive: boolean;
-  draftPathClosed: boolean;
-  draftPathLength: number;
-  draftPathPointCount: number;
   hasPath: boolean;
-  pathBuilderPinnedOpen: boolean;
   mobileInspectorOpen: boolean;
   mobileMultiSelectEnabled: boolean;
   snapEnabled: boolean;
@@ -78,12 +70,9 @@ interface EditorMobilePanelsProps {
   onDeleteSelection: () => void;
   onAddWaypoint?: () => void;
   onGroupSelection: () => void;
-  onCancelPath: () => void;
-  onCloseLoop: () => void;
   onDuplicateSelection: () => void;
   onDeleteWaypoint?: () => void;
   onExitMobileMultiSelect: () => void;
-  onFinishPath: () => void;
   onRedo: () => void;
   onToggleSelectionLock: () => void;
   onNudgeSelection: (dx: number, dy: number) => void;
@@ -111,7 +100,6 @@ interface EditorMobilePanelsProps {
   studioHref?: string;
   onUngroupSelection: () => void;
   onUndo: () => void;
-  onUndoPathPoint: () => void;
   onTabChange: (tab: EditorViewportTab) => void;
   canRedo: boolean;
   canUngroupSelection: boolean;
@@ -363,12 +351,7 @@ export function EditorMobilePanels({
   canRedo,
   canUngroupSelection,
   canUndo,
-  draftPathActive,
-  draftPathClosed,
-  draftPathLength,
-  draftPathPointCount,
   hasPath,
-  pathBuilderPinnedOpen,
   mobileInspectorOpen,
   mobileMultiSelectEnabled,
   snapEnabled,
@@ -396,11 +379,8 @@ export function EditorMobilePanels({
   onDeleteSelection,
   onDeleteWaypoint,
   onGroupSelection,
-  onCancelPath,
-  onCloseLoop,
   onDuplicateSelection,
   onExitMobileMultiSelect,
-  onFinishPath,
   onRedo,
   onToggleSelectionLock,
   onFitView,
@@ -424,14 +404,12 @@ export function EditorMobilePanels({
   onStartFlyThrough,
   onUngroupSelection,
   onUndo,
-  onUndoPathPoint,
   onTabChange,
   studioHref = "/studio",
 }: EditorMobilePanelsProps) {
   const t = useTranslations("editor.mobilePanels.editorPanels");
   const tStatusBar = useTranslations("editor.statusBar");
   const tShapes = useTranslations("shapes") as unknown as Translate;
-  const { unitSystem } = useMeasurementUnitSystem();
   const mobileOverlaySurfaceClassName =
     "pointer-events-auto w-full max-w-sm rounded-[1.35rem] border border-white/10 bg-slate-950/86 p-2 text-white shadow-[0_18px_36px_rgba(15,23,42,0.32)] backdrop-blur";
   const [isLandscapeMobile, setIsLandscapeMobile] = useState(false);
@@ -483,22 +461,16 @@ export function EditorMobilePanels({
       mediaQuery.removeEventListener("change", updateLandscapeMobile);
   }, []);
 
-  const {
-    mobileStatusTitle,
-    mobileStatusValue,
-    showPathBuilderOverlay,
-    showQuickAdjustOverlay,
-  } = getEditorMobilePanelsViewModel({
-    activePresetLabel,
-    activeTool,
-    draftPathActive,
-    mobileMultiSelectEnabled,
-    pathBuilderPinnedOpen,
-    readOnly,
-    selectedCount,
-    t: tShapes,
-    tab,
-  });
+  const { mobileStatusTitle, mobileStatusValue, showQuickAdjustOverlay } =
+    getEditorMobilePanelsViewModel({
+      activePresetLabel,
+      activeTool,
+      mobileMultiSelectEnabled,
+      readOnly,
+      selectedCount,
+      t: tShapes,
+      tab,
+    });
   const inspectorHint =
     selectedCount > 0
       ? tStatusBar("selected", { count: selectedCount })
@@ -652,33 +624,6 @@ export function EditorMobilePanels({
             singleSelectedShapeLabel={singleSelectedShapeLabel}
             singleSelectionCanNudge={singleSelectionCanNudge}
             singleSelectionCanRotate={singleSelectionCanRotate}
-          />
-        </div>
-      )}
-
-      {showPathBuilderOverlay && (
-        <div
-          className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
-          style={{
-            bottom: isLandscapeMobile
-              ? "calc(4.55rem + env(safe-area-inset-bottom))"
-              : "calc(5.05rem + env(safe-area-inset-bottom))",
-          }}
-        >
-          <PathBuilderOverlay
-            className={mobileOverlaySurfaceClassName}
-            draftPathClosed={draftPathClosed}
-            draftPathLength={draftPathLength}
-            draftPathLengthLabel={formatMeasurement(
-              draftPathLength,
-              unitSystem,
-              { precision: 1 }
-            )}
-            draftPathPointCount={draftPathPointCount}
-            onCancelPath={onCancelPath}
-            onCloseLoop={onCloseLoop}
-            onFinishPath={onFinishPath}
-            onUndoPathPoint={onUndoPathPoint}
           />
         </div>
       )}

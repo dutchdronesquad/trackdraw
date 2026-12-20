@@ -221,9 +221,15 @@ function findNearestObstaclePathPosition(
   return scanSegments(segments);
 }
 
-function getObstacleNumberingCandidates(design: TrackDesign) {
+function getObstacleNumberingCandidates(
+  design: TrackDesign,
+  draft?: PolylineShape
+) {
   const shapes = getDesignShapes(design);
-  const primaryPolyline = getPrimaryPolyline(design);
+  // A second line must not renumber the primary lap when drawing finishes.
+  const saved = getPrimaryPolyline(design);
+  const primaryPolyline =
+    draft && (!saved || saved.id === draft.id) ? draft : saved;
   const numberedObstacles = shapes.filter(isNumberedObstacle);
   if (!primaryPolyline) {
     return {
@@ -285,9 +291,12 @@ function getSortedMappedCandidates(candidates: ObstacleNumberingCandidate[]) {
     });
 }
 
-export function getObstacleNumberMap(design: TrackDesign) {
+export function getObstacleNumberMap(
+  design: TrackDesign,
+  draft?: PolylineShape
+) {
   const map = new Map<string, number>();
-  const { candidates } = getObstacleNumberingCandidates(design);
+  const { candidates } = getObstacleNumberingCandidates(design, draft);
 
   for (const [index, candidate] of getSortedMappedCandidates(
     candidates

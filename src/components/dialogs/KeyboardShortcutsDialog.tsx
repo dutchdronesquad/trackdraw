@@ -264,7 +264,7 @@ function KeyboardShortcutBrowser({ mobile = false }: { mobile?: boolean }) {
         category: "edit",
         label: t("shortcuts.finishPath"),
         description: t("descriptions.finishPath"),
-        shortcuts: [["Enter"]],
+        shortcuts: [["Enter"], ["Escape"]],
       },
       {
         id: "remove-last-point",
@@ -279,13 +279,6 @@ function KeyboardShortcutBrowser({ mobile = false }: { mobile?: boolean }) {
         label: t("shortcuts.deletePathPoint"),
         description: t("descriptions.deletePathPoint"),
         shortcuts: [["Backspace"], ["Delete"]],
-      },
-      {
-        id: "cancel-draft",
-        category: "edit",
-        label: t("shortcuts.cancelDraft"),
-        description: t("descriptions.cancelDraft"),
-        shortcuts: [["Escape"]],
       },
     ];
     const canvas: ShortcutItem[] = [

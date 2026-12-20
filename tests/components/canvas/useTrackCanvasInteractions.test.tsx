@@ -86,3 +86,34 @@ describe("stage drag ownership", () => {
     expect(params.syncTransform).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("drawing a Race Line", () => {
+  it.each([true, false])(
+    "finishes on the first point without inserting a duplicate (touch %s)",
+    (isMobile) => {
+      const params = interactionParams();
+      params.activeTool = "polyline";
+      params.isMobile = isMobile;
+      params.draftPath = [
+        { x: 2, y: 2 },
+        { x: 8, y: 4 },
+        { x: 10, y: 12 },
+      ];
+      const stage = {
+        getRelativePointerPosition: () => ({ x: 48, y: 48 }),
+      } as unknown as Stage;
+      params.stageRef.current = stage;
+      const { result } = renderHook(() => useTrackCanvasInteractions(params));
+      act(() => {
+        if (isMobile) result.current.onTap({ target: stage });
+        else
+          result.current.onMouseDown({
+            target: stage,
+            evt: new MouseEvent("mousedown", { button: 0, detail: 1 }),
+          });
+      });
+      expect(params.finalizePath).toHaveBeenCalledExactlyOnceWith(true);
+      expect(params.setDraftPath).not.toHaveBeenCalled();
+    }
+  );
+});

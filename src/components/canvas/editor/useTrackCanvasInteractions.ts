@@ -5,6 +5,7 @@ import type { Vector2d } from "konva/lib/types";
 import {
   buildCursorState,
   buildSnapIndex,
+  getDraftCloseRadius,
   getPinchCenter,
   getPinchDistance,
   getPinchZoomState,
@@ -169,7 +170,7 @@ export function useTrackCanvasInteractions({
   touchInteractionModeRef,
 }: TrackCanvasInteractionsParams) {
   const snapRadiusMeters = getMagneticSnapRadiusMeters(designField.gridStep);
-  const closeLoopRadiusMeters = Math.max(designField.gridStep * 1.25, 0.9);
+  const closeLoopRadiusMeters = getDraftCloseRadius(designField.gridStep);
   const minWaypointGapMeters = isMobile
     ? Math.max(designField.gridStep * 0.7, 0.45)
     : 0.15;
@@ -629,7 +630,7 @@ export function useTrackCanvasInteractions({
       if (!meters) return;
 
       if (activeTool === "polyline" && !readOnly) {
-        const pos = snapTarget ?? meters;
+        const pos = meters;
         if (shouldCloseDraftLoop(pos)) {
           finalizePath(true);
           touchInteractionModeRef.current = "none";
@@ -702,7 +703,6 @@ export function useTrackCanvasInteractions({
       setSelection,
       shouldCloseDraftLoop,
       shouldSkipDraftPoint,
-      snapTarget,
       lastTouchStagePointRef,
       stageRef,
       suppressTapRef,
@@ -755,7 +755,7 @@ export function useTrackCanvasInteractions({
         }
         const meters = pointerToMeters(pointer, snap, true);
         if (!meters) return;
-        const pos = snapTarget ?? meters;
+        const pos = snap ? (snapTarget ?? meters) : meters;
         if (shouldCloseDraftLoop(pos)) {
           finalizePath(true);
           return;
@@ -798,61 +798,67 @@ export function useTrackCanvasInteractions({
     ]
   );
 
-  const onMouseMove = useCallback(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    if (stage.isDragging()) return;
-    const pointer = stage.getRelativePointerPosition();
-    if (!pointer) return;
+  const onMouseMove = useCallback(
+    (event: { evt: MouseEvent }) => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      if (stage.isDragging()) return;
+      const pointer = stage.getRelativePointerPosition();
+      if (!pointer) return;
 
-    const rawMeters = pointerToMeters(pointer, false);
-    const snappedMeters = pointerToMeters(pointer, true);
-    if (rawMeters && snappedMeters) {
-      const nextCursor = buildCursorState(
-        pointer,
-        rawMeters,
-        snappedMeters,
-        stepPx
-      );
-      const cursorKey = getCursorStateKey(nextCursor);
-      if (cursorKey !== lastCursorKeyRef.current) {
-        lastCursorKeyRef.current = cursorKey;
-        setCursor(nextCursor);
-      }
-      onCursorChange?.(rawMeters);
-
-      if (activeTool === "polyline") {
-        const target = snapEnabled ? findSnapTarget(rawMeters) : null;
-        if ((target?.id ?? null) !== lastSnapTargetIdRef.current) {
-          lastSnapTargetIdRef.current = target?.id ?? null;
-          setSnapTarget(target);
-          onSnapChange?.(target !== null);
+      const rawMeters = pointerToMeters(pointer, false);
+      const snap =
+        activeTool !== "polyline" ||
+        !(event.evt.altKey || event.evt.metaKey || event.evt.shiftKey);
+      const snappedMeters = pointerToMeters(pointer, snap);
+      if (rawMeters && snappedMeters) {
+        const nextCursor = buildCursorState(
+          pointer,
+          rawMeters,
+          snappedMeters,
+          stepPx
+        );
+        const cursorKey = getCursorStateKey(nextCursor);
+        if (cursorKey !== lastCursorKeyRef.current) {
+          lastCursorKeyRef.current = cursorKey;
+          setCursor(nextCursor);
         }
-      } else if (snapTarget) {
-        lastSnapTargetIdRef.current = null;
-        setSnapTarget(null);
-        onSnapChange?.(false);
-      }
-    }
+        onCursorChange?.(rawMeters);
 
-    if (marqueeOriginRef.current && activeTool === "select") {
-      setMarqueeRect(normalizeRect(marqueeOriginRef.current, pointer));
-    }
-  }, [
-    activeTool,
-    findSnapTarget,
-    marqueeOriginRef,
-    onCursorChange,
-    onSnapChange,
-    pointerToMeters,
-    setCursor,
-    setMarqueeRect,
-    setSnapTarget,
-    snapEnabled,
-    snapTarget,
-    stageRef,
-    stepPx,
-  ]);
+        if (activeTool === "polyline") {
+          const target = snap && snapEnabled ? findSnapTarget(rawMeters) : null;
+          if ((target?.id ?? null) !== lastSnapTargetIdRef.current) {
+            lastSnapTargetIdRef.current = target?.id ?? null;
+            setSnapTarget(target);
+            onSnapChange?.(target !== null);
+          }
+        } else if (snapTarget) {
+          lastSnapTargetIdRef.current = null;
+          setSnapTarget(null);
+          onSnapChange?.(false);
+        }
+      }
+
+      if (marqueeOriginRef.current && activeTool === "select") {
+        setMarqueeRect(normalizeRect(marqueeOriginRef.current, pointer));
+      }
+    },
+    [
+      activeTool,
+      findSnapTarget,
+      marqueeOriginRef,
+      onCursorChange,
+      onSnapChange,
+      pointerToMeters,
+      setCursor,
+      setMarqueeRect,
+      setSnapTarget,
+      snapEnabled,
+      snapTarget,
+      stageRef,
+      stepPx,
+    ]
+  );
 
   const onMouseLeave = useCallback(() => {
     setCursor(null);

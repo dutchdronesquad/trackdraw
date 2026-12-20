@@ -190,3 +190,40 @@ describe("obstacle numbering", () => {
     expect(report.obstacleNumberMap.get("gate-79")).toBe(79);
   });
 });
+
+it("numbers openings crossed between placed points in flight order before and after Done", () => {
+  const shapes: Shape[] = [
+    { id: "dive", kind: "divegate", x: 25, y: 5, width: 2, rotation: 90 },
+    {
+      id: "ladder",
+      kind: "ladder",
+      x: 15,
+      y: 5,
+      width: 2,
+      height: 4,
+      rungs: 2,
+      rotation: 90,
+    },
+    { ...gate("first", 5, 5), rotation: 90 },
+    gate("miss", 18, 10),
+  ];
+  const draft = {
+    ...raceLine,
+    kind: "polyline" as const,
+    points: [
+      { x: 0, y: 5 },
+      { x: 10, y: 5 },
+    ],
+  };
+  const design = makeDesign(shapes);
+  expect([...getObstacleNumberMap(design, draft)]).toEqual([["first", 1]]);
+  const extended = { ...draft, points: [...draft.points, { x: 30, y: 5 }] };
+  const live = getObstacleNumberMap(design, extended);
+  expect([...live]).toEqual([
+    ["first", 1],
+    ["ladder", 2],
+    ["dive", 3],
+  ]);
+  expect(live).toEqual(getObstacleNumberMap(makeDesign([...shapes, extended])));
+  expect(getObstacleNumberMap(design).size).toBe(0);
+});

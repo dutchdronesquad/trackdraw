@@ -117,6 +117,10 @@ export function pointerToMeters(options: {
   });
 }
 
+export function getDraftCloseRadius(gridStep: number) {
+  return Math.max(gridStep * 1.25, 0.9);
+}
+
 export function shouldCloseDraftLoop(options: {
   closeLoopRadiusMeters: number;
   draftPath: DraftPoint[];

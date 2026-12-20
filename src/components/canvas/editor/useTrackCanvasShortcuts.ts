@@ -34,9 +34,7 @@ export interface TrackCanvasShortcutsParams {
   rotateShapes: (ids: string[], delta: number) => void;
   selection: string[];
   setActiveTool: (tool: EditorTool) => void;
-  setDraftPath: (
-    value: DraftPoint[] | ((previous: DraftPoint[]) => DraftPoint[])
-  ) => void;
+  undoDraftPoint: () => void;
   setManualView: (value: boolean) => void;
   setSelection: (ids: string[]) => void;
   setVertexSel: (
@@ -96,7 +94,7 @@ export function useTrackCanvasShortcuts({
   rotateShapes,
   selection,
   setActiveTool,
-  setDraftPath,
+  undoDraftPoint,
   setManualView,
   setSelection,
   setVertexSel,
@@ -276,7 +274,13 @@ export function useTrackCanvasShortcuts({
 
       const key = event.key;
       if (key === "Escape") {
-        if (draftPathRef.current.length) cancelDraftPath();
+        if (
+          activeToolRef.current === "polyline" &&
+          draftPathRef.current.length >= 2
+        ) {
+          event.preventDefault();
+          finalizePath();
+        } else if (draftPathRef.current.length) cancelDraftPath();
         else {
           setSelection([]);
           setVertexSel(null);
@@ -284,16 +288,21 @@ export function useTrackCanvasShortcuts({
         }
       }
 
-      if (key === "Enter" && draftPathRef.current.length >= 2) finalizePath();
+      if (
+        key === "Enter" &&
+        activeToolRef.current === "polyline" &&
+        draftPathRef.current.length >= 2 &&
+        !target?.closest("button")
+      )
+        finalizePath();
 
       if (key === "Backspace" || key === "Delete") {
         if (
           draftPathRef.current.length &&
           activeToolRef.current === "polyline"
         ) {
-          setDraftPath((previous) =>
-            previous.slice(0, Math.max(0, previous.length - 1))
-          );
+          event.preventDefault();
+          undoDraftPoint();
           return;
         }
 
@@ -344,7 +353,7 @@ export function useTrackCanvasShortcuts({
     removePolylinePoint,
     rotateShapes,
     setActiveTool,
-    setDraftPath,
+    undoDraftPoint,
     setManualView,
     setSelection,
     setVertexSel,

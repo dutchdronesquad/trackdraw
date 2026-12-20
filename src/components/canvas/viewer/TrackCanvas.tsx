@@ -172,10 +172,6 @@ const TrackCanvas = memo(
         setManualView(false);
         fitFieldToViewport();
       },
-      closeDraftLoop: () => {},
-      finishDraftPath: () => {},
-      cancelDraftPath: () => {},
-      undoDraftPoint: () => {},
       resumePolylineEditing: () => {},
     }));
 

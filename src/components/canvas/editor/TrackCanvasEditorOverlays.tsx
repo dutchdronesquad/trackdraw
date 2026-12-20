@@ -1,4 +1,4 @@
-import { Circle, Group, Layer, Line } from "react-konva";
+import { Circle, Group, Layer, Line, Rect, Text } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import { FieldOverlayContent } from "@/components/canvas/renderers/field-layer";
 import { RotationGuideOverlay } from "@/components/canvas/renderers/rotation-guide";
@@ -11,6 +11,10 @@ interface TrackCanvasEditorOverlaysProps {
   designPpm: number;
   draftCloseTarget: { x: number; y: number } | null;
   draftPointsPx: number[];
+  ghost: { x: number; y: number; label: string } | null;
+  viewportScale: number;
+  rightEdge: number;
+  bottomEdge: number;
   draftPreviewSmoothPx: number[];
   dragSnapPreview: { x: number; y: number } | null;
   effectiveSelectionFrame: RectLike | null;
@@ -40,6 +44,10 @@ export default function TrackCanvasEditorOverlays({
   designPpm,
   draftCloseTarget,
   draftPointsPx,
+  ghost,
+  viewportScale,
+  rightEdge,
+  bottomEdge,
   draftPreviewSmoothPx,
   dragSnapPreview,
   effectiveSelectionFrame,
@@ -57,6 +65,10 @@ export default function TrackCanvasEditorOverlays({
   snapTarget,
   stepPx,
 }: TrackCanvasEditorOverlaysProps) {
+  const scale = 1 / Math.max(0.1, viewportScale);
+  const labelWidth = (ghost?.label.length ?? 0) * 7 + 18;
+  const lastX = draftPointsPx.at(-2);
+  const lastY = draftPointsPx.at(-1);
   return (
     <Layer>
       <Group listening={false}>
@@ -131,112 +143,85 @@ export default function TrackCanvasEditorOverlays({
           })()
         : null}
 
-      {draftPreviewSmoothPx.length >= 4 ? (
-        <>
-          <Line
-            points={draftPreviewSmoothPx}
-            stroke="#60a5fa"
-            strokeWidth={m2px(0.28, designPpm)}
-            lineCap="round"
-            lineJoin="round"
-            opacity={0.25}
-          />
-          <Line
-            points={draftPreviewSmoothPx}
-            stroke={snapTarget ? "#22c55e" : "#3b82f6"}
-            strokeWidth={m2px(0.18, designPpm)}
-            lineCap="round"
-            lineJoin="round"
-            opacity={0.65}
-          />
-        </>
-      ) : null}
-
-      {draftPointsPx.length > 0 ? (
-        <Line
-          points={draftPointsPx}
-          stroke="#93c5fd"
-          strokeWidth={Math.max(1, m2px(0.08, designPpm))}
-          dash={[4, 6]}
-          lineCap="round"
-          lineJoin="round"
-          opacity={0.45}
-        />
-      ) : null}
-
-      {draftPointsPx.length > 0 && cursor && draftPreviewSmoothPx.length < 4
-        ? (() => {
-            const endX = snapTarget
-              ? m2px(snapTarget.x, designPpm)
-              : cursor.snappedPx.x;
-            const endY = snapTarget
-              ? m2px(snapTarget.y, designPpm)
-              : cursor.snappedPx.y;
-            const previewX = draftCloseTarget
-              ? m2px(draftCloseTarget.x, designPpm)
-              : endX;
-            const previewY = draftCloseTarget
-              ? m2px(draftCloseTarget.y, designPpm)
-              : endY;
-            return (
+      {activeTool === "polyline" && (
+        <Group listening={false}>
+          {draftPreviewSmoothPx.length >= 4 && (
+            <Line
+              points={draftPreviewSmoothPx}
+              stroke="#2465f5"
+              strokeWidth={Math.max(2 * scale, m2px(0.18, designPpm))}
+              lineCap="round"
+              lineJoin="round"
+            />
+          )}
+          {ghost && lastX !== undefined && lastY !== undefined && (
+            <>
               <Line
-                points={[
-                  draftPointsPx[draftPointsPx.length - 2],
-                  draftPointsPx[draftPointsPx.length - 1],
-                  previewX,
-                  previewY,
-                ]}
-                stroke={
-                  draftCloseTarget
-                    ? "#f59e0b"
-                    : snapTarget
-                      ? "#22c55e"
-                      : "#60a5fa"
-                }
-                strokeWidth={Math.max(1, m2px(0.12, designPpm))}
-                dash={[4, 6]}
-                opacity={0.5}
+                points={[lastX, lastY, ghost.x, ghost.y]}
+                stroke="#2465f5"
+                dash={[5 * scale, 5 * scale]}
+                strokeWidth={1.6 * scale}
                 lineCap="round"
               />
-            );
-          })()
-        : null}
-
-      {activeTool === "polyline" &&
-      draftPointsPx.length >= 2 &&
-      !draftCloseTarget ? (
-        <Group listening={false}>
-          <Circle
-            x={draftPointsPx[0]}
-            y={draftPointsPx[1]}
-            radius={Math.max(5, m2px(0.1, designPpm))}
-            stroke="#22c55e"
-            strokeWidth={1.5}
-            opacity={0.6}
-          />
+              <Group
+                x={
+                  ghost.x +
+                  (ghost.x + (labelWidth + 12) * scale > rightEdge
+                    ? -labelWidth - 12
+                    : 12) *
+                    scale
+                }
+                y={
+                  ghost.y +
+                  (ghost.y + 34 * scale > bottomEdge ? -34 : 10) * scale
+                }
+                scaleX={scale}
+                scaleY={scale}
+              >
+                <Rect
+                  width={labelWidth}
+                  height={24}
+                  fill="#0f172a"
+                  cornerRadius={6}
+                />
+                <Text
+                  text={ghost.label}
+                  width={labelWidth}
+                  height={24}
+                  align="center"
+                  verticalAlign="middle"
+                  fill="#fff"
+                  fontSize={12}
+                  fontStyle="bold"
+                />
+              </Group>
+            </>
+          )}
+          {draftPointsPx.map((x, i) =>
+            i % 2 === 0 ? (
+              <Circle
+                key={i}
+                x={x}
+                y={draftPointsPx[i + 1]}
+                radius={4.5 * scale}
+                strokeWidth={2 * scale}
+                stroke="#2465f5"
+                fill={i === draftPointsPx.length - 2 ? "#2465f5" : "#fff"}
+              />
+            ) : null
+          )}
+          {draftCloseTarget && (
+            <Circle
+              x={draftPointsPx[0]}
+              y={draftPointsPx[1]}
+              radius={13 * scale}
+              fill="#2465f522"
+              stroke="#2465f5"
+              strokeWidth={2 * scale}
+            />
+          )}
         </Group>
-      ) : null}
-
-      {draftCloseTarget ? (
-        <Group listening={false}>
-          <Circle
-            x={m2px(draftCloseTarget.x, designPpm)}
-            y={m2px(draftCloseTarget.y, designPpm)}
-            radius={Math.max(9, m2px(0.28, designPpm))}
-            stroke="#f59e0b"
-            strokeWidth={1.5}
-            dash={[5, 4]}
-            opacity={0.9}
-          />
-          <Circle
-            x={m2px(draftCloseTarget.x, designPpm)}
-            y={m2px(draftCloseTarget.y, designPpm)}
-            radius={3.5}
-            fill="#f59e0b"
-            opacity={0.95}
-          />
-        </Group>
-      ) : null}
+      )}
 
       {cursor ? (
         <Group listening={false}>

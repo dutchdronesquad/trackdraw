@@ -7,9 +7,7 @@ describe("editor mobile view model", () => {
     const result = getEditorMobilePanelsViewModel({
       activePresetLabel: "Preset A",
       activeTool: "gate",
-      draftPathActive: false,
       mobileMultiSelectEnabled: false,
-      pathBuilderPinnedOpen: false,
       readOnly: false,
       selectedCount: 3,
       tab: "2d",
@@ -18,17 +16,14 @@ describe("editor mobile view model", () => {
 
     expect(result.mobileStatusTitle).toBe("Tool");
     expect(result.mobileStatusValue).toBe("3 items");
-    expect(result.showPathBuilderOverlay).toBe(false);
     expect(result.showQuickAdjustOverlay).toBe(false);
   });
 
-  it("shows preset labels and path builder overlay when appropriate", () => {
+  it("shows preset labels and hides quick adjustments while drawing", () => {
     const result = getEditorMobilePanelsViewModel({
       activePresetLabel: "Open practice",
       activeTool: "preset",
-      draftPathActive: true,
       mobileMultiSelectEnabled: false,
-      pathBuilderPinnedOpen: false,
       readOnly: false,
       selectedCount: 0,
       tab: "2d",
@@ -40,16 +35,13 @@ describe("editor mobile view model", () => {
     const pathResult = getEditorMobilePanelsViewModel({
       activePresetLabel: null,
       activeTool: "polyline",
-      draftPathActive: true,
       mobileMultiSelectEnabled: false,
-      pathBuilderPinnedOpen: false,
       readOnly: false,
-      selectedCount: 0,
+      selectedCount: 1,
       tab: "2d",
       t: shapesTranslate,
     });
 
-    expect(pathResult.showPathBuilderOverlay).toBe(true);
     expect(pathResult.showQuickAdjustOverlay).toBe(false);
   });
 
@@ -58,23 +50,19 @@ describe("editor mobile view model", () => {
       getEditorMobilePanelsViewModel({
         activePresetLabel: null,
         activeTool: "polyline",
-        draftPathActive: true,
         mobileMultiSelectEnabled: false,
-        pathBuilderPinnedOpen: true,
         readOnly: true,
         selectedCount: 1,
         tab: "2d",
         t: shapesTranslate,
-      }).showPathBuilderOverlay
+      }).showQuickAdjustOverlay
     ).toBe(false);
 
     expect(
       getEditorMobilePanelsViewModel({
         activePresetLabel: null,
         activeTool: "gate",
-        draftPathActive: false,
         mobileMultiSelectEnabled: true,
-        pathBuilderPinnedOpen: false,
         readOnly: false,
         selectedCount: 1,
         tab: "2d",
@@ -86,9 +74,7 @@ describe("editor mobile view model", () => {
       getEditorMobilePanelsViewModel({
         activePresetLabel: null,
         activeTool: "gate",
-        draftPathActive: false,
         mobileMultiSelectEnabled: false,
-        pathBuilderPinnedOpen: false,
         readOnly: false,
         selectedCount: 1,
         tab: "3d",

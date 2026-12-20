@@ -7,9 +7,7 @@ import {
 export function getEditorMobilePanelsViewModel(options: {
   activePresetLabel?: string | null;
   activeTool: EditorTool;
-  draftPathActive: boolean;
   mobileMultiSelectEnabled: boolean;
-  pathBuilderPinnedOpen: boolean;
   readOnly: boolean;
   selectedCount: number;
   t: Translate;
@@ -18,9 +16,7 @@ export function getEditorMobilePanelsViewModel(options: {
   const {
     activePresetLabel,
     activeTool,
-    draftPathActive,
     mobileMultiSelectEnabled,
-    pathBuilderPinnedOpen,
     readOnly,
     selectedCount,
     t,
@@ -37,19 +33,11 @@ export function getEditorMobilePanelsViewModel(options: {
         : activeTool === "preset" && activePresetLabel
           ? activePresetLabel
           : getToolMobileLabel(activeTool, t),
-    showPathBuilderOverlay:
-      !readOnly &&
-      tab === "2d" &&
-      activeTool === "polyline" &&
-      (pathBuilderPinnedOpen || draftPathActive),
     showQuickAdjustOverlay:
       !readOnly &&
       tab === "2d" &&
       selectedCount === 1 &&
       !mobileMultiSelectEnabled &&
-      !(
-        activeTool === "polyline" &&
-        (pathBuilderPinnedOpen || draftPathActive)
-      ),
+      activeTool !== "polyline",
   };
 }
