@@ -12,6 +12,7 @@ import {
 } from "../../helpers/editor-store";
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 it.each(["mouseup", "blur"])(
@@ -42,9 +43,13 @@ it.each(["mouseup", "blur"])(
         0
       )
     );
+    const requestFrame = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockReturnValue(1);
     act(() => {
       window.dispatchEvent(new MouseEvent("mousemove", { clientY: 70 }));
-      vi.advanceTimersByTime(30);
+      expect(requestFrame).toHaveBeenCalledOnce();
+      requestFrame.mock.calls[0][0](0);
     });
     expect(useEditor.getState().ui.vertexSelection).toEqual({
       shapeId: id,
