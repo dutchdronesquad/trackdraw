@@ -69,7 +69,7 @@ function getObstacleNumberAnchor(shape: Shape) {
   return { x: shape.x, y: shape.y };
 }
 
-function getObstaclePathTolerance(shape: Shape) {
+export function getObstaclePathTolerance(shape: Shape) {
   const width =
     "width" in shape && typeof shape.width === "number" ? shape.width : 0;
   const factor = getObstacleRouteToleranceWidthFactor(shape);
@@ -99,7 +99,7 @@ function getObstacleNumberingStatus(options: {
   return "ready";
 }
 
-function projectPointOntoSegment(
+export function projectPointOntoSegment(
   point: { x: number; y: number },
   start: { x: number; y: number },
   end: { x: number; y: number }

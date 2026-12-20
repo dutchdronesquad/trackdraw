@@ -354,11 +354,13 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const groupDragPreview = useEditor((state) =>
       syncSplitView ? state.ui.groupDragPreview : null
     );
-    const liveShapePatches = useEditor((state) =>
-      syncSplitView ? state.ui.liveShapePatches : null
-    );
+    const liveShapePatches = useEditor((state) => state.ui.liveShapePatches);
     const shapes = useMemo(() => {
-      if (!rotationSession && !groupDragPreview && !liveShapePatches) {
+      if (
+        !rotationSession &&
+        !groupDragPreview &&
+        !Object.keys(liveShapePatches).length
+      ) {
         return designShapes;
       }
       const groupIds = new Set(groupDragPreview?.ids);
@@ -366,7 +368,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       const dy = px2m(groupDragPreview?.dy ?? 0, field.ppm);
       return designShapes.map((shape) => {
         const inDraggedGroup = !shape.locked && groupIds.has(shape.id);
-        const patch = liveShapePatches?.[shape.id];
+        const preview = liveShapePatches[shape.id];
+        const patch =
+          syncSplitView || preview?.kind === "polyline" ? preview : undefined;
         if (shape.kind === "polyline") {
           if (inDraggedGroup) {
             return {
@@ -397,6 +401,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       field.ppm,
       groupDragPreview,
       liveShapePatches,
+      syncSplitView,
       rotationSession,
     ]);
     // Markers follow the saved design, not the live preview during drags.
