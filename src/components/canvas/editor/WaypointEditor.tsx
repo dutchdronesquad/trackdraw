@@ -1,3 +1,4 @@
+import { FlowGrip } from "./FlowGrip";
 import {
   useEffect,
   useLayoutEffect,
@@ -264,7 +265,16 @@ export function WaypointEditor({
       });
   return (
     <>
-      {grip && (
+      {grip && !grip.turn && (
+        <FlowGrip
+          path={path}
+          idx={idx}
+          anchor={anchor}
+          pixelsPerMeter={pixelsPerMeter}
+          bottomInset={mobile ? 158 : 100}
+        />
+      )}
+      {grip?.turn && (
         <WaypointGrip
           anchor={anchor}
           point={point}

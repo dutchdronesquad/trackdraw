@@ -70,13 +70,14 @@ function drag(target: HTMLElement, x: number, y: number) {
   fireEvent.pointerUp(target, { ...pos, clientX: x, clientY: y });
 }
 
-it("rounds an Auto waypoint and restores Auto with one history entry per grip drag", () => {
+it("reshapes both legs while preserving the waypoint with one history entry per grip drag", () => {
   const point = setup();
-  const handle = screen.getByRole("button", { name: /^Auto/ });
-  drag(handle, -20, 20);
-  expect(point().turnRadius).toBeGreaterThan(0.5);
+  const handle = screen.getByRole("button", { name: /Adjust curve/ });
+  drag(handle, 20, 20);
+  expect(point().flowGrip).toBeGreaterThan(1);
+  expect(point().flow).toHaveLength(70);
   expectPastStatesCount(1);
-  drag(handle, 80, -80);
+  drag(handle, -20, -20);
   expect(point().turnRadius).toBeUndefined();
   expect(point()).toMatchObject({ x: 5, y: 0, z: 1.3 });
   expect(useEditor.getState().ui.vertexSelection?.idx).toBe(1);

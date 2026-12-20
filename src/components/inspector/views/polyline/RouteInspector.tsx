@@ -1,3 +1,5 @@
+import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
+import { fitRaceLine } from "@/lib/track/flow-fit";
 import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -87,6 +89,23 @@ export function RouteInspector({
           </div>
         </div>
         {children}
+        {shape.points.length >= 3 && !shape.points.some(isTurn) && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={shape.locked}
+            onClick={() =>
+              useEditor
+                .getState()
+                .setPolylinePoints(
+                  shape.id,
+                  fitRaceLine(shape.points, shape.closed)
+                )
+            }
+          >
+            {t("smoothLine")}
+          </Button>
+        )}
       </div>
       <div className="border-t pt-3">
         <ProfileChart
@@ -121,13 +140,17 @@ export function RouteInspector({
               title={t("insertPointAfter")}
               aria-label={t("insertPointAfter")}
               onClick={() => {
-                if (next)
+                if (next) {
+                  const row = point.flow
+                    ? getPolyline2DDerived(shape).smoothSegmentPoints[idx]
+                    : undefined;
                   insertPolylinePoint(
                     shape.id,
                     idx + 1,
-                    getInsertedWaypointMidpoint(point, next)
+                    row?.[Math.floor(row.length / 2)] ??
+                      getInsertedWaypointMidpoint(point, next)
                   );
-                else
+                } else
                   appendPolylinePoint(shape.id, getNextAppendedWaypoint(point));
                 select({ shapeId: shape.id, idx: idx + 1 });
               }}
@@ -172,9 +195,14 @@ export function RouteInspector({
                 onClick={() => select({ shapeId: shape.id, idx: index })}
               >
                 <Icon className="size-4 text-[#2465f5]" />
-                {t("waypoint")}
+                {t("waypoint")} {index + 1}
                 <span className="ml-auto text-right font-mono">
-                  {isTurn(wp) && <>R {measure(wp.turnRadius!)}</>}
+                  {isTurn(wp) && (
+                    <span className="mr-3 text-blue-600 dark:text-blue-400">
+                      R {measure(wp.turnRadius!)}
+                    </span>
+                  )}{" "}
+                  {measure(wp.z ?? 0)}
                   {turn?.clamped && (
                     <span className="block font-sans text-amber-600 dark:text-amber-400">
                       {t("turnLimited", { radius: measure(turn.radius) })}

@@ -1,3 +1,4 @@
+import { flowSample, hasFlow, FLOW_STEPS } from "./flow-segment";
 import { isTurn, turnSegments } from "./turns";
 import type { PolylinePoint, PolylineShape } from "../types";
 
@@ -191,13 +192,13 @@ function smoothPolylinePoints(
     normalizeSmoothOptions(samplesPerSegmentOrOptions);
 
   if (points.length < 2) return points.map((point) => ({ ...point }));
-  if (points.length < 3) {
+  if (points.length < 3 && !points.some(hasFlow)) {
     return (closed ? getClosedPolylinePoints(points) : points).map((point) => ({
       ...point,
     }));
   }
 
-  if (points.some(isTurn))
+  if (points.some(isTurn) || points.some(hasFlow))
     return smoothPolylinePointSegments(
       points,
       samplesPerSegmentOrOptions
@@ -242,7 +243,7 @@ export function smoothPolylinePointSegments(
     normalizeSmoothOptions(samplesPerSegmentOrOptions);
 
   if (points.length < 2) return [];
-  if (points.length < 3) {
+  if (points.length < 3 && !points.some(hasFlow)) {
     const basePoints = closed ? getClosedPolylinePoints(points) : points;
     const segments: PolylinePoint[][] = [];
     for (let index = 1; index < basePoints.length; index += 1) {
@@ -252,6 +253,7 @@ export function smoothPolylinePointSegments(
   }
 
   const hasTurns = points.some(isTurn);
+  const shaped = points.some(hasFlow);
   const segmentCount = getSegmentCount(points, closed);
   const segments: PolylinePoint[][] = [];
 
@@ -261,26 +263,38 @@ export function smoothPolylinePointSegments(
     const p2 = getControlPoint(points, segmentIndex + 1, closed);
     const p3 = getControlPoint(points, segmentIndex + 2, closed);
     const segmentPoints: PolylinePoint[] = [];
+    const flow = hasFlow(p1);
+    const steps = flow ? FLOW_STEPS : samplesPerSegment;
+    if (flow && points.length === 2) {
+      for (let j = 0; j <= steps; j++) {
+        const t = j / steps;
+        segmentPoints.push({
+          ...flowSample(p1, p2, t),
+          z: (p1.z ?? 0) * (1 - t) + (p2.z ?? 0) * t,
+        });
+      }
+      segments.push(segmentPoints);
+      continue;
+    }
 
-    for (
-      let sampleIndex = 0;
-      sampleIndex < samplesPerSegment;
-      sampleIndex += 1
-    ) {
+    for (let sampleIndex = 0; sampleIndex < steps; sampleIndex += 1) {
       segmentPoints.push(
         sampleCatmullRomPoint(
-          sampleIndex / samplesPerSegment,
+          sampleIndex / steps,
           p0,
           p1,
           p2,
           p3,
           alpha,
-          hasTurns ? "2d" : dimensions
+          hasTurns || shaped ? "2d" : dimensions
         )
       );
     }
 
-    segmentPoints.push({ ...p2 });
+    if (flow)
+      for (let k = 0; k < steps; k++)
+        Object.assign(segmentPoints[k], flowSample(p1, p2, k / steps));
+    segmentPoints.push({ x: p2.x, y: p2.y, z: p2.z });
     segments.push(segmentPoints);
   }
 

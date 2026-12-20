@@ -1,3 +1,4 @@
+import { hasFlow } from "./flow-segment";
 import { isTurn } from "./turns";
 import * as THREE from "three";
 import { getAdaptiveCurveSegments, smoothPolyline3D } from "./geometry";
@@ -75,7 +76,7 @@ export function getPolylineCurve3Derived(
     (point) =>
       new THREE.Vector3(point.x, Math.max(point.z, 0) + heightOffset, point.y)
   );
-  const hasTurns = path.points.some(isTurn);
+  const hasTurns = path.points.some(isTurn) || path.points.some(hasFlow);
   // Tangent joins may coincide when a radius consumes the whole straight.
   // Keep the arc samples as controls instead of fitting a second loose spline.
   const controls = hasTurns

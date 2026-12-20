@@ -144,6 +144,7 @@
     }
   },
   "polyline": {
+    "smoothLine": "Smooth entire line",
     "sectionTitle": "Race Line",
     "length": "Length",
     "points": "Points",

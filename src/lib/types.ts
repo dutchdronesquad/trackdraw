@@ -125,6 +125,8 @@ export interface TunnelShape extends BaseShape {
 export type TunnelProfile = "rectangle" | "round" | "hexagon";
 
 export interface PolylinePoint {
+  flowGrip?: number;
+  flow?: number[]; // Outgoing 2D curve in chord coordinates.
   turnRadius?: number; // Requested tangent radius in metres.
 
   x: number;

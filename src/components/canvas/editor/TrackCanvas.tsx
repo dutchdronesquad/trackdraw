@@ -1,3 +1,5 @@
+import { PassageFeedback } from "./PassageFeedback";
+import { fitRaceLine } from "@/lib/track/flow-fit";
 import { WaypointEditor } from "./WaypointEditor";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
@@ -61,7 +63,7 @@ import {
   normalizeRotationDegrees,
 } from "@/lib/track/orientation";
 import type { PolylinePoint, PolylineShape, Shape } from "@/lib/types";
-import { distance2D, polylineLength } from "@/lib/track/geometry";
+import { distance2D } from "@/lib/track/geometry";
 import { findPolylineTarget } from "@/lib/canvas/polyline-targeting";
 import { getObstacleNumberMap } from "@/lib/track/obstacleNumbering";
 import {
@@ -88,7 +90,10 @@ import {
 } from "@/components/AppTooltip";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { RaceLineDrawingBar } from "./RaceLineDrawingBar";
-import { getPolylineSmoothPointsPx } from "@/lib/track/polyline-derived";
+import {
+  getPolylineSmoothPointsPx,
+  getPolylineTotalLength2D,
+} from "@/lib/track/polyline-derived";
 import {
   shouldCloseDraftLoop,
   getDraftCloseRadius,
@@ -368,7 +373,9 @@ const TrackCanvas = memo(
         x: 0,
         y: 0,
         rotation: 0,
-        points: draftPath,
+        points: draftSourceShapeId
+          ? draftPath
+          : fitRaceLine(draftPath, draftForceClosed),
         closed: draftForceClosed,
       }),
       [draftPath, draftForceClosed, draftSourceShapeId]
@@ -1253,11 +1260,9 @@ const TrackCanvas = memo(
           return;
         }
         const nextClosed = closed || draftForceClosed;
-        const points: PolylinePoint[] = draftPath.map((p) => ({
-          x: p.x,
-          y: p.y,
-          z: p.z ?? 0,
-        }));
+        const points: PolylinePoint[] = (
+          draftSourcePath ? draftPath : fitRaceLine(draftPath, nextClosed)
+        ).map((p) => ({ ...p, z: p.z ?? 0 }));
         const sourcePath = draftSourcePath;
         const id =
           sourcePath?.id ??
@@ -1531,14 +1536,7 @@ const TrackCanvas = memo(
     const draftPreviewSmoothPx = drawing
       ? getPolylineSmoothPointsPx(draftLine, design.field.ppm)
       : [];
-    const draftLength = useMemo(
-      () =>
-        polylineLength(draftPath) +
-        (draftForceClosed && draftPath.length > 2
-          ? distance2D(draftPath[0], draftPath[draftPath.length - 1])
-          : 0),
-      [draftForceClosed, draftPath]
-    );
+    const draftLength = getPolylineTotalLength2D(draftLine);
     const undoDraftPoint = useCallback(() => {
       setDraftForceClosed(false);
       setDraftPath((previous) => previous.slice(0, -1));
@@ -1556,11 +1554,7 @@ const TrackCanvas = memo(
         setDraftSourceShapeId(shape.id);
         setDraftForceClosed(Boolean(shape.closed));
         setDraftPath(
-          shape.points.map((point) => ({
-            x: point.x,
-            y: point.y,
-            z: point.z ?? 0,
-          }))
+          shape.points.map((point) => ({ ...point, z: point.z ?? 0 }))
         );
         setSelection([]);
         setVertexSel(null);
@@ -1740,11 +1734,7 @@ const TrackCanvas = memo(
         if (!shape || shape.kind !== "polyline") return;
         setDraftSourceShapeId(shape.id);
         setDraftPath(
-          shape.points.map((point) => ({
-            x: point.x,
-            y: point.y,
-            z: point.z ?? 0,
-          }))
+          shape.points.map((point) => ({ ...point, z: point.z ?? 0 }))
         );
         setSelection([]);
         setVertexSel(null);
@@ -2476,6 +2466,34 @@ const TrackCanvas = memo(
           </div>
         </ContextMenuTrigger>
 
+        {!drawing &&
+          singleSelectedShape?.kind === "polyline" &&
+          !singleSelectedShape.locked &&
+          displaySingleSelectedShape?.kind === "polyline" && (
+            <PassageFeedback
+              key={singleSelectedShape.id}
+              original={singleSelectedShape}
+              path={displaySingleSelectedShape}
+              shapes={shapeById}
+              scale={design.field.ppm * stageTransform.scale}
+              x={stageTransform.x}
+              y={stageTransform.y}
+              focus={(x, y) => {
+                const stage = stageRef.current;
+                if (!stage) return;
+                stage.position({
+                  x:
+                    viewportSize.width / 2 -
+                    x * design.field.ppm * stage.scaleX(),
+                  y:
+                    viewportSize.height / 2 -
+                    y * design.field.ppm * stage.scaleY(),
+                });
+                setManualView(true);
+                syncTransform();
+              }}
+            />
+          )}
         {menuPoint && pointPath && effectiveVertexSel && (
           <WaypointEditor
             key={pointPath.id + ":" + effectiveVertexSel.idx}
