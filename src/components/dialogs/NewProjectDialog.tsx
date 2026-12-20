@@ -363,7 +363,6 @@ export default function NewProjectDialog({
         onOpenChange={onOpenChange}
         title={t("title")}
         headerless
-        handleOnly={false}
         bodyClassName="p-0"
         contentClassName={cn("max-h-[96dvh]", styles.sheet)}
       >
