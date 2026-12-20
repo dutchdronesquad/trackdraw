@@ -66,12 +66,8 @@ import {
   Section,
   useInspectorInputBatch,
 } from "@/components/inspector/shared";
-import ElevationChart from "@/components/inspector/ElevationChart";
-import {
-  InspectorFooterDesktop,
-  InspectorLead,
-  InspectorScrollBody,
-} from "./layout";
+import { RouteInspector } from "./polyline/RouteInspector";
+import { InspectorLead, InspectorScrollBody } from "./layout";
 import { useTranslations } from "use-intl";
 
 type SingleCatalogKind =
@@ -218,128 +214,142 @@ export function SingleInspectorView({
       meta: getTimingMarkerMeta(shape.meta, marker),
     } as Partial<Shape>);
   };
+  const actions = (
+    <div className="space-y-2.5">
+      {!mobileInline || shape.kind === "polyline" ? (
+        <div className="grid grid-cols-3 gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShapesLocked([shape.id], !shape.locked)}
+            title={
+              shape.locked ? tCommon("actions.unlock") : tCommon("actions.lock")
+            }
+            aria-label={
+              shape.locked ? tCommon("actions.unlock") : tCommon("actions.lock")
+            }
+            className={`${actionBtnClass} min-w-0`}
+          >
+            {shape.locked ? (
+              <Lock className="size-3 shrink-0 text-amber-400" />
+            ) : (
+              <LockOpen className="size-3 shrink-0" />
+            )}
+            <span className="truncate">
+              {shape.locked ? t("actions.unlockShort") : t("actions.lockShort")}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => duplicateShapes([shape.id])}
+            title={tCommon("actions.duplicate")}
+            aria-label={tCommon("actions.duplicate")}
+            disabled={shape.locked}
+            className={`${actionBtnClass} min-w-0`}
+          >
+            <Copy className="size-3 shrink-0" />
+            <span className="truncate">{t("actions.duplicateShort")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              removeShapes([shape.id]);
+              setSelection([]);
+            }}
+            title={tCommon("actions.delete")}
+            aria-label={tCommon("actions.delete")}
+            disabled={shape.locked}
+            className={`${inspectorActionBtnDangerClass} min-w-0`}
+          >
+            <Trash2 className="size-3 shrink-0" />
+            <span className="truncate">{t("actions.deleteShort")}</span>
+          </button>
+        </div>
+      ) : null}
+      {showPathActions ? (
+        <div className="grid grid-cols-2 gap-1.5">
+          {onResumeSelectedPath ? (
+            <button
+              type="button"
+              onClick={() => onResumeSelectedPath(shape.id)}
+              title={t("actions.continueEditing")}
+              aria-label={t("actions.continueEditing")}
+              disabled={shape.locked}
+              className={`${actionBtnPrimaryClass} w-full min-w-0`}
+            >
+              <PencilLine className="size-3 shrink-0" />
+              <span className="truncate">{t("actions.continueEditing")}</span>
+            </button>
+          ) : null}
+          {!shape.closed && shape.points.length >= 3 ? (
+            <button
+              type="button"
+              onClick={() => closePolyline(shape.id)}
+              title={t("actions.connectEnds")}
+              aria-label={t("actions.connectEnds")}
+              disabled={shape.locked}
+              className={`${actionBtnClass} w-full min-w-0`}
+            >
+              <Link2 className="size-3 shrink-0" />
+              <span className="truncate">{t("actions.connectEnds")}</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {shape.locked ? (
+        <p className="rounded-lg border border-amber-500/20 bg-amber-500/8 px-3 py-2 text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
+          {t("hints.locked")}
+        </p>
+      ) : null}
+    </div>
+  );
   return (
     <div className="flex h-full min-h-0 flex-col">
       <InspectorScrollBody mobileInline={mobileInline}>
         <div className="space-y-5 px-4 py-4 pb-[max(env(safe-area-inset-bottom),1rem)] lg:space-y-4 lg:px-3 lg:py-3 lg:pb-3">
-          <InspectorLead
-            title={shapeDisplayName}
-            subtitle={t("transform.editingSubtitle", {
-              kind: shapeKindLabel.toLowerCase(),
-            })}
-            meta={[
-              shapeKindLabel,
-              ...(timingMarker
-                ? [
-                    timingMarker.role === "start_finish"
-                      ? t("raceTiming.metaTimingStart")
-                      : t("raceTiming.metaTimingSplit", {
-                          id: timingMarker.timingId || "split",
-                        }),
-                  ]
-                : []),
-              ...(groupId ? [groupName || t("raceTiming.metaGrouped")] : []),
-              shape.locked
-                ? t("raceTiming.metaLocked")
-                : t("raceTiming.metaEditable"),
-            ]}
-          />
-          <div className="space-y-2.5">
-            {!mobileInline ? (
-              <div className="grid grid-cols-3 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setShapesLocked([shape.id], !shape.locked)}
-                  title={
-                    shape.locked
-                      ? tCommon("actions.unlock")
-                      : tCommon("actions.lock")
-                  }
-                  aria-label={
-                    shape.locked
-                      ? tCommon("actions.unlock")
-                      : tCommon("actions.lock")
-                  }
-                  className={`${actionBtnClass} min-w-0`}
-                >
-                  {shape.locked ? (
-                    <Lock className="size-3 shrink-0 text-amber-400" />
-                  ) : (
-                    <LockOpen className="size-3 shrink-0" />
-                  )}
-                  <span className="truncate">
-                    {shape.locked
-                      ? t("actions.unlockShort")
-                      : t("actions.lockShort")}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => duplicateShapes([shape.id])}
-                  title={tCommon("actions.duplicate")}
-                  aria-label={tCommon("actions.duplicate")}
-                  disabled={shape.locked}
-                  className={`${actionBtnClass} min-w-0`}
-                >
-                  <Copy className="size-3 shrink-0" />
-                  <span className="truncate">
-                    {t("actions.duplicateShort")}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    removeShapes([shape.id]);
-                    setSelection([]);
-                  }}
-                  title={tCommon("actions.delete")}
-                  aria-label={tCommon("actions.delete")}
-                  disabled={shape.locked}
-                  className={`${inspectorActionBtnDangerClass} min-w-0`}
-                >
-                  <Trash2 className="size-3 shrink-0" />
-                  <span className="truncate">{t("actions.deleteShort")}</span>
-                </button>
-              </div>
-            ) : null}
-            {showPathActions ? (
-              <div className="grid grid-cols-2 gap-1.5">
-                {onResumeSelectedPath ? (
-                  <button
-                    type="button"
-                    onClick={() => onResumeSelectedPath(shape.id)}
-                    title={t("actions.continueEditing")}
-                    aria-label={t("actions.continueEditing")}
-                    disabled={shape.locked}
-                    className={`${actionBtnPrimaryClass} w-full min-w-0`}
-                  >
-                    <PencilLine className="size-3 shrink-0" />
-                    <span className="truncate">
-                      {t("actions.continueEditing")}
-                    </span>
-                  </button>
-                ) : null}
-                {!shape.closed && shape.points.length >= 3 ? (
-                  <button
-                    type="button"
-                    onClick={() => closePolyline(shape.id)}
-                    title={t("actions.connectEnds")}
-                    aria-label={t("actions.connectEnds")}
-                    disabled={shape.locked}
-                    className={`${actionBtnClass} w-full min-w-0`}
-                  >
-                    <Link2 className="size-3 shrink-0" />
-                    <span className="truncate">{t("actions.connectEnds")}</span>
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-            {shape.locked ? (
-              <p className="rounded-lg border border-amber-500/20 bg-amber-500/8 px-3 py-2 text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
-                {t("hints.locked")}
-              </p>
-            ) : null}
-          </div>
+          {shape.kind === "polyline" ? (
+            <RouteInspector
+              key={shape.id}
+              shape={shape}
+              unitSystem={unitSystem}
+              setSelection={setSelection}
+              updatePolylinePoint={updatePolylinePoint}
+              insertPolylinePoint={insertPolylinePoint}
+              removePolylinePoint={removePolylinePoint}
+              appendPolylinePoint={appendPolylinePoint}
+              setHoveredWaypoint={setHoveredWaypoint}
+            >
+              {actions}
+            </RouteInspector>
+          ) : (
+            <>
+              {" "}
+              <InspectorLead
+                title={shapeDisplayName}
+                subtitle={t("transform.editingSubtitle", {
+                  kind: shapeKindLabel.toLowerCase(),
+                })}
+                meta={[
+                  shapeKindLabel,
+                  ...(timingMarker
+                    ? [
+                        timingMarker.role === "start_finish"
+                          ? t("raceTiming.metaTimingStart")
+                          : t("raceTiming.metaTimingSplit", {
+                              id: timingMarker.timingId || "split",
+                            }),
+                      ]
+                    : []),
+                  ...(groupId
+                    ? [groupName || t("raceTiming.metaGrouped")]
+                    : []),
+                  shape.locked
+                    ? t("raceTiming.metaLocked")
+                    : t("raceTiming.metaEditable"),
+                ]}
+              />
+              {actions}
+            </>
+          )}{" "}
           {groupId && (
             <Section
               title={t("group.sectionTitle")}
@@ -389,9 +399,7 @@ export function SingleInspectorView({
               }}
             />
           ) : null}
-
           <AppearanceSection shape={shape} updateShape={updateShape} />
-
           {canSetTimingMarker && (
             <Section
               title={t("raceTiming.sectionTitle")}
@@ -461,8 +469,10 @@ export function SingleInspectorView({
               ) : null}
             </Section>
           )}
-
-          <Section title={t("transform.sectionTitle")}>
+          <Section
+            title={t("transform.sectionTitle")}
+            defaultOpen={shape.kind !== "polyline"}
+          >
             <Row label={tCommon("labels.name")}>
               <Input
                 aria-label={tCommon("labels.name")}
@@ -625,7 +635,6 @@ export function SingleInspectorView({
               />
             )}
           </Section>
-
           {shape.kind === "gate" && shape.frameProfile && (
             <FrameGateSection
               shape={{ ...shape, frameProfile: shape.frameProfile }}
@@ -634,7 +643,6 @@ export function SingleInspectorView({
               updateShape={updateShape}
             />
           )}
-
           {shape.kind === "tunnel" && (
             <TunnelSection
               shape={shape}
@@ -643,7 +651,6 @@ export function SingleInspectorView({
               updateShape={updateShape}
             />
           )}
-
           {shape.kind === "label" && (
             <LabelSection
               shape={shape}
@@ -653,7 +660,6 @@ export function SingleInspectorView({
               defaultOpen={secondarySectionDefaultOpen}
             />
           )}
-
           {shape.kind === "ladder" && (
             <LadderSection
               shape={shape}
@@ -662,7 +668,6 @@ export function SingleInspectorView({
               defaultOpen={secondarySectionDefaultOpen}
             />
           )}
-
           {shape.kind === "tower" && (
             <TowerSection
               shape={shape}
@@ -671,31 +676,18 @@ export function SingleInspectorView({
               defaultOpen={secondarySectionDefaultOpen}
             />
           )}
-
           {shape.kind === "polyline" && (
             <PolylineSection
               shape={shape}
               unitSystem={unitSystem}
               unitLabel={unitLabel}
               updateShape={updateShape}
-              startBatch={startBatch}
-              finishBatch={finishBatch}
               defaultOpen={secondarySectionDefaultOpen}
-              appendPolylinePoint={appendPolylinePoint}
-              insertPolylinePoint={insertPolylinePoint}
-              removePolylinePoint={removePolylinePoint}
-              updatePolylinePoint={updatePolylinePoint}
               reversePolylinePoints={reversePolylinePoints}
-              setHoveredWaypoint={setHoveredWaypoint}
             />
           )}
         </div>
       </InspectorScrollBody>
-      {shape.kind === "polyline" ? (
-        <InspectorFooterDesktop>
-          <ElevationChart className="lg:mx-0 lg:border-t-0 lg:px-3" />
-        </InspectorFooterDesktop>
-      ) : null}
     </div>
   );
 }

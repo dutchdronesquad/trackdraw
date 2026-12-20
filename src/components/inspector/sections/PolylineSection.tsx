@@ -1,52 +1,25 @@
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import ElevationChart from "@/components/inspector/ElevationChart";
-import { PolylineWaypointList } from "@/components/inspector/views/polyline/PolylineWaypointList";
 import { MeasurementNum, Row, Section } from "@/components/inspector/shared";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import type { MeasurementUnitSystem } from "@/lib/track/units";
-import type { PolylinePoint, PolylineShape, Shape } from "@/lib/types";
-import { InspectorFooterMobile } from "@/components/inspector/views/layout";
+import type { PolylineShape, Shape } from "@/lib/types";
 
 export function PolylineSection({
   shape,
   unitSystem,
   unitLabel,
   updateShape,
-  startBatch,
-  finishBatch,
   defaultOpen,
-  appendPolylinePoint,
-  insertPolylinePoint,
-  removePolylinePoint,
-  updatePolylinePoint,
   reversePolylinePoints,
-  setHoveredWaypoint,
 }: {
   shape: PolylineShape;
   unitSystem: MeasurementUnitSystem;
   unitLabel: string;
   updateShape: (id: string, patch: Partial<Shape>) => void;
-  startBatch: () => void;
-  finishBatch: () => void;
   defaultOpen: boolean;
-  appendPolylinePoint: (id: string, point: PolylinePoint) => void;
-  insertPolylinePoint: (
-    id: string,
-    index: number,
-    point: PolylinePoint
-  ) => void;
-  removePolylinePoint: (id: string, index: number) => void;
-  updatePolylinePoint: (
-    id: string,
-    index: number,
-    patch: Partial<PolylinePoint>
-  ) => void;
   reversePolylinePoints: (id: string) => void;
-  setHoveredWaypoint: (
-    waypoint: { shapeId: string; idx: number } | null
-  ) => void;
 }) {
   const t = useTranslations("inspector");
   const [directionReversedByShape, setDirectionReversedByShape] = useState<
@@ -55,8 +28,8 @@ export function PolylineSection({
   const directionReversed = Boolean(directionReversedByShape[shape.id]);
 
   return (
-    <Section title={t("polyline.sectionTitle")} defaultOpen={defaultOpen}>
-      <Row label={`Stroke width (${unitLabel})`}>
+    <Section title={t("polyline.appearance")} defaultOpen={defaultOpen}>
+      <Row label={t("polyline.width", { unit: unitLabel })}>
         <MeasurementNum
           valueMeters={shape.strokeWidth ?? DEFAULT_POLYLINE_STROKE_WIDTH}
           unitSystem={unitSystem}
@@ -73,7 +46,7 @@ export function PolylineSection({
             }
           />
           <span className="text-muted-foreground text-[13px]">
-            {shape.showArrows ? "visible" : "hidden"}
+            {shape.showArrows ? t("polyline.visible") : t("polyline.hidden")}
           </span>
         </label>
       </Row>
@@ -91,13 +64,15 @@ export function PolylineSection({
               }}
             />
             <span className="text-muted-foreground text-[13px]">
-              {directionReversed ? "reversed" : "default"}
+              {directionReversed
+                ? t("polyline.reversed")
+                : t("polyline.default")}
             </span>
           </div>
         </Row>
       )}
       {shape.showArrows && (
-        <Row label={`Arrow spacing (${unitLabel})`}>
+        <Row label={t("polyline.spacing", { unit: unitLabel })}>
           <MeasurementNum
             valueMeters={shape.arrowSpacing ?? 15}
             unitSystem={unitSystem}
@@ -110,19 +85,6 @@ export function PolylineSection({
           />
         </Row>
       )}
-      <InspectorFooterMobile>
-        <ElevationChart />
-      </InspectorFooterMobile>
-      <PolylineWaypointList
-        appendPolylinePoint={appendPolylinePoint}
-        finishBatch={finishBatch}
-        insertPolylinePoint={insertPolylinePoint}
-        removePolylinePoint={removePolylinePoint}
-        setHoveredWaypoint={setHoveredWaypoint}
-        shape={shape}
-        startBatch={startBatch}
-        updatePolylinePoint={updatePolylinePoint}
-      />
     </Section>
   );
 }

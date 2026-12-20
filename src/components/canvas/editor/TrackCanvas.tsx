@@ -210,14 +210,20 @@ const TrackCanvas = memo(
     );
     const marqueeRect = useEditor((state) => state.ui.marqueeRect);
     const rotationSession = useEditor((state) => state.ui.rotationSession);
-    const liveShapePatches = useEditor((state) =>
-      syncSplitView ? state.ui.liveShapePatches : null
-    );
+    const liveShapePatches = useEditor((state) => state.ui.liveShapePatches);
     // 2D movements are drawn by Konva during the drag. Apply only the
     // orientation and geometry preview supplied by the 3D tools here.
     const getDisplayShape = useCallback(
       (shape: Shape): Shape => {
-        const patch = liveShapePatches?.[shape.id];
+        const preview = liveShapePatches[shape.id];
+        // Whole-line translations are already drawn by Konva.
+        if (
+          shape.kind === "polyline" &&
+          preview?.kind === "polyline" &&
+          preview.points
+        )
+          return { ...shape, points: preview.points };
+        const patch = syncSplitView ? preview : undefined;
         const rotation =
           rotationSession?.shapeId === shape.id
             ? rotationSession.previewRotation
@@ -240,7 +246,7 @@ const TrackCanvas = memo(
         };
       },
       // Keep the committed shape available separately for gesture calculations.
-      [liveShapePatches, rotationSession]
+      [liveShapePatches, rotationSession, syncSplitView]
     );
     const groupDragPreview = useEditor((state) => state.ui.groupDragPreview);
     const {

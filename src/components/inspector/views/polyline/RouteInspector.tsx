@@ -1,0 +1,177 @@
+import { useMemo, type ReactNode } from "react";
+import { useTranslations } from "use-intl";
+import { Plus, Trash2 } from "lucide-react";
+import { useEditor } from "@/store/editor";
+import { Button } from "@/components/ui/button";
+import { MeasurementNum } from "@/components/inspector/shared";
+import {
+  getInsertedWaypointMidpoint,
+  getNextAppendedWaypoint,
+} from "@/lib/inspector/single/view-model";
+import { getRaceLineProfile } from "@/lib/track/race-line-profile";
+import { getShapeKindLabel, type Translate } from "@/lib/track/items/registry";
+import {
+  formatMeasurement,
+  type MeasurementUnitSystem,
+} from "@/lib/track/units";
+import type { PolylineShape } from "@/lib/types";
+import type { SingleInspectorViewProps } from "../single-shape";
+import { ProfileChart } from "./ProfileChart";
+
+type Props = Pick<
+  SingleInspectorViewProps,
+  | "updatePolylinePoint"
+  | "insertPolylinePoint"
+  | "appendPolylinePoint"
+  | "removePolylinePoint"
+  | "setHoveredWaypoint"
+  | "setSelection"
+> & {
+  shape: PolylineShape;
+  unitSystem: MeasurementUnitSystem;
+  children: ReactNode;
+};
+export function RouteInspector({
+  shape,
+  unitSystem,
+  children,
+  setSelection,
+  updatePolylinePoint,
+  insertPolylinePoint,
+  appendPolylinePoint,
+  removePolylinePoint,
+  setHoveredWaypoint,
+}: Props) {
+  const t = useTranslations("inspector.polyline");
+  const labels = useTranslations("shapes") as unknown as Translate;
+  const design = useEditor((state) => state.track.design);
+  const vertex = useEditor((state) => state.ui.vertexSelection);
+  const select = useEditor((state) => state.setVertexSelection);
+  const profile = useMemo(
+    () => getRaceLineProfile(design, shape),
+    [design, shape]
+  );
+  const idx = vertex?.shapeId === shape.id ? vertex.idx : -1;
+  const point = shape.points[idx];
+  const next = shape.points[idx + 1] ?? (shape.closed ? shape.points[0] : null);
+  const measure = (value: number) =>
+    formatMeasurement(value, unitSystem, { precision: 1 });
+  return (
+    <>
+      <div className="space-y-3">
+        <h3 className="truncate text-sm font-semibold">
+          {shape.name?.trim() || t("sectionTitle")}
+        </h3>
+        <div className="flex items-center gap-5 text-xs tabular-nums">
+          <dl className="flex gap-5">
+            <div>
+              <dt className="text-muted-foreground">{t("length")}</dt>
+              <dd className="font-medium">{measure(profile.length)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("points")}</dt>
+              <dd className="font-medium">{profile.count}</dd>
+            </div>
+          </dl>{" "}
+          <div className="font-medium">
+            {profile.closed ? t("closed") : t("open")}
+          </div>
+        </div>
+        {children}
+      </div>
+      <div className="border-t pt-3">
+        <ProfileChart
+          shape={shape}
+          profile={profile}
+          selected={idx}
+          measure={measure}
+          onSelect={(idx) => select({ shapeId: shape.id, idx })}
+          onHover={(index) =>
+            setHoveredWaypoint(
+              index === null ? null : { shapeId: shape.id, idx: index }
+            )
+          }
+          onChange={(i, z) => updatePolylinePoint(shape.id, i, { z })}
+        />
+        {point && !shape.locked && (
+          <div className="mt-2 flex items-center gap-1 text-xs">
+            <span className="mr-auto">{t("point", { index: idx + 1 })}</span>
+            <div className="w-16">
+              <MeasurementNum
+                key={idx}
+                ariaLabel={t("height", { index: idx + 1 })}
+                unitSystem={unitSystem}
+                valueMeters={point.z ?? 0}
+                minMeters={0}
+                onChange={(z) => updatePolylinePoint(shape.id, idx, { z })}
+              />
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              title={t("insertPointAfter")}
+              aria-label={t("insertPointAfter")}
+              onClick={() => {
+                if (next)
+                  insertPolylinePoint(
+                    shape.id,
+                    idx + 1,
+                    getInsertedWaypointMidpoint(point, next)
+                  );
+                else
+                  appendPolylinePoint(shape.id, getNextAppendedWaypoint(point));
+                select({ shapeId: shape.id, idx: idx + 1 });
+              }}
+            >
+              <Plus />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={profile.count <= 2}
+              title={t("removePoint")}
+              aria-label={t("removePoint")}
+              onClick={() => {
+                removePolylinePoint(shape.id, idx);
+                select(null);
+              }}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+        )}
+      </div>
+      <div className="border-t pt-3">
+        <h4 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
+          {t("route")}
+        </h4>
+        {profile.passages.length === 0 && (
+          <p className="text-muted-foreground text-xs">{t("empty")}</p>
+        )}
+        {profile.passages.map(({ shape: obstacle, number, z }, i) => (
+          <Button
+            key={i}
+            variant="ghost"
+            className="h-10 w-full justify-start gap-2 rounded-none border-t px-0 text-xs lg:h-8"
+            onClick={() => setSelection([obstacle.id])}
+          >
+            <span className="bg-foreground text-background grid size-4 shrink-0 place-items-center rounded-full text-[10px]">
+              {number}
+            </span>
+            <span
+              className="size-2.5 shrink-0 rounded-xs border"
+              style={{ backgroundColor: obstacle.color ?? "#3b82f6" }}
+            />
+            <span className="truncate">
+              {obstacle.name?.trim() ||
+                getShapeKindLabel(obstacle.kind, labels)}
+            </span>
+            <span className="text-muted-foreground ml-auto font-mono">
+              {measure(z)}
+            </span>
+          </Button>
+        ))}
+      </div>
+    </>
+  );
+}
