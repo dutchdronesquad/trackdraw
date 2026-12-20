@@ -1,3 +1,4 @@
+import { fitRaceLine } from "@/lib/track/flow-fit";
 import { reverseFlow, splitFlow } from "@/lib/track/flow-segment";
 import { nanoid } from "nanoid";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
@@ -133,6 +134,8 @@ export function updatePolylinePoint(
     ...currentPoint,
     ...patch,
   };
+  if ("turnRadius" in patch || "x" in patch || "y" in patch)
+    shape.points = fitRaceLine(shape.points, shape.closed);
   return true;
 }
 
@@ -144,6 +147,7 @@ export function insertPolylinePoint(
   if (!shape || shape.kind !== "polyline") return false;
   if (index < 0 || index > shape.points.length) return false;
   shape.points.splice(index, 0, splitFlow(shape.points, index, point));
+  shape.points = fitRaceLine(shape.points, shape.closed);
   return true;
 }
 
@@ -153,6 +157,7 @@ export function removePolylinePoint(shape: Shape | undefined, index: number) {
   if (index < 0 || index >= shape.points.length) return false;
   if (index || shape.closed) delete shape.points.at(index - 1)!.flow;
   shape.points.splice(index, 1);
+  shape.points = fitRaceLine(shape.points, shape.closed);
   return true;
 }
 
@@ -161,7 +166,9 @@ export function appendPolylinePoint(
   point: PolylinePoint
 ) {
   if (!shape || shape.kind !== "polyline") return false;
+  if (shape.closed && shape.points.length) delete shape.points.at(-1)!.flow;
   shape.points.push(point);
+  shape.points = fitRaceLine(shape.points, shape.closed);
   return true;
 }
 

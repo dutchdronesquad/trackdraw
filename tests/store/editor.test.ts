@@ -1058,8 +1058,8 @@ describe("editor store history", () => {
     let route = nextState.track.design.shapeById[routeId];
     expect(route?.kind).toBe("polyline");
     expect(route?.kind === "polyline" ? route.points : []).toEqual([
-      { x: 0, y: 0, z: 0 },
-      { x: 2, y: 1, z: 0 },
+      { x: 0, y: 0, z: 0, flow: expect.any(Array) },
+      { x: 2, y: 1, z: 0, flow: expect.any(Array) },
       { x: 4, y: 0, z: 0 },
     ]);
     expect(nextState.session.selection).toEqual([routeId]);
@@ -1080,8 +1080,8 @@ describe("editor store history", () => {
 
     route = useEditor.getState().track.design.shapeById[routeId];
     expect(route?.kind === "polyline" ? route.points : []).toEqual([
-      { x: 0, y: 0, z: 0 },
-      { x: 2, y: 1, z: 0 },
+      { x: 0, y: 0, z: 0, flow: expect.any(Array) },
+      { x: 2, y: 1, z: 0, flow: expect.any(Array) },
       { x: 4, y: 0, z: 0 },
     ]);
   });

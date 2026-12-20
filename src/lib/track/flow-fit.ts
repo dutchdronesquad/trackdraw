@@ -1,5 +1,5 @@
 import type { PolylinePoint as Point } from "../types";
-import { encodeFlow, FLOW_STEPS } from "./flow-segment";
+import { encodeFlow, FLOW_STEPS, hasFlow } from "./flow-segment";
 import { isTurn } from "./turns";
 
 export function knotSteps(points: Point[]) {
@@ -81,7 +81,14 @@ function score(x: number[], y: number[]) {
 }
 export function fitRaceLine(points: Point[], closed = false) {
   const n = points.length;
-  if (n < 3 || points.some(isTurn)) return points;
+  if (n < 3) return points;
+  // Only fill missing legs. Existing samples may contain deliberate pulls.
+  const needsCurve = (p: Point, i: number) =>
+    (closed || i < n - 1) &&
+    !hasFlow(p) &&
+    !isTurn(p) &&
+    !isTurn(points[(i + 1) % n]);
+  if (!points.some(needsCurve)) return points;
   const h = knotSteps(points),
     x = solve(
       points.map((p) => p.x),
@@ -126,13 +133,40 @@ export function fitRaceLine(points: Point[], closed = false) {
     return chosen;
   });
   return points.map((p, i) => {
-    if (!closed && i === n - 1) return p;
+    if (!needsCurve(p, i)) return p;
     const j = (i + 1) % n,
       [a, b] = coefficients(i, factors[i], factors[j]);
     const row = Array.from({ length: FLOW_STEPS + 1 }, (_, k) => ({
       x: p.x + evaluate(a, k / FLOW_STEPS).p,
       y: p.y + evaluate(b, k / FLOW_STEPS).p,
     }));
-    return { ...p, flowGrip: undefined, flow: encodeFlow(p, points[j], row) };
+    return { ...p, flow: encodeFlow(p, points[j], row) };
   });
+}
+
+// A resumed draft keeps its original prefix. If the end changes, the old
+// closing leg no longer belongs to the last retained waypoint.
+export function fitDraft(
+  points: Point[],
+  closed: boolean,
+  source?: { points: Point[]; closed?: boolean } | null
+) {
+  if (!source) return fitRaceLine(points, closed);
+  const previous = source.points;
+  const shared = points.findIndex(
+    (p, i) => p.x !== previous[i]?.x || p.y !== previous[i]?.y
+  );
+  const count = shared < 0 ? points.length : shared;
+  if (
+    count === points.length &&
+    count === previous.length &&
+    closed === !!source.closed
+  )
+    return points;
+  if (count && points[count - 1].flow) {
+    points = points.slice();
+    points[count - 1] = { ...points[count - 1] };
+    delete points[count - 1].flow;
+  }
+  return fitRaceLine(points, closed);
 }

@@ -1,3 +1,4 @@
+import { fitRaceLine } from "./flow-fit";
 import type { Shape, PolylineShape } from "../types";
 import { getPolyline2DDerived } from "./polyline-derived";
 import { prepareFlow } from "./flow-edit";
@@ -123,7 +124,7 @@ export function clearFlags(
   flags: Obstacle[],
   margin: number
 ) {
-  let next = path;
+  let next = { ...path, points: fitRaceLine(path.points, path.closed) };
   for (const flag of flags) {
     if (flag.kind !== "flag") continue;
     for (let k = 0; k < 4; k++) {

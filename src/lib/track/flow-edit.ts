@@ -1,5 +1,5 @@
 import type { PolylinePoint as Point, PolylineShape } from "../types";
-import { quintic, knotSteps } from "./flow-fit";
+import { quintic, knotSteps, fitRaceLine } from "./flow-fit";
 import { encodeFlow, FLOW_STEPS as N } from "./flow-segment";
 import { smoothPolylinePointSegments } from "./geometry";
 import { isTurn } from "./turns";
@@ -114,7 +114,8 @@ export function prepareFlow(
   kind: Edit,
   hit?: Point
 ) {
-  const { points, closed = false } = path,
+  const { closed = false } = path,
+    points = fitRaceLine(path.points, closed),
     n = points.length,
     steps = knotSteps(points);
   const rows = smoothPolylinePointSegments(points, {
@@ -141,6 +142,9 @@ export function prepareFlow(
         best = d;
       }
     }
+  // Keep the grab under the pointer if the automatic fit shifts this leg.
+  const anchor =
+    hit && points[index] !== path.points[index] ? sample(index, at) : null;
   const weights = flowPlan(steps, closed, index, kind, at / N);
   const ids = Object.keys(weights)
     .map(Number)
@@ -156,7 +160,11 @@ export function prepareFlow(
     ((p[key] - left[key]) / steps[prev] + (right[key] - p[key]) / steps[index]);
   const tangent = { x: derivative("x"), y: derivative("y") };
   function apply(dx: number, dy: number) {
-    if (!dx && !dy) return points;
+    if (!dx && !dy) return path.points;
+    if (hit && anchor) {
+      dx += hit.x - anchor.x;
+      dy += hit.y - anchor.y;
+    }
     const next = points.slice();
     if (kind === "point") next[index] = { ...p, x: p.x + dx, y: p.y + dy };
     for (const id of ids) {

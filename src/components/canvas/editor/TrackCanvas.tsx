@@ -1,6 +1,6 @@
 import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
 import { PassageFeedback } from "./PassageFeedback";
-import { fitRaceLine } from "@/lib/track/flow-fit";
+import { fitDraft } from "@/lib/track/flow-fit";
 import { WaypointEditor } from "./WaypointEditor";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
@@ -367,6 +367,15 @@ const TrackCanvas = memo(
     const isDark = useTheme() === "dark";
     const drawing = !readOnly && activeTool === "polyline";
     const mobileLayout = useIsMobileLayout();
+    const draftSourcePath = useMemo(
+      () =>
+        draftSourceShapeId
+          ? ((shapeById[draftSourceShapeId] as PolylineShape | undefined) ??
+            null)
+          : null,
+      [draftSourceShapeId, shapeById]
+    );
+
     const draftLine = useMemo<PolylineShape>(
       () => ({
         kind: "polyline",
@@ -374,12 +383,10 @@ const TrackCanvas = memo(
         x: 0,
         y: 0,
         rotation: 0,
-        points: draftSourceShapeId
-          ? draftPath
-          : fitRaceLine(draftPath, draftForceClosed),
+        points: fitDraft(draftPath, draftForceClosed, draftSourcePath),
         closed: draftForceClosed,
       }),
-      [draftPath, draftForceClosed, draftSourceShapeId]
+      [draftPath, draftForceClosed, draftSourceShapeId, draftSourcePath]
     );
     const obstacleNumberMap = useMemo(() => {
       if (drawing)
@@ -427,15 +434,6 @@ const TrackCanvas = memo(
       }
       return `${selectedGroupCount} groups`;
     }, [hasGroupedSelection, selectedGroupCount, selectedShapes]);
-    const draftSourcePath = useMemo(
-      () =>
-        draftSourceShapeId
-          ? ((shapeById[draftSourceShapeId] as PolylineShape | undefined) ??
-            null)
-          : null,
-      [draftSourceShapeId, shapeById]
-    );
-
     useEffect(() => {
       selectionRef.current = selection;
     }, [selection]);
@@ -1262,7 +1260,9 @@ const TrackCanvas = memo(
         }
         const nextClosed = closed || draftForceClosed;
         const points: PolylinePoint[] = (
-          draftSourcePath ? draftPath : fitRaceLine(draftPath, nextClosed)
+          nextClosed === draftForceClosed
+            ? draftLine.points
+            : fitDraft(draftPath, nextClosed, draftSourcePath)
         ).map((p) => ({ ...p, z: p.z ?? 0 }));
         const sourcePath = draftSourcePath;
         const id =
@@ -1295,6 +1295,7 @@ const TrackCanvas = memo(
       },
       [
         addShape,
+        draftLine.points,
         draftForceClosed,
         draftPath,
         draftSourcePath,
@@ -1734,6 +1735,7 @@ const TrackCanvas = memo(
         const shape = shapeById[polylineId];
         if (!shape || shape.kind !== "polyline") return;
         setDraftSourceShapeId(shape.id);
+        setDraftForceClosed(Boolean(shape.closed));
         setDraftPath(
           shape.points.map((point) => ({ ...point, z: point.z ?? 0 }))
         );
@@ -1745,6 +1747,7 @@ const TrackCanvas = memo(
         shapeById,
         setActiveTool,
         setDraftPath,
+        setDraftForceClosed,
         setDraftSourceShapeId,
         setSelection,
         setVertexSel,

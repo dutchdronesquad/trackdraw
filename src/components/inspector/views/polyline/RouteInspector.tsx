@@ -1,5 +1,4 @@
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
-import { fitRaceLine } from "@/lib/track/flow-fit";
 import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -89,23 +88,6 @@ export function RouteInspector({
           </div>
         </div>
         {children}
-        {shape.points.length >= 3 && !shape.points.some(isTurn) && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={shape.locked}
-            onClick={() =>
-              useEditor
-                .getState()
-                .setPolylinePoints(
-                  shape.id,
-                  fitRaceLine(shape.points, shape.closed)
-                )
-            }
-          >
-            {t("smoothLine")}
-          </Button>
-        )}
       </div>
       <div className="border-t pt-3">
         <ProfileChart

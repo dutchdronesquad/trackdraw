@@ -1,3 +1,4 @@
+import { fitRaceLine } from "@/lib/track/flow-fit";
 import { FlowGrip } from "./FlowGrip";
 import {
   useEffect,
@@ -74,7 +75,10 @@ function useWaypointDrag(path: PolylineShape, idx: number) {
         fromX: e.clientX,
         fromY: e.clientY,
         value: path.points[idx][field],
-        points: path.points,
+        points:
+          field === "turnRadius"
+            ? fitRaceLine(path.points, path.closed)
+            : path.points,
         project,
         moved: false,
       };
