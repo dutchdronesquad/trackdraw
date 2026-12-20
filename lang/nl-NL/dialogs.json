@@ -451,6 +451,7 @@
     "nav": {
       "shareLink": "Deellink",
       "share": "Delen",
+      "link": "Link",
       "embed": "Embed",
       "gallery": "Galerij"
     },
@@ -848,7 +849,8 @@
         "aria": "{title} archiveren",
         "title": "‘{title}’ archiveren?",
         "description": "Dit verwijdert het project uit Cloudprojecten en trekt de deellinks en galeriepublicatie in. Kopieën die al op je apparaten zijn opgeslagen, blijven beschikbaar. Je kunt deze actie niet ongedaan maken in Studio.",
-        "failed": "Kan dit project niet archiveren. Controleer je verbinding en probeer het opnieuw."
+        "failed": "Kan dit project niet archiveren. Controleer je verbinding en probeer het opnieuw.",
+        "sharingDescription": "Hiermee verwijder je het project uit Cloudprojecten en trek je de deellinks in. Kopieën die al op je apparaten staan, blijven beschikbaar. Je kunt dit in Studio niet ongedaan maken."
       }
     },
     "restore": {
@@ -948,7 +950,23 @@
     "startFreshTitle": "Begin met een leeg canvas",
     "startFreshBody": "Maak het veld leeg en bouw je track helemaal opnieuw op.",
     "exportFirstTitle": "Back-up van huidig project maken",
-    "exportFirstBody": "Sla een kopie van de huidige track op voordat je een nieuwe begint."
+    "exportFirstBody": "Sla een kopie van de huidige track op voordat je een nieuwe begint.",
+    "lead": "Geef je track een naam en kies het veld. Je plaatst zelf de gates en obstakels.",
+    "nameLabel": "Naam",
+    "namePlaceholder": "Avondtraining van de club",
+    "fieldLabel": "Veld",
+    "fields": {
+      "indoor": "Sporthal",
+      "outdoor": "Buitenveld",
+      "custom": "Aangepast",
+      "customHint": "Kies je eigen afmetingen"
+    },
+    "widthLabel": "Breedte ({unit})",
+    "lengthLabel": "Lengte ({unit})",
+    "create": "Project aanmaken",
+    "cancel": "Annuleren",
+    "replacesCurrent": "Vervangt de huidige track.",
+    "backUp": "Maak een back-up"
   },
   "keyboardShortcuts": {
     "dialogTitle": "Sneltoetsen",
@@ -1152,7 +1170,8 @@
         "shares": "Actieve publieke links",
         "galleryEntries": "Galerijvermeldingen",
         "editingSessions": "Actieve bewerkingssessies"
-      }
+      },
+      "deleteSharingDescription": "Hiermee verwijder je het team en alle bijbehorende projecten definitief. Je verwijdert ook alle leden en uitnodigingen, stopt de bewerksessies en haalt de openbaar gedeelde tracks offline. Je kunt dit niet ongedaan maken."
     },
     "succession": {
       "title": "Eigenaarschap herstellen",
@@ -1200,7 +1219,9 @@
       "pendingNotices": "{count} in behandeling",
       "awaitingDelivery": "Wachten op bezorging van kennisgeving",
       "deliveryPeriod": "De wachttijd van 30 dagen begint nadat de kennisgevingen zijn bezorgd."
-    }
+    },
+    "editorSharingHelp": "Kan teamtracks maken, bewerken en publiceren en openbare links beheren.",
+    "goHome": "Naar de homepage"
   },
   "teamLibrary": {
     "library": "Projecten tonen van",
@@ -1274,8 +1295,11 @@
       "warningBody": "Je lokale apparaatkopie en momentopnamen worden verwijderd.",
       "publicationsTitle": "Publieke links en galerijvermeldingen",
       "publicationsSummary": "Bestaande gepubliceerde inhoud blijft toegankelijk.",
-      "confirm": "Project verplaatsen"
-    }
+      "confirm": "Project verplaatsen",
+      "shareLinksTitle": "Openbare links"
+    },
+    "shareLinkImpact": "Huidige toegang via {shares, plural, one {# actieve deellink} other {# actieve deellinks}}.",
+    "shareManagement": "Teameigenaren en editors beheren deze links."
   },
   "teamPublication": {
     "audience": "Iedereen met de link kan deze momentopname bekijken.",

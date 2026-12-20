@@ -41,6 +41,9 @@
     "viewerPanZoom": "Ziehen zum Verschieben, Mausrad zum Zoomen"
   },
   "preview3dOverlay": {
+    "fitCourse": "Ganzen Track anzeigen",
+    "focusItem": "Element fokussieren",
+    "topView": "Draufsicht",
     "pause": "Pause",
     "play": "Abspielen",
     "speed": "Geschwindigkeit",
@@ -49,13 +52,46 @@
     "off": "Aus",
     "exit": "Beenden",
     "flyThrough": "Fly-Through",
+    "groundMarkers": {
+      "label": "Bodenmarkierungen",
+      "off": "Aus",
+      "route": "Rennlinie {number}",
+      "namedRoute": "{number}. {name}",
+      "auto": "Automatisch",
+      "raceLine": "Rennlinie"
+    },
     "dragWaypointMobile": "Ziehe einen Wegpunkt-Griff nach oben oder unten, um die Höhe anzupassen",
     "dragWaypointDesktop": "Ziehe Wegpunkt-Griffe nach oben oder unten, um die Höhe anzupassen",
     "dragDiveGateMobile": "Ring ziehen zum Drehen · orangefarbener Puck zum Neigen",
     "dragDiveGateDesktop": "Ring ziehen zum Drehen · orangefarbenen Puck ziehen zum Neigen",
     "dragRing": "Ring ziehen zum Drehen",
     "orbitHint": "Orbit zum Prüfen · Scrollen zum Zoomen · Mitteltaste ziehen zum Verschieben",
-    "drawRoute": "Zeichne die Route in 2D, um den Fly-through zu aktivieren"
+    "drawRoute": "Zeichne die Route in 2D, um den Fly-through zu aktivieren",
+    "cameraSettings": "FPV-Kamera",
+    "speedMps": "Fluggeschwindigkeit",
+    "fov": "Sichtfeld",
+    "uptilt": "Kameraneigung nach oben",
+    "banking": "Kurvenneigung",
+    "resetCamera": "Zurücksetzen",
+    "cameraSettingsHint": "Gilt auch für den Videoexport.",
+    "speedValue": "{speed}/s",
+    "cameraSettingsWithSpeed": "FPV-Kamera, Fluggeschwindigkeit {speed}",
+    "cameraSummary": "{speed}, {fov}° Sichtfeld, {uptilt}° Neigung nach oben, {banking}",
+    "lapProgress": "Rundenfortschritt",
+    "lapProgressValue": "{elapsed} von {total}",
+    "exitFlyThrough": "Fly-Through beenden",
+    "editCamera": "Bearbeiten",
+    "estimatedDuration": "Etwa {duration} bei {speed}",
+    "bankingOn": "Kurvenneigung an",
+    "bankingOff": "Kurvenneigung aus",
+    "exitShortcut": "Esc",
+    "camera": "Kamera",
+    "fitCourseShortcut": "Home",
+    "view": "Ansicht",
+    "environment": "Umgebung",
+    "environmentGrid": "Raster",
+    "environmentDaylight": "Tageslicht",
+    "environmentPlanningGrid": "Planungsraster"
   },
   "statusBar": {
     "snapActive": "Snap",
@@ -173,7 +209,11 @@
     "feedbackSupport": "Feedback",
     "openAppMenu": "App-Menü öffnen",
     "hideObstacleNumbers": "Hindernisnummern ausblenden",
-    "showObstacleNumbers": "Hindernisnummern anzeigen"
+    "showObstacleNumbers": "Hindernisnummern anzeigen",
+    "projectTitleLabel": "Projektname",
+    "renameProject": "Projekt umbenennen",
+    "projectMenu": "Projektmenü für {title}",
+    "allProjects": "Alle Projekte…"
   },
   "sharedHeader": {
     "embedLabel": "Embed",
@@ -230,72 +270,8 @@
     "desktopSubtitle": "Wähle ein Preset, platziere es auf dem Canvas und bearbeite die eingefügten Formen anschließend normal.",
     "tipText": "Wähle Formen auf dem Canvas aus und nutze dann <strong>Preset speichern</strong> im Inspector, um eigene Presets hinzuzufügen."
   },
-  "starterOverlay": {
-    "dialog": {
-      "title": "Willkommen bei TrackDraw",
-      "mobileSubtitle": "Platziere ein paar Gates, zeichne die Route, prüfe 3D und teile, wenn der Track bereit ist.",
-      "studioEyebrow": "Studio",
-      "desktopDescription": "Entwirf das Layout in 2D, prüfe Höhen in 3D und teile einen schreibgeschützten Link, wenn der Track bereit ist.",
-      "dismissAria": "Startdialog schließen"
-    },
-    "hints": {
-      "gate": {
-        "badge": "Geführt",
-        "title": "Platziere dein erstes Gate",
-        "description": "Tippe oder klicke auf das Canvas, um das erste Gate zu setzen. Füge ein paar Gates hinzu, bevor du zu Pfad wechselst.",
-        "action": "Verstanden",
-        "dismiss": "Hinweis zur Gate-Platzierung schließen"
-      },
-      "path": {
-        "badge": "Geführt",
-        "title": "Als Nächstes: Route zeichnen",
-        "description": "Platziere zuerst ein paar Gates, wechsle dann zu Pfad und zeichne die Runde durch sie hindurch. Schließe die Route ab, bevor du 3D prüfst.",
-        "action": "Pfad starten",
-        "dismiss": "Pfad-Onboarding-Hinweis schließen"
-      },
-      "preview3d": {
-        "badge": "Vorschau",
-        "title": "3D funktioniert am besten nach der Route",
-        "description": "Die Hindernisplatzierung wird hier bereits angezeigt, aber die Route macht Höhen- und Fly-through-Review wirklich nützlich.",
-        "action": "Pfad in 2D zeichnen",
-        "dismiss": "3D-Vorschau-Onboarding schließen"
-      },
-      "review3d": {
-        "badge": "Geführt",
-        "title": "Jetzt in 3D prüfen",
-        "description": "Umlaufe die Route, prüfe Höhe und Abstände und teile oder exportiere, sobald sich das Layout richtig anfühlt.",
-        "action": "Als Nächstes teilen oder exportieren",
-        "dismiss": "3D-Review-Hinweis schließen"
-      },
-      "postPath": {
-        "badge": "Nächster Schritt",
-        "title": "Route bereit — in 3D prüfen",
-        "description": "Wechsle jetzt zum 3D-Tab, um die Route zu prüfen, bevor du weitere Hindernisplatzierungen verfeinerst.",
-        "action": "Zu 3D wechseln",
-        "dismiss": "Post-Pfad-3D-Hinweis schließen"
-      }
-    }
-  },
   "starterFlow": {
-    "intro": {
-      "goodFirstSteps": "Gute erste Schritte"
-    },
-    "steps": {
-      "step1": {
-        "title": "Ein paar Gates und Hindernisse platzieren",
-        "description": "Starte klein, damit die Kursstruktur schnell sichtbar wird."
-      },
-      "step2": {
-        "title": "Rennpfad hindurch zeichnen",
-        "description": "Der Pfad macht das Layout meist schneller verständlich als reines Hindernis-Feintuning."
-      },
-      "step3": {
-        "title": "3D prüfen, dann exportieren oder teilen",
-        "description": "Prüfe die Route früh und sende einen schreibgeschützten Link, wenn sie bereit ist."
-      }
-    },
     "starterLayouts": {
-      "label": "Starter-Layouts",
       "layouts": {
         "open-practice": {
           "name": "Offenes Training",
@@ -313,22 +289,6 @@
           "description": "Erstes Gate, zwei Ladders und ein anschließendes Gate für einen schnellen Rhythmus."
         }
       }
-    },
-    "guided": {
-      "label": "Geführter Start",
-      "title": "Mit Anleitung starten",
-      "descriptionDesktop": "Öffne ein leeres Feld mit ausgewähltem `Gate`, damit du zuerst den Kurs grob blocken kannst. Zeichne den Pfad, sobald die ersten Hindernisse stehen.",
-      "descriptionMobile": "Öffne ein leeres Feld mit ausgewähltem Gate. Zeichne den Pfad, sobald die ersten Hindernisse stehen."
-    },
-    "empty": {
-      "label": "Leerer Start",
-      "continue": "Mit leerem Canvas fortfahren",
-      "description": "Überspringe den geführten Start und öffne stattdessen das leere Studio."
-    },
-    "shortcuts": {
-      "gate": "platziert Gates",
-      "path": "startet die Route",
-      "finish": "schließt den Pfad ab"
     }
   },
   "saveAsPresetDialog": {
@@ -467,7 +427,8 @@
         "share": "Teilen",
         "feedback": "Feedback",
         "editCopy": "Kopie bearbeiten",
-        "preview": "Vorschau"
+        "preview": "Vorschau",
+        "info": "Info"
       },
       "inspector": {
         "designSettingsHint": "Design-Einstellungen",
@@ -507,12 +468,8 @@
     "canvas2dDrawer": "2D-Canvas",
     "preview3dDrawer": "3D-Vorschau",
     "sideBySide": "Nebeneinander",
-    "viewOptions": "Ansichtsoptionen",
     "resetSplit": "Geteiltes Layout zurücksetzen",
     "splitNeedsSpace": "Verbreitere den Editor oder klappe eine Seitenleiste ein, um die Ansichten nebeneinander zu nutzen.",
-    "splitMore2d": "Mehr Platz für 2D",
-    "splitBalanced": "Gleich viel Platz",
-    "splitMore3d": "Mehr Platz für 3D",
     "splitResizeHint": "Zum Anpassen ziehen. Zum Zentrieren doppelklicken oder Enter drücken.",
     "splitDivider": "Größe der 2D- und 3D-Ansichten ändern",
     "splitRatio": "{ratio}% für 2D"
@@ -568,6 +525,9 @@
   },
   "shell": {
     "untitledTrack": "Unbenannter Track",
+    "trackInfo": "Track-Info",
+    "showTrackInfo": "Track-Info anzeigen",
+    "hideTrackInfo": "Track-Info ausblenden",
     "untitledFallback": "Unbenannt",
     "untitledTrackCopy": "Kopie eines unbenannten Tracks",
     "copyOfTitle": "Kopie von {title}",
@@ -631,5 +591,81 @@
     "copied": "Kopiert",
     "noPanels": "Noch keine Panels registriert",
     "flip": "flip"
+  },
+  "catalog": {
+    "title": "Katalog",
+    "description": "Wähle ein Element aus und klicke zum Platzieren auf die Zeichenfläche.",
+    "search": "Elemente suchen",
+    "searchLabel": "Katalog durchsuchen",
+    "searchCollection": "In {collection} suchen",
+    "collection": "Sammlung",
+    "all": "Alle Elemente",
+    "itemCount": "{count, plural, one {# Element} other {# Elemente}}",
+    "empty": "Versuche einen anderen Suchbegriff oder eine andere Sammlung.",
+    "backToTypes": "Zurück zu den Typen",
+    "place": "Platzieren",
+    "recent": "Zuletzt verwendet",
+    "layouts": "Layouts",
+    "pan": "Verschieben",
+    "drawRoute": "Route zeichnen",
+    "lastPlaced": "Zuletzt platziert, {collection}",
+    "again": "Erneut",
+    "armed": "{name}, zum Platzieren auf die Zeichenfläche klicken",
+    "armedTouch": "Zum Platzieren auf die Zeichenfläche tippen",
+    "done": "Fertig",
+    "cancel": "Platzierung abbrechen",
+    "escapeKey": "Esc",
+    "groups": {
+      "gates": "Gates",
+      "ladders": "Ladders",
+      "towers": "Türme",
+      "diveGates": "Dive-Gates",
+      "tunnels": "Tunnel",
+      "barriers": "Absperrungen",
+      "flags": "Fahnen",
+      "cones": "Kegel",
+      "markers": "Start und Beschriftungen"
+    },
+    "sections": {
+      "raceObstacles": "Rennhindernisse",
+      "markers": "Markierungen"
+    },
+    "collectionFilter": "Sammlung",
+    "moreCollections": "+{count} weitere",
+    "filterCollections": "Sammlungen filtern",
+    "selectedCount": "{count} ausgewählt",
+    "clear": "Zurücksetzen",
+    "more": "Mehr",
+    "scopeAll": "<b>{type}</b> in allen Sammlungen",
+    "scopeSome": "<b>{type}</b> in {collections}",
+    "keyMove": "zum Bewegen",
+    "keyPlace": "zum Platzieren",
+    "keyClose": "zum Schließen",
+    "emptyTitle": "Keine passenden Elemente",
+    "searchAllCollections": "Alle Sammlungen durchsuchen",
+    "clearSearch": "Suche löschen",
+    "collectionsLabel": "Sammlungen",
+    "types": "Typen",
+    "enterKey": "Enter",
+    "allCollections": "Alle"
+  },
+  "welcome": {
+    "title": "Entwirf deinen nächsten Renntrack",
+    "lead": "Plane dein Drohnenrennen vom ersten Gate bis zum Renntag und sieh dir den Track aus Pilotensicht an.",
+    "layout": {
+      "title": "Track anlegen",
+      "description": "Platziere Gates, Fahnen und Ladders auf einem maßstabsgetreuen Feld."
+    },
+    "fly": {
+      "title": "In 3D fliegen",
+      "description": "Prüfe die Höhen und fliege die Rennlinie aus Pilotensicht ab."
+    },
+    "share": {
+      "title": "Track teilen",
+      "description": "Verschicke einen Link oder exportiere den Plan für den Renntag."
+    },
+    "start": "Loslegen",
+    "open": "Projekt öffnen",
+    "dismiss": "Einführung schließen"
   }
 }

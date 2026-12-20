@@ -219,6 +219,14 @@
         "types": "Tipos"
       },
       "description": "TrackDraw compara el diseño actual con las existencias de obstáculos guardadas en este proyecto.",
+      "inLayout": "{count} en el diseño",
+      "inLayoutShort": "{count} en el diseño · faltan {missing}",
+      "summaryShort": "Faltan {count}",
+      "stockLabel": "Existencias de {kind}",
+      "decrease": "Quitar una unidad de {kind} del inventario",
+      "increase": "Añadir una unidad de {kind} al inventario",
+      "showOtherTypes": "{count, plural, one {Mostrar 1 tipo más} other {Mostrar # tipos más}}",
+      "hideOtherTypes": "Ocultar otros tipos",
       "needCountSuffix": "se necesitan {count}",
       "stockOk": "ok"
     },
@@ -405,5 +413,42 @@
     "automaticHint": "Los diseños gráficos normal y rojo siguen el rol de Race Timing.",
     "credits": "Créditos del diseño gráfico",
     "unavailableTitle": "Diseño gráfico no disponible"
+  },
+  "frameGate": {
+    "sectionTitle": "Marco",
+    "shapeLabel": "Forma",
+    "shapeAriaLabel": "Forma del marco",
+    "profiles": {
+      "rectangle": "Rectángulo",
+      "hoop": "Aro",
+      "hexagon": "Hexágono"
+    },
+    "diameterLabel": "Diámetro ({unit})",
+    "acrossFlatsLabel": "Distancia entre caras ({unit})",
+    "frameLabel": "Marco",
+    "thicknessLabel": "Grosor",
+    "offFloorLabel": "Altura sobre el suelo",
+    "offFloorAriaLabel": "Altura sobre el suelo ({unit})",
+    "cornersValue": "{size} entre vértices opuestos",
+    "sketchAriaLabel": "Vista frontal con abertura de {size}, marco de {thickness} y abertura a {elevation} del suelo"
+  },
+  "tunnel": {
+    "sectionTitle": "Túnel",
+    "shapeLabel": "Forma",
+    "shapeAriaLabel": "Forma del túnel",
+    "profiles": {
+      "rectangle": "Rectángulo",
+      "round": "Circular",
+      "hexagon": "Hexágono"
+    },
+    "openingLabel": "Abertura",
+    "widthLabel": "Anchura",
+    "heightLabel": "Altura",
+    "diameterLabel": "Diámetro ({unit})",
+    "acrossFlatsLabel": "Distancia entre caras ({unit})",
+    "lengthLabel": "Longitud ({unit})",
+    "directionLabel": "Dirección",
+    "swapEntryExit": "Intercambiar entrada y salida",
+    "sketchAriaLabel": "Túnel de {length} de largo con abertura de {width} de ancho y {height} de alto"
   }
 }

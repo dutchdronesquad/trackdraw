@@ -37,7 +37,18 @@
     "readOnlyNoAuthor": "Solo lectura; no se guarda ningún cambio. Cambia a {view} o crea tu propia copia editable en Studio.",
     "openView": "Abrir {view}",
     "makeEditableCopy": "Crear una copia editable",
-    "loading": "Cargando pista compartida…"
+    "loading": "Cargando pista compartida…",
+    "info": {
+      "eyebrow": "Pista compartida · solo lectura",
+      "by": "Por {author}",
+      "updated": "Actualizada el {date}",
+      "obstacles": "Obstáculos",
+      "field": "Terreno",
+      "lap": "Vuelta",
+      "buildList": "Material necesario para el montaje",
+      "editCopy": "Editar una copia en Studio",
+      "flyThrough": "Recorrer la pista en 3D"
+    }
   },
   "fallback": {
     "untitled": "Pista sin título",

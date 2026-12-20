@@ -37,7 +37,18 @@
     "readOnlyNoAuthor": "Schreibgeschützt, Änderungen werden nicht gespeichert. Wechsle zu {view} oder erstelle im Studio deine eigene bearbeitbare Kopie.",
     "openView": "{view} öffnen",
     "makeEditableCopy": "Bearbeitbare Kopie erstellen",
-    "loading": "Geteilten Track laden…"
+    "loading": "Geteilten Track laden…",
+    "info": {
+      "eyebrow": "Geteilter Track · schreibgeschützt",
+      "by": "Von {author}",
+      "updated": "Aktualisiert am {date}",
+      "obstacles": "Hindernisse",
+      "field": "Feld",
+      "lap": "Runde",
+      "buildList": "Das brauchst du für den Aufbau",
+      "editCopy": "Kopie in Studio bearbeiten",
+      "flyThrough": "In 3D durchfliegen"
+    }
   },
   "fallback": {
     "untitled": "Track ohne Titel",

@@ -43,6 +43,7 @@
     "startfinish": "Zet dit eerst zodat de start- en finishreferentie vastligt voordat de rest van het parcours wordt neergelegd.",
     "ladder": "Behandel dit als een item met hogere inspanning. Reserveer extra tijd als het bovenliggende rigging of een voorzichtig hangpunt nodig heeft.",
     "divegate": "Plaats en zet dit vroeg vast. Dive Gates hebben meestal meer uitlijning en verankering nodig dan een standaard gate.",
-    "barrier": "Zet barriers op nadat de hoofdgates en obstakels zijn gepositioneerd."
+    "barrier": "Zet barriers op nadat de hoofdgates en obstakels zijn gepositioneerd.",
+    "tunnel": "Leg tunnels plat en verzwaar ze zodat ze niet kunnen rollen of verschuiven. Controleer of beide uiteinden vrij zijn."
   }
 }

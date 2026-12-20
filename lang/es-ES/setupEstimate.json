@@ -43,6 +43,7 @@
     "startfinish": "Coloca este elemento primero para fijar la referencia de salida y meta antes de montar el resto de la pista.",
     "ladder": "Considera este elemento de mayor complejidad. Reserva más tiempo si necesita suspensión elevada o un punto de suspensión preciso.",
     "divegate": "Coloca y asegura este elemento al principio. Las puertas de descenso suelen necesitar más alineación y anclajes que las puertas estándar.",
-    "barrier": "Monta las barreras después de colocar las puertas y los obstáculos principales."
+    "barrier": "Monta las barreras después de colocar las puertas y los obstáculos principales.",
+    "tunnel": "Coloca los túneles en horizontal y ponles peso para que no rueden ni se desplacen. Comprueba que ambos extremos estén despejados."
   }
 }

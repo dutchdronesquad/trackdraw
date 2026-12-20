@@ -9,7 +9,8 @@
     "startfinish": "Salida / Meta",
     "ladder": "Escalera",
     "divegate": "Puerta de descenso",
-    "barrier": "Barrera"
+    "barrier": "Barrera",
+    "tunnel": "Túnel"
   },
   "toolLabels": {
     "select": "Seleccionar",
@@ -24,7 +25,8 @@
     "startfinish": "Plataformas de salida",
     "ladder": "Escalera",
     "divegate": "Puerta de descenso",
-    "barrier": "Barrera"
+    "barrier": "Barrera",
+    "tunnel": "Túnel"
   },
   "toolGroups": {
     "track": "Pista",
@@ -33,7 +35,8 @@
   "toolMobileLabels": {
     "startfinish": "Salida",
     "divegate": "Descenso",
-    "barrier": "Barrera"
+    "barrier": "Barrera",
+    "tunnel": "Túnel"
   },
   "mobileStatus": {
     "multiSelect": "Múltiple",
@@ -61,6 +64,30 @@
     "racegow-gate": {
       "name": "Puerta RaceGOW",
       "size": "24 in x 24 in"
+    },
+    "tiny-whoop-square-gate": {
+      "name": "Puerta cuadrada Tiny Whoop",
+      "size": "50 x 50 cm"
+    },
+    "tiny-whoop-hoop": {
+      "name": "Aro Tiny Whoop",
+      "size": "Ø 50 cm"
+    },
+    "tiny-whoop-hexagon-gate": {
+      "name": "Puerta hexagonal Tiny Whoop",
+      "size": "60 cm entre caras"
+    },
+    "tiny-whoop-tunnel": {
+      "name": "Túnel Tiny Whoop",
+      "size": "60 x 60 cm, 100 cm de largo"
+    },
+    "tiny-whoop-round-tunnel": {
+      "name": "Túnel circular Tiny Whoop",
+      "size": "Ø 60 cm, 100 cm de largo"
+    },
+    "tiny-whoop-hexagon-tunnel": {
+      "name": "Túnel hexagonal Tiny Whoop",
+      "size": "60 cm entre caras, 100 cm de largo"
     },
     "trackdraw-generic-tower": {
       "name": "Torre TrackDraw",
@@ -146,5 +173,17 @@
       "name": "Valla de salto MultiGP",
       "size": "10 ft de ancho, 5 ft de alto"
     }
+  },
+  "frameGate": {
+    "sizeRectangle": "{width} × {height}",
+    "sizeHoop": "Ø {size}",
+    "sizeHexagon": "{size} entre caras",
+    "buildDetail": "Abertura a {elevation} del suelo · exterior {outerWidth} × {outerHeight}",
+    "buildDetailHexagon": "{pointToPoint} entre vértices opuestos · abertura a {elevation} del suelo · exterior {outerWidth} × {outerHeight}"
+  },
+  "tunnel": {
+    "sizeRectangle": "{width} × {height} · {length}",
+    "sizeRound": "Ø {size} · {length}",
+    "sizeHexagon": "{size} entre caras · {length}"
   }
 }

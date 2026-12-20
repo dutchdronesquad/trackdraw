@@ -9,7 +9,8 @@
     "startfinish": "Start / Ziel",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
-    "barrier": "Barriere"
+    "barrier": "Barriere",
+    "tunnel": "Tunnel"
   },
   "toolLabels": {
     "select": "Auswählen",
@@ -24,7 +25,8 @@
     "startfinish": "Startpads",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
-    "barrier": "Barriere"
+    "barrier": "Barriere",
+    "tunnel": "Tunnel"
   },
   "toolGroups": {
     "track": "Track",
@@ -33,7 +35,8 @@
   "toolMobileLabels": {
     "startfinish": "Start",
     "divegate": "Dive",
-    "barrier": "Barriere"
+    "barrier": "Barriere",
+    "tunnel": "Tunnel"
   },
   "mobileStatus": {
     "multiSelect": "Multi",
@@ -61,6 +64,30 @@
     "racegow-gate": {
       "name": "RaceGOW Gate",
       "size": "24 Zoll × 24 Zoll"
+    },
+    "tiny-whoop-square-gate": {
+      "name": "Quadratisches Tiny-Whoop-Gate",
+      "size": "50 x 50 cm"
+    },
+    "tiny-whoop-hoop": {
+      "name": "Tiny-Whoop-Ring",
+      "size": "Ø 50 cm"
+    },
+    "tiny-whoop-hexagon-gate": {
+      "name": "Sechseckiges Tiny-Whoop-Gate",
+      "size": "60 cm Schlüsselweite"
+    },
+    "tiny-whoop-tunnel": {
+      "name": "Tiny-Whoop-Tunnel",
+      "size": "60 x 60 cm, 100 cm lang"
+    },
+    "tiny-whoop-round-tunnel": {
+      "name": "Runder Tiny-Whoop-Tunnel",
+      "size": "Ø 60 cm, 100 cm lang"
+    },
+    "tiny-whoop-hexagon-tunnel": {
+      "name": "Sechseckiger Tiny-Whoop-Tunnel",
+      "size": "60 cm Schlüsselweite, 100 cm lang"
     },
     "trackdraw-generic-tower": {
       "name": "TrackDraw Tower",
@@ -146,5 +173,17 @@
       "name": "MultiGP Hurdle",
       "size": "10 ft breit, 5 ft hoch"
     }
+  },
+  "frameGate": {
+    "sizeRectangle": "{width} × {height}",
+    "sizeHoop": "Ø {size}",
+    "sizeHexagon": "{size} Schlüsselweite",
+    "buildDetail": "Bodenabstand der Öffnung {elevation} · Außenmaß {outerWidth} × {outerHeight}",
+    "buildDetailHexagon": "{pointToPoint} von Ecke zu Ecke · Bodenabstand der Öffnung {elevation} · Außenmaß {outerWidth} × {outerHeight}"
+  },
+  "tunnel": {
+    "sizeRectangle": "{width} × {height} · {length}",
+    "sizeRound": "Ø {size} · {length}",
+    "sizeHexagon": "Schlüsselweite {size} · {length}"
   }
 }

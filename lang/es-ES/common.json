@@ -96,5 +96,10 @@
     "pending": "Pendiente",
     "published": "Publicado",
     "revoked": "Revocado"
+  },
+  "uiPreview": {
+    "notice": "Vista previa de la interfaz · Solo edición local · Funciones del servidor no disponibles",
+    "description": "No están disponibles el inicio de sesión, los proyectos en la nube ni los enlaces publicados. Los cambios se guardan en este navegador.",
+    "backendUnavailable": "Las funciones del servidor no están disponibles en esta vista previa de la interfaz."
   }
 }

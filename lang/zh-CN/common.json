@@ -96,5 +96,10 @@
     "pending": "等待中",
     "published": "已发布",
     "revoked": "已撤销"
+  },
+  "uiPreview": {
+    "notice": "界面预览 · 仅限本地编辑 · 服务器功能不可用",
+    "description": "无法登录，也无法使用云项目和已发布的链接。你的更改只保存在此浏览器中。",
+    "backendUnavailable": "此界面预览不支持服务器功能。"
   }
 }

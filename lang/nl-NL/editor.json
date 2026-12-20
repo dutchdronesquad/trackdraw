@@ -41,6 +41,9 @@
     "viewerPanZoom": "Sleep om te pannen, scroll om te zoomen"
   },
   "preview3dOverlay": {
+    "fitCourse": "Hele track in beeld",
+    "focusItem": "Item centraal in beeld",
+    "topView": "Bovenaanzicht",
     "pause": "Pauzeren",
     "play": "Afspelen",
     "speed": "Snelheid",
@@ -49,13 +52,46 @@
     "off": "Uit",
     "exit": "Sluiten",
     "flyThrough": "Fly-through",
+    "groundMarkers": {
+      "label": "Grondmarkeringen",
+      "off": "Uit",
+      "route": "Race line {number}",
+      "namedRoute": "{number}. {name}",
+      "auto": "Automatisch",
+      "raceLine": "Race line"
+    },
     "dragWaypointMobile": "Sleep een waypoint-grip omhoog of omlaag om hoogte aan te passen",
     "dragWaypointDesktop": "Sleep waypoint-handles omhoog of omlaag om hoogte aan te passen",
     "dragDiveGateMobile": "Sleep ring om te draaien · oranje puck om te kantelen",
     "dragDiveGateDesktop": "Sleep ring om te draaien · sleep oranje puck om te kantelen",
     "dragRing": "Sleep ring om te draaien",
     "orbitHint": "Draai om te inspecteren · scrol om te zoomen · sleep met de middelste muisknop om te pannen",
-    "drawRoute": "Teken de route in 2D om fly-through in te schakelen"
+    "drawRoute": "Teken de route in 2D om fly-through in te schakelen",
+    "cameraSettings": "FPV-camera",
+    "speedMps": "Vliegsnelheid",
+    "fov": "Gezichtsveld",
+    "uptilt": "Camerahoek omhoog",
+    "banking": "Meekantelen",
+    "resetCamera": "Herstellen",
+    "cameraSettingsHint": "Geldt ook voor video-export.",
+    "speedValue": "{speed}/s",
+    "cameraSettingsWithSpeed": "FPV-camera, vliegsnelheid {speed}",
+    "cameraSummary": "{speed}, gezichtsveld {fov}°, {uptilt}° omhoog, {banking}",
+    "lapProgress": "Rondevoortgang",
+    "lapProgressValue": "{elapsed} van {total}",
+    "exitFlyThrough": "Fly-through afsluiten",
+    "editCamera": "Bewerken",
+    "estimatedDuration": "Ongeveer {duration} bij {speed}",
+    "bankingOn": "meekantelen aan",
+    "bankingOff": "meekantelen uit",
+    "exitShortcut": "Esc",
+    "camera": "Camera",
+    "fitCourseShortcut": "Home",
+    "view": "Weergave",
+    "environment": "Omgeving",
+    "environmentGrid": "Raster",
+    "environmentDaylight": "Daglicht",
+    "environmentPlanningGrid": "Ontwerpraster"
   },
   "statusBar": {
     "snapActive": "Snap",
@@ -173,7 +209,11 @@
     "feedbackSupport": "Feedback",
     "openAppMenu": "App-menu openen",
     "hideObstacleNumbers": "Obstakelnummers verbergen",
-    "showObstacleNumbers": "Obstakelnummers tonen"
+    "showObstacleNumbers": "Obstakelnummers tonen",
+    "projectTitleLabel": "Projectnaam",
+    "renameProject": "Projectnaam wijzigen",
+    "projectMenu": "Projectmenu voor {title}",
+    "allProjects": "Alle projecten…"
   },
   "sharedHeader": {
     "embedLabel": "Embed",
@@ -230,72 +270,8 @@
     "desktopSubtitle": "Kies een preset, plaats hem op het canvas en bewerk de geplaatste vormen daarna gewoon verder.",
     "tipText": "Selecteer vormen op het canvas en gebruik <strong>Opslaan als preset</strong> in de inspector om je eigen preset toe te voegen."
   },
-  "starterOverlay": {
-    "dialog": {
-      "title": "Welkom bij TrackDraw",
-      "mobileSubtitle": "Plaats een paar gates, teken de route, controleer in 3D en deel zodra de track klaar is.",
-      "studioEyebrow": "Studio",
-      "desktopDescription": "Ontwerp de layout in 2D, bekijk de hoogte in 3D en deel een alleen-lezen link zodra de track klaar is.",
-      "dismissAria": "Startdialoog sluiten"
-    },
-    "hints": {
-      "gate": {
-        "badge": "Begeleid",
-        "title": "Plaats je eerste gate",
-        "description": "Tik of klik op het canvas om de eerste gate te plaatsen. Voeg een paar gates toe voor je naar Path wisselt.",
-        "action": "Begrepen",
-        "dismiss": "Gate-plaatsingshint sluiten"
-      },
-      "path": {
-        "badge": "Begeleid",
-        "title": "Teken nu de route",
-        "description": "Plaats eerst een paar gates en wissel dan naar Path om de ronde door ze te trekken. Maak de route af voor je 3D bekijkt.",
-        "action": "Path starten",
-        "dismiss": "Path-onboardinghint sluiten"
-      },
-      "preview3d": {
-        "badge": "Preview",
-        "title": "3D werkt het best na de route",
-        "description": "Obstakelplaatsing toont hier al een preview, maar pas de route maakt hoogte- en flythrough-review nuttig.",
-        "action": "Teken pad in 2D",
-        "dismiss": "3D-preview-onboardinghint sluiten"
-      },
-      "review3d": {
-        "badge": "Begeleid",
-        "title": "Bekijk het nu in 3D",
-        "description": "Draai om de route, controleer hoogte en afstand, en deel of exporteer zodra de layout goed aanvoelt.",
-        "action": "Volgende: delen of exporteren",
-        "dismiss": "3D-reviewhint sluiten"
-      },
-      "postPath": {
-        "badge": "Volgende stap",
-        "title": "Route klaar — controleer in 3D",
-        "description": "Wissel nu naar het 3D-tabblad om de route te bekijken voor je verder gaat met obstakelplaatsing.",
-        "action": "Wisselen naar 3D",
-        "dismiss": "Post-pad 3D-melding sluiten"
-      }
-    }
-  },
   "starterFlow": {
-    "intro": {
-      "goodFirstSteps": "Goede eerste stappen"
-    },
-    "steps": {
-      "step1": {
-        "title": "Plaats een paar gates en obstakels",
-        "description": "Begin klein zodat de baanstructuur snel zichtbaar wordt."
-      },
-      "step2": {
-        "title": "Teken het racepad erdoorheen",
-        "description": "Het pad maakt de layout meestal sneller duidelijk dan alleen obstakels aanpassen."
-      },
-      "step3": {
-        "title": "Bekijk in 3D, exporteer of deel dan",
-        "description": "Bekijk de route vroeg en stuur een alleen-lezen link zodra het klaar is."
-      }
-    },
     "starterLayouts": {
-      "label": "Startlayouts",
       "layouts": {
         "open-practice": {
           "name": "Vrije training",
@@ -313,22 +289,6 @@
           "description": "Eerste gate, twee ladders en een opvolgende gate voor een snel ritme."
         }
       }
-    },
-    "guided": {
-      "label": "Begeleide start",
-      "title": "Start met begeleiding",
-      "descriptionDesktop": "Open een leeg veld met `Gate` geselecteerd zodat je eerst de baan kunt uitzetten. Teken het pad zodra de eerste obstakels staan.",
-      "descriptionMobile": "Open een leeg veld met Gate geselecteerd. Teken het pad zodra de eerste obstakels staan."
-    },
-    "empty": {
-      "label": "Lege start",
-      "continue": "Doorgaan met leeg canvas",
-      "description": "Sla de begeleide start over en open direct de lege studio."
-    },
-    "shortcuts": {
-      "gate": "plaatst gates",
-      "path": "start de route",
-      "finish": "maakt het pad af"
     }
   },
   "saveAsPresetDialog": {
@@ -467,7 +427,8 @@
         "share": "Delen",
         "feedback": "Feedback",
         "editCopy": "Kopie bewerken",
-        "preview": "Preview"
+        "preview": "Preview",
+        "info": "Info"
       },
       "inspector": {
         "designSettingsHint": "Ontwerpinstellingen",
@@ -507,12 +468,8 @@
     "canvas2dDrawer": "2D-canvas",
     "preview3dDrawer": "3D-preview",
     "sideBySide": "Naast elkaar",
-    "viewOptions": "Weergaveopties",
     "resetSplit": "Gesplitste indeling herstellen",
     "splitNeedsSpace": "Maak de editor breder of klap een zijbalk in om de weergaven naast elkaar te gebruiken.",
-    "splitMore2d": "Meer ruimte voor 2D",
-    "splitBalanced": "Evenveel ruimte",
-    "splitMore3d": "Meer ruimte voor 3D",
     "splitResizeHint": "Sleep om het formaat te wijzigen. Dubbelklik of druk op Enter om te centreren.",
     "splitDivider": "Formaat van 2D- en 3D-weergaven wijzigen",
     "splitRatio": "{ratio}% voor 2D"
@@ -568,6 +525,9 @@
   },
   "shell": {
     "untitledTrack": "Naamloze track",
+    "trackInfo": "Trackinfo",
+    "showTrackInfo": "Trackinfo tonen",
+    "hideTrackInfo": "Trackinfo verbergen",
     "untitledFallback": "Naamloos",
     "untitledTrackCopy": "Kopie van naamloze track",
     "copyOfTitle": "Kopie van {title}",
@@ -631,5 +591,81 @@
     "copied": "Gekopieerd",
     "noPanels": "Nog geen panels geregistreerd",
     "flip": "flip"
+  },
+  "catalog": {
+    "title": "Catalogus",
+    "description": "Kies een item en klik op het canvas om het te plaatsen.",
+    "search": "Items zoeken",
+    "searchLabel": "Catalogus doorzoeken",
+    "searchCollection": "Zoeken in {collection}",
+    "collection": "Collectie",
+    "all": "Alle items",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "empty": "Probeer een andere zoekterm of collectie.",
+    "backToTypes": "Terug naar typen",
+    "place": "Plaatsen",
+    "recent": "Recent",
+    "layouts": "Indelingen",
+    "pan": "Verschuiven",
+    "drawRoute": "Route tekenen",
+    "lastPlaced": "Laatst geplaatst, {collection}",
+    "again": "Opnieuw",
+    "armed": "{name}, klik op het canvas om te plaatsen",
+    "armedTouch": "Tik op het canvas om te plaatsen",
+    "done": "Klaar",
+    "cancel": "Plaatsing annuleren",
+    "escapeKey": "Esc",
+    "groups": {
+      "gates": "Gates",
+      "ladders": "Ladders",
+      "towers": "Torens",
+      "diveGates": "Dive gates",
+      "tunnels": "Tunnels",
+      "barriers": "Barrières",
+      "flags": "Vlaggen",
+      "cones": "Pionnen",
+      "markers": "Start en labels"
+    },
+    "sections": {
+      "raceObstacles": "Raceobstakels",
+      "markers": "Markeringen"
+    },
+    "collectionFilter": "Collectie",
+    "moreCollections": "Nog {count}",
+    "filterCollections": "Collecties filteren",
+    "selectedCount": "{count} geselecteerd",
+    "clear": "Wissen",
+    "more": "Meer",
+    "scopeAll": "<b>{type}</b> in alle collecties",
+    "scopeSome": "<b>{type}</b> in {collections}",
+    "keyMove": "om te bewegen",
+    "keyPlace": "om te plaatsen",
+    "keyClose": "om te sluiten",
+    "emptyTitle": "Geen items gevonden",
+    "searchAllCollections": "Alle collecties doorzoeken",
+    "clearSearch": "Zoekopdracht wissen",
+    "collectionsLabel": "Collecties",
+    "types": "Typen",
+    "enterKey": "Enter",
+    "allCollections": "Alle"
+  },
+  "welcome": {
+    "title": "Ontwerp je volgende racetrack",
+    "lead": "Ontwerp je dronerace van de eerste gate tot de wedstrijddag en bekijk de track door de ogen van de piloot.",
+    "layout": {
+      "title": "Zet je track uit",
+      "description": "Plaats gates, vlaggen en ladders op een veld op schaal."
+    },
+    "fly": {
+      "title": "Vlieg in 3D",
+      "description": "Controleer de hoogtes en vlieg de race line vanuit de cockpit."
+    },
+    "share": {
+      "title": "Deel je track",
+      "description": "Stuur een link of exporteer het plan voor de wedstrijddag."
+    },
+    "start": "Begin met ontwerpen",
+    "open": "Project openen",
+    "dismiss": "Introductie sluiten"
   }
 }

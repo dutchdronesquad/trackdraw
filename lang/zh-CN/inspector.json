@@ -219,6 +219,14 @@
         "types": "类型"
       },
       "description": "TrackDraw 会把当前布局和这个项目里保存的障碍库存做对比。",
+      "inLayout": "布局中有 {count} 个",
+      "inLayoutShort": "布局中有 {count} 个 · 还缺 {missing} 个",
+      "summaryShort": "还缺 {count} 个",
+      "stockLabel": "{kind} 库存",
+      "decrease": "将 {kind} 的库存减少一个",
+      "increase": "将 {kind} 的库存增加一个",
+      "showOtherTypes": "{count, plural, one {显示其他 1 种类型} other {显示其他 # 种类型}}",
+      "hideOtherTypes": "隐藏其他类型",
       "needCountSuffix": "需求 {count}",
       "stockOk": "足够"
     },
@@ -405,5 +413,42 @@
     "automaticHint": "普通图案和红色图案随 Race Timing 中的角色变化。",
     "credits": "图案署名",
     "unavailableTitle": "图案不可用"
+  },
+  "frameGate": {
+    "sectionTitle": "门框",
+    "shapeLabel": "形状",
+    "shapeAriaLabel": "门框形状",
+    "profiles": {
+      "rectangle": "矩形",
+      "hoop": "圆环",
+      "hexagon": "六边形"
+    },
+    "diameterLabel": "直径（{unit}）",
+    "acrossFlatsLabel": "对边距（{unit}）",
+    "frameLabel": "门框",
+    "thicknessLabel": "厚度",
+    "offFloorLabel": "离地高度",
+    "offFloorAriaLabel": "离地高度（{unit}）",
+    "cornersValue": "对角距 {size}",
+    "sketchAriaLabel": "正视图，开口尺寸 {size}，门框厚度 {thickness}，开口离地 {elevation}"
+  },
+  "tunnel": {
+    "sectionTitle": "隧道",
+    "shapeLabel": "形状",
+    "shapeAriaLabel": "隧道形状",
+    "profiles": {
+      "rectangle": "矩形",
+      "round": "圆形",
+      "hexagon": "六边形"
+    },
+    "openingLabel": "开口",
+    "widthLabel": "宽度",
+    "heightLabel": "高度",
+    "diameterLabel": "直径（{unit}）",
+    "acrossFlatsLabel": "对边距（{unit}）",
+    "lengthLabel": "长度（{unit}）",
+    "directionLabel": "方向",
+    "swapEntryExit": "互换出入口",
+    "sketchAriaLabel": "隧道开口宽 {width}、高 {height}，隧道长 {length}"
   }
 }
