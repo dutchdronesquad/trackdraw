@@ -9,12 +9,18 @@ interface TrackCanvasEditorOverlaysProps {
   activeTool: string;
   cursor: CursorState | null;
   designPpm: number;
-  draftCloseTarget: { x: number; y: number } | null;
+  closing: boolean;
+  preview: { incoming: number[]; outgoing: number[] } | null;
+  leftEdge: number;
+  topEdge: number;
   draftPointsPx: number[];
   ghost: {
     x: number;
     y: number;
     label: string;
+    heightLabel?: string;
+    finish?: boolean;
+    grip?: { x: number; y: number };
     radius?: number;
     aligned?: boolean;
   } | null;
@@ -48,7 +54,10 @@ export default function TrackCanvasEditorOverlays({
   activeTool,
   cursor,
   designPpm,
-  draftCloseTarget,
+  closing,
+  preview,
+  leftEdge,
+  topEdge,
   draftPointsPx,
   ghost,
   viewportScale,
@@ -73,6 +82,29 @@ export default function TrackCanvasEditorOverlays({
 }: TrackCanvasEditorOverlaysProps) {
   const scale = 1 / Math.max(0.1, viewportScale);
   const labelWidth = (ghost?.label.length ?? 0) * 7 + 18;
+  const heightWidth = ghost?.heightLabel
+    ? ghost.heightLabel.length * 7 + 18
+    : 0;
+  const totalWidth = labelWidth + (heightWidth ? heightWidth + 4 : 0);
+  const anchor = ghost?.grip ?? ghost;
+  const labelX = anchor
+    ? Math.max(
+        leftEdge + 4 * scale,
+        Math.min(
+          anchor.x - (totalWidth * scale) / 2,
+          rightEdge - (totalWidth + 4) * scale
+        )
+      )
+    : 0;
+  const labelY = anchor
+    ? Math.min(
+        bottomEdge - 28 * scale,
+        anchor.y - 44 * scale < topEdge
+          ? anchor.y + 18 * scale
+          : anchor.y - 42 * scale
+      )
+    : 0;
+  const lineWidth = Math.max(2 * scale, m2px(0.18, designPpm));
   const lastX = draftPointsPx.at(-2);
   const lastY = draftPointsPx.at(-1);
   return (
@@ -155,7 +187,16 @@ export default function TrackCanvasEditorOverlays({
             <Line
               points={draftPreviewSmoothPx}
               stroke="#2465f5"
-              strokeWidth={Math.max(2 * scale, m2px(0.18, designPpm))}
+              strokeWidth={lineWidth}
+              lineCap="round"
+              lineJoin="round"
+            />
+          )}
+          {preview && preview.incoming.length >= 4 && (
+            <Line
+              points={preview.incoming}
+              stroke="#2465f5"
+              strokeWidth={lineWidth}
               lineCap="round"
               lineJoin="round"
             />
@@ -176,62 +217,46 @@ export default function TrackCanvasEditorOverlays({
                 <Line
                   points={[lastX, lastY, ghost.x, ghost.y]}
                   stroke="#06b6d4"
-                  strokeWidth={3 * scale}
+                  strokeWidth={scale}
                 />
               )}
-              <Line
-                opacity={0.5}
-                points={[lastX, lastY, ghost.x, ghost.y]}
-                stroke="#2465f5"
-                dash={[5 * scale, 5 * scale]}
-                strokeWidth={1.6 * scale}
-                lineCap="round"
-              />
-              <Circle
-                x={ghost.x}
-                y={ghost.y}
-                radius={4.5 * scale}
-                fill="#fff"
-                stroke="#2465f5"
-                strokeWidth={1.5 * scale}
-              />
-              <Group
-                x={
-                  ghost.x +
-                  (ghost.x + (labelWidth + 12) * scale > rightEdge
-                    ? -labelWidth - 12
-                    : 12) *
-                    scale
-                }
-                y={
-                  ghost.y +
-                  (ghost.radius
-                    ? -42
-                    : ghost.y + 34 * scale > bottomEdge
-                      ? -34
-                      : 10) *
-                    scale
-                }
-                scaleX={scale}
-                scaleY={scale}
-              >
-                <Rect
-                  width={labelWidth}
-                  height={24}
-                  fill="#0f172a"
-                  cornerRadius={6}
+              {preview && (
+                <Line
+                  points={preview.outgoing}
+                  stroke="#2465f5"
+                  strokeWidth={lineWidth}
+                  opacity={ghost.grip ? 1 : 0.5}
+                  lineCap="round"
+                  lineJoin="round"
                 />
-                <Text
-                  text={ghost.label}
-                  width={labelWidth}
-                  height={24}
-                  align="center"
-                  verticalAlign="middle"
-                  fill="#fff"
-                  fontSize={12}
-                  fontStyle="bold"
+              )}
+              {ghost.grip && preview && (
+                <Circle
+                  x={ghost.x}
+                  y={ghost.y}
+                  radius={4.5 * scale}
+                  fill="#2465f5"
+                  stroke="#fff"
+                  strokeWidth={scale}
                 />
-              </Group>
+              )}
+              {ghost.grip && (
+                <Line
+                  points={[ghost.x, ghost.y, ghost.grip.x, ghost.grip.y]}
+                  stroke="#2465f5"
+                  strokeWidth={scale}
+                />
+              )}
+              {!closing && !ghost.finish && anchor && (
+                <Circle
+                  x={anchor.x}
+                  y={anchor.y}
+                  radius={(ghost.grip ? 6 : 3.5) * scale}
+                  fill="#2465f5"
+                  stroke="#fff"
+                  strokeWidth={1.5 * scale}
+                />
+              )}
             </>
           )}
           {draftPointsPx.map((x, i) =>
@@ -247,15 +272,54 @@ export default function TrackCanvasEditorOverlays({
               />
             ) : null
           )}
-          {draftCloseTarget && (
+          {ghost && (closing || ghost.finish) && (
             <Circle
-              x={draftPointsPx[0]}
-              y={draftPointsPx[1]}
+              x={ghost.x}
+              y={ghost.y}
               radius={13 * scale}
               fill="#2465f522"
               stroke="#2465f5"
               strokeWidth={2 * scale}
             />
+          )}
+          {ghost && (
+            <Group x={labelX} y={labelY} scaleX={scale} scaleY={scale}>
+              <Rect
+                width={labelWidth}
+                height={24}
+                fill={closing || ghost.radius ? "#2465f5" : "#0f172a"}
+                cornerRadius={6}
+              />
+              <Text
+                text={ghost.label}
+                width={labelWidth}
+                height={24}
+                align="center"
+                verticalAlign="middle"
+                fill="#fff"
+                fontSize={12}
+                fontStyle="bold"
+              />
+              {ghost.heightLabel && (
+                <Group x={labelWidth + 4}>
+                  <Rect
+                    width={heightWidth}
+                    height={24}
+                    fill="#334155"
+                    cornerRadius={6}
+                  />
+                  <Text
+                    text={ghost.heightLabel}
+                    width={heightWidth}
+                    height={24}
+                    align="center"
+                    verticalAlign="middle"
+                    fill="#fff"
+                    fontSize={12}
+                  />
+                </Group>
+              )}
+            </Group>
           )}
         </Group>
       )}

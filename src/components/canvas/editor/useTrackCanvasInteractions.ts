@@ -287,6 +287,8 @@ export function useTrackCanvasInteractions({
   const [radiusPreview, setRadiusPreview] = useState<{
     point: DraftPoint;
     radius: number;
+    grip: Vector2d;
+    touch: boolean;
   } | null>(null);
   const press = useRef<{
     point: DraftPoint;
@@ -396,10 +398,25 @@ export function useTrackCanvasInteractions({
       active.start.y - client.clientY
     );
     const radius = draftRadius(distance, active.ppm, active.touch);
-    if (radius !== active.radius) {
-      active.radius = radius;
-      setRadiusPreview(radius ? { point: active.point, radius } : null);
-    }
+    if (!radius && !active.radius) return;
+    active.radius = radius;
+    setRadiusPreview(
+      radius
+        ? {
+            point: active.point,
+            touch: active.touch,
+            radius,
+            grip: {
+              x:
+                active.point.x +
+                ((client.clientX - active.start.x) * radius) / distance,
+              y:
+                active.point.y +
+                ((client.clientY - active.start.y) * radius) / distance,
+            },
+          }
+        : null
+    );
   }, []);
   const onStageDragStart = useCallback(
     (event: { target: unknown }) => {

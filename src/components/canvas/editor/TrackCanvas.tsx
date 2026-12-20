@@ -1,5 +1,10 @@
 import { toast } from "sonner";
-import { alignDraftPoint, finishDraft } from "@/lib/canvas/race-line-drawing";
+import {
+  alignDraftPoint,
+  finishDraft,
+  prepareDraftPreview,
+  previewLoop,
+} from "@/lib/canvas/race-line-drawing";
 import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
 import { PassageFeedback } from "./PassageFeedback";
 import { fitDraft } from "@/lib/track/flow-fit";
@@ -1553,31 +1558,57 @@ const TrackCanvas = memo(
     const measureLeg = (value: number) =>
       formatMeasurement(value, unitSystem, { precision: 1 });
     const atLast = last && end && draftPath.length >= 2 && segmentLength < 0.15;
+    const ppm = design.field.ppm;
+    // Mouse down already placed the point. Touch commits on release.
+    const previewEnd = radiusPreview?.touch
+      ? radiusPreview.point
+      : !atLast && segmentLength > 0.001
+        ? end
+        : null;
+    const preview = useDraftPreview(
+      drawing,
+      draftPath,
+      draftLine.points,
+      draftSourcePath,
+      ppm,
+      !!draftCloseTarget,
+      previewEnd?.x,
+      previewEnd?.y
+    );
     const ghost = radiusPreview
       ? {
-          x: radiusPreview.point.x * design.field.ppm,
-          y: radiusPreview.point.y * design.field.ppm,
-          radius: radiusPreview.radius * design.field.ppm,
+          x: radiusPreview.point.x * ppm,
+          y: radiusPreview.point.y * ppm,
+          radius: radiusPreview.radius * ppm,
+          grip: {
+            x: radiusPreview.grip.x * ppm,
+            y: radiusPreview.grip.y * ppm,
+          },
           label: tDraw("radius", { value: measureLeg(radiusPreview.radius) }),
         }
-      : end && last && (segmentLength > 0.001 || atLast)
+      : end && last && (preview || atLast)
         ? {
-            x: m2px(end.x, design.field.ppm),
-            y: m2px(end.y, design.field.ppm),
+            x: m2px(atLast ? last.x : end.x, ppm),
+            y: m2px(atLast ? last.y : end.y, ppm),
             aligned:
-              !!(candidate?.alignX || candidate?.alignY) && !draftCloseTarget,
+              !!(candidate?.alignX || candidate?.alignY) &&
+              !draftCloseTarget &&
+              !atLast,
+            finish: !!atLast,
             label: draftCloseTarget
               ? tDraw("close")
               : atLast
                 ? tDraw("finish")
-                : measureLeg(segmentLength) +
-                  "  ·  " +
-                  tDraw("height", { height: measureLeg(last.z ?? 0) }),
+                : measureLeg(segmentLength),
+            heightLabel:
+              draftCloseTarget || atLast
+                ? undefined
+                : tDraw("height", { height: measureLeg(last.z ?? 0) }),
           }
         : null;
-    const draftPreviewSmoothPx = drawing
-      ? getPolylineSmoothPointsPx(draftLine, design.field.ppm)
-      : [];
+    const draftPreviewSmoothPx =
+      preview?.prefix ??
+      (drawing ? getPolylineSmoothPointsPx(draftLine, ppm) : []);
 
     const undoDraftPoint = useCallback(() => {
       setDraftForceClosed(false);
@@ -2280,7 +2311,10 @@ const TrackCanvas = memo(
                   activeTool={activeTool}
                   cursor={drawing ? null : cursor}
                   designPpm={design.field.ppm}
-                  draftCloseTarget={draftCloseTarget}
+                  closing={!!draftCloseTarget}
+                  preview={preview}
+                  leftEdge={-stageTransform.x / stageTransform.scale}
+                  topEdge={-stageTransform.y / stageTransform.scale}
                   ghost={ghost}
                   rightEdge={
                     (viewportSize.width - stageTransform.x) /
@@ -2618,3 +2652,27 @@ const TrackCanvas = memo(
 );
 
 export default TrackCanvas;
+
+function useDraftPreview(
+  drawing: boolean,
+  points: PolylinePoint[],
+  fitted: PolylinePoint[],
+  source: PolylineShape | null,
+  ppm: number,
+  closing: boolean,
+  x: number | undefined,
+  y: number | undefined
+) {
+  const prepareLeg = useMemo(
+    () =>
+      drawing && points.length
+        ? prepareDraftPreview(points, fitted, ppm, source)
+        : null,
+    [drawing, points, fitted, ppm, source]
+  );
+  return useMemo(() => {
+    if (!prepareLeg || x === undefined || y === undefined) return null;
+    if (closing) return previewLoop(points, ppm, source);
+    return prepareLeg({ x, y, z: points.at(-1)?.z });
+  }, [prepareLeg, x, y, closing, points, ppm, source]);
+}

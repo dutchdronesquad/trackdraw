@@ -3,6 +3,8 @@ import {
   alignDraftPoint,
   draftRadius,
   finishDraft,
+  prepareDraftPreview,
+  previewLoop,
 } from "@/lib/canvas/race-line-drawing";
 it.each([false, true])(
   "measures radius drag thresholds in screen pixels (touch %s)",
@@ -43,4 +45,47 @@ it("keeps the previous bend, dropping only the pending radius on an open finish"
   expect(open[2]).toEqual({ x: 3, y: 3 });
   expect(finishDraft(path, true)).toBe(path);
   expect(path[2].turnRadius).toBe(1);
+});
+
+it("bends the incoming leg and the translucent leg together without editing the draft", () => {
+  const points = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+  ];
+  const preview = prepareDraftPreview(points, points, 10);
+  const { incoming, outgoing } = preview({ x: 10, y: 8 });
+  expect(incoming.slice(-2)).toEqual(outgoing.slice(0, 2));
+  expect(outgoing.slice(-2)).toEqual([100, 80]);
+  expect(outgoing.some((v, i) => i % 2 === 0 && v > 100)).toBe(true);
+  expect(points).toEqual([
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+  ]);
+});
+it("joins adjacent fixed turns on their arcs and reuses the stable prefix", () => {
+  const points = [
+    { x: 0, y: 0 },
+    { x: 3, y: 0 },
+    { x: 6, y: 0, turnRadius: 3 },
+    { x: 6, y: 3, turnRadius: 3 },
+  ];
+  const preview = prepareDraftPreview(points, points, 10);
+  const { prefix, incoming, outgoing } = preview({ x: 9, y: 3 });
+  expect(prefix).toBe(preview({ x: 10, y: 4 }).prefix);
+  expect(prefix.slice(-2)).toEqual(incoming.slice(0, 2));
+  expect(incoming.slice(-2)).toEqual(outgoing.slice(0, 2));
+  expect(outgoing.slice(0, 2)).not.toEqual([60, 30]);
+});
+it("closes the preview through the first turn and keeps the closing leg separate", () => {
+  const { incoming, outgoing } = previewLoop(
+    [
+      { x: 0, y: 0, turnRadius: 1 },
+      { x: 8, y: 0 },
+      { x: 8, y: 8 },
+    ],
+    10
+  );
+  expect(outgoing.slice(0, 2)).toEqual(incoming.slice(-2));
+  expect(outgoing.slice(-2)).toEqual(incoming.slice(0, 2));
+  expect(outgoing.slice(-2)).not.toEqual([0, 0]);
 });

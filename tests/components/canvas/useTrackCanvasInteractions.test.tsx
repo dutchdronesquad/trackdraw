@@ -155,7 +155,11 @@ it("places a dragged radius on the new point, preserving it when the outgoing le
       }),
     })
   );
-  expect(result.current.radiusPreview?.radius).toBe(2);
+  expect(result.current.radiusPreview).toMatchObject({
+    radius: 2,
+    grip: { x: 7, y: 2 },
+    touch: false,
+  });
   act(() => result.current.onMouseUp());
   rerender();
   pointer = { x: 120, y: 216 };
