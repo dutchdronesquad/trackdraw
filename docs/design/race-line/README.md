@@ -31,10 +31,10 @@ Screens from the v3 round, based on the interactive prototype in `prototype-v3/`
 - One fixed bar holds Radius and Height. Type a value or drag the label sideways. Radius stays visible but disabled where a point cannot turn.
 - On touch, tap the line to show the plus, then tap the plus. One finger on the line pans; long press is not used.
 
-| Topic                          | Issue | Screens                                                                          |
-| ------------------------------ | ----- | -------------------------------------------------------------------------------- |
-| Radius grip and Auto waypoints | #1252 | `v3-desktop-hall-turns-*`, `v3-states-edit-*`, `v3-phone-hall-turns-*`           |
-| Fixed point bar                | #1253 | `v3-desktop-edit-auto-plus-*`, `v3-states-edit-*`                                |
-| Drawing with drag-to-round     | #1254 | `v3-desktop-draw-*`, `v3-phone-draw-*`, `v3-states-draw-*`                       |
-| Insert plus                    | #1250 | `v3-desktop-edit-auto-plus-*`, `v3-phone-edit-tap-plus-*`, `v3-states-touch-*`   |
-| Touch editing on phones        | #1255 | `v3-states-touch-*`, `v3-phone-*`                                                |
+| Topic                          | Issue | Screens                                                                        |
+| ------------------------------ | ----- | ------------------------------------------------------------------------------ |
+| Radius grip and Auto waypoints | #1252 | `v3-desktop-hall-turns-*`, `v3-states-edit-*`, `v3-phone-hall-turns-*`         |
+| Fixed point bar                | #1253 | `v3-desktop-edit-auto-plus-*`, `v3-states-edit-*`                              |
+| Drawing with drag-to-round     | #1254 | `v3-desktop-draw-*`, `v3-phone-draw-*`, `v3-states-draw-*`                     |
+| Insert plus                    | #1250 | `v3-desktop-edit-auto-plus-*`, `v3-phone-edit-tap-plus-*`, `v3-states-touch-*` |
+| Touch editing on phones        | #1255 | `v3-states-touch-*`, `v3-phone-*`                                              |
