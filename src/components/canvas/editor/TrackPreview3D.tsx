@@ -1,9 +1,18 @@
+import { LineInsertion3D } from "./LineInsertion3D";
+import { RaceLinePointMenu, positionPointMenu } from "./RaceLinePointMenu";
+import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
+import type { PolylinePoint } from "@/lib/types";
 import { useFpvSettings } from "@/store/fpv-settings";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { FlagMotion } from "@/components/canvas/preview3d/flag-motion";
 
-import { Canvas, useStore, type ThreeEvent } from "@react-three/fiber";
+import {
+  Canvas,
+  useFrame,
+  useStore,
+  type ThreeEvent,
+} from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   Suspense,
@@ -324,6 +333,38 @@ export interface TrackPreview3DProps {
   syncSplitView?: boolean;
 }
 
+function ProjectPointMenu({
+  point,
+  element,
+}: {
+  point: PolylinePoint;
+  element: React.RefObject<HTMLDivElement | null>;
+}) {
+  const projected = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera, size }) => {
+    const menu = element.current;
+    if (!menu) return;
+    projected
+      .set(point.x, (point.z ?? 0) + POLYLINE_3D_HEIGHT_OFFSET, point.y)
+      .project(camera);
+    const { x, y, z } = projected;
+    menu.toggleAttribute(
+      "hidden",
+      Math.abs(z) > 1 || Math.abs(x) > 1 || Math.abs(y) > 1
+    );
+    if (!menu.hidden)
+      positionPointMenu(
+        menu,
+        ((x + 1) * size.width) / 2,
+        ((1 - y) * size.height) / 2,
+        size.width,
+        size.height,
+        true
+      );
+  });
+  return null;
+}
+
 const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
   function TrackPreview3D(
     {
@@ -410,6 +451,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const hasPath = useEditor(selectHasPath);
     const shapeById = useEditor(selectShapeRecordMap);
     const selectedPolyline = useEditor(selectSelectedPolyline);
+    const vertex = useEditor((state) => state.ui.vertexSelection);
+    const railRef = useRef<HTMLDivElement>(null);
     const editableSelectedPolyline =
       selectedPolyline && !selectedPolyline.locked ? selectedPolyline : null;
     const theme = useTheme();
@@ -568,6 +611,25 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       [setSelection]
     );
 
+    const line =
+      previewPolyline &&
+      !elevationDrag &&
+      liveShapePatches[previewPolyline.id]?.kind === "polyline"
+        ? shapes.find(
+            (shape) =>
+              shape.id === previewPolyline.id && shape.kind === "polyline"
+          )
+        : previewPolyline;
+    const displayLine = line?.kind === "polyline" ? line : null;
+    const index =
+      active &&
+      !readOnly &&
+      !flyMode &&
+      vertex &&
+      vertex.shapeId === displayLine?.id
+        ? vertex.idx
+        : -1;
+    const selectedPoint = displayLine?.points[index];
     const startFlyThrough = useCallback(() => {
       setFlyMode(true);
       setPlaying(true);
@@ -618,43 +680,61 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           <FlagMotion playing={active && (!flyMode || playing)}>
             {shapes.map((shape) => (
               <Suspense key={shape.id} fallback={null}>
-                <MemoShape3D
-                  isSelected={selectedIdSet.has(shape.id)}
-                  onSelect={handleShapeSelect}
-                  theme={t}
-                  shape={
-                    elevationDrag?.shapeId === shape.id && previewPolyline
-                      ? previewPolyline
-                      : shape
-                  }
-                  outerRef={
-                    rotationDrag?.shapeId === shape.id
-                      ? dragRotationGroupRef
-                      : undefined
-                  }
-                  tiltDragRef={
-                    tiltDrag?.shapeId === shape.id
-                      ? tiltDragValueRef
-                      : undefined
-                  }
-                  elevationOverrideRef={
-                    ladderElevationDrag?.shapeId === shape.id
-                      ? ladderElevationDragValueRef
-                      : towerElevationDrag?.shapeId === shape.id
-                        ? towerElevationDragValueRef
-                        : diveGateElevationDrag?.shapeId === shape.id
-                          ? diveGateElevationDragValueRef
-                          : undefined
-                  }
-                />
+                {shape.id === displayLine?.id &&
+                displayLine &&
+                !readOnly &&
+                !flyMode &&
+                !elevationDrag ? (
+                  <LineInsertion3D path={displayLine}>
+                    <MemoShape3D
+                      shape={displayLine}
+                      theme={t}
+                      isSelected
+                      onSelect={handleShapeSelect}
+                    />
+                  </LineInsertion3D>
+                ) : (
+                  <MemoShape3D
+                    isSelected={selectedIdSet.has(shape.id)}
+                    onSelect={handleShapeSelect}
+                    theme={t}
+                    shape={
+                      elevationDrag?.shapeId === shape.id && previewPolyline
+                        ? previewPolyline
+                        : shape
+                    }
+                    outerRef={
+                      rotationDrag?.shapeId === shape.id
+                        ? dragRotationGroupRef
+                        : undefined
+                    }
+                    tiltDragRef={
+                      tiltDrag?.shapeId === shape.id
+                        ? tiltDragValueRef
+                        : undefined
+                    }
+                    elevationOverrideRef={
+                      ladderElevationDrag?.shapeId === shape.id
+                        ? ladderElevationDragValueRef
+                        : towerElevationDrag?.shapeId === shape.id
+                          ? towerElevationDragValueRef
+                          : diveGateElevationDrag?.shapeId === shape.id
+                            ? diveGateElevationDragValueRef
+                            : undefined
+                    }
+                  />
+                )}
               </Suspense>
             ))}
           </FlagMotion>
 
-          {previewPolyline && !flyMode && !readOnly ? (
+          {selectedPoint && (
+            <ProjectPointMenu point={selectedPoint} element={railRef} />
+          )}
+          {displayLine && !flyMode && !readOnly ? (
             <PolylineElevationHandles3D
               isMobile={isMobile}
-              path={previewPolyline}
+              path={displayLine}
               activeIndex={elevationDrag?.idx ?? null}
               onDragStart={handleElevationDragStart}
             />
@@ -857,6 +937,21 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             shapes={shapes}
           />
         </Canvas>
+        {selectedPoint && displayLine && (
+          <RaceLinePointMenu
+            key={displayLine.id + "-" + index}
+            path={displayLine}
+            idx={index}
+            mobile={mobileLayout}
+            railRef={railRef}
+            previous={
+              elevationDrag?.startZ ??
+              displayLine.points[index - 1]?.z ??
+              selectedPoint.z ??
+              0
+            }
+          />
+        )}
 
         {!flyMode && (
           <CameraFramingOverlay

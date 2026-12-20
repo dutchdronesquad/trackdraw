@@ -1,3 +1,5 @@
+import { snapOpeningHeight } from "@/lib/track/race-line-points";
+import { useEditor } from "@/store/editor";
 import {
   useCallback,
   useEffect,
@@ -282,6 +284,11 @@ export function useTrackPreview3DInteractions({
           : null;
       if (!startSession()) return;
       setSelection([selectedPolyline.id]);
+      useEditor
+        .getState()
+        .setVertexSelection({ shapeId: selectedPolyline.id, idx: index });
+      pendingElevationClientRef.current = null;
+      elevationPreviewPointsRef.current = selectedPolyline.points;
       setElevationPreviewPoints(selectedPolyline.points);
       setElevationDrag({
         anchorX: point.x,
@@ -320,7 +327,12 @@ export function useTrackPreview3DInteractions({
         planeY !== null && drag.startPlaneY !== null
           ? planeY - drag.startPlaneY
           : (drag.startClientY - clientY) * 0.02;
-      const nextZ = Math.max(0, +(drag.startZ + deltaMeters).toFixed(2));
+      const raw = Math.max(0, +(drag.startZ + deltaMeters).toFixed(2));
+      const nextZ =
+        snapOpeningHeight(
+          { x: drag.anchorX, y: drag.anchorZ, z: raw },
+          Object.values(shapeById)
+        )?.z ?? raw;
       const currentPoint =
         elevationPreviewPointsRef.current?.[drag.idx] ?? shape.points[drag.idx];
       if (!currentPoint || Math.abs((currentPoint.z ?? 0) - nextZ) < 0.01)
@@ -329,9 +341,11 @@ export function useTrackPreview3DInteractions({
       const nextPoints: PolylinePoint[] = basePoints.map((point, index) =>
         index === drag.idx ? { ...point, z: nextZ } : point
       );
+      elevationPreviewPointsRef.current = nextPoints;
+      setLiveShapePatch(shape.id, { kind: "polyline", points: nextPoints });
       setElevationPreviewPoints(nextPoints);
     },
-    [shapeById]
+    [shapeById, setLiveShapePatch]
   );
 
   useEffect(() => {
@@ -356,10 +370,19 @@ export function useTrackPreview3DInteractions({
       if (finished) return;
       finished = true;
       const drag = elevationDragRef.current;
+      const pending = pendingElevationClientRef.current;
+      if (pending && dragAnimationFrameRef.current !== null)
+        applyElevationDrag(pending.x, pending.y);
+      if (drag) clearLiveShapePatch(drag.shapeId);
       const finalPoints = drag ? elevationPreviewPointsRef.current : null;
       cleanupListeners();
       finishSession(() => {
-        if (!drag || !finalPoints) return;
+        if (
+          !drag ||
+          !finalPoints ||
+          (finalPoints[drag.idx]?.z ?? 0) === drag.startZ
+        )
+          return;
         setPolylinePoints(drag.shapeId, finalPoints);
       });
       setElevationPreviewPoints(null);
@@ -406,6 +429,7 @@ export function useTrackPreview3DInteractions({
       if (finished) return;
       finished = true;
       cleanupListeners();
+      clearLiveShapePatch(elevationDrag.shapeId);
       cancelSession(() => {
         setElevationPreviewPoints(null);
         setElevationDrag(null);
@@ -430,6 +454,7 @@ export function useTrackPreview3DInteractions({
     };
   }, [
     applyElevationDrag,
+    clearLiveShapePatch,
     cancelSession,
     elevationDrag,
     finishSession,

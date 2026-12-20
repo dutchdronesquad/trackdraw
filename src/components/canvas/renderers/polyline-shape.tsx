@@ -1,3 +1,9 @@
+import { useEditor } from "@/store/editor";
+import {
+  nearestRaceLinePoint,
+  snapOpeningHeight,
+  type Insertion,
+} from "@/lib/track/race-line-points";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { HeightRaceLine } from "@/components/canvas/renderers/HeightRaceLine";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -5,10 +11,7 @@ import { Circle, Group, Line } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { Vector2d } from "konva/lib/types";
-import {
-  getPolylineSmoothSegmentPointsPx,
-  getPolylineSmoothPointsPx,
-} from "@/lib/track/polyline-derived";
+import { getPolylineSmoothPointsPx } from "@/lib/track/polyline-derived";
 import { isTouchLikeEvent } from "@/lib/canvas/shared";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import { m2px, px2m } from "@/lib/track/units";
@@ -82,9 +85,6 @@ export function PolylineShapeContent({
   setPolylinePoints,
   viewportScale,
 }: PolylineShapeContentProps) {
-  const [previewPoints, setPreviewPoints] = useState<PolylinePoint[] | null>(
-    null
-  );
   const waypointDragSessionRef = useRef<{
     cleanup: (() => void) | null;
     hasMoved: boolean;
@@ -99,18 +99,8 @@ export function PolylineShapeContent({
     touchIdentifier: number | null;
   } | null>(null);
   const dragFrameRef = useRef<number | null>(null);
-  const displayPath = useMemo(
-    () =>
-      previewPoints
-        ? {
-            ...path,
-            points: previewPoints,
-          }
-        : path,
-    [path, previewPoints]
-  );
   const strokePx = m2px(
-    displayPath.strokeWidth ?? DEFAULT_POLYLINE_STROKE_WIDTH,
+    path.strokeWidth ?? DEFAULT_POLYLINE_STROKE_WIDTH,
     designPpm
   );
   const minSelectionStrokePx =
@@ -118,24 +108,20 @@ export function PolylineShapeContent({
   const selectionStrokePx = isMobile
     ? Math.max(22, minSelectionStrokePx, strokePx + 18)
     : Math.max(14, minSelectionStrokePx, strokePx + 10);
-  const smoothSegmentPx = useMemo(
-    () => getPolylineSmoothSegmentPointsPx(displayPath, designPpm),
-    [designPpm, displayPath]
-  );
   const pointsPxMemo = useMemo(() => {
     const basePoints =
-      displayPath.closed && displayPath.points.length > 1
-        ? [...displayPath.points, displayPath.points[0]]
-        : displayPath.points;
+      path.closed && path.points.length > 1
+        ? [...path.points, path.points[0]]
+        : path.points;
 
     return basePoints.flatMap((point) => [
       m2px(point.x, designPpm),
       m2px(point.y, designPpm),
     ]);
-  }, [designPpm, displayPath.closed, displayPath.points]);
+  }, [designPpm, path.closed, path.points]);
   const smoothPx = useMemo(
-    () => getPolylineSmoothPointsPx(displayPath, designPpm),
-    [designPpm, displayPath]
+    () => getPolylineSmoothPointsPx(path, designPpm),
+    [designPpm, path]
   );
   const waypointRadius = Math.max(4, m2px(0.08, designPpm));
   const waypointDesktopHitRadius = Math.max(10, waypointRadius * 2.35);
@@ -154,46 +140,6 @@ export function PolylineShapeContent({
           : candidate
       ),
     [designPpm]
-  );
-
-  const resolveClosestPointOnPolyline = useCallback(
-    (points: number[], pointer: Vector2d) => {
-      let bestPoint = { x: pointer.x, y: pointer.y };
-      let bestDistanceSq = Number.POSITIVE_INFINITY;
-
-      for (let index = 0; index <= points.length - 4; index += 2) {
-        const startX = points[index];
-        const startY = points[index + 1];
-        const endX = points[index + 2];
-        const endY = points[index + 3];
-        const dx = endX - startX;
-        const dy = endY - startY;
-        const lengthSq = dx * dx + dy * dy;
-        const t =
-          lengthSq > 0
-            ? Math.max(
-                0,
-                Math.min(
-                  1,
-                  ((pointer.x - startX) * dx + (pointer.y - startY) * dy) /
-                    lengthSq
-                )
-              )
-            : 0;
-        const projectedX = startX + dx * t;
-        const projectedY = startY + dy * t;
-        const distanceSq =
-          (pointer.x - projectedX) ** 2 + (pointer.y - projectedY) ** 2;
-
-        if (distanceSq < bestDistanceSq) {
-          bestDistanceSq = distanceSq;
-          bestPoint = { x: projectedX, y: projectedY };
-        }
-      }
-
-      return bestPoint;
-    },
-    []
   );
 
   const clientToStagePoint = useCallback(
@@ -226,6 +172,13 @@ export function PolylineShapeContent({
       hasPhysicallyMoved && dragSnapRef.current,
       path.id
     );
+    if (!hasPhysicallyMoved && !session.hasMoved) return;
+    if (
+      session.hasMoved &&
+      session.lastResolved.x === resolved.x &&
+      session.lastResolved.y === resolved.y
+    )
+      return;
     session.lastResolved = resolved;
     session.hasMoved = session.hasMoved || hasPhysicallyMoved;
 
@@ -233,9 +186,20 @@ export function PolylineShapeContent({
       Math.abs(rawPosition.x - resolved.x) > 0.5 ||
       Math.abs(rawPosition.y - resolved.y) > 0.5;
     setDragSnapPreview(isSnapping ? resolved : null);
-    setPreviewPoints(
-      buildPreviewPoints(session.sourcePoints, session.idx, resolved)
+    const points = buildPreviewPoints(
+      session.sourcePoints,
+      session.idx,
+      resolved
     );
+    const editor = useEditor.getState();
+    const snap = dragSnapRef.current
+      ? snapOpeningHeight(
+          points[session.idx],
+          Object.values(editor.track.design.shapeById)
+        )
+      : null;
+    if (snap) points[session.idx].z = snap.z;
+    editor.setLiveShapePatch(path.id, { kind: "polyline", points });
   }, [
     buildPreviewPoints,
     clientToStagePoint,
@@ -256,24 +220,14 @@ export function PolylineShapeContent({
       session?.cleanup?.();
       setDragSnapPreview(null);
 
-      if (!session) {
-        setPreviewPoints(null);
-        return;
-      }
-
-      if (commit && session.hasMoved) {
-        setPolylinePoints(
-          path.id,
-          buildPreviewPoints(
-            session.sourcePoints,
-            session.idx,
-            session.lastResolved
-          )
-        );
-      }
-      setPreviewPoints(null);
+      if (!session?.hasMoved) return;
+      const editor = useEditor.getState();
+      const patch = editor.ui.liveShapePatches[path.id];
+      editor.clearLiveShapePatch(path.id);
+      if (commit && patch?.kind === "polyline" && patch.points)
+        setPolylinePoints(path.id, patch.points);
     },
-    [buildPreviewPoints, path.id, setDragSnapPreview, setPolylinePoints]
+    [path.id, setDragSnapPreview, setPolylinePoints]
   );
 
   const startWaypointDrag = useCallback(
@@ -416,69 +370,59 @@ export function PolylineShapeContent({
     setVertexSel(null);
   };
 
+  const [target, setTarget] = useState<Insertion | null>(null);
+  const timer = useRef<number | null>(null);
+  const inserted = useRef(false);
+  const down = useRef<Vector2d | null>(null);
+  const cancelHold = useCallback(() => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+  useEffect(() => cancelHold, [cancelHold, path]);
+
   const selectNearestSegment = useCallback(
-    (pointer: Vector2d) => {
-      if (path.points.length < 2) return null;
-
-      let bestSegmentIndex = 0;
-      let bestPointPx = { x: pointer.x, y: pointer.y };
-      let bestDistanceSq = Number.POSITIVE_INFINITY;
-      const lastIndex = displayPath.points.length - 1;
-      const segmentCount = path.closed ? displayPath.points.length : lastIndex;
-
-      for (let index = 0; index < segmentCount; index += 1) {
-        const nextIndex = index === lastIndex ? 0 : index + 1;
-        const start = displayPath.points[index];
-        const end = displayPath.points[nextIndex];
-        if (!start || !end) continue;
-
-        const closestPoint =
-          smoothSegmentPx[index]?.length >= 4
-            ? resolveClosestPointOnPolyline(smoothSegmentPx[index], pointer)
-            : resolveClosestPointOnPolyline(
-                [
-                  m2px(start.x, designPpm),
-                  m2px(start.y, designPpm),
-                  m2px(end.x, designPpm),
-                  m2px(end.y, designPpm),
-                ],
-                pointer
-              );
-        const distanceSq =
-          (pointer.x - closestPoint.x) ** 2 + (pointer.y - closestPoint.y) ** 2;
-
-        if (distanceSq < bestDistanceSq) {
-          bestDistanceSq = distanceSq;
-          bestSegmentIndex = index;
-          bestPointPx = closestPoint;
-        }
-      }
-
-      return { segmentIndex: bestSegmentIndex, pointPx: bestPointPx };
-    },
-    [
-      designPpm,
-      displayPath.points,
-      path.closed,
-      path.points.length,
-      resolveClosestPointOnPolyline,
-      smoothSegmentPx,
-    ]
+    (pointer: Vector2d) =>
+      nearestRaceLinePoint(path, {
+        x: px2m(pointer.x, designPpm),
+        y: px2m(pointer.y, designPpm),
+      }),
+    [path, designPpm]
   );
-
+  function insert(hit: Insertion) {
+    const idx = hit.segmentIndex + 1;
+    setSelection([path.id]);
+    useEditor.getState().insertPolylinePoint(path.id, idx, hit.point);
+    setVertexSel({ shapeId: path.id, idx });
+    setTarget(null);
+  }
+  function insertionAt(event: KonvaEventObject<MouseEvent | TouchEvent>) {
+    const stage = event.target.getStage();
+    const pointer = stage?.getRelativePointerPosition();
+    if (!stage || !pointer) return null;
+    const hit = selectNearestSegment(pointer);
+    if (!hit) return null;
+    const nearHandle = path.points.some(
+      (p) =>
+        Math.hypot(p.x - hit.point.x, p.y - hit.point.y) *
+          designPpm *
+          stage.scaleX() <
+        10
+    );
+    return nearHandle ? null : hit;
+  }
   const commitSegmentSelection = useCallback(
-    (selection: { segmentIndex: number; pointPx: Vector2d }) => {
+    (selection: Insertion) => {
       setSegmentSelection({
         shapeId: path.id,
         segmentIndex: selection.segmentIndex,
         point: {
-          x: px2m(selection.pointPx.x, designPpm),
-          y: px2m(selection.pointPx.y, designPpm),
+          x: selection.point.x,
+          y: selection.point.y,
         },
       });
       setVertexSel(null);
     },
-    [designPpm, path.id, setSegmentSelection, setVertexSel]
+    [path.id, setSegmentSelection, setVertexSel]
   );
 
   const handleSegmentSelection = useCallback(
@@ -516,7 +460,7 @@ export function PolylineShapeContent({
 
   if (!pointsPxMemo.length) return null;
 
-  const palette = raceLinePalette(displayPath);
+  const palette = raceLinePalette(path);
   const canSelectPath = allowInteraction && !path.locked;
   const displayPts = smoothPx.length >= 4 ? smoothPx : pointsPxMemo;
 
@@ -531,9 +475,76 @@ export function PolylineShapeContent({
           opacity={0.001}
           lineCap="round"
           lineJoin="round"
-          onMouseDown={isMobile ? undefined : handlePathSelect}
-          onMouseUp={isMobile ? undefined : handleSegmentSelection}
-          onTap={handleSegmentSelection}
+          onMouseDown={
+            isMobile
+              ? undefined
+              : (event) => {
+                  down.current = target
+                    ? { x: event.evt.clientX, y: event.evt.clientY }
+                    : null;
+                  handlePathSelect(event);
+                }
+          }
+          onMouseMove={(event) => {
+            if (!event.evt.buttons) setTarget(insertionAt(event));
+          }}
+          onMouseLeave={() => {
+            down.current = null;
+            setTarget(null);
+          }}
+          onMouseUp={
+            isMobile
+              ? undefined
+              : (event) => {
+                  if (event.evt.button !== 0) return;
+                  const start = down.current;
+                  down.current = null;
+                  if (
+                    target &&
+                    start &&
+                    Math.hypot(
+                      event.evt.clientX - start.x,
+                      event.evt.clientY - start.y
+                    ) < 5
+                  ) {
+                    event.cancelBubble = true;
+                    insert(target);
+                    return;
+                  }
+                  handleSegmentSelection(event);
+                }
+          }
+          onTouchStart={(event) => {
+            inserted.current = false;
+            if (event.evt.touches.length !== 1) {
+              cancelHold();
+              return;
+            }
+            const hit = insertionAt(event);
+            if (!hit) return;
+            event.cancelBubble = true;
+            cancelHold();
+            window.addEventListener("touchend", cancelHold, {
+              once: true,
+              capture: true,
+            });
+            timer.current = window.setTimeout(() => {
+              inserted.current = true;
+              insert(hit);
+            }, 480);
+          }}
+          onTouchMove={cancelHold}
+          onTouchCancel={cancelHold}
+          onTouchEnd={cancelHold}
+          onTap={(event) => {
+            if (inserted.current) {
+              event.cancelBubble = true;
+              inserted.current = false;
+              return;
+            }
+            handleSegmentSelection(event);
+          }}
+
           onContextMenu={handlePathContextMenu}
         />
       )}
@@ -549,10 +560,29 @@ export function PolylineShapeContent({
         />
       )}
       <HeightRaceLine
-        path={displayPath}
+        path={path}
         ppm={designPpm}
         viewportScale={viewportScale}
       />
+      {canSelectPath && target && (
+        <Group
+          listening={false}
+          x={target.point.x * designPpm}
+          y={target.point.y * designPpm}
+          scaleX={1 / viewportScale}
+          scaleY={1 / viewportScale}
+        >
+          <Circle
+            radius={10}
+            stroke="#fff"
+            fill="#172033"
+            dash={[3, 2]}
+            strokeWidth={1.5}
+          />
+          <Line stroke="#fff" strokeWidth={1.6} points={[-5, 0, 5, 0]} />
+          <Line stroke="#fff" strokeWidth={1.6} points={[0, -5, 0, 5]} />
+        </Group>
+      )}
       {canSelectPath &&
         isMobile &&
         selectedSegmentIndex !== null &&
@@ -582,7 +612,7 @@ export function PolylineShapeContent({
           );
         })()}
       {canSelectPath &&
-        displayPath.points.map((point, index) => {
+        path.points.map((point, index) => {
           const x = m2px(point.x, designPpm);
           const y = m2px(point.y, designPpm);
           const tint = palette(point.z ?? 0);
@@ -598,6 +628,7 @@ export function PolylineShapeContent({
             event: KonvaEventObject<MouseEvent | TouchEvent>
           ) => {
             event.cancelBubble = true;
+            setTarget(null);
             setSelection([path.id]);
             setVertexSel({ shapeId: path.id, idx: index });
             const stage = event.target.getStage();
@@ -638,6 +669,9 @@ export function PolylineShapeContent({
               y={isMobile ? y : 0}
               onMouseDown={handlePointerDown}
               onTouchStart={handlePointerDown}
+              onTap={(event) => {
+                event.cancelBubble = true;
+              }}
             >
               {(isMobile || allowInteraction) && (
                 <Circle

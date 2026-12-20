@@ -1,3 +1,5 @@
+import { RaceLinePointMenu } from "./RaceLinePointMenu";
+import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { browserLazy } from "@/lib/browser-lazy";
@@ -945,12 +947,35 @@ const TrackCanvas = memo(
 
         if (selectedPathIds.length !== 1) return false;
 
+        // The canvas capture handlers run before Konva's tap. Preserve a
+        // waypoint picked on touchstart or just inserted by a long press.
+        const current = useEditor.getState();
+        const vertex = current.ui.vertexSelection;
+        const path = current.track.design.shapeById[selectedPathIds[0]];
+        if (path?.kind === "polyline" && vertex?.shapeId === path.id) {
+          const point = path.points[vertex.idx];
+          if (
+            point &&
+            Math.hypot(
+              point.x * design.field.ppm - pointer.x,
+              point.y * design.field.ppm - pointer.y
+            ) *
+              stageTransform.scale <=
+              24
+          )
+            return false;
+        }
         return selectPolylineSegmentAtPointer(pointer, {
           maxDistanceScreenPx: 48,
           shapeIds: selectedPathIds,
         });
       },
-      [selectPolylineSegmentAtPointer, shapeById]
+      [
+        selectPolylineSegmentAtPointer,
+        shapeById,
+        design.field.ppm,
+        stageTransform.scale,
+      ]
     );
 
     const getStagePointFromClient = useCallback((client: Vector2d) => {
@@ -1170,11 +1195,8 @@ const TrackCanvas = memo(
         const insertPoint =
           segmentSel?.shapeId === shape.id &&
           segmentSel.segmentIndex === segmentIndex
-            ? {
-                x: +segmentSel.point.x.toFixed(2),
-                y: +segmentSel.point.y.toFixed(2),
-                z: +(((start.z ?? 0) + (end.z ?? 0)) / 2).toFixed(2),
-              }
+            ? (nearestRaceLinePoint(shape, segmentSel.point, segmentIndex)
+                ?.point ?? segmentSel.point)
             : {
                 x: +((start.x + end.x) / 2).toFixed(2),
                 y: +((start.y + end.y) / 2).toFixed(2),
@@ -1738,6 +1760,17 @@ const TrackCanvas = memo(
       ]
     );
 
+    const pointPath =
+      !readOnly &&
+      displaySingleSelectedShape?.kind === "polyline" &&
+      !displaySingleSelectedShape.locked &&
+      effectiveVertexSel?.shapeId === displaySingleSelectedShape.id
+        ? displaySingleSelectedShape
+        : null;
+    const menuPoint =
+      pointPath && effectiveVertexSel
+        ? pointPath.points[effectiveVertexSel.idx]
+        : null;
     const shapeNodeViewportScale = isMobile ? stageTransform.scale : 1;
 
     // Memoize the shape nodes so that high-frequency local state changes
@@ -2442,6 +2475,23 @@ const TrackCanvas = memo(
           </div>
         </ContextMenuTrigger>
 
+        {menuPoint && pointPath && effectiveVertexSel && (
+          <RaceLinePointMenu
+            path={pointPath}
+            idx={effectiveVertexSel.idx}
+            mobile={mobileLayout}
+            anchor={{
+              x:
+                stageTransform.x +
+                menuPoint.x * design.field.ppm * stageTransform.scale,
+              y:
+                stageTransform.y +
+                menuPoint.y * design.field.ppm * stageTransform.scale,
+              width: viewportSize.width,
+              height: viewportSize.height,
+            }}
+          />
+        )}
         {drawing && (
           <div
             className="pointer-events-none absolute inset-x-0 z-30 flex justify-center px-3"
