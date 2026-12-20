@@ -38,3 +38,20 @@ Screens from the v3 round, based on the interactive prototype in `prototype-v3/`
 | Drawing with drag-to-round     | #1254 | `v3-desktop-draw-*`, `v3-phone-draw-*`, `v3-states-draw-*`                     |
 | Insert plus                    | #1250 | `v3-desktop-edit-auto-plus-*`, `v3-phone-edit-tap-plus-*`, `v3-states-touch-*` |
 | Touch editing on phones        | #1255 | `v3-states-touch-*`, `v3-phone-*`                                              |
+
+## v11: drawing and insertion (#1254, #1250)
+
+Screens matching the v11 controls merged in #1249 and the drawing and insertion work in #1258. Where these and the v3 screens disagree, v11 wins.
+
+- Clicking or tapping places a smooth waypoint. From the second point, dragging while placing sets a radius (4 px with a mouse, 8 px on touch).
+- The next leg follows the pointer at 50% with its length and inherited height. A thin cyan guide appears within 6 px of the previous point's x or y; Alt places freely.
+- The drawing bar holds Undo last point, Finish, Close loop and a cross to discard. The whole drawing is one undo step.
+- On desktop a solid blue plus (9 px) follows the pointer on the line. Clicking it inserts a waypoint; dragging the line bends it without adding one. Waypoints and grips win over the line.
+- The purple grip shapes an Auto waypoint on both sides; the blue grip belongs to a fixed radius.
+- On touch the first tap shows the plus (15 px, 44 px target), a second tap inserts, dragging the plus bends and dragging the line pans. There is no long press.
+
+| Topic                      | Issue        | Screens                                                                     |
+| -------------------------- | ------------ | --------------------------------------------------------------------------- |
+| Drawing with drag-to-round | #1254        | `v11-desktop-draw-*`, `v11-phone-draw-*`, `v11-states-draw-*`               |
+| Insert plus and bending    | #1250        | `v11-desktop-edit-plus-*`, `v11-phone-edit-tap-plus-*`, `v11-states-edit-*` |
+| Touch on phones            | #1250, #1255 | `v11-states-touch-*`, `v11-phone-*`                                         |
