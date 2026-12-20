@@ -224,25 +224,21 @@ export default function TrackCanvasEditorOverlays({
       )}
 
       {cursor ? (
-        <Group listening={false}>
+        <Group
+          listening={false}
+          x={cursor.snappedPx.x}
+          y={cursor.snappedPx.y}
+          scaleX={scale}
+          scaleY={scale}
+        >
           <Line
-            points={[
-              cursor.snappedPx.x,
-              cursor.snappedPx.y - 10,
-              cursor.snappedPx.x,
-              cursor.snappedPx.y + 10,
-            ]}
+            points={[0, -10, 0, 10]}
             stroke="#4a5568"
             strokeWidth={1}
             dash={[3, 3]}
           />
           <Line
-            points={[
-              cursor.snappedPx.x - 10,
-              cursor.snappedPx.y,
-              cursor.snappedPx.x + 10,
-              cursor.snappedPx.y,
-            ]}
+            points={[-10, 0, 10, 0]}
             stroke="#4a5568"
             strokeWidth={1}
             dash={[3, 3]}

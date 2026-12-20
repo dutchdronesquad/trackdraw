@@ -1,3 +1,4 @@
+import type { Node as KonvaNode } from "konva/lib/Node";
 import { useCallback, useMemo, useRef } from "react";
 import type { Group as KonvaGroup } from "konva/lib/Group";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
@@ -799,7 +800,7 @@ export function useTrackCanvasInteractions({
   );
 
   const onMouseMove = useCallback(
-    (event: { evt: MouseEvent }) => {
+    (event: { evt: MouseEvent; target?: KonvaNode }) => {
       const stage = stageRef.current;
       if (!stage) return;
       if (stage.isDragging()) return;
@@ -818,10 +819,14 @@ export function useTrackCanvasInteractions({
           snappedMeters,
           stepPx
         );
-        const cursorKey = getCursorStateKey(nextCursor);
+        const overLine =
+          activeTool === "select" && event.target?.findAncestor(".race-line");
+        const cursorKey = overLine
+          ? "race-line"
+          : getCursorStateKey(nextCursor);
         if (cursorKey !== lastCursorKeyRef.current) {
           lastCursorKeyRef.current = cursorKey;
-          setCursor(nextCursor);
+          setCursor(overLine ? null : nextCursor);
         }
         onCursorChange?.(rawMeters);
 

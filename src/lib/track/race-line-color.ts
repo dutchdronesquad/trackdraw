@@ -34,20 +34,24 @@ export function raceLinePalette(path: PolylineShape) {
 // Follow each bend instead of projecting a single gradient across the canvas.
 export function raceLineStrokes(path: PolylineShape, ppm: number) {
   const color = raceLinePalette(path);
-  return getPolyline2DDerived(path).smoothSegmentPoints.flatMap((segment) =>
-    segment.slice(1).map((end, i) => {
+  return getPolyline2DDerived(path).smoothSegmentPoints.flatMap((segment) => {
+    let previous = color(segment[0]?.z ?? 0);
+    return segment.slice(1).map((end, i) => {
       const start = segment[i];
       const z = start.z ?? 0,
         next = end.z ?? 0;
+      const from = previous,
+        to = z === next ? from : color(next);
+      previous = to;
       return {
         x: start.x * ppm,
         y: start.y * ppm,
         x2: end.x * ppm,
         y2: end.y * ppm,
-        from: color(z),
-        mid: color((z + next) / 2),
-        to: color(next),
+        from,
+        mid: z === next ? from : color((z + next) / 2),
+        to,
       };
-    })
-  );
+    });
+  });
 }

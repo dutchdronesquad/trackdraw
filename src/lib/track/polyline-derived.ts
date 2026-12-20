@@ -4,7 +4,7 @@ import {
   getPolyline2DPoints,
   smoothPolylinePointSegments,
   getPolylineSegment3DPoints,
-  getPolylineArrowMarkers,
+  arrowMarkersAlongCurve,
 } from "./geometry";
 import { getDesignShapes } from "./design";
 import type { PolylinePoint, PolylineShape, TrackDesign } from "../types";
@@ -83,26 +83,28 @@ export function getPolyline2DDerived(
       if (elevationSamples[i + 1]) elevationSamples[i + 1].d = totalLength2D;
     });
   }
+  const smoothPoints =
+    hasTurns && smoothSegmentPoints.length
+      ? smoothSegmentPoints.flatMap((segment, i) =>
+          i ? segment.slice(1) : segment
+        )
+      : getPolyline2DPoints(path.points, {
+          closed: path.closed ?? false,
+          smooth: true,
+          samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
+        });
   const next: Cached2DPolylineMetrics = {
     arrowMarkers: path.showArrows
-      ? getPolylineArrowMarkers(path.points, path.arrowSpacing ?? 15, {
-          closed: path.closed ?? false,
-          samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
-        })
+      ? arrowMarkersAlongCurve(
+          smoothPoints,
+          path.arrowSpacing ?? 15,
+          path.closed ?? false
+        )
       : [],
     boundsByPpm: new Map(),
     elevationSamples,
     smoothSegmentPoints,
-    smoothPoints:
-      hasTurns && smoothSegmentPoints.length
-        ? smoothSegmentPoints.flatMap((segment, i) =>
-            i ? segment.slice(1) : segment
-          )
-        : getPolyline2DPoints(path.points, {
-            closed: path.closed ?? false,
-            smooth: true,
-            samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
-          }),
+    smoothPoints,
     smoothPxByPpm: new Map(),
     smoothSegmentPxByPpm: new Map(),
     totalLength2D,

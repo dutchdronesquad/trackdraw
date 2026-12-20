@@ -1,3 +1,4 @@
+import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
 import { PassageFeedback } from "./PassageFeedback";
 import { fitRaceLine } from "@/lib/track/flow-fit";
 import { WaypointEditor } from "./WaypointEditor";
@@ -1761,11 +1762,10 @@ const TrackCanvas = memo(
       pointPath && effectiveVertexSel
         ? pointPath.points[effectiveVertexSel.idx]
         : null;
-    const shapeNodeViewportScale =
-      isMobile || !!pointPath ? stageTransform.scale : 1;
+    const shapeNodeViewportScale = isMobile ? stageTransform.scale : 1;
 
     // Memoize the shape nodes so that high-frequency local state changes
-    // (cursor position, snap target, stage transform) do not trigger O(n)
+    // (cursor position, snap target, panning) do not trigger O(n)
     // JSX re-creation and React reconciliation for every shape on every frame.
     const shapeNodes = useMemo(
       () => {
@@ -2102,7 +2102,9 @@ const TrackCanvas = memo(
 
               {/* Shapes layer */}
               <Layer>
-                {shapeNodes}
+                <RaceLineZoom.Provider value={stageTransform.scale}>
+                  {shapeNodes}
+                </RaceLineZoom.Provider>
                 {mobileShapeHitTargets}
                 {activeTool === "select" &&
                   !readOnly &&

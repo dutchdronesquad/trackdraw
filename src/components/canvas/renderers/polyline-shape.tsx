@@ -8,7 +8,15 @@ import {
 } from "@/lib/track/race-line-points";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { HeightRaceLine } from "@/components/canvas/renderers/HeightRaceLine";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Circle, Group, Line, Rect } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
@@ -21,6 +29,9 @@ import { isTouchLikeEvent } from "@/lib/canvas/shared";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import { m2px, px2m } from "@/lib/track/units";
 import type { PolylinePoint, PolylineShape } from "@/lib/types";
+
+// Subscribe only line renderers to zoom. The rest of the desktop shape tree stays memoized.
+export const RaceLineZoom = createContext(1);
 
 export interface PolylineShapeContentProps {
   allowInteraction: boolean;
@@ -53,7 +64,6 @@ export interface PolylineShapeContentProps {
   ) => void;
   setVertexSel: (value: { shapeId: string; idx: number } | null) => void;
   setPolylinePoints: (id: string, points: PolylinePoint[]) => void;
-  viewportScale: number;
 }
 
 function startAnimationLoop(
@@ -88,8 +98,8 @@ export function PolylineShapeContent({
   setSegmentSelection,
   setVertexSel,
   setPolylinePoints,
-  viewportScale,
 }: PolylineShapeContentProps) {
+  const viewportScale = useContext(RaceLineZoom);
   const waypointDragSessionRef = useRef<{
     cleanup: (() => void) | null;
     hasMoved: boolean;
@@ -129,14 +139,8 @@ export function PolylineShapeContent({
     () => getPolylineSmoothPointsPx(path, designPpm),
     [designPpm, path]
   );
-  const waypointRadius = Math.max(4, m2px(0.08, designPpm));
-  const waypointDesktopHitRadius = Math.max(
-    11 / viewportScale,
-    waypointRadius * 2.35
-  );
-  const waypointTouchRadius = isMobile
-    ? Math.max(22 / viewportScale, waypointRadius * 3.6)
-    : waypointRadius;
+  // Position handles in track coordinates but size them in screen pixels.
+  const handleScale = 1 / viewportScale;
   const [target, setTarget] = useState<Insertion | null>(null);
   const inserted = useRef(false);
   const clientToStagePoint = useCallback(
@@ -620,7 +624,7 @@ export function PolylineShapeContent({
         <Line
           points={displayPts}
           stroke="#3b82f6"
-          strokeWidth={strokePx + 4}
+          strokeWidth={strokePx + 4 * handleScale}
           lineCap="round"
           lineJoin="round"
           opacity={0.3}
@@ -659,10 +663,10 @@ export function PolylineShapeContent({
           listening={false}
           x={target.point.x * designPpm}
           y={target.point.y * designPpm}
-          scaleX={1 / viewportScale}
-          scaleY={1 / viewportScale}
+          scaleX={handleScale}
+          scaleY={handleScale}
         >
-          <Circle radius={10} stroke="#fff" fill="#2465f5" strokeWidth={1.5} />
+          <Circle radius={9} stroke="#fff" fill="#2465f5" strokeWidth={1.5} />
           <Line stroke="#fff" strokeWidth={1.6} points={[-5, 0, 5, 0]} />
           <Line stroke="#fff" strokeWidth={1.6} points={[0, -5, 0, 5]} />
         </Group>
@@ -670,31 +674,24 @@ export function PolylineShapeContent({
       {canSelectPath &&
         isMobile &&
         selectedSegmentIndex !== null &&
-        selectedSegmentPoint &&
-        (() => {
-          const mx = m2px(selectedSegmentPoint.x, designPpm);
-          const my = m2px(selectedSegmentPoint.y, designPpm);
-          return (
-            <Group listening={false}>
-              <Circle
-                x={mx}
-                y={my}
-                radius={Math.max(9, waypointRadius * 2.2)}
-                fill="#3b82f6"
-                opacity={0.18}
-              />
-              <Circle
-                x={mx}
-                y={my}
-                radius={Math.max(5.5, waypointRadius * 1.2)}
-                fill="#ffffff"
-                stroke="#3b82f6"
-                strokeWidth={1.5}
-                opacity={0.96}
-              />
-            </Group>
-          );
-        })()}
+        selectedSegmentPoint && (
+          <Group
+            listening={false}
+            x={m2px(selectedSegmentPoint.x, designPpm)}
+            y={m2px(selectedSegmentPoint.y, designPpm)}
+            scaleX={handleScale}
+            scaleY={handleScale}
+          >
+            <Circle radius={9} fill="#3b82f6" opacity={0.18} />
+            <Circle
+              radius={5.5}
+              fill="#ffffff"
+              stroke="#3b82f6"
+              strokeWidth={1.5}
+              opacity={0.96}
+            />
+          </Group>
+        )}
       {canSelectPath &&
         path.points.map((point, index) => {
           const x = m2px(point.x, designPpm);
@@ -751,50 +748,36 @@ export function PolylineShapeContent({
           return (
             <Group
               key={`${path.id}-vh-${index}`}
-              x={isMobile ? x : 0}
-              y={isMobile ? y : 0}
+              x={x}
+              y={y}
+              scaleX={handleScale}
+              scaleY={handleScale}
               onMouseDown={handlePointerDown}
               onTouchStart={handlePointerDown}
               onTap={(event) => {
                 event.cancelBubble = true;
               }}
             >
-              {(isMobile || allowInteraction) && (
-                <Circle
-                  x={isMobile ? 0 : x}
-                  y={isMobile ? 0 : y}
-                  radius={
-                    isMobile ? waypointTouchRadius : waypointDesktopHitRadius
-                  }
-                  fill="#000000"
-                  opacity={0.001}
-                />
-              )}
+              <Circle
+                radius={isMobile ? 22 : 11}
+                fill="#000000"
+                opacity={0.001}
+              />
               {isTurn(point) ? (
                 <Rect
-                  x={isMobile ? 0 : x}
-                  y={isMobile ? 0 : y}
                   rotation={45}
-                  width={10 / viewportScale}
-                  height={10 / viewportScale}
-                  offsetX={5 / viewportScale}
-                  offsetY={5 / viewportScale}
+                  width={10}
+                  height={10}
+                  offsetX={5}
+                  offsetY={5}
                   fill={active ? "#2465f5" : "white"}
                   stroke={active ? "white" : "#2465f5"}
-                  strokeWidth={2 / viewportScale}
+                  strokeWidth={2}
                   listening={false}
                 />
               ) : (
                 <Circle
-                  x={isMobile ? 0 : x}
-                  y={isMobile ? 0 : y}
-                  radius={
-                    active
-                      ? 6 / viewportScale
-                      : hovered
-                        ? waypointRadius * 1.6
-                        : waypointRadius
-                  }
+                  radius={active || hovered ? 6 : 4}
                   shadowColor={active ? tint : undefined}
                   shadowBlur={active ? 10 : 0}
                   fill={active ? tint : "#fff"}

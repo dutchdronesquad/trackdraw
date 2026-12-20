@@ -33,15 +33,35 @@ export const HeightRaceLine = memo(function HeightRaceLine({
         sceneFunc={(ctx) => {
           ctx.setAttr("lineWidth", width);
           ctx.setAttr("lineCap", "round");
-          for (const { x, y, x2, y2, from, mid, to } of strokes) {
-            const gradient = ctx.createLinearGradient(x, y, x2, y2);
-            gradient.addColorStop(0, from);
-            gradient.addColorStop(0.5, mid);
-            gradient.addColorStop(1, to);
-            ctx.setAttr("strokeStyle", gradient);
+          ctx.setAttr("lineJoin", "round");
+          for (let i = 0; i < strokes.length; i++) {
+            const { x, y, x2, y2, from, mid, to } = strokes[i];
             ctx.beginPath();
             ctx.moveTo(x, y);
             ctx.lineTo(x2, y2);
+            if (from === mid && mid === to) {
+              // One solid path for consecutive samples at the same colour.
+              ctx.setAttr("strokeStyle", from);
+              while (i + 1 < strokes.length) {
+                const next = strokes[i + 1];
+                if (
+                  next.from !== from ||
+                  next.mid !== from ||
+                  next.to !== from ||
+                  next.x !== strokes[i].x2 ||
+                  next.y !== strokes[i].y2
+                )
+                  break;
+                ctx.lineTo(next.x2, next.y2);
+                i++;
+              }
+            } else {
+              const gradient = ctx.createLinearGradient(x, y, x2, y2);
+              gradient.addColorStop(0, from);
+              gradient.addColorStop(0.5, mid);
+              gradient.addColorStop(1, to);
+              ctx.setAttr("strokeStyle", gradient);
+            }
             ctx.stroke();
           }
         }}

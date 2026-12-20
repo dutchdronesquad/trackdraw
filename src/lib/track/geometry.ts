@@ -479,6 +479,15 @@ export function getPolylineArrowMarkers(
     smooth: true,
   });
 
+  return arrowMarkersAlongCurve(smoothPoints, spacing, closed);
+}
+
+// The renderer already has the sampled curve. Reuse it during live edits.
+export function arrowMarkersAlongCurve(
+  smoothPoints: { x: number; y: number }[],
+  spacing: number,
+  closed: boolean
+) {
   if (smoothPoints.length < 2 || spacing <= 0) return [];
 
   const distances = [0];
@@ -495,8 +504,8 @@ export function getPolylineArrowMarkers(
   const startOffset = closed ? spacing / 2 : spacing;
   const markers: Array<{ x: number; y: number; angle: number }> = [];
 
+  let segmentIndex = 1;
   for (let target = startOffset; target < totalLength; target += spacing) {
-    let segmentIndex = 1;
     while (
       segmentIndex < distances.length &&
       distances[segmentIndex] < target
