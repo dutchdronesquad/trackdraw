@@ -43,6 +43,7 @@
     "startfinish": "Setze dies zuerst, damit die Start- und Zielreferenz feststeht, bevor der restliche Kurs aufgebaut wird.",
     "ladder": "Behandle dies als aufwendigeres Element. Plane zusätzliche Zeit ein, wenn Überkopf-Rigging oder ein sorgfältiger Aufhängepunkt nötig ist.",
     "divegate": "Platziere und sichere dies früh. Dive Gates benötigen meist mehr Ausrichtung und Verankerung als ein Standard-Gate.",
-    "barrier": "Baue Barrieren auf, nachdem die Haupt-Gates und Hindernisse positioniert sind."
+    "barrier": "Baue Barrieren auf, nachdem die Haupt-Gates und Hindernisse positioniert sind.",
+    "tunnel": "Lege Tunnel flach hin und beschwere sie, damit sie nicht wegrollen oder verrutschen. Prüfe, ob beide Enden frei sind."
   }
 }

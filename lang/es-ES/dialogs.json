@@ -451,6 +451,7 @@
     "nav": {
       "shareLink": "Enlace para compartir",
       "share": "Compartir",
+      "link": "Enlace",
       "embed": "Incrustar",
       "gallery": "Galería"
     },
@@ -848,7 +849,8 @@
         "aria": "Archivar {title}",
         "title": "¿Archivar «{title}»?",
         "description": "Esto elimina el proyecto de Proyectos en la nube y revoca sus enlaces compartidos y su publicación en la galería. Las copias ya guardadas en tus dispositivos seguirán disponibles. Esta acción no se puede deshacer en Studio.",
-        "failed": "No se ha podido archivar este proyecto. Comprueba tu conexión e inténtalo de nuevo."
+        "failed": "No se ha podido archivar este proyecto. Comprueba tu conexión e inténtalo de nuevo.",
+        "sharingDescription": "Se quitará el proyecto de Proyectos en la nube y se revocarán sus enlaces compartidos. Las copias guardadas en tus dispositivos seguirán disponibles. No podrás deshacer esta acción en Studio."
       }
     },
     "restore": {
@@ -948,7 +950,23 @@
     "startFreshTitle": "Empezar con un lienzo vacío",
     "startFreshBody": "Vacía el terreno y crea tu pista desde cero.",
     "exportFirstTitle": "Hacer una copia del proyecto actual",
-    "exportFirstBody": "Guarda una copia de la pista actual antes de empezar una nueva."
+    "exportFirstBody": "Guarda una copia de la pista actual antes de empezar una nueva.",
+    "lead": "Ponle un nombre a la pista y elige el terreno. Tú colocas las puertas y los obstáculos.",
+    "nameLabel": "Nombre",
+    "namePlaceholder": "Entrenamiento nocturno del club",
+    "fieldLabel": "Terreno",
+    "fields": {
+      "indoor": "Pabellón cubierto",
+      "outdoor": "Campo al aire libre",
+      "custom": "Personalizado",
+      "customHint": "Define tus propias dimensiones"
+    },
+    "widthLabel": "Anchura ({unit})",
+    "lengthLabel": "Longitud ({unit})",
+    "create": "Crear proyecto",
+    "cancel": "Cancelar",
+    "replacesCurrent": "Sustituye a la pista actual.",
+    "backUp": "Crear una copia de seguridad"
   },
   "keyboardShortcuts": {
     "dialogTitle": "Atajos de teclado",
@@ -1152,7 +1170,8 @@
         "shares": "Enlaces públicos activos",
         "galleryEntries": "Publicaciones de la galería",
         "editingSessions": "Sesiones de edición activas"
-      }
+      },
+      "deleteSharingDescription": "Se eliminarán definitivamente el equipo y todos sus proyectos. Se quitarán los miembros y las invitaciones, se cerrarán las sesiones de edición y se desactivarán los enlaces públicos. Esta acción no se puede deshacer."
     },
     "succession": {
       "title": "Recuperación de la propiedad",
@@ -1200,7 +1219,9 @@
       "pendingNotices": "{count} pendientes",
       "awaitingDelivery": "Esperando la entrega del aviso",
       "deliveryPeriod": "El periodo de espera de 30 días comienza después de entregar los avisos."
-    }
+    },
+    "editorSharingHelp": "Puede crear, editar y publicar pistas del equipo y gestionar enlaces públicos.",
+    "goHome": "Ir al inicio"
   },
   "teamLibrary": {
     "library": "Mostrar proyectos de",
@@ -1274,8 +1295,11 @@
       "warningBody": "Se eliminarán tu copia local del dispositivo y las instantáneas.",
       "publicationsTitle": "Enlaces públicos y publicaciones de la galería",
       "publicationsSummary": "El contenido ya publicado sigue siendo accesible.",
-      "confirm": "Mover proyecto"
-    }
+      "confirm": "Mover proyecto",
+      "shareLinksTitle": "Enlaces públicos"
+    },
+    "shareLinkImpact": "Acceso actual mediante {shares, plural, one {# enlace compartido activo} other {# enlaces compartidos activos}}.",
+    "shareManagement": "Los propietarios y editores del equipo gestionan estos enlaces."
   },
   "teamPublication": {
     "audience": "Cualquier persona con el enlace puede ver esta instantánea.",

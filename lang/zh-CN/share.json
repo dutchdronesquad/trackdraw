@@ -37,7 +37,18 @@
     "readOnlyNoAuthor": "当前为只读模式，不会保存修改。可切换到 {view}，或在 Studio 中另存为可编辑副本。",
     "openView": "打开 {view}",
     "makeEditableCopy": "创建可编辑副本",
-    "loading": "正在加载共享赛道…"
+    "loading": "正在加载共享赛道…",
+    "info": {
+      "eyebrow": "分享的赛道 · 只读",
+      "by": "作者 {author}",
+      "updated": "更新于 {date}",
+      "obstacles": "障碍物",
+      "field": "场地",
+      "lap": "单圈",
+      "buildList": "搭建所需物品",
+      "editCopy": "在 Studio 中编辑副本",
+      "flyThrough": "3D 模拟飞行"
+    }
   },
   "fallback": {
     "untitled": "未命名赛道",

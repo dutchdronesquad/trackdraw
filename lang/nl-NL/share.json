@@ -37,7 +37,18 @@
     "readOnlyNoAuthor": "Alleen-lezen, wijzigingen worden niet opgeslagen. Wissel naar {view} of maak je eigen bewerkbare kopie in Studio.",
     "openView": "{view} openen",
     "makeEditableCopy": "Bewerkbare kopie maken",
-    "loading": "Gedeelde track laden…"
+    "loading": "Gedeelde track laden…",
+    "info": {
+      "eyebrow": "Gedeelde track · alleen-lezen",
+      "by": "Door {author}",
+      "updated": "Bijgewerkt op {date}",
+      "obstacles": "Obstakels",
+      "field": "Veld",
+      "lap": "Ronde",
+      "buildList": "Dit heb je nodig voor de opbouw",
+      "editCopy": "Kopie bewerken in Studio",
+      "flyThrough": "In 3D door de track vliegen"
+    }
   },
   "fallback": {
     "untitled": "Track zonder titel",

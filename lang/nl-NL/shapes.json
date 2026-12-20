@@ -9,7 +9,8 @@
     "startfinish": "Start / Finish",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
-    "barrier": "Barrier"
+    "barrier": "Barrier",
+    "tunnel": "Tunnel"
   },
   "toolLabels": {
     "select": "Selecteren",
@@ -24,7 +25,8 @@
     "startfinish": "Startpads",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
-    "barrier": "Barrier"
+    "barrier": "Barrier",
+    "tunnel": "Tunnel"
   },
   "toolGroups": {
     "track": "Track",
@@ -33,7 +35,8 @@
   "toolMobileLabels": {
     "startfinish": "Start",
     "divegate": "Dive",
-    "barrier": "Barrier"
+    "barrier": "Barrier",
+    "tunnel": "Tunnel"
   },
   "mobileStatus": {
     "multiSelect": "Multi",
@@ -61,6 +64,30 @@
     "racegow-gate": {
       "name": "RaceGOW Gate",
       "size": "24 inch × 24 inch"
+    },
+    "tiny-whoop-square-gate": {
+      "name": "Vierkante Tiny Whoop-gate",
+      "size": "50 x 50 cm"
+    },
+    "tiny-whoop-hoop": {
+      "name": "Tiny Whoop-ring",
+      "size": "Ø 50 cm"
+    },
+    "tiny-whoop-hexagon-gate": {
+      "name": "Zeshoekige Tiny Whoop-gate",
+      "size": "60 cm tussen vlakke zijden"
+    },
+    "tiny-whoop-tunnel": {
+      "name": "Tiny Whoop-tunnel",
+      "size": "60 x 60 cm, 100 cm lang"
+    },
+    "tiny-whoop-round-tunnel": {
+      "name": "Ronde Tiny Whoop-tunnel",
+      "size": "Ø 60 cm, 100 cm lang"
+    },
+    "tiny-whoop-hexagon-tunnel": {
+      "name": "Zeshoekige Tiny Whoop-tunnel",
+      "size": "60 cm tussen vlakke zijden, 100 cm lang"
     },
     "trackdraw-generic-tower": {
       "name": "TrackDraw Tower",
@@ -146,5 +173,17 @@
       "name": "MultiGP Hurdle",
       "size": "10 ft breed, 5 ft hoog"
     }
+  },
+  "frameGate": {
+    "sizeRectangle": "{width} × {height}",
+    "sizeHoop": "Ø {size}",
+    "sizeHexagon": "{size} tussen vlakke zijden",
+    "buildDetail": "Opening op {elevation} boven de vloer · buitenmaat {outerWidth} × {outerHeight}",
+    "buildDetailHexagon": "{pointToPoint} van hoek tot hoek · opening op {elevation} boven de vloer · buitenmaat {outerWidth} × {outerHeight}"
+  },
+  "tunnel": {
+    "sizeRectangle": "{width} × {height} · {length}",
+    "sizeRound": "Ø {size} · {length}",
+    "sizeHexagon": "{size} tussen vlakke zijden · {length}"
   }
 }

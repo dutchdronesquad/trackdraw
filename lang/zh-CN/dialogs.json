@@ -451,6 +451,7 @@
     "nav": {
       "shareLink": "共享链接",
       "share": "分享",
+      "link": "链接",
       "embed": "嵌入",
       "gallery": "图库"
     },
@@ -848,7 +849,8 @@
         "aria": "归档 {title}",
         "title": "归档“{title}”？",
         "description": "此操作会将项目从云端项目列表中移除，并撤销其分享链接和图库发布。已保存在你设备上的副本仍然可用。此操作无法在 Studio 中撤销。",
-        "failed": "无法归档此项目。请检查网络连接后重试。"
+        "failed": "无法归档此项目。请检查网络连接后重试。",
+        "sharingDescription": "此操作会将该项目从云项目中移除，并撤销其分享链接。已保存在你设备上的副本仍可使用。此操作在 Studio 中无法撤销。"
       }
     },
     "restore": {
@@ -948,7 +950,23 @@
     "startFreshTitle": "从空白画布开始",
     "startFreshBody": "清空当前场地，从零搭建你的赛道。",
     "exportFirstTitle": "先备份当前项目",
-    "exportFirstBody": "开始新项目之前，先把当前赛道保存一份副本。"
+    "exportFirstBody": "开始新项目之前，先把当前赛道保存一份副本。",
+    "lead": "为赛道命名并选择场地。穿越门和障碍物由你自行摆放。",
+    "nameLabel": "名称",
+    "namePlaceholder": "俱乐部夜间训练",
+    "fieldLabel": "场地",
+    "fields": {
+      "indoor": "室内场馆",
+      "outdoor": "室外场地",
+      "custom": "自定义",
+      "customHint": "自行设置尺寸"
+    },
+    "widthLabel": "宽度（{unit}）",
+    "lengthLabel": "长度（{unit}）",
+    "create": "创建项目",
+    "cancel": "取消",
+    "replacesCurrent": "将替换当前赛道。",
+    "backUp": "备份当前赛道"
   },
   "keyboardShortcuts": {
     "dialogTitle": "快捷键",
@@ -1152,7 +1170,8 @@
         "shares": "有效的公开链接",
         "galleryEntries": "图库条目",
         "editingSessions": "有效的编辑会话"
-      }
+      },
+      "deleteSharingDescription": "此操作会永久删除团队及其所有项目，移除所有成员和邀请，结束编辑会话，并停用所有公开分享。此操作无法撤销。"
     },
     "succession": {
       "title": "恢复所有权",
@@ -1200,7 +1219,9 @@
       "pendingNotices": "{count} 项待处理",
       "awaitingDelivery": "等待通知送达",
       "deliveryPeriod": "30 天等待期将在通知送达后开始。"
-    }
+    },
+    "editorSharingHelp": "可以创建、编辑和发布团队赛道，并管理公开链接。",
+    "goHome": "返回首页"
   },
   "teamLibrary": {
     "library": "显示以下来源的项目",
@@ -1274,8 +1295,11 @@
       "warningBody": "你在本地设备上的副本和快照将被移除。",
       "publicationsTitle": "公开链接和图库条目",
       "publicationsSummary": "现有已发布内容仍可访问。",
-      "confirm": "移动项目"
-    }
+      "confirm": "移动项目",
+      "shareLinksTitle": "公开链接"
+    },
+    "shareLinkImpact": "当前有 {shares, plural, one {# 个有效分享链接} other {# 个有效分享链接}}。",
+    "shareManagement": "这些分享由团队所有者和编辑者管理。"
   },
   "teamPublication": {
     "audience": "任何获得链接的人都可查看此快照。",

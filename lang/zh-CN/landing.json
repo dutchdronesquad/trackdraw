@@ -29,7 +29,10 @@
     "languageTooltip": "切换站点语言。",
     "login": "登录",
     "account": "账户",
-    "openStudio": "打开 Studio"
+    "openStudio": "打开 Studio",
+    "contactNav": "联系我们",
+    "contactTooltip": "联系 TrackDraw 团队",
+    "siteSectionsAriaLabel": "首页和网站公开栏目"
   },
   "hero": {
     "eyebrow": "为 FPV 赛事组织者打造",
@@ -168,7 +171,8 @@
         "question": "可以将 TrackDraw 与 AI 助手搭配使用吗？",
         "answer": "可以。通过 MCP 连接兼容的助手来处理云端项目：准备材料清单、比较赛道、起草布局或预览编辑。你可选择权限，并在应用前批准修改建议。助手不能发布赛道或更改分享设置。"
       }
-    ]
+    ],
+    "accountAnswer": "不需要。打开 Studio 即可设计赛道、保存到本机、分享和导出。注册账号后，还能使用云项目、团队、长期有效的发布链接和嵌入功能，并连接兼容的 AI 助手。"
   },
   "pricing": {
     "sectionEyebrow": "方案",
@@ -255,7 +259,8 @@
     "kofi": "Ko-fi",
     "copyright": "© {year} <organization>Dutch Drone Squad</organization>。开源项目。",
     "madeWithPre": "用",
-    "madeWithPost": "为 FPV 社区打造"
+    "madeWithPost": "为 FPV 社区打造",
+    "contact": "联系我们"
   },
   "translationCta": {
     "eyebrow": "社区翻译",
@@ -391,6 +396,55 @@
       "example": "这条赛道需要哪些材料，我们应预留多少搭建工作量？",
       "note": "使用云端项目并遵循你授予的权限。助手不能发布赛道或更改分享设置。",
       "action": "阅读连接指南"
+    }
+  },
+  "contact": {
+    "metadata": {
+      "title": "联系 TrackDraw",
+      "description": "如有疑问、合作意向或需要隐私与账号方面的帮助，请联系 TrackDraw。也可以在 GitHub 上报告错误或分享想法。"
+    },
+    "eyebrow": "联系我们",
+    "headingLine1": "一起聊聊",
+    "headingLine2": "TrackDraw。",
+    "description": "有疑问、想合作或需要帮助？欢迎联系我们。",
+    "email": {
+      "eyebrow": "给团队发邮件",
+      "title": "有疑问、合作意向或需要私下沟通？",
+      "description": "无论是一般咨询、合作洽谈，还是账号和隐私问题，都可以发邮件给我们。邮件将直接送达 TrackDraw 团队。",
+      "action": "给 TrackDraw 发邮件",
+      "copy": "复制邮箱地址",
+      "copied": "已复制邮箱地址"
+    },
+    "studio": {
+      "eyebrow": "在 Studio 中",
+      "title": "设计时报告问题或分享想法",
+      "description": "打开 Studio 侧边栏底部的“反馈”。TrackDraw 会帮你准备好 GitHub 议题，无需离开赛道设计界面。",
+      "bullets": [
+        "选择报告问题、分享想法或提问",
+        "在打开 GitHub 前检查报告",
+        "仅附上版本、浏览器和设备信息，绝不会附上你的项目"
+      ],
+      "action": "打开 Studio",
+      "screenshotAlt": "TrackDraw Studio 侧边栏底部的“反馈”按钮"
+    },
+    "more": {
+      "eyebrow": "更多方式",
+      "title": "查找答案或参与贡献"
+    },
+    "github": {
+      "title": "在 GitHub 上报告错误和分享想法",
+      "description": "没在使用 Studio？可以直接创建议题。议题公开可见，方便社区跟进，因此请仅通过邮件沟通账号详情。",
+      "action": "打开 GitHub 议题"
+    },
+    "faq": {
+      "title": "想快速找到答案？",
+      "description": "常见问题介绍了如何设计、保存和分享赛道，以及无需账号即可使用的功能。",
+      "action": "阅读常见问题"
+    },
+    "translate": {
+      "title": "协助翻译 TrackDraw",
+      "description": "还会其他语言？欢迎加入 Crowdin 上的翻译项目，帮助更多 FPV 俱乐部使用 TrackDraw。",
+      "action": "在 Crowdin 上翻译"
     }
   }
 }

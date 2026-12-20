@@ -219,6 +219,14 @@
         "types": "Types"
       },
       "description": "TrackDraw vergelijkt de huidige indeling met de obstakelvoorraad die in dit project is opgeslagen.",
+      "inLayout": "{count} in ontwerp",
+      "inLayoutShort": "{count} in ontwerp · {missing} tekort",
+      "summaryShort": "{count} tekort",
+      "stockLabel": "{kind} op voorraad",
+      "decrease": "Voorraad van {kind} met één verlagen",
+      "increase": "Voorraad van {kind} met één verhogen",
+      "showOtherTypes": "{count, plural, one {1 ander type tonen} other {# andere typen tonen}}",
+      "hideOtherTypes": "Andere typen verbergen",
       "needCountSuffix": "nodig {count}",
       "stockOk": "ok"
     },
@@ -405,5 +413,42 @@
     "automaticHint": "Het normale en rode ontwerp volgen de rol in Race Timing.",
     "credits": "Naamsvermelding ontwerp",
     "unavailableTitle": "Ontwerp niet beschikbaar"
+  },
+  "frameGate": {
+    "sectionTitle": "Frame",
+    "shapeLabel": "Vorm",
+    "shapeAriaLabel": "Vorm van het frame",
+    "profiles": {
+      "rectangle": "Rechthoek",
+      "hoop": "Ring",
+      "hexagon": "Zeshoek"
+    },
+    "diameterLabel": "Diameter ({unit})",
+    "acrossFlatsLabel": "Afstand tussen vlakke zijden ({unit})",
+    "frameLabel": "Frame",
+    "thicknessLabel": "Dikte",
+    "offFloorLabel": "Hoogte boven de vloer",
+    "offFloorAriaLabel": "Hoogte boven de vloer ({unit})",
+    "cornersValue": "{size} van hoek tot hoek",
+    "sketchAriaLabel": "Vooraanzicht met opening van {size}, frame van {thickness} en opening op {elevation} boven de vloer"
+  },
+  "tunnel": {
+    "sectionTitle": "Tunnel",
+    "shapeLabel": "Vorm",
+    "shapeAriaLabel": "Tunnelvorm",
+    "profiles": {
+      "rectangle": "Rechthoek",
+      "round": "Rond",
+      "hexagon": "Zeshoek"
+    },
+    "openingLabel": "Opening",
+    "widthLabel": "Breedte",
+    "heightLabel": "Hoogte",
+    "diameterLabel": "Diameter ({unit})",
+    "acrossFlatsLabel": "Afstand tussen vlakke zijden ({unit})",
+    "lengthLabel": "Lengte ({unit})",
+    "directionLabel": "Richting",
+    "swapEntryExit": "Ingang en uitgang omwisselen",
+    "sketchAriaLabel": "Tunnel met opening van {width} breed en {height} hoog, lengte {length}"
   }
 }

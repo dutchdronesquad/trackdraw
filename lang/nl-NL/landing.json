@@ -29,7 +29,10 @@
     "languageTooltip": "Wissel de taal van de site.",
     "login": "Inloggen",
     "account": "Account",
-    "openStudio": "Studio openen"
+    "openStudio": "Studio openen",
+    "contactNav": "Contact",
+    "contactTooltip": "Neem contact op met het TrackDraw-team",
+    "siteSectionsAriaLabel": "Homepage en openbare onderdelen van de site"
   },
   "hero": {
     "eyebrow": "Gemaakt voor FPV-raceorganisatoren",
@@ -168,7 +171,8 @@
         "question": "Kan ik TrackDraw met een AI-assistent gebruiken?",
         "answer": "Ja. Koppel een compatibele assistent via MCP om met cloudprojecten te werken: materiaallijsten maken, banen vergelijken, ontwerpen maken of wijzigingen bekijken. Jij kiest de rechten en keurt voorgestelde wijzigingen goed voordat ze worden toegepast. De assistent kan geen banen publiceren of deelinstellingen wijzigen."
       }
-    ]
+    ],
+    "accountAnswer": "Nee. Open Studio en begin meteen met ontwerpen, lokaal opslaan, delen en exporteren. Met een account krijg je ook cloudprojecten, teams, blijvende publicatielinks, embeds en koppelingen met compatibele AI-assistenten."
   },
   "pricing": {
     "sectionEyebrow": "Plannen",
@@ -255,7 +259,8 @@
     "kofi": "Ko-fi",
     "copyright": "© {year} <organization>Dutch Drone Squad</organization>. Open source project.",
     "madeWithPre": "Gemaakt met",
-    "madeWithPost": "voor de FPV-community"
+    "madeWithPost": "voor de FPV-community",
+    "contact": "Contact"
   },
   "translationCta": {
     "eyebrow": "Vertalen met de community",
@@ -391,6 +396,55 @@
       "example": "Welke materialen hebben we nodig voor deze baan en hoeveel opbouwwerk moeten we inplannen?",
       "note": "Werkt met cloudprojecten en de rechten die je verleent. Je assistent kan geen banen publiceren of deelinstellingen wijzigen.",
       "action": "Lees de verbindingshandleiding"
+    }
+  },
+  "contact": {
+    "metadata": {
+      "title": "Contact met TrackDraw",
+      "description": "Neem contact op met TrackDraw voor vragen, samenwerking of hulp met privacy of je account. Meld bugs en deel ideeën op GitHub."
+    },
+    "eyebrow": "Neem contact op",
+    "headingLine1": "Laten we het hebben over",
+    "headingLine2": "TrackDraw.",
+    "description": "Heb je een vraag, wil je samenwerken of heb je hulp nodig? We horen graag van je.",
+    "email": {
+      "eyebrow": "Mail het team",
+      "title": "Een vraag, een samenwerking of iets persoonlijks?",
+      "description": "Mail ons met algemene vragen, voorstellen voor samenwerking of vragen over je account en privacy. Je bericht komt rechtstreeks bij de mensen achter TrackDraw terecht.",
+      "action": "Mail TrackDraw",
+      "copy": "E-mailadres kopiëren",
+      "copied": "E-mailadres gekopieerd"
+    },
+    "studio": {
+      "eyebrow": "Vanuit Studio",
+      "title": "Meld een probleem of deel een idee tijdens het ontwerpen",
+      "description": "Open Feedback onderaan de zijbalk in Studio. TrackDraw zet het GitHub-issue voor je klaar, zodat je bij je track kunt blijven.",
+      "bullets": [
+        "Kies een probleem, een idee of een vraag",
+        "Controleer de melding voordat GitHub opent",
+        "Voegt alleen versie, browser en apparaat toe, nooit je projecten"
+      ],
+      "action": "Studio openen",
+      "screenshotAlt": "De knop Feedback onderaan de zijbalk van TrackDraw Studio"
+    },
+    "more": {
+      "eyebrow": "Meer mogelijkheden",
+      "title": "Vind antwoorden of help mee"
+    },
+    "github": {
+      "title": "Bugs en ideeën op GitHub",
+      "description": "Werk je buiten Studio? Open dan direct een issue. Issues zijn openbaar zodat de community kan meelezen. Deel accountgegevens daarom alleen via e-mail.",
+      "action": "GitHub-issues openen"
+    },
+    "faq": {
+      "title": "Snel een antwoord nodig?",
+      "description": "In de veelgestelde vragen lees je hoe je tracks ontwerpt, opslaat en deelt en wat er zonder account kan.",
+      "action": "Veelgestelde vragen lezen"
+    },
+    "translate": {
+      "title": "Help TrackDraw vertalen",
+      "description": "Spreek je nog een taal? Doe mee aan het vertaalproject op Crowdin en help meer FPV-clubs TrackDraw te gebruiken.",
+      "action": "Vertalen op Crowdin"
     }
   }
 }

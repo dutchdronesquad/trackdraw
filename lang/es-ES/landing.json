@@ -29,7 +29,10 @@
     "languageTooltip": "Cambiar el idioma del sitio.",
     "login": "Acceder",
     "account": "Cuenta",
-    "openStudio": "Abrir Studio"
+    "openStudio": "Abrir Studio",
+    "contactNav": "Contacto",
+    "contactTooltip": "Contactar con el equipo de TrackDraw",
+    "siteSectionsAriaLabel": "Inicio y secciones públicas del sitio"
   },
   "hero": {
     "eyebrow": "Creado para directores de carreras FPV",
@@ -168,7 +171,8 @@
         "question": "¿Puedo usar TrackDraw con un asistente de IA?",
         "answer": "Sí. Conecta un asistente compatible mediante MCP para trabajar con proyectos en la nube: preparar listas de materiales, comparar circuitos, diseñar trazados o previsualizar cambios. Tú eliges los permisos y apruebas las propuestas antes de aplicarlas. El asistente no puede publicar circuitos ni cambiar las opciones para compartir."
       }
-    ]
+    ],
+    "accountAnswer": "No. Abre Studio y empieza a diseñar, guardar en tu dispositivo, compartir y exportar al instante. Con una cuenta también puedes usar proyectos en la nube, equipos, enlaces publicados permanentes, contenido incrustado y conexiones con asistentes de IA compatibles."
   },
   "pricing": {
     "sectionEyebrow": "Planes",
@@ -255,7 +259,8 @@
     "kofi": "Ko-fi",
     "copyright": "© {year} <organization>Dutch Drone Squad</organization>. Proyecto de código abierto.",
     "madeWithPre": "Hecho con",
-    "madeWithPost": "para la comunidad FPV"
+    "madeWithPost": "para la comunidad FPV",
+    "contact": "Contacto"
   },
   "translationCta": {
     "eyebrow": "Traducciones de la comunidad",
@@ -391,6 +396,55 @@
       "example": "¿Qué materiales necesitamos para este circuito y cuánto trabajo de montaje debemos prever?",
       "note": "Funciona con proyectos en la nube y los permisos que concedas. Tu asistente no puede publicar circuitos ni cambiar las opciones para compartir.",
       "action": "Lee la guía de conexión"
+    }
+  },
+  "contact": {
+    "metadata": {
+      "title": "Contacta con TrackDraw",
+      "description": "Contacta con TrackDraw para hacer preguntas, colaborar o recibir ayuda sobre privacidad o tu cuenta. También puedes comunicar errores y compartir ideas en GitHub."
+    },
+    "eyebrow": "Ponte en contacto",
+    "headingLine1": "Hablemos de",
+    "headingLine2": "TrackDraw.",
+    "description": "¿Tienes alguna pregunta, quieres colaborar o necesitas ayuda? Nos encantará saber de ti.",
+    "email": {
+      "eyebrow": "Escribe al equipo",
+      "title": "¿Una pregunta, una colaboración o una solicitud privada?",
+      "description": "Envíanos un correo para consultas generales, propuestas de colaboración o cualquier asunto relacionado con tu cuenta y tu privacidad. Lo recibirán directamente las personas que están detrás de TrackDraw.",
+      "action": "Escribir a TrackDraw",
+      "copy": "Copiar dirección de correo",
+      "copied": "Dirección de correo copiada"
+    },
+    "studio": {
+      "eyebrow": "Desde Studio",
+      "title": "Informa de un problema o comparte una idea mientras diseñas",
+      "description": "Abre Comentarios al final de la barra lateral de Studio. TrackDraw prepara la incidencia de GitHub para que puedas seguir en tu pista.",
+      "bullets": [
+        "Elige un problema, una idea o una pregunta",
+        "Revisa el informe antes de que se abra GitHub",
+        "Solo añade la versión, el navegador y el dispositivo, nunca tus proyectos"
+      ],
+      "action": "Abrir Studio",
+      "screenshotAlt": "El botón Comentarios al final de la barra lateral de TrackDraw Studio"
+    },
+    "more": {
+      "eyebrow": "Más opciones",
+      "title": "Encuentra respuestas o colabora"
+    },
+    "github": {
+      "title": "Errores e ideas en GitHub",
+      "description": "¿No estás en Studio? Abre una incidencia directamente. Las incidencias son públicas para que la comunidad pueda seguirlas. Comparte los datos de tu cuenta solo por correo electrónico.",
+      "action": "Abrir incidencias de GitHub"
+    },
+    "faq": {
+      "title": "¿Buscas una respuesta rápida?",
+      "description": "Las preguntas frecuentes explican cómo diseñar, guardar y compartir pistas y qué puedes hacer sin una cuenta.",
+      "action": "Leer las preguntas frecuentes"
+    },
+    "translate": {
+      "title": "Ayuda a traducir TrackDraw",
+      "description": "¿Hablas otro idioma? Únete al proyecto de traducción en Crowdin y ayuda a que más clubes de FPV usen TrackDraw.",
+      "action": "Traducir en Crowdin"
     }
   }
 }

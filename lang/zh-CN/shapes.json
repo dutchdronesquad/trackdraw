@@ -9,7 +9,8 @@
     "startfinish": "起终点",
     "ladder": "目字门",
     "divegate": "重力门",
-    "barrier": "围挡"
+    "barrier": "围挡",
+    "tunnel": "隧道"
   },
   "toolLabels": {
     "select": "选择",
@@ -24,7 +25,8 @@
     "startfinish": "起飞区",
     "ladder": "目字门",
     "divegate": "重力门",
-    "barrier": "围挡"
+    "barrier": "围挡",
+    "tunnel": "隧道"
   },
   "toolGroups": {
     "track": "赛道",
@@ -33,7 +35,8 @@
   "toolMobileLabels": {
     "startfinish": "起飞",
     "divegate": "重力门",
-    "barrier": "围挡"
+    "barrier": "围挡",
+    "tunnel": "隧道"
   },
   "mobileStatus": {
     "multiSelect": "多选",
@@ -61,6 +64,30 @@
     "racegow-gate": {
       "name": "RaceGOW 穿越门",
       "size": "24 英寸 × 24 英寸"
+    },
+    "tiny-whoop-square-gate": {
+      "name": "Tiny Whoop 方形穿越门",
+      "size": "50 x 50 cm"
+    },
+    "tiny-whoop-hoop": {
+      "name": "Tiny Whoop 圆环门",
+      "size": "Ø 50 cm"
+    },
+    "tiny-whoop-hexagon-gate": {
+      "name": "Tiny Whoop 六边形穿越门",
+      "size": "对边距 60 cm"
+    },
+    "tiny-whoop-tunnel": {
+      "name": "Tiny Whoop 隧道",
+      "size": "60 x 60 cm，长 100 cm"
+    },
+    "tiny-whoop-round-tunnel": {
+      "name": "Tiny Whoop 圆形隧道",
+      "size": "Ø 60 cm，长 100 cm"
+    },
+    "tiny-whoop-hexagon-tunnel": {
+      "name": "Tiny Whoop 六边形隧道",
+      "size": "对边距 60 cm，长 100 cm"
     },
     "trackdraw-generic-tower": {
       "name": "TrackDraw 日字门",
@@ -146,5 +173,17 @@
       "name": "MultiGP 跨栏",
       "size": "10 英尺宽，5 英尺高"
     }
+  },
+  "frameGate": {
+    "sizeRectangle": "{width} × {height}",
+    "sizeHoop": "Ø {size}",
+    "sizeHexagon": "对边距 {size}",
+    "buildDetail": "开口离地 {elevation} · 外部尺寸 {outerWidth} × {outerHeight}",
+    "buildDetailHexagon": "对角距 {pointToPoint} · 开口离地 {elevation} · 外部尺寸 {outerWidth} × {outerHeight}"
+  },
+  "tunnel": {
+    "sizeRectangle": "{width} × {height} · {length}",
+    "sizeRound": "Ø {size} · {length}",
+    "sizeHexagon": "对边距 {size} · {length}"
   }
 }

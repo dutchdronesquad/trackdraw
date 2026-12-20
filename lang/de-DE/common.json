@@ -96,5 +96,10 @@
     "pending": "Ausstehend",
     "published": "Veröffentlicht",
     "revoked": "Widerrufen"
+  },
+  "uiPreview": {
+    "notice": "UI-Vorschau · Nur lokale Bearbeitung · Serverfunktionen nicht verfügbar",
+    "description": "Anmeldung, Cloud-Projekte und veröffentlichte Links sind nicht verfügbar. Deine Änderungen bleiben in diesem Browser.",
+    "backendUnavailable": "In dieser UI-Vorschau sind keine Serverfunktionen verfügbar."
   }
 }

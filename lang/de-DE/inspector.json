@@ -219,6 +219,14 @@
         "types": "Typen"
       },
       "description": "TrackDraw vergleicht das aktuelle Layout mit dem in diesem Projekt gespeicherten Hindernisbestand.",
+      "inLayout": "{count} im Layout",
+      "inLayoutShort": "{count} im Layout · {missing} fehlen",
+      "summaryShort": "{count} fehlen",
+      "stockLabel": "{kind} auf Lager",
+      "decrease": "Bestand für {kind} um eins verringern",
+      "increase": "Bestand für {kind} um eins erhöhen",
+      "showOtherTypes": "{count, plural, one {1 weiteren Typ anzeigen} other {# weitere Typen anzeigen}}",
+      "hideOtherTypes": "Andere Typen ausblenden",
       "needCountSuffix": "braucht {count}",
       "stockOk": "ok"
     },
@@ -405,5 +413,42 @@
     "automaticHint": "Die normale und die rote Grafik richten sich nach der Rolle in Race Timing.",
     "credits": "Grafiknachweise",
     "unavailableTitle": "Grafik nicht verfügbar"
+  },
+  "frameGate": {
+    "sectionTitle": "Rahmen",
+    "shapeLabel": "Form",
+    "shapeAriaLabel": "Rahmenform",
+    "profiles": {
+      "rectangle": "Rechteck",
+      "hoop": "Ring",
+      "hexagon": "Sechseck"
+    },
+    "diameterLabel": "Durchmesser ({unit})",
+    "acrossFlatsLabel": "Schlüsselweite ({unit})",
+    "frameLabel": "Rahmen",
+    "thicknessLabel": "Stärke",
+    "offFloorLabel": "Bodenabstand",
+    "offFloorAriaLabel": "Bodenabstand ({unit})",
+    "cornersValue": "{size} von Ecke zu Ecke",
+    "sketchAriaLabel": "Vorderansicht mit Öffnung von {size}, Rahmenstärke {thickness} und Bodenabstand der Öffnung von {elevation}"
+  },
+  "tunnel": {
+    "sectionTitle": "Tunnel",
+    "shapeLabel": "Form",
+    "shapeAriaLabel": "Tunnelform",
+    "profiles": {
+      "rectangle": "Rechteck",
+      "round": "Rund",
+      "hexagon": "Sechseck"
+    },
+    "openingLabel": "Öffnung",
+    "widthLabel": "Breite",
+    "heightLabel": "Höhe",
+    "diameterLabel": "Durchmesser ({unit})",
+    "acrossFlatsLabel": "Schlüsselweite ({unit})",
+    "lengthLabel": "Länge ({unit})",
+    "directionLabel": "Richtung",
+    "swapEntryExit": "Ein- und Ausgang tauschen",
+    "sketchAriaLabel": "Tunnel mit einer {width} breiten und {height} hohen Öffnung, Länge {length}"
   }
 }

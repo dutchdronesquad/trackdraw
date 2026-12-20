@@ -41,6 +41,9 @@
     "viewerPanZoom": "拖动画布平移，滚轮缩放"
   },
   "preview3dOverlay": {
+    "fitCourse": "显示完整赛道",
+    "focusItem": "聚焦物件",
+    "topView": "俯视图",
     "pause": "暂停",
     "play": "播放",
     "speed": "速度",
@@ -49,13 +52,46 @@
     "off": "关",
     "exit": "退出",
     "flyThrough": "模拟飞行",
+    "groundMarkers": {
+      "label": "地面标记",
+      "off": "关闭",
+      "route": "比赛路径 {number}",
+      "namedRoute": "{number}. {name}",
+      "auto": "自动",
+      "raceLine": "比赛路径"
+    },
     "dragWaypointMobile": "上下拖动路径点控制点来调整高度",
     "dragWaypointDesktop": "上下拖动路径点控制柄来调整高度",
     "dragDiveGateMobile": "拖动圆环旋转 · 拖动橙色控制点调倾角",
     "dragDiveGateDesktop": "拖动圆环旋转 · 拖动橙色控制点调倾角",
     "dragRing": "拖动圆环旋转",
     "orbitHint": "拖拽环绕查看 · 滚轮缩放 · 中键拖动平移",
-    "drawRoute": "先在 2D 里画出路径，才能启用模拟飞行"
+    "drawRoute": "先在 2D 里画出路径，才能启用模拟飞行",
+    "cameraSettings": "FPV 相机",
+    "speedMps": "飞行速度",
+    "fov": "视场角",
+    "uptilt": "相机仰角",
+    "banking": "转弯侧倾",
+    "resetCamera": "重置",
+    "cameraSettingsHint": "也用于视频导出。",
+    "speedValue": "{speed}/s",
+    "cameraSettingsWithSpeed": "FPV 相机，飞行速度为 {speed}",
+    "cameraSummary": "{speed}，视场角 {fov}°，仰角 {uptilt}°，{banking}",
+    "lapProgress": "单圈进度",
+    "lapProgressValue": "{elapsed}，共 {total}",
+    "exitFlyThrough": "退出模拟飞行",
+    "editCamera": "编辑",
+    "estimatedDuration": "以 {speed} 飞行约需 {duration}",
+    "bankingOn": "已开启侧倾",
+    "bankingOff": "已关闭侧倾",
+    "exitShortcut": "Esc",
+    "camera": "相机",
+    "fitCourseShortcut": "Home",
+    "view": "视图",
+    "environment": "环境",
+    "environmentGrid": "网格",
+    "environmentDaylight": "日光",
+    "environmentPlanningGrid": "规划网格"
   },
   "statusBar": {
     "snapActive": "吸附",
@@ -173,7 +209,11 @@
     "feedbackSupport": "反馈",
     "openAppMenu": "打开应用菜单",
     "hideObstacleNumbers": "隐藏障碍编号",
-    "showObstacleNumbers": "显示障碍编号"
+    "showObstacleNumbers": "显示障碍编号",
+    "projectTitleLabel": "项目名称",
+    "renameProject": "重命名项目",
+    "projectMenu": "{title} 的项目菜单",
+    "allProjects": "所有项目…"
   },
   "sharedHeader": {
     "embedLabel": "嵌入",
@@ -230,72 +270,8 @@
     "desktopSubtitle": "选择一个预设放到画布上，然后像普通图形一样继续编辑。",
     "tipText": "在画布上选中图形，然后在检查器里使用 <strong>保存为预设</strong> 添加你自己的预设。"
   },
-  "starterOverlay": {
-    "dialog": {
-      "title": "欢迎使用 TrackDraw",
-      "mobileSubtitle": "先摆几个门，画出路径，看看 3D，赛道准备好后再分享。",
-      "studioEyebrow": "Studio",
-      "desktopDescription": "先在 2D 里搭好布局，再到 3D 检查高度，赛道准备好后再分享只读链接。",
-      "dismissAria": "关闭新手引导"
-    },
-    "hints": {
-      "gate": {
-        "badge": "引导",
-        "title": "先放第一个门",
-        "description": "在画布上点一下就能放下第一个穿越门。先摆几个门，再切到路径工具。",
-        "action": "知道了",
-        "dismiss": "关闭穿越门摆放提示"
-      },
-      "path": {
-        "badge": "引导",
-        "title": "接下来画路径",
-        "description": "先摆几个门，再切到路径工具，把一圈线路串起来。画完路径后再去看 3D。",
-        "action": "开始画路径",
-        "dismiss": "关闭路径引导提示"
-      },
-      "preview3d": {
-        "badge": "预览",
-        "title": "先有路径，3D 才更有用",
-        "description": "这里已经能预览障碍摆放，但真正让高度和模拟飞行审阅有意义的，还是路径本身。",
-        "action": "去 2D 画路径",
-        "dismiss": "关闭 3D 预览引导提示"
-      },
-      "review3d": {
-        "badge": "引导",
-        "title": "现在去 3D 看看",
-        "description": "绕着路径看看高度和门距，感觉顺了以后再去分享或导出。",
-        "action": "下一步去分享或导出",
-        "dismiss": "关闭 3D 审阅提示"
-      },
-      "postPath": {
-        "badge": "下一步",
-        "title": "路径已就绪，去 3D 检查",
-        "description": "现在切到 3D 标签页，先检查这条线路，再继续细调障碍摆放。",
-        "action": "切换到 3D",
-        "dismiss": "关闭路径完成后的 3D 提示"
-      }
-    }
-  },
   "starterFlow": {
-    "intro": {
-      "goodFirstSteps": "推荐的起步方式"
-    },
-    "steps": {
-      "step1": {
-        "title": "先摆几个门和障碍",
-        "description": "先从小布局开始，让赛道骨架尽快出现。"
-      },
-      "step2": {
-        "title": "再把比赛路径画出来",
-        "description": "很多时候，先把路径画出来，比单纯调障碍位置更快看出问题。"
-      },
-      "step3": {
-        "title": "检查 3D，然后导出或分享",
-        "description": "尽早检查路径，准备好后再发出只读链接。"
-      }
-    },
     "starterLayouts": {
-      "label": "起始布局",
       "layouts": {
         "open-practice": {
           "name": "开放练习",
@@ -313,22 +289,6 @@
           "description": "首门后接两个目字门，再接后续穿越门，适合快速检查节奏感。"
         }
       }
-    },
-    "guided": {
-      "label": "引导式开始",
-      "title": "按引导开始",
-      "descriptionDesktop": "打开一个空场地，并默认选中 `Gate`，先把赛道框架摆出来。等第一批障碍落位后，再去画路径。",
-      "descriptionMobile": "打开空场地并默认选中 Gate。第一批障碍落位后再去画路径。"
-    },
-    "empty": {
-      "label": "空白开始",
-      "continue": "以空白画布继续",
-      "description": "跳过引导，直接进入空白 Studio。"
-    },
-    "shortcuts": {
-      "gate": "放置穿越门",
-      "path": "开始画路径",
-      "finish": "完成路径"
     }
   },
   "saveAsPresetDialog": {
@@ -467,7 +427,8 @@
         "share": "分享",
         "feedback": "反馈",
         "editCopy": "编辑副本",
-        "preview": "预览"
+        "preview": "预览",
+        "info": "信息"
       },
       "inspector": {
         "designSettingsHint": "设计设置",
@@ -507,12 +468,8 @@
     "canvas2dDrawer": "2D 画布",
     "preview3dDrawer": "3D 预览",
     "sideBySide": "并排显示",
-    "viewOptions": "视图选项",
     "resetSplit": "重置分屏布局",
     "splitNeedsSpace": "加宽编辑器或折叠侧边栏以使用并排视图。",
-    "splitMore2d": "为 2D 留出更多空间",
-    "splitBalanced": "均等空间",
-    "splitMore3d": "为 3D 留出更多空间",
     "splitResizeHint": "拖动以调整大小。双击或按 Enter 居中。",
     "splitDivider": "调整 2D 和 3D 视图大小",
     "splitRatio": "2D 占 {ratio}%"
@@ -568,6 +525,9 @@
   },
   "shell": {
     "untitledTrack": "未命名赛道",
+    "trackInfo": "赛道信息",
+    "showTrackInfo": "显示赛道信息",
+    "hideTrackInfo": "隐藏赛道信息",
     "untitledFallback": "未命名",
     "untitledTrackCopy": "未命名赛道副本",
     "copyOfTitle": "{title} 的副本",
@@ -631,5 +591,81 @@
     "copied": "已复制",
     "noPanels": "还没有注册任何面板",
     "flip": "翻转"
+  },
+  "catalog": {
+    "title": "目录",
+    "description": "选择物件，然后点击画布进行放置。",
+    "search": "搜索物件",
+    "searchLabel": "搜索目录",
+    "searchCollection": "在 {collection} 中搜索",
+    "collection": "合集",
+    "all": "全部物件",
+    "itemCount": "{count, plural, one {# 个物件} other {# 个物件}}",
+    "empty": "请尝试其他关键词或合集。",
+    "backToTypes": "返回类型列表",
+    "place": "放置",
+    "recent": "最近使用",
+    "layouts": "布局",
+    "pan": "平移",
+    "drawRoute": "绘制路线",
+    "lastPlaced": "上次放置，{collection}",
+    "again": "再次放置",
+    "armed": "{name}，点击画布进行放置",
+    "armedTouch": "轻触画布进行放置",
+    "done": "完成",
+    "cancel": "取消放置",
+    "escapeKey": "Esc",
+    "groups": {
+      "gates": "穿越门",
+      "ladders": "目字门",
+      "towers": "塔架",
+      "diveGates": "俯冲门",
+      "tunnels": "隧道",
+      "barriers": "护栏",
+      "flags": "旗帜",
+      "cones": "锥桶",
+      "markers": "起点和标签"
+    },
+    "sections": {
+      "raceObstacles": "竞速障碍物",
+      "markers": "标记"
+    },
+    "collectionFilter": "合集",
+    "moreCollections": "另有 {count} 个",
+    "filterCollections": "筛选合集",
+    "selectedCount": "已选 {count} 个",
+    "clear": "清除",
+    "more": "更多",
+    "scopeAll": "所有合集中的<b>{type}</b>",
+    "scopeSome": "{collections} 中的<b>{type}</b>",
+    "keyMove": "移动",
+    "keyPlace": "放置",
+    "keyClose": "关闭",
+    "emptyTitle": "没有匹配的物件",
+    "searchAllCollections": "搜索所有合集",
+    "clearSearch": "清除搜索",
+    "collectionsLabel": "合集",
+    "types": "类型",
+    "enterKey": "Enter",
+    "allCollections": "全部"
+  },
+  "welcome": {
+    "title": "设计你的下一条竞速赛道",
+    "lead": "从第一道穿越门到比赛当天，规划无人机赛道，再从飞手的视角预览赛道。",
+    "layout": {
+      "title": "布置赛道",
+      "description": "在按比例绘制的场地上摆放穿越门、旗帜和目字门。"
+    },
+    "fly": {
+      "title": "在 3D 中飞行",
+      "description": "检查高度，像飞手一样沿比赛路径飞行。"
+    },
+    "share": {
+      "title": "分享赛道",
+      "description": "发送链接或导出比赛当天用的布置图。"
+    },
+    "start": "开始设计",
+    "open": "打开项目",
+    "dismiss": "关闭介绍"
   }
 }

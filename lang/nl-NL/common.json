@@ -96,5 +96,10 @@
     "pending": "In wachtrij",
     "published": "Gepubliceerd",
     "revoked": "Ingetrokken"
+  },
+  "uiPreview": {
+    "notice": "Voorbeeldweergave · Alleen lokaal bewerken · Serverfuncties niet beschikbaar",
+    "description": "Inloggen, cloudprojecten en gepubliceerde links zijn niet beschikbaar. Je wijzigingen blijven in deze browser.",
+    "backendUnavailable": "Serverfuncties zijn niet beschikbaar in deze voorbeeldweergave."
   }
 }
