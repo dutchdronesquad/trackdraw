@@ -1,3 +1,4 @@
+import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { browserLazy } from "@/lib/browser-lazy";
@@ -813,6 +814,7 @@ export default function EditorShell({
             )}
             singleSelectionCanQuickAdjust={Boolean(
               singleSelectedShape &&
+              !selectedPolylineVertex &&
               (!singleSelectedShape.locked ||
                 singleSelectedShape.kind !== "polyline")
             )}
@@ -865,24 +867,14 @@ export default function EditorShell({
               const shape = singleSelectedShape;
               const target = selectedPolylineSegment;
               if (!shape || shape.kind !== "polyline" || !target) return;
-              const start = shape.points[target.segmentIndex];
-              const nextIndex =
-                target.segmentIndex === shape.points.length - 1
-                  ? 0
-                  : target.segmentIndex + 1;
-              const end = shape.points[nextIndex];
-              if (!start || !end) return;
-
-              const insertIndex =
-                shape.closed && target.segmentIndex === shape.points.length - 1
-                  ? shape.points.length
-                  : target.segmentIndex + 1;
-
-              insertPolylinePoint(shape.id, insertIndex, {
-                x: +target.point.x.toFixed(2),
-                y: +target.point.y.toFixed(2),
-                z: +(((start.z ?? 0) + (end.z ?? 0)) / 2).toFixed(2),
-              });
+              const hit = nearestRaceLinePoint(
+                shape,
+                target.point,
+                target.segmentIndex
+              );
+              if (!hit) return;
+              const insertIndex = target.segmentIndex + 1;
+              insertPolylinePoint(shape.id, insertIndex, hit.point);
               setSegmentSelection(null);
               setVertexSelection({ shapeId: shape.id, idx: insertIndex });
             }}

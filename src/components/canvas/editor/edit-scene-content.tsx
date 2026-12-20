@@ -483,6 +483,28 @@ export function PolylineElevationHandles3D({
         const touchTargetHeight = isMobile ? 0.58 : gripHeight;
         return (
           <group key={`${path.id}-elev-${index}`}>
+            {(activeIndex === index ||
+              (selected?.shapeId === path.id && selected.idx === index)) && (
+              <>
+                <DreiLine
+                  points={[
+                    [point.x, 0.01, point.y],
+                    [point.x, lineCenterY, point.y],
+                  ]}
+                  color={tint}
+                  lineWidth={1.5}
+                  raycast={() => null}
+                />
+                <mesh
+                  position={[point.x, 0.012, point.y]}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  raycast={() => null}
+                >
+                  <circleGeometry args={[0.16, 24]} />
+                  <meshBasicMaterial color={tint} transparent opacity={0.65} />
+                </mesh>
+              </>
+            )}
             <mesh
               position={[point.x, handleY, point.y]}
               onPointerDown={(event) => onDragStart(event, index)}

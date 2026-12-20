@@ -1,3 +1,4 @@
+import { snapOpeningHeight } from "@/lib/track/race-line-points";
 import { useEffect, useId, useRef } from "react";
 import { useTranslations } from "use-intl";
 import { useEditor } from "@/store/editor";
@@ -160,12 +161,17 @@ export function ProfileChart({
             onPointerMove={(e) => {
               const active = drag.current;
               if (!active || e.pointerId !== active.pointer) return;
-              const value = Math.max(
+              const raw = Math.max(
                 0,
                 Math.round(
                   (active.start + (active.y - e.clientY) * active.scale) * 10
                 ) / 10
               );
+              const snap = snapOpeningHeight(
+                { ...shape.points[idx], z: raw },
+                Object.values(useEditor.getState().track.design.shapeById)
+              );
+              const value = snap?.z ?? raw;
               if (active.value === value || active.idx !== idx) return;
               active.value = value;
               preview(shape.id, {

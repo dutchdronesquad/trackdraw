@@ -1,4 +1,12 @@
 {
+  "raceLinePoint": {
+    "label": "Race Line point {index}",
+    "lower": "Lower point",
+    "raise": "Raise point",
+    "delete": "Delete point",
+    "previous": "Previous height {height}",
+    "height": "Point height"
+  },
   "toolbar": {
     "homepageLabel": "Go to homepage",
     "projects": "Projects",

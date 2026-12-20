@@ -54,6 +54,7 @@ TrackDraw keeps the full race-planning workflow in one design:
 - **Present your track outdoors.** Open **View** in the 3D view and switch from the design grid to a daylight field, in Studio or a shared link. Opaque 3D images and fly-throughs can use the same surroundings.
 - **Draw a Race Line.** Follow the obstacle numbers and distance as you place points. Choose **Done** or press Escape to finish, or select the first point to close the loop. Undo removes the whole finished line in one step.
 - **Edit a Race Line.** Select the line and drag a point in the elevation profile to adjust its height. Select an obstacle in **On this route** to inspect it. Each pass shows its own height.
+- **Edit points on the canvas.** Select a point to change its height by 0.1 m or hold Shift for 0.5 m steps. Click the dashed plus on a segment or hold it on touch to insert a point. In 3D, drag the grip vertically to snap to a nearby opening.
 - **Read the Race Line by height.** Each line runs from blue at its lowest point through violet to orange at its highest. Flat lines stay blue. A translucent curtain shows elevation in 3D.
 - **Validate before race day.** Review an editable race line in 2D, 3D, elevation, and [FPV fly-through](docs/fpv-flythrough.md) views with adjustable camera settings and flight speed, and catch route or inventory problems before loading the van.
 - **Hand off one clear plan.** Publish a read-only link or export a Race Pack with the course map, obstacle numbering, material requirements, stock status, and setup guidance.

@@ -244,6 +244,37 @@ function getDiveGateRouteElevation(shape: DiveGateShape): number {
   return Math.max(0.4, shape.elevation ?? (shape.height ?? shape.width) * 0.5);
 }
 
+// Stored waypoint heights sit below the centre of the rendered tube.
+export function getOpeningElevations(
+  shape: GateShape | LadderShape | DiveGateShape
+) {
+  if (shape.kind === "gate") {
+    const center = getGateRouteElevation(shape);
+    return [toGeneratedRouteWaypointElevation(center || shape.height / 2)];
+  }
+  if (shape.kind === "divegate") {
+    const variant = getDiveGateVisualSpec(shape)?.variant;
+    const center =
+      variant === "arch" || variant === "launch"
+        ? getDiveGateRouteElevation(shape)
+        : (shape.elevation ?? 3);
+    return [toGeneratedRouteWaypointElevation(center)];
+  }
+  const visual = getLadderVisualSpec(shape);
+  if (visual?.variant === "panel-frame") {
+    const layout = getPanelFrameLadderLayout(shape, visual);
+    return layout.sections.map((section) =>
+      toGeneratedRouteWaypointElevation(layout.baseY + section.openingMidY)
+    );
+  }
+  const count = Math.max(1, Math.round(shape.rungs));
+  return Array.from({ length: count }, (_, index) =>
+    toGeneratedRouteWaypointElevation(
+      (shape.elevation ?? 0) + ((index + 0.5) * shape.height) / count
+    )
+  );
+}
+
 function getRouteHeadingDeg(shape: Shape): number {
   return (
     shape.rotation +
