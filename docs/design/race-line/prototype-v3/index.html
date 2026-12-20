@@ -1,0 +1,424 @@
+<!doctype html><html lang="nl"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>TrackDraw · Race Line prototype · v3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#19283b;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--b:#dbe2ea;--blue:#1262d9;--pale:#eaf3ff;height:100dvh;display:flex;flex-direction:column}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer;background:white;border:1px solid var(--b);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;height:36px;font-weight:500;white-space:nowrap}button:hover,select:hover{background:#edf3fa}button:disabled{opacity:.36;cursor:default}button.on{color:var(--blue);background:var(--pale);border-color:#b9d7fc}.primary{background:var(--blue);color:white;border-color:transparent}.primary:hover{background:#074dac}svg{width:17px;height:17px;flex-shrink:0}header,.row,nav,.box,.controls,.stat{display:flex;align-items:center;gap:8px}header{height:60px;border-bottom:1px solid var(--b);padding:0 18px;flex:none}header img{width:121px}header strong{padding-left:18px;border-left:1px solid var(--b);margin-left:10px;font-size:15px}small,.muted{color:#607187;font-size:12px}small{background:#f0f3f7;padding:4px 7px;border-radius:5px}.grow{flex:1}main{display:flex;flex:1;min-height:0}section{flex:1;position:relative;min-width:0;overflow:hidden;background:#eff3f8}#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}nav,.box,.controls{position:absolute;box-shadow:0 2px 6px #2636500d,0 6px 20px #2636500c;background:white;border:1px solid var(--b);border-radius:12px;padding:5px;gap:3px}nav{top:16px;left:16px}nav button,.box button,header .icon,.controls button{border-color:transparent}.icon{width:35px;padding:0}.box{right:16px;top:16px}.box span{font-size:12px;width:44px;text-align:center}.controls{bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap;gap:6px;padding:7px 10px}.controls label{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:500}.controls input{width:56px;padding:7px 4px;background:#f3f6fa;border:1px solid var(--b);border-radius:6px;text-align:center;font-variant-numeric:tabular-nums;appearance:textfield}.controls input::-webkit-inner-spin-button{appearance:none}.controls .turn{color:#6843c7}.divider{height:23px;width:1px;background:var(--b);margin:0 3px}#remove{color:#ca3a44}#note{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);border-radius:7px;background:#17283e;color:white;font-size:13px;padding:8px 13px;width:max-content;max-width:95%;pointer-events:none}aside{width:300px;border-left:1px solid var(--b);display:flex;flex-direction:column;background:#fff}article{padding:18px;border-bottom:1px solid var(--b)}h2{font-size:17px;margin:0 0 14px}h3{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#64748b;margin:0}.stat{justify-content:space-between;margin-top:16px}.stat b{display:block;font-size:18px;letter-spacing:-.4px;margin-bottom:3px}#profile{width:100%;height:85px;touch-action:none;cursor:ns-resize;margin-top:8px}.list{overflow:auto;flex:1;padding:0 10px 12px}.list button{width:100%;justify-content:start;height:39px;border-color:transparent;font-size:13px}.list .n{font-size:11px;font-weight:650;width:18px}.list button.on{background:var(--pale)}.list button span:last-child{font-variant-numeric:tabular-nums}footer{padding:13px;border-top:1px solid var(--b);display:flex;gap:6px}footer button{flex:1;font-size:13px}#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;text-align:center;color:#455972;font-size:13px;width:max-content;max-width:95%;pointer-events:none;background:#f7faffec;padding:4px 8px;border-radius:6px}dialog{border:none;border-radius:16px;max-width:min(440px,94vw);padding:25px;color:inherit;line-height:1.55}dialog::backdrop{background:#0d213866}p{margin:10px 0}#mobile{display:none}[hidden]{display:none!important}
+@media(max-width:980px){aside{width:255px}.controls{gap:1px;padding:5px}.controls button{padding:0 6px}.long{display:none}}
+@media(max-width:780px){header{height:51px;padding:0 8px;gap:2px}header img{width:92px}header strong,header small,nav span,.hide{display:none}header select{max-width:115px;padding:0 3px;font-size:12px}aside{display:none;position:absolute;right:0;top:51px;bottom:0;z-index:4;width:min(310px,90vw);box-shadow:-8px 0 25px #15274214}aside.open{display:flex}#mobile{display:flex}nav,.box{top:8px;padding:3px}nav{left:8px}.box{right:8px}nav button,.box button{width:36px;padding:0}.controls{bottom:10px;justify-content:center;gap:2px;max-width:98%;flex-wrap:wrap;width:max-content}.controls label{font-size:12px}.controls input{width:43px}.controls button{height:40px;width:auto;min-width:32px;font-size:12px}.controls .divider{display:none}#hint{bottom:106px;font-size:12px;width:94%}#note{bottom:110px}.controls .unit{display:none}}
+
+.controls{gap:9px;padding:8px 11px}.controls label{gap:4px}.controls input{background:#f6f8fc;width:58px}.scrub{display:inline-flex;align-items:center;gap:4px;cursor:ew-resize;touch-action:none;user-select:none;font-weight:600;padding:10px 3px}.scrub svg{width:15px;height:15px;color:#60758d}.scrub:hover{color:var(--blue)}#bar .turn{background:#f4f0ff}.controls button#remove:hover{background:#fff0ee}#bar .num{font-size:12px;color:#455972;padding:0 6px;font-weight:600}#bar label:focus-within .scrub{color:var(--blue)}
+#hint{font-size:12px;background:none;color:#52637b;bottom:88px}#hint.warn{color:#964809;background:#fff2da;border:1px solid #efca93}
+.list button{height:36px}.list button span svg{display:block}.list{scrollbar-width:thin}article{padding:16px}article+article{padding:13px 16px}
+#note{z-index:3}#bar{user-select:none}.list button:focus-visible,button:focus-visible{outline:2px solid #2066d6}
+@media(max-width:1020px){#bar .num,.scrub svg{display:none}.controls{gap:4px;padding:5px}}
+@media(max-width:780px){#hint{bottom:91px}.controls{gap:3px;padding:5px}.controls input{width:44px;padding:8px 1px}.scrub{padding:12px 0}.controls label{gap:3px}.box{gap:0}.box span{width:38px}.controls .unit{display:inline;font-size:11px;color:#607187}.controls button{min-height:42px}#bar #toggle{font-size:0;gap:0;width:39px}#bar #toggle svg{width:19px;height:19px}#bar .divider{display:none}.controls label+.divider+button{margin-left:3px}}
+@media(max-width:370px){.controls .unit{display:none}header img{width:73px}header select{max-width:92px}nav button,.box button{width:32px}}
+</style>
+<header><img alt=TrackDraw src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAyNyIgaGVpZ2h0PSIyMDAiIHZpZXdCb3g9IjAgMCAxMDI3IDIwMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjE5MiIgaGVpZ2h0PSIxOTIiIHJ4PSIzMSIgZmlsbD0iIzA4MTEyMiIgc3Ryb2tlPSIjMDgxMTIyIiBzdHJva2Utd2lkdGg9IjgiLz4KPHBhdGggZD0iTTY5LjExNDMgMTU0LjM1MkM3MS4xMTEgMTY0Ljk4MyA2Ni42NTUgMTc0Ljc2MyA2MSAxODBDNTIuMjk5NyAxODguMDU2IDM4IDIwMCAzOCAyMDBIMTEzLjE2N0MxMjUuNzM5IDE4OS4wNjEgMTI5LjcgMTcwLjEwMSAxMjMuNDg1IDE1NC4zNTJDMTE4LjA5MyAxNDAuNjg4IDEyMi4xMjMgMTMwLjAyOSAxMzQuMjE2IDEyNS45MTFDMTM1LjE1NyAxMjUuNTkxIDEzNyAxMjUuMzE5IDEzNyAxMjUuMzE5TDEzNyAxMDhDMTMyLjE3OSAxMDkuMTY1IDEzNyAxMDggMTIzLjA3OCAxMTEuMzVDMTIwLjE3MyAxMTIuMDQ5IDkzLjgxNTggMTE4LjA1MSA4MC41MjU2IDEyNy4wNEM3Mi4wMTM2IDEzMi43OTggNjcuMTE3NyAxNDMuNzIgNjkuMTE0MyAxNTQuMzUyWiIgZmlsbD0iI0YwNzYxRCIvPgo8cGF0aCBkPSJNMTQzIDQ4QzE1Ni44MDcgNDggMTY4IDU5LjE5MjkgMTY4IDczVjE0OUMxNjggMTUxLjIwOSAxNjYuMjA5IDE1MyAxNjQgMTUzSDE0N0MxNDQuNzkxIDE1MyAxNDMgMTUxLjIwOSAxNDMgMTQ5Vjg5QzE0MyA4MC4xNjM0IDEzNS44MzcgNzMgMTI3IDczSDc0QzY1LjE2MzQgNzMgNTggODAuMTYzNCA1OCA4OVYxNDlDNTggMTUxLjIwOSA1Ni4yMDkxIDE1MyA1NCAxNTNIMzdDMzQuNzkwOSAxNTMgMzMgMTUxLjIwOSAzMyAxNDlWNzNDMzMgNTkuMTkyOSA0NC4xOTI5IDQ4IDU4IDQ4SDE0M1oiIGZpbGw9IiMxRTkzREIiLz4KPHBhdGggZD0iTTMxNi41NSA1Ni41VjE2MEgyOTMuNlY1Ni41SDMxNi41NVpNMzQ3Ljc1IDU2LjVWNzQuNUgyNjIuNTVWNTYuNUgzNDcuNzVaTTM2NS4yMDkgODUuOUwzNjcuOTA5IDEwMC42TDM3MC4wMDkgMTAyLjU1VjE2MEgzNDcuODA5Vjg1LjlIMzY1LjIwOVpNNDAxLjM1OSA4My45NUwzOTkuMjU5IDEwNC41SDM5My4xMDlDMzg5LjYwOSAxMDQuNSAzODUuOTU5IDEwNSAzODIuMTU5IDEwNkMzNzguMzU5IDEwNyAzNzMuNTU5IDEwOC41IDM2Ny43NTkgMTEwLjVMMzY2LjI1OSA5OC4wNUMzNzEuNDU5IDkzLjQ1IDM3Ni43MDkgODkuOTUgMzgyLjAwOSA4Ny41NUMzODcuMzA5IDg1LjE1IDM5Mi40NTkgODMuOTUgMzk3LjQ1OSA4My45NUg0MDEuMzU5Wk00NTAuNTMzIDgzLjk1QzQ1Ni43MzMgODMuOTUgNDYxLjk4MyA4NC44IDQ2Ni4yODMgODYuNUM0NzAuNTgzIDg4LjEgNDczLjgzMyA5MC45IDQ3Ni4wMzMgOTQuOUM0NzguMzMzIDk4LjggNDc5LjQ4MyAxMDQuMiA0NzkuNDgzIDExMS4xVjE2MEg0NjEuNzgzTDQ1OC42MzMgMTQzLjk1TDQ1Ny4xMzMgMTQxLjdWMTEwLjk1QzQ1Ny4xMzMgMTA3LjQ1IDQ1Ni4yODMgMTA0LjkgNDU0LjU4MyAxMDMuM0M0NTIuOTgzIDEwMS43IDQ0OS44ODMgMTAwLjkgNDQ1LjI4MyAxMDAuOUM0NDEuNDgzIDEwMC45IDQzNi43MzMgMTAxLjA1IDQzMS4wMzMgMTAxLjM1QzQyNS4zMzMgMTAxLjU1IDQxOS40ODMgMTAxLjg1IDQxMy40ODMgMTAyLjI1TDQxMS4zODMgODcuNTVDNDE0Ljk4MyA4Ni44NSA0MTkuMTMzIDg2LjI1IDQyMy44MzMgODUuNzVDNDI4LjUzMyA4NS4yNSA0MzMuMjMzIDg0Ljg1IDQzNy45MzMgODQuNTVDNDQyLjYzMyA4NC4xNSA0NDYuODMzIDgzLjk1IDQ1MC41MzMgODMuOTVaTTQ3MC4zMzMgMTE0LjRMNDcwLjE4MyAxMjYuODVMNDM3LjE4MyAxMjdDNDM0LjQ4MyAxMjcgNDMyLjUzMyAxMjcuNjUgNDMxLjMzMyAxMjguOTVDNDMwLjIzMyAxMzAuMjUgNDI5LjY4MyAxMzIgNDI5LjY4MyAxMzQuMlYxMzcuOEM0MjkuNjgzIDE0MC4zIDQzMC4zODMgMTQyLjI1IDQzMS43ODMgMTQzLjY1QzQzMy4xODMgMTQ0Ljk1IDQzNS40MzMgMTQ1LjYgNDM4LjUzMyAxNDUuNkM0NDEuMTMzIDE0NS42IDQ0My45MzMgMTQ1LjA1IDQ0Ni45MzMgMTQzLjk1QzQ1MC4wMzMgMTQyLjg1IDQ1My4wODMgMTQxLjMgNDU2LjA4MyAxMzkuM0M0NTkuMDgzIDEzNy4zIDQ2MS43MzMgMTM0Ljk1IDQ2NC4wMzMgMTMyLjI1VjE0MS44NUM0NjMuMTMzIDE0My4zNSA0NjEuNzgzIDE0NS4yNSA0NTkuOTgzIDE0Ny41NUM0NTguMjgzIDE0OS43NSA0NTYuMDgzIDE1MS45NSA0NTMuMzgzIDE1NC4xNUM0NTAuNjgzIDE1Ni4yNSA0NDcuNTMzIDE1OC4wNSA0NDMuOTMzIDE1OS41NUM0NDAuMzMzIDE2MS4wNSA0MzYuMjMzIDE2MS44IDQzMS42MzMgMTYxLjhDNDI3LjEzMyAxNjEuOCA0MjMuMDgzIDE2MSA0MTkuNDgzIDE1OS40QzQxNS44ODMgMTU3LjggNDEzLjAzMyAxNTUuNDUgNDEwLjkzMyAxNTIuMzVDNDA4LjgzMyAxNDkuMjUgNDA3Ljc4MyAxNDUuNCA0MDcuNzgzIDE0MC44VjEzMy4xNUM0MDcuNzgzIDEyNy4yNSA0MDkuNzgzIDEyMi42NSA0MTMuNzgzIDExOS4zNUM0MTcuNzgzIDExNi4wNSA0MjMuMjgzIDExNC40IDQzMC4yODMgMTE0LjRINDcwLjMzM1pNNTMxLjQzIDgzLjk1QzUzNC4xMyA4My45NSA1MzcuMDggODQuMSA1NDAuMjggODQuNEM1NDMuNDggODQuNiA1NDYuNjggODUuMDUgNTQ5Ljg4IDg1Ljc1QzU1My4xOCA4Ni4zNSA1NTYuMTggODcuMjUgNTU4Ljg4IDg4LjQ1TDU1Ni40OCAxMDIuNEM1NTIuNDggMTAyLjMgNTQ4LjYzIDEwMi4yIDU0NC45MyAxMDIuMUM1NDEuMzMgMTAyIDUzOC4wOCAxMDEuOTUgNTM1LjE4IDEwMS45NUM1MzAuNjggMTAxLjk1IDUyNy4xMyAxMDIuNTUgNTI0LjUzIDEwMy43NUM1MjEuOTMgMTA0Ljk1IDUyMC4wMyAxMDcuMSA1MTguODMgMTEwLjJDNTE3LjczIDExMy4yIDUxNy4xOCAxMTcuNCA1MTcuMTggMTIyLjhDNTE3LjE4IDEyOC4zIDUxNy43MyAxMzIuNiA1MTguODMgMTM1LjdDNTIwLjAzIDEzOC44IDUyMS45MyAxNDAuOTUgNTI0LjUzIDE0Mi4xNUM1MjcuMTMgMTQzLjM1IDUzMC42OCAxNDMuOTUgNTM1LjE4IDE0My45NUM1MzYuNzggMTQzLjk1IDUzOC44MyAxNDMuOSA1NDEuMzMgMTQzLjhDNTQzLjgzIDE0My43IDU0Ni41MyAxNDMuNiA1NDkuNDMgMTQzLjVDNTUyLjMzIDE0My4zIDU1NS4xOCAxNDMgNTU3Ljk4IDE0Mi42TDU2MC4wOCAxNTYuN0M1NTYuMDggMTU4LjUgNTUxLjUzIDE1OS44IDU0Ni40MyAxNjAuNkM1NDEuMzMgMTYxLjQgNTM2LjI4IDE2MS44IDUzMS4yOCAxNjEuOEM1MjIuMDggMTYxLjggNTE0LjczIDE2MC41NSA1MDkuMjMgMTU4LjA1QzUwMy44MyAxNTUuNDUgNDk5LjkzIDE1MS4zIDQ5Ny41MyAxNDUuNkM0OTUuMTMgMTM5LjkgNDkzLjkzIDEzMi4zIDQ5My45MyAxMjIuOEM0OTMuOTMgMTEzLjMgNDk1LjEzIDEwNS43IDQ5Ny41MyAxMDBDNTAwLjAzIDk0LjMgNTA0LjAzIDkwLjIgNTA5LjUzIDg3LjdDNTE1LjAzIDg1LjIgNTIyLjMzIDgzLjk1IDUzMS40MyA4My45NVpNNjQ0Ljk0OCA4NS45TDYyNS41OTggMTExLjdDNjI0LjY5OCAxMTMuMSA2MjMuNTQ4IDExNC40NSA2MjIuMTQ4IDExNS43NUM2MjAuNzQ4IDExNy4wNSA2MTkuNTk4IDExOCA2MTguNjk4IDExOC42VjExOS4yQzYxOS41OTggMTE5LjcgNjIwLjc0OCAxMjAuNzUgNjIyLjE0OCAxMjIuMzVDNjIzLjU0OCAxMjMuOTUgNjI0LjY5OCAxMjUuNTUgNjI1LjU5OCAxMjcuMTVMNjQ3LjQ5OCAxNjBINjIyLjc0OEw1OTcuMzk4IDExOC4zTDYyMC4xOTggODUuOUg2NDQuOTQ4Wk01OTUuNDQ4IDU1TDU5NS41OTggOTguMzVDNTk1LjU5OCAxMDEuODUgNTk1LjM5OCAxMDUuMjUgNTk0Ljk5OCAxMDguNTVDNTk0LjU5OCAxMTEuODUgNTkzLjk5OCAxMTUuMSA1OTMuMTk4IDExOC4zQzU5My44OTggMTIxLjQgNTk0LjQ0OCAxMjQuNiA1OTQuODQ4IDEyNy45QzU5NS4yNDggMTMxLjEgNTk1LjQ0OCAxMzQuMSA1OTUuNDQ4IDEzNi45VjE2MEg1NzMuMjQ4VjU1SDU5NS40NDhaTTYwNS43OTggMTEyVjEyNS41SDU4OC41NDhWMTEySDYwNS43OThaTTY5OS4wMzcgNTVDNzA3LjIzNyA1NSA3MTQuMTM3IDU1LjkgNzE5LjczNyA1Ny43QzcyNS40MzcgNTkuNCA3MjkuOTg3IDYyLjI1IDczMy4zODcgNjYuMjVDNzM2Ljg4NyA3MC4yNSA3MzkuNDM3IDc1LjcgNzQxLjAzNyA4Mi42Qzc0Mi42MzcgODkuNCA3NDMuNDM3IDk3Ljk1IDc0My40MzcgMTA4LjI1Qzc0My40MzcgMTE4LjU1IDc0Mi42MzcgMTI3LjE1IDc0MS4wMzcgMTM0LjA1QzczOS40MzcgMTQwLjg1IDczNi44ODcgMTQ2LjI1IDczMy4zODcgMTUwLjI1QzcyOS45ODcgMTU0LjI1IDcyNS40MzcgMTU3LjE1IDcxOS43MzcgMTU4Ljk1QzcxNC4xMzcgMTYwLjY1IDcwNy4yMzcgMTYxLjUgNjk5LjAzNyAxNjEuNUM2OTEuMTM3IDE2MS41IDY4My44ODcgMTYxLjM1IDY3Ny4yODcgMTYxLjA1QzY3MC42ODcgMTYwLjc1IDY2NC4zODcgMTYwLjQgNjU4LjM4NyAxNjBMNjY3Ljk4NyAxNDMuMDVDNjcxLjc4NyAxNDMuMjUgNjc2LjI4NyAxNDMuNDUgNjgxLjQ4NyAxNDMuNjVDNjg2Ljc4NyAxNDMuNzUgNjkyLjYzNyAxNDMuOCA2OTkuMDM3IDE0My44QzcwNC4xMzcgMTQzLjggNzA4LjEzNyAxNDIuOCA3MTEuMDM3IDE0MC44QzcxNC4wMzcgMTM4LjcgNzE2LjEzNyAxMzUuMDUgNzE3LjMzNyAxMjkuODVDNzE4LjYzNyAxMjQuNjUgNzE5LjI4NyAxMTcuNDUgNzE5LjI4NyAxMDguMjVDNzE5LjI4NyA5OS4wNSA3MTguNjM3IDkxLjg1IDcxNy4zMzcgODYuNjVDNzE2LjEzNyA4MS40NSA3MTQuMDM3IDc3LjggNzExLjAzNyA3NS43QzcwOC4xMzcgNzMuNiA3MDQuMTM3IDcyLjU1IDY5OS4wMzcgNzIuNTVDNjkyLjkzNyA3Mi41NSA2ODcuNDg3IDcyLjYgNjgyLjY4NyA3Mi43QzY3Ny44ODcgNzIuNyA2NzMuMTg3IDcyLjcgNjY4LjU4NyA3Mi43TDY1OC4zODcgNTYuNUM2NjQuMzg3IDU2LjEgNjcwLjYzNyA1NS43NSA2NzcuMTM3IDU1LjQ1QzY4My43MzcgNTUuMTUgNjkxLjAzNyA1NSA2OTkuMDM3IDU1Wk02ODEuMzM3IDU2LjVWMTYwSDY1OC4zODdWNTYuNUg2ODEuMzM3Wk03NzYuODMgODUuOUw3NzkuNTMgMTAwLjZMNzgxLjYzIDEwMi41NVYxNjBINzU5LjQzVjg1LjlINzc2LjgzWk04MTIuOTggODMuOTVMODEwLjg4IDEwNC41SDgwNC43M0M4MDEuMjMgMTA0LjUgNzk3LjU4IDEwNSA3OTMuNzggMTA2Qzc4OS45OCAxMDcgNzg1LjE4IDEwOC41IDc3OS4zOCAxMTAuNUw3NzcuODggOTguMDVDNzgzLjA4IDkzLjQ1IDc4OC4zMyA4OS45NSA3OTMuNjMgODcuNTVDNzk4LjkzIDg1LjE1IDgwNC4wOCA4My45NSA4MDkuMDggODMuOTVIODEyLjk4Wk04NjIuMTU0IDgzLjk1Qzg2OC4zNTQgODMuOTUgODczLjYwNCA4NC44IDg3Ny45MDQgODYuNUM4ODIuMjA0IDg4LjEgODg1LjQ1NCA5MC45IDg4Ny42NTQgOTQuOUM4ODkuOTU0IDk4LjggODkxLjEwNCAxMDQuMiA4OTEuMTA0IDExMS4xVjE2MEg4NzMuNDA0TDg3MC4yNTQgMTQzLjk1TDg2OC43NTQgMTQxLjdWMTEwLjk1Qzg2OC43NTQgMTA3LjQ1IDg2Ny45MDQgMTA0LjkgODY2LjIwNCAxMDMuM0M4NjQuNjA0IDEwMS43IDg2MS41MDQgMTAwLjkgODU2LjkwNCAxMDAuOUM4NTMuMTA0IDEwMC45IDg0OC4zNTQgMTAxLjA1IDg0Mi42NTQgMTAxLjM1QzgzNi45NTQgMTAxLjU1IDgzMS4xMDQgMTAxLjg1IDgyNS4xMDQgMTAyLjI1TDgyMy4wMDQgODcuNTVDODI2LjYwNCA4Ni44NSA4MzAuNzU0IDg2LjI1IDgzNS40NTQgODUuNzVDODQwLjE1NCA4NS4yNSA4NDQuODU0IDg0Ljg1IDg0OS41NTQgODQuNTVDODU0LjI1NCA4NC4xNSA4NTguNDU0IDgzLjk1IDg2Mi4xNTQgODMuOTVaTTg4MS45NTQgMTE0LjRMODgxLjgwNCAxMjYuODVMODQ4LjgwNCAxMjdDODQ2LjEwNCAxMjcgODQ0LjE1NCAxMjcuNjUgODQyLjk1NCAxMjguOTVDODQxLjg1NCAxMzAuMjUgODQxLjMwNCAxMzIgODQxLjMwNCAxMzQuMlYxMzcuOEM4NDEuMzA0IDE0MC4zIDg0Mi4wMDQgMTQyLjI1IDg0My40MDQgMTQzLjY1Qzg0NC44MDQgMTQ0Ljk1IDg0Ny4wNTQgMTQ1LjYgODUwLjE1NCAxNDUuNkM4NTIuNzU0IDE0NS42IDg1NS41NTQgMTQ1LjA1IDg1OC41NTQgMTQzLjk1Qzg2MS42NTQgMTQyLjg1IDg2NC43MDQgMTQxLjMgODY3LjcwNCAxMzkuM0M4NzAuNzA0IDEzNy4zIDg3My4zNTQgMTM0Ljk1IDg3NS42NTQgMTMyLjI1VjE0MS44NUM4NzQuNzU0IDE0My4zNSA4NzMuNDA0IDE0NS4yNSA4NzEuNjA0IDE0Ny41NUM4NjkuOTA0IDE0OS43NSA4NjcuNzA0IDE1MS45NSA4NjUuMDA0IDE1NC4xNUM4NjIuMzA0IDE1Ni4yNSA4NTkuMTU0IDE1OC4wNSA4NTUuNTU0IDE1OS41NUM4NTEuOTU0IDE2MS4wNSA4NDcuODU0IDE2MS44IDg0My4yNTQgMTYxLjhDODM4Ljc1NCAxNjEuOCA4MzQuNzA0IDE2MSA4MzEuMTA0IDE1OS40QzgyNy41MDQgMTU3LjggODI0LjY1NCAxNTUuNDUgODIyLjU1NCAxNTIuMzVDODIwLjQ1NCAxNDkuMjUgODE5LjQwNCAxNDUuNCA4MTkuNDA0IDE0MC44VjEzMy4xNUM4MTkuNDA0IDEyNy4yNSA4MjEuNDA0IDEyMi42NSA4MjUuNDA0IDExOS4zNUM4MjkuNDA0IDExNi4wNSA4MzQuOTA0IDExNC40IDg0MS45MDQgMTE0LjRIODgxLjk1NFpNMTAyNC42NSA4NS45TDEwMDYuMzUgMTU0LjE1QzEwMDUuOTUgMTU1Ljk1IDEwMDUuMDUgMTU3LjQgMTAwMy42NSAxNTguNUMxMDAyLjI1IDE1OS41IDEwMDAuNiAxNjAgOTk4LjcwMSAxNjBIOTgxLjkwMUM5NzkuOTAxIDE2MCA5NzguMTUxIDE1OS40IDk3Ni42NTEgMTU4LjJDOTc1LjE1MSAxNTYuOSA5NzQuMjUxIDE1NS4yNSA5NzMuOTUxIDE1My4yNUw5NjUuODUxIDExMS41NUM5NjUuNTUxIDEwOS40NSA5NjUuMzAxIDEwNy40IDk2NS4xMDEgMTA1LjRDOTY0LjkwMSAxMDMuMyA5NjQuNjAxIDEwMS4yIDk2NC4yMDEgOTkuMUg5NjIuNDAxQzk2Mi4xMDEgMTAxLjIgOTYxLjgwMSAxMDMuMyA5NjEuNTAxIDEwNS40Qzk2MS4yMDEgMTA3LjQgOTYwLjkwMSAxMDkuNDUgOTYwLjYwMSAxMTEuNTVMOTUyLjUwMSAxNTMuMjVDOTUyLjIwMSAxNTUuMjUgOTUxLjMwMSAxNTYuOSA5NDkuODAxIDE1OC4yQzk0OC4zMDEgMTU5LjQgOTQ2LjU1MSAxNjAgOTQ0LjU1MSAxNjBIOTI3LjkwMUM5MjYuMDAxIDE2MCA5MjQuMzUxIDE1OS41IDkyMi45NTEgMTU4LjVDOTIxLjU1MSAxNTcuNCA5MjAuNjUxIDE1NS45NSA5MjAuMjUxIDE1NC4xNUw5MDEuOTUxIDg1LjlIOTI0LjMwMUw5MzQuNTAxIDEzMy45QzkzNC45MDEgMTM1LjkgOTM1LjI1MSAxMzcuOTUgOTM1LjU1MSAxNDAuMDVDOTM1Ljg1MSAxNDIuMDUgOTM2LjEwMSAxNDQuMDUgOTM2LjMwMSAxNDYuMDVIOTM4LjI1MUM5MzguNTUxIDE0NC4wNSA5MzguODUxIDE0Mi4wNSA5MzkuMTUxIDE0MC4wNUM5MzkuNTUxIDEzNy45NSA5MzkuOTAxIDEzNS45IDk0MC4yMDEgMTMzLjlMOTQ4LjMwMSA5Mi42NUM5NDguNjAxIDkwLjY1IDk0OS40NTEgODkuMDUgOTUwLjg1MSA4Ny44NUM5NTIuMjUxIDg2LjU1IDk1NC4wMDEgODUuOSA5NTYuMTAxIDg1LjlIOTcwLjUwMUM5NzIuNTAxIDg1LjkgOTc0LjIwMSA4Ni41NSA5NzUuNjAxIDg3Ljg1Qzk3Ny4xMDEgODkuMDUgOTc4LjAwMSA5MC43IDk3OC4zMDEgOTIuOEw5ODYuMjUxIDEzMy45Qzk4Ni41NTEgMTM1LjkgOTg2LjkwMSAxMzcuOSA5ODcuMzAxIDEzOS45Qzk4Ny43MDEgMTQxLjkgOTg4LjA1MSAxNDMuOTUgOTg4LjM1MSAxNDYuMDVIOTkwLjE1MUM5OTAuNTUxIDE0My45NSA5OTAuODUxIDE0MS45NSA5OTEuMDUxIDE0MC4wNUM5OTEuMzUxIDEzOC4wNSA5OTEuNzAxIDEzNiA5OTIuMTAxIDEzMy45TDEwMDIuMyA4NS45SDEwMjQuNjVaIiBmaWxsPSIjMDgxMTIyIi8+Cjwvc3ZnPgo="><strong>Race Line</strong><small>Prototype 3</small><div class=grow></div><button class=icon id=undo title="Ongedaan maken (⌘Z)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo-2" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"></path></svg></button><button class=icon id=redo title="Opnieuw (⌘⇧Z)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-redo-2" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"></path></svg></button><select id=scene aria-label="Oefensituatie"><option value=0>Training · Hal 01</option><option value=1>Leeg veld</option><option value=2>U-bocht</option><option value=3>Krappe bochten</option></select><button class=icon id=reset title="Voorbeeld herstellen"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></button><button class=icon id=help title="Hoe werkt het?"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"></path><path d="M12 17h.01"></path></svg></button></header>
+<main><section><canvas id=c></canvas>
+<nav><button id=edit title="Selecteren (V)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mouse-pointer-2" aria-hidden="true"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z"></path></svg><span>Selecteren</span></button><button id=draw title="Tekenen (P)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pen-tool" aria-hidden="true"><path d="m18 13-.654-4.736a4 4 0 0 0-2.756-3.266l-9.163-2.9a2 2 0 0 0-2.017.493l-.82.819a2 2 0 0 0-.492 2.017l2.9 9.163a4 4 0 0 0 3.266 2.756L13 18"></path><path d="M18.648 12.352a1.205 1.205 0 0 1 1.704 0l1.296 1.296a1.205 1.205 0 0 1 0 1.704l-6.296 6.296a1.205 1.205 0 0 1-1.704 0l-1.296-1.296a1.205 1.205 0 0 1 0-1.704z"></path><path d="m3 3 6.586 6.586"></path><circle cx="11" cy="11" r="2"></circle></svg><span>Tekenen</span></button><button id=pan title="Verschuiven (H)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-hand" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"></path><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"></path><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg></button><button id=mobile title="Route bekijken"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list" aria-hidden="true"><path d="M3 5h.01"></path><path d="M3 12h.01"></path><path d="M3 19h.01"></path><path d="M8 5h13"></path><path d="M8 12h13"></path><path d="M8 19h13"></path></svg></button></nav>
+<div class=box><button class=icon id=out title="Uitzoomen"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-minus" aria-hidden="true"><path d="M5 12h14"></path></svg></button><span id=zoom></span><button class=icon id=in title="Inzoomen"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button><button class=icon id=fit title="Passend maken (F)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg></button></div>
+<div id=hint></div><div id=note hidden></div>
+<div class=controls id=bar></div></section>
+<aside id=side><article><div class=row><h2 class=grow style="margin:0">Race Line</h2><small id=status></small><button class=icon id=closeSide title="Sluiten" hidden>@X</button></div><div class=stat id=stats></div></article>
+<article><div class=row><h3 class=grow>Hoogte</h3><span class=muted id=range></span></div><canvas id=profile></canvas><div class=muted>Sleep een punt omhoog of omlaag.</div></article>
+<div class=row style="padding:18px 18px 10px"><h3 class=grow>Vliegvolgorde</h3><span class=muted>Hoogte</span></div><div class=list id=list></div><footer><button id=connect></button><button id=clear><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> Nieuwe lijn</button></footer></aside></main>
+<dialog id=guide><h2>Hoe voelt tekenen op de lijn zelf?</h2>
+<p><b>1 · Teken een lijn.</b> Kies Leeg veld. Klik voor een punt. Druk en sleep voor een bocht. Het volgende punt bepaalt de uitgaande richting. Klik op je startpunt om de ronde te sluiten.</p>
+<p><b>2 · Verfijn.</b> Kies Selecteren. Sleep een punt om het te verplaatsen. Klik of tik op een lijn om een punt toe te voegen. Sleep daar meteen voor een bocht.</p>
+<p><b>3 · Stel bij.</b> Sleep de paarse greep van het punt af om een bocht te maken. Sleep terug naar nul om de bocht weg te halen. Het punt blijft staan. Sleep ook eens horizontaal over het woord Straal of Hoogte onderaan, of typ een maat. De ruit verplaatst de bocht. Sleep in het hoogteprofiel om te klimmen of dalen.</p>
+<p>Hulplijnen trekken je punt zachtjes recht met een buurpunt. Houd Alt ingedrukt om vrij te bewegen. Met de pijltjes verplaats je het geselecteerde punt 10 cm per keer.</p><p>Probeer ook de U-bocht en de krappe bochten. Met ↶ draai je een hele sleepbeweging terug.</p>
+<p class=muted>P tekenen · V selecteren · H verschuiven · F passend · Enter afronden · Esc stoppen · Delete verwijderen</p><p class=muted>Dit prototype bewaart niets na verversen.</p><button class=primary onclick="this.parentNode.close()">Aan de slag</button></dialog>
+<script>
+
+
+const DEFAULT_TURN_RADIUS = 2;
+const EPS = 1e-8;
+function isTurn(p       ) {
+  return Number.isFinite(p.turnRadius) && (p.turnRadius ?? 0) > 0;
+}
+
+function direction(a       , b       ) {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  return {
+    length,
+    x: (b.x - a.x) / (length || 1),
+    y: (b.y - a.y) / (length || 1),
+  };
+}
+function move(p       , dir           , d        )        {
+  return { x: p.x + d * dir.x, y: p.y + d * dir.y, z: p.z ?? 0 };
+}
+function normal(dir           ) {
+  return { x: -dir.y, y: dir.x };
+}
+
+function corner(points         , i        , closed         ) {
+  const v = points[i],
+    n = points.length;
+  if (!isTurn(v) || n < 3 || (!closed && (i === 0 || i === n - 1))) return null;
+  const a = points[(i + n - 1) % n],
+    b = points[(i + 1) % n];
+  const incoming = direction(a, v),
+    outgoing = direction(v, b);
+  if (Math.min(incoming.length, outgoing.length) < EPS) return null;
+  const cross = incoming.x * outgoing.y - incoming.y * outgoing.x;
+  const dot = incoming.x * outgoing.x + incoming.y * outgoing.y;
+  const angle = Math.atan2(cross, dot);
+  if (Math.abs(angle) < EPS) return null;
+  const requested = v.turnRadius ;
+  // A hairpin has no finite intersection of the parallel legs. Use the
+  // vertex as the apex and the direction bisector as the axis of symmetry.
+  const hairpin = dot < -Math.SQRT1_2 && !isTurn(a) && !isTurn(b);
+  const factor = hairpin ? 1 : Math.tan(Math.abs(angle) / 2);
+  const available = Math.min(incoming.length, outgoing.length);
+  const trim = Math.min(requested * factor, available);
+  return { v, incoming, outgoing, angle, requested, hairpin, factor, trim };
+}
+
+function arc(c                                        ) {
+  const { v, incoming, outgoing, angle, requested, hairpin, trim, factor } = c;
+  const side = Math.sign(angle);
+  const axis = direction(outgoing, incoming);
+  const radius = hairpin
+    ? Math.min(
+        trim,
+        Math.min(incoming.length, outgoing.length) *
+          Math.sin(Math.abs(angle) / 2)
+      )
+    : trim / factor;
+  const start = hairpin
+    ? move(move(v, axis, -radius), normal(axis), -side * radius)
+    : move(v, incoming, -trim);
+  const center = hairpin
+    ? move(v, axis, -radius)
+    : move(start, normal(incoming), side * radius);
+  const sweep = hairpin ? side * Math.PI : angle;
+  const initial = Math.atan2(start.y - center.y, start.x - center.x);
+  const halfSteps = Math.max(2, Math.ceil(Math.abs(sweep) * 12));
+  const samples = Array.from({ length: halfSteps * 2 + 1 }, (_, i) => {
+    const t = initial + (sweep * i) / (2 * halfSteps);
+    return move(center, { x: Math.cos(t), y: Math.sin(t) }, radius);
+  });
+  samples[0] = start;
+  if (!hairpin) samples[2 * halfSteps] = move(v, outgoing, trim);
+  return {
+    center,
+    radius,
+    clamped: radius + EPS < requested,
+    entry: samples.slice(0, halfSteps + 1),
+    exit: samples.slice(halfSteps),
+    axis: hairpin ? axis : null,
+  };
+}
+
+function deriveTurns(points         , closed = false) {
+  const corners = points.map((_, i) => corner(points, i, closed));
+  // Allocate a shared straight proportionally, without moving either vertex.
+  for (let i = 0; i < points.length; i++) {
+    const a = corners[i],
+      b = corners[(i + 1) % points.length];
+    if (!a || !b) continue;
+    const scale = a.outgoing.length / (a.trim + b.trim);
+    if (scale < 1) {
+      a.trim *= scale;
+      b.trim *= scale;
+    }
+  }
+  return corners.map((c) => (c ? arc(c) : null));
+}
+
+
+// Split each arc at its midpoint to retain one segment per original edge.
+// The profile, insertion targets and warnings all use those original indices.
+function turnSegments(
+  points         ,
+  closed         ,
+  ordinary
+) {
+  const turns = deriveTurns(points, closed);
+  if (!turns.some(Boolean)) return ordinary;
+  return ordinary.map((segment, i) => {
+    const next = (i + 1) % points.length;
+    const from = turns[i],
+      to = turns[next];
+    if (!from && !to) return segment;
+    const a = from?.exit.at(-1) ?? points[i],
+      b = to?.entry[0] ?? points[next];
+    return [
+      ...(from?.exit ?? [a]),
+      ...straight(a, b, from, to),
+      ...(to?.entry ?? [b]),
+    ];
+  });
+}
+
+function straight(a       , b       , from             , to             ) {
+  const axis = to?.axis ?? from?.axis;
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const distance = axis ? dx * axis.x + dy * axis.y : 0;
+  const steps = Math.max(2, Math.min(64, Math.ceil(Math.hypot(dx, dy) * 2)));
+  return Array.from({ length: steps - 1 }, (_, i) => {
+    const t = (i + 1) / steps,
+      ease = t * t * (3 - 2 * t);
+    // For a hairpin, ease any lateral offset so both legs meet the arc
+    // tangentially even when the gates are not exactly a diameter apart.
+    const lateral = axis ? t - ease : 0;
+    return {
+      x: a.x + dx * t - lateral * (dx - distance * (axis?.x ?? 0)),
+      y: a.y + dy * t - lateral * (dy - distance * (axis?.y ?? 0)),
+      z: (a.z ?? 0) + ease * ((b.z ?? 0) - (a.z ?? 0)),
+    };
+  });
+}
+
+</script><script>
+const $=id=>document.getElementById(id), c=$('c'),ctx=c.getContext('2d'),profile=$('profile'),pc=profile.getContext('2d')
+const blue='#1768db',purple='#7545dd',ink='#21334b',tau=2*Math.PI
+let guides=[],labelHit=null,closePreview=false;let pts=[],closed=false,sel=-1,mode='edit',past=[],future=[],drag,hover,mouse,scene=0,scale=1,ox=0,oy=0,W,H,S,handles=[],segments=[],turns=[],grip,graph=[],preview,dist,toast,base
+const demos=[[[4,18,1],[4,6,1.3],[15,6,2,3],[15,17,2,3],[25,17,1.5,3],[25,5,2.5,3],[32,5,1.5,2],[32,20,1]],[],[[15,20,1],[18,4,2,3],[21,20,1]],[[4,19,1],[4,6,2,4],[12,6,2,6],[12,10,1,6],[29,10,1.5,3],[29,19,1]]]
+const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),round=x=>Math.round(x*10)/10,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),m=x=>round(x).toFixed(1)+' m'
+function save(){return JSON.stringify({pts,closed,sel,scene,mode})}
+function remember(){past.push(save());future=[]}
+function restore(s){({pts,closed,sel,scene,mode}=JSON.parse(s));$('scene').value=scene;hover=mouse=drag=null;render()}
+function historyStep(a,b){if(a.length){b.push(save());restore(a.pop())}}
+function load(i){scene=+i;pts=demos[scene].map(([x,y,z,turnRadius])=>({x,y,z,turnRadius}));sel=[1,-1,1,2][scene];closed=false;mode=scene===1?'draw':'edit';fit()}
+function fit(){scale=1;ox=oy=0;mouse=hover=null;render()}
+function say(t){$('note').hidden=false;$('note').textContent=t;clearTimeout(toast);toast=setTimeout(()=>$('note').hidden=true,2200)}
+function tool(t){
+if(mode==='draw'&&t==='edit'&&!closed&&pts.at(-1)?.turnRadius){
+remember();delete pts.at(-1).turnRadius;say('Het eindpunt heeft geen uitgaande lijn en blijft een gewoon punt.')
+}
+mode=t;mouse=hover=null;if(t==='draw'){if(closed){say('Open eerst de ronde om verder te tekenen.');mode='edit'}else sel=pts.length-1}render()}
+function join(){if(pts.length<3)return;remember();closed=!closed;if(!closed){delete pts[0].turnRadius;delete pts.at(-1).turnRadius}mode='edit';sel=0;mouse=hover=null;render()}
+function change(patch){if(!pts[sel])return;remember();Object.assign(pts[sel],patch);render()}
+function remove(){if(!pts[sel])return;remember();pts.splice(sel,1);if(pts.length<3)closed=false;if(pts.length&&!closed&&mode!=='draw'){delete pts[0].turnRadius;delete pts.at(-1).turnRadius}sel=Math.min(sel,pts.length-1);if(!pts.length)mode='draw';render()}
+function resize(el,g){let w=el.clientWidth,h=el.clientHeight,r=devicePixelRatio;if(el.width!==Math.round(w*r)||el.height!==Math.round(h*r)){el.width=Math.round(w*r);el.height=Math.round(h*r)}g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h)}
+const screen=p=>({x:W/2+ox+(p.x-18)*S,y:(H-42)/2+oy+(p.y-12)*S}),world=p=>({x:(p.x-W/2-ox)/S+18,y:(p.y-(H-42)/2-oy)/S+12})
+function line(a,b,col,w=1,g=ctx){g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+function dot(p,r,fill,stroke,w=1,g=ctx){g.beginPath();g.arc(p.x,p.y,r,0,tau);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}}
+function text(p,s,color,size=12,bg){ctx.font='600 '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';if(bg){let w=ctx.measureText(s).width+14;ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(p.x-w/2,p.y-11,w,22,6);ctx.fill()}ctx.fillStyle=color;ctx.fillText(s,p.x,p.y)}
+function color(z){return 'hsl('+clamp(213-(z-1)*60,22,227)+' 78% 45%)'}
+function field(){
+let o=screen({x:0,y:0});ctx.fillStyle='#fcfdff';ctx.fillRect(o.x,o.y,36*S,24*S)
+for(let i=0;i<=36;i++){let major=i%3===0,col=major?'#dce4ef':'#eef2f8';if(!major&&S<13)continue
+let a=screen({x:i,y:0});line(a,screen({x:i,y:24}),col);if(i%6===0&&S>10)text({x:a.x,y:a.y-14},i+' m','#8292a6',10)
+if(i<=24){let b=screen({x:0,y:i});line(b,screen({x:36,y:i}),col);if(i%6===0&&S>10)text({x:b.x-19,y:b.y},i+'','#8292a6',10)}}
+ctx.strokeStyle='#bdcadb';ctx.lineWidth=1;ctx.strokeRect(o.x,o.y,36*S,24*S)
+let gates=[[[4,13],[10,6,1],[15,11],[20,17,1],[25,11],[32,13]],[],[[15,15],[21,15]],[[4,14],[22,10,1]]][scene]
+gates.forEach(([x,y,v],i)=>{let p=screen({x,y});ctx.save();ctx.translate(p.x,p.y);if(v)ctx.rotate(Math.PI/2);let n=Math.max(11,S*1.35);line({x:-n,y:0},{x:n,y:0},ink,4);for(let x of [-n,n]){ctx.fillStyle=ink;ctx.fillRect(x-2,-6,4,12)}ctx.restore();if(S>11)text({x:p.x+(v?0:i===2?n+16:-n-16),y:p.y+(v?-n-16:0)},''+(i+1),'white',11,ink)})
+}
+
+function sample(ps,closedOverride=closed){let closed=closedOverride;
+const n=ps.length,get=i=>ps[closed?(i+n)%n:clamp(i,0,n-1)]
+let ordinary=Array.from({length:Math.max(0,n-(closed?0:1))},(_,i)=>Array.from({length:33},(_,k)=>{
+let t=k/32,p={};for(let key of ['x','y','z']){let [a,b,c,d]=[-1,0,1,2].map(j=>get(i+j)[key]);p[key]=b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*b-3*c+d-a)))}return p}))
+return turnSegments(ps,closed,ordinary)
+}
+function align(q,idx,free){
+guides=[]
+if(free)return q
+const point={...q}
+for(const axis of ['x','y']){
+let best=6,match
+for(let i of [idx-1,idx+1]){
+if(closed)i=(i+pts.length)%pts.length
+if(!pts[i])continue
+let a=screen(pts[i]),d=Math.abs(a[axis]-q[axis])
+if(d<best&&D(a,q)>15){match=a;best=d}
+}
+if(match){point[axis]=match[axis];guides.push([match,point])}
+}
+return point
+}
+function setRadius(p,n){
+const r=clamp(round(n),0,100)
+if(r>0)p.turnRadius=r
+else delete p.turnRadius
+}
+function paint(){
+resize(c,ctx);W=c.clientWidth;H=c.clientHeight;base=Math.max(2,Math.min((W-(W<520?44:104))/36,(H-236)/24));S=base*scale
+ctx.lineCap='round';field();handles=pts.map(screen);turns=deriveTurns(pts,closed);segments=sample(pts);grip=labelHit=null;dist=0
+let ghost=mode==='draw'&&mouse&&!drag&&pts.length&&mouse.y>60&&mouse.y<H-85
+closePreview=ghost&&hover?.idx===0&&pts.length>=3
+let finishing=ghost&&pts.length>1&&hover?.idx===pts.length-1
+if(mode==='draw'&&$('hint').dataset.base){
+$('hint').textContent=closePreview?'Klik op het startpunt om de ronde te sluiten.':finishing?'Klik op het laatste punt om de lijn af te ronden.':$('hint').dataset.base
+}
+let paths=closePreview?sample(pts,true):ghost&&!finishing?sample([...pts,{...world(mouse),z:pts.at(-1).z}]):segments
+if((ghost&&!closePreview&&!finishing)||drag?.type==='move'){
+ctx.setLineDash([4,4]);for(let [a,b] of guides){line(a,b,'#2388b0',1.5);dot(a,8,null,'#2388b0')}ctx.setLineDash([])
+}
+for(let seg of segments)for(let k=1;k<seg.length;k++)dist+=D(seg[k-1],seg[k])
+paths.forEach((seg,i)=>{
+let next=ghost&&i===pts.length-1
+ctx.globalAlpha=next&&!closePreview?.64:1
+ctx.beginPath();seg.forEach(p=>{let a=screen(p);ctx.lineTo(a.x,a.y)});ctx.lineWidth=7;ctx.strokeStyle='white';ctx.stroke()
+for(let k=1;k<seg.length;k++){let a=screen(seg[k-1]),b=screen(seg[k]);line(a,b,color(seg[k].z),3.4)}
+let j=Math.floor(seg.length/2),p=screen(seg[j]),q=screen(seg[j+1]);if(D(screen(seg[0]),screen(seg.at(-1)))>60){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(q.y-p.y,q.x-p.x));for(let s of [-1,1])line({x:-4,y:s*5},{x:3,y:0},color(seg[j].z),2.6);ctx.restore()}
+ctx.globalAlpha=1})
+let t=turns[sel],v=handles[sel]
+const model=mode==='edit'&&v&&canTurn(sel)?t??deriveTurns(pts.map((p,i)=>sel===i?{...p,turnRadius:1}:p),closed)[sel]:null
+if(model){
+let b=screen(model.center),r=model.radius*S
+if(t){
+
+ctx.setLineDash([4,4]);dot(b,r,'#7446e509',purple,1.3);line(v,b,purple,1.2);ctx.setLineDash([])
+for(let p of [t.entry[0],t.exit.at(-1)])dot(screen(p),3.4,'white',purple,1.6)
+dot(b,3,purple)}else b=v;let center=screen(model.center);let angle=Math.atan2(center.y-v.y,center.x-v.x)
+let ratio=model.axis?2:1+D(v,center)/r
+let l=44+(t?t.radius*S*ratio:0);grip={x:v.x+Math.cos(angle)*l,y:v.y+Math.sin(angle)*l,dx:Math.cos(angle),dy:Math.sin(angle),ratio}
+if(!t)ctx.setLineDash([3,4]);line(b,grip,purple,1.6);ctx.setLineDash([])
+if(hover?.grip||drag?.type==='radius')dot(grip,17,'#7545dd22')
+dot(grip,10,t?purple:'white',t?'white':purple,2.5)
+ctx.save();ctx.translate(grip.x,grip.y);ctx.rotate(angle);for(let s of [-1,1])for(let sign of [-1,1])line({x:s*5,y:0},{x:s*2,y:sign*3},t?'white':purple,1.4);ctx.restore()
+let options=[[0,32],[0,-32],[57,0],[-57,0],[44,30],[-44,30],[44,-30],[-44,-30]].map(([x,y])=>({x:x+grip.x,y:y+grip.y}))
+let occupied=[...handles,b,...paths.flat().map(screen)]
+let score=p=>Math.min(...occupied.map(a=>Math.hypot(Math.max(0,Math.abs(a.x-p.x)-32),Math.max(0,Math.abs(a.y-p.y)-12))),p.x-36,W-p.x-36,p.y-80,H-110-p.y)
+let label=options.sort((a,b)=>score(b)-score(a))[0]
+labelHit=label;text(label,'R '+m(t?.radius??0),t?'white':purple,11,t?.clamped?'#ad530a':t?purple:'#ede7ff')
+}
+if(drag?.type==='new'&&pts[sel]?.turnRadius){let r=pts[sel].turnRadius*S;ctx.setLineDash([4,4]);dot(v,r,null,purple,1.6);ctx.setLineDash([]);line(v,drag.pos,purple);text({x:v.x,y:v.y-28},'R '+m(pts[sel].turnRadius),'white',12,purple)}
+handles.forEach((a,i)=>{let p=pts[i],active=i===sel,turn=isTurn(p),col=turn?purple:blue
+if(active||hover?.idx===i)dot(a,15,turn?'#7146d622':'#1768db22')
+if(turn){ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.PI/4);ctx.fillStyle=active?purple:'white';ctx.fillRect(-6,-6,12,12);ctx.lineWidth=2;ctx.strokeStyle=active?'white':purple;ctx.strokeRect(-6,-6,12,12);ctx.restore()}
+else dot(a,active?7:5.5,active?blue:'white',active?'white':col,2.4)
+if(i===0||(!closed&&i===pts.length-1&&i>0&&mode!=='draw'))text({x:a.x,y:a.y+24},i?'Finish':closed?'Start / Finish':'Start',ink,11,'#ffffffed')
+})
+if(ghost){
+let target=closePreview?handles[0]:finishing?handles.at(-1):mouse
+dot(target,closePreview?15:9,closePreview?'#1466eb24':'#ffffffae',blue,2)
+if(!finishing&&!closePreview)dot(target,3,blue)
+let label=closePreview?'Ronde sluiten':finishing?'Klaar':m(D(world(target),pts.at(-1)))+' · '+m(pts.at(-1).z)+' hoog'
+text({x:clamp(target.x,80,W-80),y:target.y<105?target.y+35:target.y-31},label,'white',12,closePreview?blue:ink)
+}
+if(drag?.type==='move'&&drag.moved&&v){
+let a=world(v)
+text({x:clamp(v.x,70,W-70),y:v.y<95?v.y+34:v.y-31},'X '+round(a.x)+'   Y '+round(a.y),'white',11,ink)
+}
+if(hover?.add&&mode==='edit'&&!drag){dot(hover,10,blue,'white',2);text(hover,'+','white',15)}
+$('zoom').textContent=Math.round(scale*100)+'%'
+}
+function profilePaint(){
+resize(profile,pc);let w=profile.clientWidth,h=profile.clientHeight;if(!w||!pts.length)return
+let max=Math.max(3,Math.ceil(Math.max(...pts.map(p=>p.z))+.1));if(drag?.type==='height')max=drag.max
+$('range').textContent='0 – '+max+' m'
+for(let y of [10,h/2,h-10])line({x:0,y},{x:w,y},'#e1e8f0',1,pc)
+let xx=i=>12+i*(w-24)/Math.max(1,pts.length-1),yy=z=>h-10-z*(h-20)/max
+graph=pts.map((p,i)=>({x:xx(i),y:yy(p.z),max}))
+for(let i=1;i<graph.length;i++){let a=graph[i-1],b=graph[i];let gr=pc.createLinearGradient(a.x,0,b.x,0);gr.addColorStop(0,color(pts[i-1].z));gr.addColorStop(1,color(pts[i].z));pc.beginPath();pc.moveTo(a.x,a.y);pc.bezierCurveTo((a.x+b.x)/2,a.y,(a.x+b.x)/2,b.y,b.x,b.y);pc.strokeStyle=gr;pc.lineWidth=2.6;pc.stroke();pc.lineTo(b.x,h-10);pc.lineTo(a.x,h-10);pc.fillStyle='#267ae812';pc.fill()}
+graph.forEach((p,i)=>dot(p,i===sel?6:4,i===sel?blue:'white',i===sel?'white':color(pts[i].z),2,pc))}
+const canTurn=i=>pts.length>=3&&(closed||i>0&&i<pts.length-1)
+function render(){
+paint();profilePaint();let p=pts[sel],t=turns[sel],r=p?.turnRadius
+for(let id of ['edit','draw','pan']){$(id).classList.toggle('on',id===mode);$(id).setAttribute('aria-pressed',mode===id)}
+$('undo').disabled=!past.length;$('redo').disabled=!future.length;$('draw').disabled=closed;$('connect').disabled=pts.length<3;$('connect').textContent=closed?'Ronde openen':'Ronde sluiten';$('status').textContent=closed?'Gesloten':'Open'
+$('stats').innerHTML=[[round(dist)+' m','Lengte'],[pts.length,'Punten'],[pts.filter(isTurn).length,'Bochten']].map(([a,b])=>'<div><b>'+a+'</b><span class=muted>'+b+'</span></div>').join('')
+$('list').innerHTML=pts.map((p,i)=>'<button data-idx="'+i+'" class="'+(sel===i?'on':'')+'"><span class=n>'+String(i+1).padStart(2,'0')+'</span>'+(isTurn(p)?'<span style="color:#7545dd"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-diamond" aria-hidden="true"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41L13.7 2.71a2.41 2.41 0 0 0-3.41 0Z"></path></svg></span> Bocht <span class=muted>R '+round(p.turnRadius)+'</span>':'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle></svg> '+(!i?'Start':i===pts.length-1&&!closed?'Finish':'Punt'))+'<span class=grow></span><span>'+m(p.z)+'</span></button>').join('')||'<p class=muted>Plaats je eerste punt op het veld.</p>'
+if(!pts.length)$('range').textContent=''
+$('hint').textContent=mode==='pan'?'Sleep het veld om te verschuiven.':mode==='draw'?(!pts.length?'Klik om te starten. Sleep vanaf je tweede punt voor een bocht.':r?'Plaats het volgende punt om de bocht te vormen.':'Klik voor een punt · Sleep voor een bocht'):!p?'Selecteer een punt of klik op de lijn om er één in te voegen.':t?.clamped?'Hier past '+m(t.radius)+' van de gekozen '+m(r)+'. Geef de bocht meer ruimte.':t?'Sleep de paarse greep terug naar 0 m om de bocht weg te halen.':grip?'Sleep de paarse greep van het punt af om een bocht te maken.':canTurn(sel)?'Verplaats het punt uit de rechte lijn om een bocht te vormen.':'Sleep dit eindpunt of teken verder.'
+$('hint').dataset.base=$('hint').textContent; $('hint').style.color=t?.clamped?'#a14608':''
+let btn=(id,label,cls='')=>'<button id="'+id+'" class="'+cls+'">'+label+'</button>'
+let field=(key,label,val)=>'<label><span class=scrub data-prop="'+(key==='height'?'z':'turnRadius')+'" title="Sleep horizontaal om aan te passen"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-horizontal" aria-hidden="true"><path d="m18 8 4 4-4 4"></path><path d="M2 12h20"></path><path d="m6 8-4 4 4 4"></path></svg> '+label+'</span><input type=number id="'+key+'" min="0" step="0.1" value="'+val.toFixed(1)+'"><span class=unit>m</span></label>'
+$('bar').innerHTML=mode==='draw'?btn('back','<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo-2" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"></path></svg> Laatste punt')+(pts.length>=3?btn('connectLine','<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-spline" aria-hidden="true"><circle cx="19" cy="5" r="2"></circle><circle cx="5" cy="19" r="2"></circle><path d="M5 17A12 12 0 0 1 17 5"></path></svg> Sluiten'):'')+btn('finish','<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg> Klaar','primary'):mode==='pan'?btn('leave','<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mouse-pointer-2" aria-hidden="true"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z"></path></svg> Selecteren'):!p?btn('startDraw',closed?'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mouse-pointer-2" aria-hidden="true"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z"></path></svg> Startpunt':'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pen-tool" aria-hidden="true"><path d="m18 13-.654-4.736a4 4 0 0 0-2.756-3.266l-9.163-2.9a2 2 0 0 0-2.017.493l-.82.819a2 2 0 0 0-.492 2.017l2.9 9.163a4 4 0 0 0 3.266 2.756L13 18"></path><path d="M18.648 12.352a1.205 1.205 0 0 1 1.704 0l1.296 1.296a1.205 1.205 0 0 1 0 1.704l-6.296 6.296a1.205 1.205 0 0 1-1.704 0l-1.296-1.296a1.205 1.205 0 0 1 0-1.704z"></path><path d="m3 3 6.586 6.586"></path><circle cx="11" cy="11" r="2"></circle></svg> Verder tekenen','primary'):
+((grip||r)?field('radius','Straal',r??0)+'<div class=divider></div>':'')+field('height','Hoogte',p.z)+'<div class=divider></div><button id=remove title="Punt verwijderen"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash lucide-trash-2" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>'
+if($('back')){$('back').disabled=!pts.length;$('finish').disabled=pts.length<2}
+if(p&&mode==='edit')$('bar').insertAdjacentHTML('afterbegin','<span class=num>'+'Punt '+(sel+1)+'</span>')
+$('hint').classList.toggle('warn',!!t?.clamped)
+if(!drag&&$('list').clientHeight){let row=$('list').querySelector('.on');if(row)row.scrollIntoView({block:'nearest'})}
+for(let [key,prop,min] of [['height','z',0],['radius','turnRadius',0]])if($(key)){$(key).onfocus=e=>e.target.select();$(key).onchange=e=>{let n=e.target.valueAsNumber;if(Number.isFinite(n)&&pts[sel]){
+let modified=clamp(round(n),min,100)
+if(modified!==(pts[sel][prop]??0)){remember();if(prop==='turnRadius')setRadius(pts[sel],modified);else pts[sel][prop]=modified;let controls=$('bar');let nodes=[...controls.childNodes];e.target.value=modified.toFixed(1);render();controls.replaceChildren(...nodes)}
+}else e.target.value=(pts[sel][prop]??0).toFixed(1)}}
+c.style.cursor=mode==='pan'?'grab':mode==='draw'?'crosshair':'default'
+}
+
+function pos(e,el=c){let r=el.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function hit(q,touch){
+let best=touch?22:14,result
+handles.forEach((v,i)=>{if(D(v,q)<best){best=D(v,q);result={idx:i}}})
+if(result)return result
+if(grip&&D(q,grip)<(touch?23:14))return {grip:true}
+if(labelHit&&Math.abs(q.x-labelHit.x)<32&&Math.abs(q.y-labelHit.y)<14)return {grip:true,label:true}
+best=touch?14:9
+segments.forEach((seg,i)=>{for(let k=1;k<seg.length;k++){let a=screen(seg[k-1]),b=screen(seg[k]),dx=b.x-a.x,dy=b.y-a.y
+let t=clamp(((q.x-a.x)*dx+(q.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1),p={x:a.x+t*dx,y:a.y+t*dy}
+if(D(p,q)<best){best=D(p,q);result={...p,add:true,i,z:round(seg[k-1].z+t*(seg[k].z-seg[k-1].z))}}}})
+return result}
+function begin(type,q,e,data={}){drag={type,q,id:e.pointerId,before:save(),...data};e.currentTarget.setPointerCapture(e.pointerId)}
+function end(e){guides=[];if(!drag||drag.id!==e.pointerId)return;let before=drag.before;if(e.type==='pointercancel'){restore(before);return}
+if(JSON.stringify(pts)!==JSON.stringify(JSON.parse(before).pts)){past.push(before);future=[]}drag=mouse=hover=null;render()}
+c.onpointerdown=e=>{
+if(drag||e.button===2)return;if(document.activeElement.tagName==='INPUT')document.activeElement.blur();$('side').classList.remove('open')
+let q=pos(e),h=hit(q,e.pointerType!=='mouse');mouse=hover=null
+if(mode==='pan'||e.button===1)begin('pan',q,e,{ox,oy})
+else if(mode==='draw'){
+if(h?.idx===0&&pts.length===1)return
+if(h?.idx===0&&pts.length===2){say('Plaats een derde punt om de ronde te sluiten.');return}
+if(h?.idx===0&&pts.length>=3)return join()
+if(h?.idx===pts.length-1&&pts.length>1)return tool('edit')
+begin('new',q,e);pts.push({...world(align(q,pts.length,e.altKey)),z:pts.at(-1)?.z??1});sel=pts.length-1
+}else if(h?.grip)begin('radius',q,e,{...grip,label:h.label,r:turns[sel]?.radius??0})
+else if(h?.idx!==undefined){sel=h.idx;begin('move',q,e,{p:{...pts[sel]}})}
+else if(h?.add){begin('insert',q,e);sel=h.i+1;pts.splice(sel,0,{...world(h),z:h.z})}
+else{sel=-1;begin('pan',q,e,{ox,oy})}
+render()}
+c.onpointermove=e=>{
+let q=pos(e)
+if(!drag){hover=hit(q,false);mouse=mode==='draw'?align(q,pts.length,e.altKey):q;paint();c.style.cursor=mode==='draw'?'crosshair':mode==='pan'?'grab':hover?.label?'ew-resize':hover?.grip?'move':hover?.add?'copy':hover?'grab':'default';return}
+if(drag.id!==e.pointerId)return
+let dx=q.x-drag.q.x,dy=q.y-drag.q.y,d=D(q,drag.q),p=pts[sel]
+if(!drag.moved&&d<(e.pointerType==='touch'?8:4))return;drag.moved=true
+switch(drag.type){
+case 'pan':ox=drag.ox+dx;oy=drag.oy+dy;break
+case 'move':Object.assign(p,world(align(screen({x:drag.p.x+dx/S,y:drag.p.y+dy/S}),sel,e.altKey)));break
+case 'radius':setRadius(p,drag.r+(drag.label?dx/55:(dx*drag.dx+dy*drag.dy)/(S*drag.ratio)));break
+case 'insert':Object.assign(p,world(q));setRadius(p,d<4?0:d/S/2);break
+case 'new':if(sel>0){setRadius(p,d<4?0:d/S);drag.pos=q}break}
+render()}
+c.onpointerleave=()=>{if(!drag){mouse=hover=null;paint()}}
+c.onpointerup=c.onpointercancel=profile.onpointerup=profile.onpointercancel=end
+profile.onpointerdown=e=>{if(!pts.length||drag)return;let q=pos(e,profile);sel=graph.reduce((a,b,i)=>Math.abs(q.x-b.x)<Math.abs(q.x-graph[a].x)?i:a,0);mode='edit';begin('height',q,e,{max:graph[sel].max});render()}
+profile.onpointermove=e=>{if(drag?.type!=='height'||drag.id!==e.pointerId)return;let h=profile.clientHeight;pts[sel].z=clamp(round((h-10-pos(e,profile).y)*drag.max/(h-20)),0,drag.max);render()}
+function zoom(f,q={x:W/2,y:(H-42)/2}){let old=scale;scale=clamp(scale*f,.5,6);let ratio=scale/old;ox=ox*ratio+(q.x-W/2)*(1-ratio);oy=oy*ratio+(q.y-(H-42)/2)*(1-ratio);hover=mouse=null;render()}
+c.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0018),pos(e))}
+$('list').onclick=e=>{let b=e.target.closest('button');if(b){sel=+b.dataset.idx;$('side').classList.remove('open');tool('edit')}}
+$('scene').onchange=e=>{remember();load(e.target.value)}
+let actions={undo:()=>historyStep(past,future),redo:()=>historyStep(future,past),draw:()=>tool('draw'),edit:()=>tool('edit'),pan:()=>tool('pan'),fit,in:()=>zoom(1.25),out:()=>zoom(.8),mobile:()=>{$('side').classList.toggle('open');profilePaint()},closeSide:()=>$('side').classList.remove('open'),connect:join,connectLine:join,help:()=>$('guide').showModal(),reset:()=>{remember();load(scene)},clear:()=>{remember();pts=[];closed=false;sel=-1;$('side').classList.remove('open');tool('draw')},remove,finish:()=>tool('edit'),back:()=>{sel=pts.length-1;remove()},leave:()=>tool('edit'),startDraw:()=>{if(closed){sel=0;render()}else tool('draw')}}
+document.onclick=e=>{let id=e.target.closest('button')?.id;if(id&&actions[id]&&!drag)actions[id]()}
+document.onkeydown=e=>{
+if($('guide').open)return
+if(e.target.tagName==='INPUT'){if(e.key==='Enter')e.target.blur();if(e.key==='Escape')render();return}
+if(e.target.tagName==='SELECT'&&e.key.startsWith('Arrow'))return
+if(e.key==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='draw')return
+let key=e.key.toLowerCase();if(key==='escape'){if(drag)return restore(drag.before);$('side').classList.remove('open');if(mode==='edit')sel=-1;return tool('edit')}
+if(drag)return
+if(mode==='edit'&&pts[sel]&&key.startsWith('arrow')&&!e.ctrlKey&&!e.metaKey){
+e.preventDefault();let step=e.shiftKey?1:.1,p=pts[sel]
+change({x:p.x+step*((key==='arrowright')-(key==='arrowleft')),y:p.y+step*((key==='arrowdown')-(key==='arrowup'))});return
+}
+let id=e.metaKey||e.ctrlKey?(key==='z'?(e.shiftKey?'redo':'undo'):null):({p:'draw',v:'edit',h:'pan',f:'fit',delete:'remove',backspace:'remove',enter:mode==='draw'?'finish':null,'?':'help'})[key]
+if(id){e.preventDefault();actions[id]()}}
+const bar=$('bar')
+bar.onpointerdown=e=>{
+let prop=e.target.closest('.scrub')?.dataset.prop
+if(!prop||drag||!pts[sel])return
+e.preventDefault();if(document.activeElement.tagName==='INPUT')document.activeElement.blur()
+begin('scrub',pos(e,bar),e,{prop,x:e.clientX,initial:pts[sel][prop]??0})
+}
+bar.onpointermove=e=>{
+if(drag?.type!=='scrub'||drag.id!==e.pointerId)return
+let delta=e.clientX-drag.x
+if(Math.abs(delta)<4&&!drag.moved)return
+drag.moved=true
+if(drag.prop==='turnRadius')setRadius(pts[sel],drag.initial+delta/55);else pts[sel].z=clamp(round(drag.initial+delta/55),0,100)
+render()
+}
+bar.onpointerup=e=>{
+if(drag?.type!=='scrub')return
+let key=drag.prop==='z'?'height':'radius',focus=!drag.moved
+end(e);if(focus)$(key)?.focus()
+}
+bar.onpointercancel=end
+function layout(){$('closeSide').hidden=innerWidth>780;render()}
+window.onresize=layout;load(0);layout()
+</script></html>
