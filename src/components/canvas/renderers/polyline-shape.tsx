@@ -1,3 +1,5 @@
+import { prepareFlow } from "@/lib/track/flow-edit";
+import { isTurn } from "@/lib/track/turns";
 import { useEditor } from "@/store/editor";
 import {
   nearestRaceLinePoint,
@@ -6,16 +8,30 @@ import {
 } from "@/lib/track/race-line-points";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { HeightRaceLine } from "@/components/canvas/renderers/HeightRaceLine";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Circle, Group, Line } from "react-konva";
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Circle, Group, Line, Rect } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { Vector2d } from "konva/lib/types";
-import { getPolylineSmoothPointsPx } from "@/lib/track/polyline-derived";
+import {
+  getPolylineSmoothSegmentPointsPx,
+  getPolylineSmoothPointsPx,
+} from "@/lib/track/polyline-derived";
 import { isTouchLikeEvent } from "@/lib/canvas/shared";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import { m2px, px2m } from "@/lib/track/units";
 import type { PolylinePoint, PolylineShape } from "@/lib/types";
+
+// Subscribe only line renderers to zoom. The rest of the desktop shape tree stays memoized.
+export const RaceLineZoom = createContext(1);
 
 export interface PolylineShapeContentProps {
   allowInteraction: boolean;
@@ -48,7 +64,6 @@ export interface PolylineShapeContentProps {
   ) => void;
   setVertexSel: (value: { shapeId: string; idx: number } | null) => void;
   setPolylinePoints: (id: string, points: PolylinePoint[]) => void;
-  viewportScale: number;
 }
 
 function startAnimationLoop(
@@ -83,8 +98,8 @@ export function PolylineShapeContent({
   setSegmentSelection,
   setVertexSel,
   setPolylinePoints,
-  viewportScale,
 }: PolylineShapeContentProps) {
+  const viewportScale = useContext(RaceLineZoom);
   const waypointDragSessionRef = useRef<{
     cleanup: (() => void) | null;
     hasMoved: boolean;
@@ -94,7 +109,8 @@ export function PolylineShapeContent({
     lastResolved: Vector2d;
     latestClient: { x: number; y: number } | null;
     offset: Vector2d;
-    sourcePoints: PolylinePoint[];
+    pull: boolean;
+    flow: ReturnType<typeof prepareFlow>;
     stage: KonvaStage;
     touchIdentifier: number | null;
   } | null>(null);
@@ -123,25 +139,10 @@ export function PolylineShapeContent({
     () => getPolylineSmoothPointsPx(path, designPpm),
     [designPpm, path]
   );
-  const waypointRadius = Math.max(4, m2px(0.08, designPpm));
-  const waypointDesktopHitRadius = Math.max(10, waypointRadius * 2.35);
-  const waypointTouchRadius = isMobile
-    ? Math.max(22, waypointRadius * 3.6)
-    : waypointRadius;
-  const buildPreviewPoints = useCallback(
-    (points: PolylinePoint[], index: number, resolved: Vector2d) =>
-      points.map((candidate, candidateIndex) =>
-        candidateIndex === index
-          ? {
-              ...candidate,
-              x: px2m(resolved.x, designPpm),
-              y: px2m(resolved.y, designPpm),
-            }
-          : candidate
-      ),
-    [designPpm]
-  );
-
+  // Position handles in track coordinates but size them in screen pixels.
+  const handleScale = 1 / viewportScale;
+  const [target, setTarget] = useState<Insertion | null>(null);
+  const inserted = useRef(false);
   const clientToStagePoint = useCallback(
     (stage: KonvaStage, client: { x: number; y: number }) => {
       const stageBox = stage.container().getBoundingClientRect();
@@ -167,6 +168,34 @@ export function PolylineShapeContent({
     const hasPhysicallyMoved =
       Math.abs(session.latestClient.x - session.initialClient.x) > 3 ||
       Math.abs(session.latestClient.y - session.initialClient.y) > 3;
+    if (session.pull) {
+      if (
+        !session.hasMoved &&
+        Math.hypot(
+          session.latestClient.x - session.initialClient.x,
+          session.latestClient.y - session.initialClient.y
+        ) < (session.touchIdentifier === null ? 5 : 8)
+      )
+        return;
+      if (
+        session.hasMoved &&
+        session.lastResolved.x === rawPosition.x &&
+        session.lastResolved.y === rawPosition.y
+      )
+        return;
+      session.lastResolved = rawPosition;
+      session.hasMoved = true;
+      inserted.current = true;
+      setTarget(null);
+      const points = session.flow.apply(
+        (rawPosition.x - session.initialPointPx.x) / designPpm,
+        (rawPosition.y - session.initialPointPx.y) / designPpm
+      );
+      useEditor
+        .getState()
+        .setLiveShapePatch(path.id, { kind: "polyline", points });
+      return;
+    }
     const resolved = resolveWaypointDragPosition(
       rawPosition,
       hasPhysicallyMoved && dragSnapRef.current,
@@ -186,10 +215,9 @@ export function PolylineShapeContent({
       Math.abs(rawPosition.x - resolved.x) > 0.5 ||
       Math.abs(rawPosition.y - resolved.y) > 0.5;
     setDragSnapPreview(isSnapping ? resolved : null);
-    const points = buildPreviewPoints(
-      session.sourcePoints,
-      session.idx,
-      resolved
+    const points = session.flow.apply(
+      (resolved.x - session.initialPointPx.x) / designPpm,
+      (resolved.y - session.initialPointPx.y) / designPpm
     );
     const editor = useEditor.getState();
     const snap = dragSnapRef.current
@@ -198,13 +226,15 @@ export function PolylineShapeContent({
           Object.values(editor.track.design.shapeById)
         )
       : null;
-    if (snap) points[session.idx].z = snap.z;
+    if (snap && points[session.idx] !== path.points[session.idx])
+      points[session.idx].z = snap.z;
     editor.setLiveShapePatch(path.id, { kind: "polyline", points });
   }, [
-    buildPreviewPoints,
+    designPpm,
     clientToStagePoint,
     dragSnapRef,
     path.id,
+    path.points,
     resolveWaypointDragPosition,
     setDragSnapPreview,
   ]);
@@ -238,7 +268,9 @@ export function PolylineShapeContent({
       snapEnabled,
       stage,
       touchIdentifier,
+      hit,
     }: {
+      hit?: Insertion;
       client: { x: number; y: number };
       index: number;
       pointPx: Vector2d;
@@ -261,7 +293,8 @@ export function PolylineShapeContent({
           x: pointPx.x - pointer.x,
           y: pointPx.y - pointer.y,
         },
-        sourcePoints: path.points.map((point) => ({ ...point })),
+        pull: !!hit,
+        flow: prepareFlow(path, index, hit ? "line" : "point", hit?.point),
         stage,
         touchIdentifier,
       };
@@ -286,7 +319,9 @@ export function PolylineShapeContent({
         updateLatestClient({ x: event.clientX, y: event.clientY });
       };
 
-      const handleMouseUp = () => {
+      const handleMouseUp = (e: MouseEvent) => {
+        updateLatestClient({ x: e.clientX, y: e.clientY });
+        applyWaypointDragFrame();
         stopWaypointDrag(true);
       };
 
@@ -294,7 +329,7 @@ export function PolylineShapeContent({
         const session = waypointDragSessionRef.current;
         if (!session) return;
         if (event.touches.length !== 1) {
-          stopWaypointDrag(true);
+          stopWaypointDrag(false);
           return;
         }
         const touch = Array.from(event.touches).find(
@@ -312,6 +347,7 @@ export function PolylineShapeContent({
           (touch) => touch.identifier === session.touchIdentifier
         );
         if (didEnd) {
+          applyWaypointDragFrame();
           stopWaypointDrag(true);
         }
       };
@@ -348,7 +384,7 @@ export function PolylineShapeContent({
       applyWaypointDragFrame,
       clientToStagePoint,
       dragSnapRef,
-      path.points,
+      path,
       setDragSnapPreview,
       stopWaypointDrag,
     ]
@@ -370,9 +406,7 @@ export function PolylineShapeContent({
     setVertexSel(null);
   };
 
-  const [target, setTarget] = useState<Insertion | null>(null);
   const timer = useRef<number | null>(null);
-  const inserted = useRef(false);
   const down = useRef<Vector2d | null>(null);
   const cancelHold = useCallback(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -458,6 +492,36 @@ export function PolylineShapeContent({
     ]
   );
 
+  function pull(
+    event: KonvaEventObject<MouseEvent | TouchEvent>,
+    hit: Insertion,
+    source: Touch | MouseEvent
+  ) {
+    const stage = event.target.getStage();
+    const i = hit.segmentIndex;
+    if (
+      !stage ||
+      isTurn(path.points[i]) ||
+      isTurn(path.points[(i + 1) % path.points.length])
+    )
+      return;
+    startWaypointDrag({
+      stage,
+      client: { x: source.clientX, y: source.clientY },
+      pointPx: { x: hit.point.x * designPpm, y: hit.point.y * designPpm },
+      index: i,
+      hit,
+      snapEnabled: false,
+      touchIdentifier: "identifier" in source ? source.identifier : null,
+    });
+  }
+  const original = useEditor((state) =>
+    isSelected ? state.track.design.shapeById[path.id] : undefined
+  );
+  const before =
+    original?.kind === "polyline" && original.points !== path.points
+      ? getPolylineSmoothSegmentPointsPx(original, designPpm)
+      : null;
   if (!pointsPxMemo.length) return null;
 
   const palette = raceLinePalette(path);
@@ -479,6 +543,10 @@ export function PolylineShapeContent({
             isMobile
               ? undefined
               : (event) => {
+                  if (event.evt.button === 0) {
+                    const hit = insertionAt(event);
+                    if (hit) pull(event, hit, event.evt);
+                  }
                   down.current = target
                     ? { x: event.evt.clientX, y: event.evt.clientY }
                     : null;
@@ -497,6 +565,7 @@ export function PolylineShapeContent({
               ? undefined
               : (event) => {
                   if (event.evt.button !== 0) return;
+                  if (waypointDragSessionRef.current?.hasMoved) return;
                   const start = down.current;
                   down.current = null;
                   if (
@@ -522,13 +591,16 @@ export function PolylineShapeContent({
             }
             const hit = insertionAt(event);
             if (!hit) return;
-            event.cancelBubble = true;
+            handlePathSelect(event);
             cancelHold();
+            pull(event, hit, event.evt.touches[0]);
             window.addEventListener("touchend", cancelHold, {
               once: true,
               capture: true,
             });
             timer.current = window.setTimeout(() => {
+              if (waypointDragSessionRef.current?.hasMoved) return;
+              stopWaypointDrag(false);
               inserted.current = true;
               insert(hit);
             }, 480);
@@ -552,13 +624,35 @@ export function PolylineShapeContent({
         <Line
           points={displayPts}
           stroke="#3b82f6"
-          strokeWidth={strokePx + 4}
+          strokeWidth={strokePx + 4 * handleScale}
           lineCap="round"
           lineJoin="round"
           opacity={0.3}
           listening={false}
         />
       )}
+      {before &&
+        getPolylineSmoothSegmentPointsPx(path, designPpm).map((seg, i) =>
+          before[i] &&
+          seg.some(
+            (x, j) => Math.abs(x - before[i][j]) * viewportScale > 0.5
+          ) ? (
+            <Group key={i} listening={false}>
+              <Line
+                points={before[i]}
+                stroke="#8155bf"
+                dash={[5 / viewportScale, 4 / viewportScale]}
+                strokeWidth={1.6 / viewportScale}
+              />
+              <Line
+                points={seg}
+                stroke="#9246ef"
+                opacity={0.24}
+                strokeWidth={strokePx + 10 / viewportScale}
+              />
+            </Group>
+          ) : null
+        )}
       <HeightRaceLine
         path={path}
         ppm={designPpm}
@@ -569,16 +663,10 @@ export function PolylineShapeContent({
           listening={false}
           x={target.point.x * designPpm}
           y={target.point.y * designPpm}
-          scaleX={1 / viewportScale}
-          scaleY={1 / viewportScale}
+          scaleX={handleScale}
+          scaleY={handleScale}
         >
-          <Circle
-            radius={10}
-            stroke="#fff"
-            fill="#172033"
-            dash={[3, 2]}
-            strokeWidth={1.5}
-          />
+          <Circle radius={9} stroke="#fff" fill="#2465f5" strokeWidth={1.5} />
           <Line stroke="#fff" strokeWidth={1.6} points={[-5, 0, 5, 0]} />
           <Line stroke="#fff" strokeWidth={1.6} points={[0, -5, 0, 5]} />
         </Group>
@@ -586,40 +674,34 @@ export function PolylineShapeContent({
       {canSelectPath &&
         isMobile &&
         selectedSegmentIndex !== null &&
-        selectedSegmentPoint &&
-        (() => {
-          const mx = m2px(selectedSegmentPoint.x, designPpm);
-          const my = m2px(selectedSegmentPoint.y, designPpm);
-          return (
-            <Group listening={false}>
-              <Circle
-                x={mx}
-                y={my}
-                radius={Math.max(9, waypointRadius * 2.2)}
-                fill="#3b82f6"
-                opacity={0.18}
-              />
-              <Circle
-                x={mx}
-                y={my}
-                radius={Math.max(5.5, waypointRadius * 1.2)}
-                fill="#ffffff"
-                stroke="#3b82f6"
-                strokeWidth={1.5}
-                opacity={0.96}
-              />
-            </Group>
-          );
-        })()}
+        selectedSegmentPoint && (
+          <Group
+            listening={false}
+            x={m2px(selectedSegmentPoint.x, designPpm)}
+            y={m2px(selectedSegmentPoint.y, designPpm)}
+            scaleX={handleScale}
+            scaleY={handleScale}
+          >
+            <Circle radius={9} fill="#3b82f6" opacity={0.18} />
+            <Circle
+              radius={5.5}
+              fill="#ffffff"
+              stroke="#3b82f6"
+              strokeWidth={1.5}
+              opacity={0.96}
+            />
+          </Group>
+        )}
       {canSelectPath &&
         path.points.map((point, index) => {
           const x = m2px(point.x, designPpm);
           const y = m2px(point.y, designPpm);
-          const tint = palette(point.z ?? 0);
+
           const active =
             effectiveVertexSel &&
             effectiveVertexSel.shapeId === path.id &&
             effectiveVertexSel.idx === index;
+          const tint = active ? "#2465f5" : palette(point.z ?? 0);
           const hovered =
             hoveredWaypoint?.shapeId === path.id &&
             hoveredWaypoint.idx === index;
@@ -627,6 +709,7 @@ export function PolylineShapeContent({
           const handlePointerDown = (
             event: KonvaEventObject<MouseEvent | TouchEvent>
           ) => {
+            if ("button" in event.evt && event.evt.button !== 0) return;
             event.cancelBubble = true;
             setTarget(null);
             setSelection([path.id]);
@@ -665,36 +748,44 @@ export function PolylineShapeContent({
           return (
             <Group
               key={`${path.id}-vh-${index}`}
-              x={isMobile ? x : 0}
-              y={isMobile ? y : 0}
+              x={x}
+              y={y}
+              scaleX={handleScale}
+              scaleY={handleScale}
               onMouseDown={handlePointerDown}
               onTouchStart={handlePointerDown}
               onTap={(event) => {
                 event.cancelBubble = true;
               }}
             >
-              {(isMobile || allowInteraction) && (
+              <Circle
+                radius={isMobile ? 22 : 11}
+                fill="#000000"
+                opacity={0.001}
+              />
+              {isTurn(point) ? (
+                <Rect
+                  rotation={45}
+                  width={10}
+                  height={10}
+                  offsetX={5}
+                  offsetY={5}
+                  fill={active ? "#2465f5" : "white"}
+                  stroke={active ? "white" : "#2465f5"}
+                  strokeWidth={2}
+                  listening={false}
+                />
+              ) : (
                 <Circle
-                  x={isMobile ? 0 : x}
-                  y={isMobile ? 0 : y}
-                  radius={
-                    isMobile ? waypointTouchRadius : waypointDesktopHitRadius
-                  }
-                  fill="#000000"
-                  opacity={0.001}
+                  radius={active || hovered ? 6 : 4}
+                  shadowColor={active ? tint : undefined}
+                  shadowBlur={active ? 10 : 0}
+                  fill={active ? tint : "#fff"}
+                  stroke={active ? "#fff" : tint}
+                  strokeWidth={hovered ? 2.5 : 2}
+                  listening={!isMobile}
                 />
               )}
-              <Circle
-                x={isMobile ? 0 : x}
-                y={isMobile ? 0 : y}
-                radius={hovered ? waypointRadius * 1.6 : waypointRadius}
-                shadowColor={active ? tint : undefined}
-                shadowBlur={active ? 10 : 0}
-                fill={active ? tint : "#fff"}
-                stroke={active ? "#fff" : tint}
-                strokeWidth={hovered ? 2.5 : 2}
-                listening={!isMobile}
-              />
             </Group>
           );
         })}

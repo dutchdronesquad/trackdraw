@@ -262,6 +262,7 @@ function TrackShapeNodeComponent({
   return (
     <Group
       key={shape.id}
+      name={shape.kind === "polyline" ? "race-line" : undefined}
       ref={shapeRef}
       x={
         m2px(shape.kind === "polyline" ? 0 : shape.x, designPpm) +
@@ -406,7 +407,6 @@ function TrackShapeNodeComponent({
             setSegmentSelection={setSegmentSelection}
             setVertexSel={setVertexSel}
             setPolylinePoints={setPolylinePoints}
-            viewportScale={viewportScale}
           />
         )}
       </Group>

@@ -1,3 +1,5 @@
+import { fitRaceLine } from "@/lib/track/flow-fit";
+import { reverseFlow, splitFlow } from "@/lib/track/flow-segment";
 import { nanoid } from "nanoid";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import { getShapeGroupId } from "@/lib/track/shape-groups";
@@ -17,7 +19,7 @@ export type ArrangeShapesMode =
 function reversePolyline(path: PolylineShape): PolylineShape {
   return {
     ...path,
-    points: [...path.points].reverse(),
+    points: reverseFlow(path.points, path.closed),
   };
 }
 
@@ -97,6 +99,9 @@ function arePolylinePointsEqual(a: PolylinePoint[], b: PolylinePoint[]) {
     return (
       point.x === other.x &&
       point.y === other.y &&
+      point.turnRadius === other.turnRadius &&
+      point.flowGrip === other.flowGrip &&
+      point.flow === other.flow &&
       (point.z ?? 0) === (other.z ?? 0)
     );
   });
@@ -129,6 +134,8 @@ export function updatePolylinePoint(
     ...currentPoint,
     ...patch,
   };
+  if ("turnRadius" in patch || "x" in patch || "y" in patch)
+    shape.points = fitRaceLine(shape.points, shape.closed);
   return true;
 }
 
@@ -139,7 +146,8 @@ export function insertPolylinePoint(
 ) {
   if (!shape || shape.kind !== "polyline") return false;
   if (index < 0 || index > shape.points.length) return false;
-  shape.points.splice(index, 0, point);
+  shape.points.splice(index, 0, splitFlow(shape.points, index, point));
+  shape.points = fitRaceLine(shape.points, shape.closed);
   return true;
 }
 
@@ -147,7 +155,9 @@ export function removePolylinePoint(shape: Shape | undefined, index: number) {
   if (!shape || shape.kind !== "polyline") return false;
   if (shape.points.length <= 2) return false;
   if (index < 0 || index >= shape.points.length) return false;
+  if (index || shape.closed) delete shape.points.at(index - 1)!.flow;
   shape.points.splice(index, 1);
+  shape.points = fitRaceLine(shape.points, shape.closed);
   return true;
 }
 
@@ -156,13 +166,15 @@ export function appendPolylinePoint(
   point: PolylinePoint
 ) {
   if (!shape || shape.kind !== "polyline") return false;
+  if (shape.closed && shape.points.length) delete shape.points.at(-1)!.flow;
   shape.points.push(point);
+  shape.points = fitRaceLine(shape.points, shape.closed);
   return true;
 }
 
 export function reversePolylinePoints(shape: Shape | undefined) {
   if (!shape || shape.kind !== "polyline") return false;
-  shape.points.reverse();
+  shape.points = reverseFlow(shape.points, shape.closed);
   return true;
 }
 
@@ -393,6 +405,13 @@ export function joinPolylineShapes(
         Math.abs((point.z ?? 0) - (all[index - 1].z ?? 0)) > 0.001
     );
 
+    for (let i = 1; i < nextPoints.length; i++)
+      if (
+        nextPoints[i].flow &&
+        endpointDistance(nextPoints[i], nextPoints[i - 1]) <= 0.001 &&
+        Math.abs((nextPoints[i].z ?? 0) - (nextPoints[i - 1].z ?? 0)) <= 0.001
+      )
+        nextPoints[i - 1].flow = nextPoints[i].flow;
     merged = {
       ...merged,
       points: dedupedPoints,

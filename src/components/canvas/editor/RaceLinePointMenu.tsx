@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { useMemo, type RefObject } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
@@ -18,12 +18,13 @@ export function positionPointMenu(
   y: number,
   width: number,
   height: number,
-  rail: boolean
+  preferLeft: boolean
 ) {
   const w = element.offsetWidth,
     h = element.offsetHeight;
-  const left = rail ? (x + w + 24 <= width ? x + 20 : x - w - 20) : x - w / 2;
-  const top = rail ? y - h / 2 : y + h + 26 <= height ? y + 20 : y - h - 20;
+  const placeLeft = (preferLeft && x > w + 24) || x + w + 24 > width;
+  const left = placeLeft ? x - w - 20 : x + 20;
+  const top = y - h / 2;
   element.style.transform = `translate(${Math.round(Math.max(6, Math.min(width - w - 6, left)))}px,${Math.round(Math.max(6, Math.min(height - h - 6, top)))}px)`;
 }
 
@@ -31,19 +32,16 @@ type Props = {
   path: PolylineShape;
   idx: number;
   mobile: boolean;
-  anchor?: { x: number; y: number; width: number; height: number };
-  railRef?: RefObject<HTMLDivElement | null>;
+  railRef: RefObject<HTMLDivElement | null>;
   previous?: number;
 };
 export function RaceLinePointMenu({
   path,
   idx,
   mobile,
-  anchor,
   railRef,
   previous,
 }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
   const t = useTranslations("editor.raceLinePoint");
   const labels = useTranslations("shapes") as unknown as Translate;
   const { unitSystem } = useMeasurementUnitSystem();
@@ -69,18 +67,6 @@ export function RaceLinePointMenu({
   );
   const measure = (value: number) =>
     formatMeasurement(value, unitSystem, { precision: 2 });
-  useLayoutEffect(() => {
-    const node = ref.current;
-    if (!anchor || !node || mobile) return;
-    positionPointMenu(
-      node,
-      anchor.x,
-      anchor.y,
-      anchor.width,
-      anchor.height,
-      false
-    );
-  }, [anchor, mobile, obstacle]);
   if (!point || path.locked) return null;
   const change = (height: number) =>
     update(path.id, idx, { z: Math.max(0, +height.toFixed(2)) });
@@ -92,7 +78,7 @@ export function RaceLinePointMenu({
       {number} {obstacle.name || getShapeKindLabel(obstacle.kind, labels)}
     </div>
   );
-  const rail = railRef && (
+  const rail = (
     <div className="flex items-center gap-2 px-2 py-1">
       <div className="border-muted-foreground/50 relative my-2 h-24 w-7 border-l-2 text-[10px] tabular-nums">
         {Array.from({ length: 6 }, (_, i) => (
@@ -125,65 +111,64 @@ export function RaceLinePointMenu({
     </div>
   );
   const controls = (
-    <div className="flex items-center gap-1">
-      <Button
-        size="icon"
-        variant="ghost"
-        className={action}
-        aria-label={t("lower")}
-        disabled={z <= 0}
-        onClick={(e) => change(z - (e.shiftKey ? 0.5 : 0.1))}
-      >
-        <Minus />
-      </Button>
-      <span className="size-2 rounded-full" style={{ background: color }} />
-      <div className="w-14">
-        <MeasurementNum
-          key={idx}
-          valueMeters={z}
-          unitSystem={unitSystem}
-          ariaLabel={t("height")}
-          minMeters={0}
-          onChange={change}
-        />
+    <>
+      <div className="flex items-center gap-1">
+        <Button
+          size="icon"
+          variant="ghost"
+          className={action}
+          aria-label={t("lower")}
+          disabled={z <= 0}
+          onClick={(e) => change(z - (e.shiftKey ? 0.5 : 0.1))}
+        >
+          <Minus />
+        </Button>
+        <span className="size-2 rounded-full" style={{ background: color }} />
+        <div className="w-14">
+          <MeasurementNum
+            key={idx}
+            valueMeters={z}
+            unitSystem={unitSystem}
+            ariaLabel={t("height")}
+            minMeters={0}
+            onChange={change}
+          />
+        </div>
+        <span className="text-xs">{unitSystem === "metric" ? "m" : "ft"}</span>
+        <Button
+          size="icon"
+          variant="ghost"
+          className={action}
+          aria-label={t("raise")}
+          onClick={(e) => change(z + (e.shiftKey ? 0.5 : 0.1))}
+        >
+          <Plus />
+        </Button>
+        <div className="bg-border h-6 w-px" />
+        <Button
+          size="icon"
+          variant="ghost"
+          className={action + " text-destructive"}
+          aria-label={t("delete")}
+          disabled={path.points.length <= 2}
+          onClick={() => remove(path.id, idx)}
+        >
+          <Trash2 />
+        </Button>
       </div>
-      <span className="text-xs">{unitSystem === "metric" ? "m" : "ft"}</span>
-      <Button
-        size="icon"
-        variant="ghost"
-        className={action}
-        aria-label={t("raise")}
-        onClick={(e) => change(z + (e.shiftKey ? 0.5 : 0.1))}
-      >
-        <Plus />
-      </Button>
-      <div className="bg-border h-6 w-px" />
-      <Button
-        size="icon"
-        variant="ghost"
-        className={action + " text-destructive"}
-        aria-label={t("delete")}
-        disabled={path.points.length <= 2}
-        onClick={() => remove(path.id, idx)}
-      >
-        <Trash2 />
-      </Button>
-    </div>
+    </>
   );
   return (
     <>
-      {(!mobile || railRef) && (
-        <div
-          ref={railRef ?? ref}
-          className={surface + " absolute top-0 left-0 z-30 flex-col"}
-          role="group"
-          aria-label={t("label", { index: idx + 1 })}
-        >
-          {rail}
-          {!mobile && controls}
-          {!railRef && caption}
-        </div>
-      )}
+      <div
+        ref={railRef}
+        className={surface + " absolute top-0 left-0 z-30 flex-col"}
+        role="group"
+        aria-label={t("label", { index: idx + 1 })}
+      >
+        {rail}
+        {!mobile && controls}
+      </div>
       {mobile && (
         <div
           className={surface + " fixed left-1/2 z-30 -translate-x-1/2 flex-col"}
@@ -192,7 +177,6 @@ export function RaceLinePointMenu({
           aria-label={t("label", { index: idx + 1 })}
         >
           {controls}
-          {!railRef && caption}
         </div>
       )}
     </>

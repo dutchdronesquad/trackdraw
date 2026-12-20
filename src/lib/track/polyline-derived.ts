@@ -1,8 +1,10 @@
+import { hasFlow } from "./flow-segment";
+import { deriveTurns, isTurn } from "./turns";
 import {
   getPolyline2DPoints,
   smoothPolylinePointSegments,
   getPolylineSegment3DPoints,
-  getPolylineArrowMarkers,
+  arrowMarkersAlongCurve,
 } from "./geometry";
 import { getDesignShapes } from "./design";
 import type { PolylinePoint, PolylineShape, TrackDesign } from "../types";
@@ -68,24 +70,41 @@ export function getPolyline2DDerived(
     }
   }
 
+  const smoothSegmentPoints = smoothPolylinePointSegments(path.points, {
+    closed: path.closed ?? false,
+    samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
+  });
+  const hasTurns = path.points.some(isTurn) || path.points.some(hasFlow);
+  if (hasTurns && smoothSegmentPoints.length) {
+    totalLength2D = 0;
+    smoothSegmentPoints.forEach((segment, i) => {
+      for (let j = 1; j < segment.length; j++)
+        totalLength2D += distance2d(segment[j - 1], segment[j]);
+      if (elevationSamples[i + 1]) elevationSamples[i + 1].d = totalLength2D;
+    });
+  }
+  const smoothPoints =
+    hasTurns && smoothSegmentPoints.length
+      ? smoothSegmentPoints.flatMap((segment, i) =>
+          i ? segment.slice(1) : segment
+        )
+      : getPolyline2DPoints(path.points, {
+          closed: path.closed ?? false,
+          smooth: true,
+          samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
+        });
   const next: Cached2DPolylineMetrics = {
     arrowMarkers: path.showArrows
-      ? getPolylineArrowMarkers(path.points, path.arrowSpacing ?? 15, {
-          closed: path.closed ?? false,
-          samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
-        })
+      ? arrowMarkersAlongCurve(
+          smoothPoints,
+          path.arrowSpacing ?? 15,
+          path.closed ?? false
+        )
       : [],
     boundsByPpm: new Map(),
     elevationSamples,
-    smoothSegmentPoints: smoothPolylinePointSegments(path.points, {
-      closed: path.closed ?? false,
-      samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
-    }),
-    smoothPoints: getPolyline2DPoints(path.points, {
-      closed: path.closed ?? false,
-      smooth: true,
-      samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
-    }),
+    smoothSegmentPoints,
+    smoothPoints,
     smoothPxByPpm: new Map(),
     smoothSegmentPxByPpm: new Map(),
     totalLength2D,
@@ -191,6 +210,7 @@ export type RouteWarningKind =
   | "hairpin"
   | "close-points"
   | "spacing-shift"
+  | "turn-radius"
   | "rhythm-break";
 
 export interface RouteWarning {
@@ -394,6 +414,10 @@ export function getPolylineRouteWarnings(path: PolylineShape): RouteWarning[] {
   if (pts.length < 2) return [{ kind: "stub" }];
 
   const warnings: RouteWarning[] = [];
+  const turns = pts.some(isTurn) ? deriveTurns(pts, path.closed) : [];
+  turns.forEach((turn, waypointIndex) => {
+    if (turn?.clamped) warnings.push({ kind: "turn-radius", waypointIndex });
+  });
   const segmentLengths: number[] = [];
   const turnAnglesByWaypoint = new Map<number, number>();
   const maneuverSegmentIndexes = getManeuverSegmentIndexes(
@@ -445,6 +469,7 @@ export function getPolylineRouteWarnings(path: PolylineShape): RouteWarning[] {
         Math.acos(Math.max(-1, Math.min(1, cos))) * (180 / Math.PI);
       turnAnglesByWaypoint.set(i, angleDeg);
       if (
+        !turns[i] &&
         angleDeg < 45 &&
         !maneuverSegmentIndexes.has(i - 1) &&
         !maneuverSegmentIndexes.has(i)
@@ -537,6 +562,7 @@ export function getPolylineRouteWarningVisuals(
 }
 
 const ROUTE_WARNING_PRIORITY: Record<SegmentWarningKind, number> = {
+  "turn-radius": 6,
   hairpin: 1,
   "spacing-shift": 2,
   "rhythm-break": 3,
@@ -597,7 +623,11 @@ export function getPolylineRouteWarningSegmentVisuals(
       continue;
     }
 
-    if (warning.kind === "hairpin" || warning.kind === "rhythm-break") {
+    if (
+      warning.kind === "turn-radius" ||
+      warning.kind === "hairpin" ||
+      warning.kind === "rhythm-break"
+    ) {
       assignSegment(warning.waypointIndex - 1, warning.kind);
       assignSegment(warning.waypointIndex, warning.kind);
     }

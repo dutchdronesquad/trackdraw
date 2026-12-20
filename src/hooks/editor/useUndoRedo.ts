@@ -3,7 +3,7 @@ import { useSessionActions } from "@/store/actions";
 import { useEditor } from "@/store/editor";
 import { useStore } from "zustand";
 
-export function useUndoRedo() {
+export function useUndoRedo(shortcuts = true) {
   const { undo, redo, pastStates, futureStates } = useStore(useEditor.temporal);
   const { sanitizeHistoryState } = useSessionActions();
 
@@ -19,6 +19,7 @@ export function useUndoRedo() {
   );
 
   useEffect(() => {
+    if (!shortcuts) return;
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       const isInput =
@@ -41,7 +42,7 @@ export function useUndoRedo() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [redo, runHistoryStep, undo]);
+  }, [redo, runHistoryStep, shortcuts, undo]);
 
   return {
     undo: () => runHistoryStep(undo),

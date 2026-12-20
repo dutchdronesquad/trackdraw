@@ -1,4 +1,7 @@
-import { RaceLinePointMenu } from "./RaceLinePointMenu";
+import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
+import { PassageFeedback } from "./PassageFeedback";
+import { fitDraft } from "@/lib/track/flow-fit";
+import { WaypointEditor } from "./WaypointEditor";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
@@ -61,7 +64,7 @@ import {
   normalizeRotationDegrees,
 } from "@/lib/track/orientation";
 import type { PolylinePoint, PolylineShape, Shape } from "@/lib/types";
-import { distance2D, polylineLength } from "@/lib/track/geometry";
+import { distance2D } from "@/lib/track/geometry";
 import { findPolylineTarget } from "@/lib/canvas/polyline-targeting";
 import { getObstacleNumberMap } from "@/lib/track/obstacleNumbering";
 import {
@@ -88,7 +91,10 @@ import {
 } from "@/components/AppTooltip";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { RaceLineDrawingBar } from "./RaceLineDrawingBar";
-import { getPolylineSmoothPointsPx } from "@/lib/track/polyline-derived";
+import {
+  getPolylineSmoothPointsPx,
+  getPolylineTotalLength2D,
+} from "@/lib/track/polyline-derived";
 import {
   shouldCloseDraftLoop,
   getDraftCloseRadius,
@@ -361,6 +367,15 @@ const TrackCanvas = memo(
     const isDark = useTheme() === "dark";
     const drawing = !readOnly && activeTool === "polyline";
     const mobileLayout = useIsMobileLayout();
+    const draftSourcePath = useMemo(
+      () =>
+        draftSourceShapeId
+          ? ((shapeById[draftSourceShapeId] as PolylineShape | undefined) ??
+            null)
+          : null,
+      [draftSourceShapeId, shapeById]
+    );
+
     const draftLine = useMemo<PolylineShape>(
       () => ({
         kind: "polyline",
@@ -368,10 +383,10 @@ const TrackCanvas = memo(
         x: 0,
         y: 0,
         rotation: 0,
-        points: draftPath,
+        points: fitDraft(draftPath, draftForceClosed, draftSourcePath),
         closed: draftForceClosed,
       }),
-      [draftPath, draftForceClosed, draftSourceShapeId]
+      [draftPath, draftForceClosed, draftSourceShapeId, draftSourcePath]
     );
     const obstacleNumberMap = useMemo(() => {
       if (drawing)
@@ -419,15 +434,6 @@ const TrackCanvas = memo(
       }
       return `${selectedGroupCount} groups`;
     }, [hasGroupedSelection, selectedGroupCount, selectedShapes]);
-    const draftSourcePath = useMemo(
-      () =>
-        draftSourceShapeId
-          ? ((shapeById[draftSourceShapeId] as PolylineShape | undefined) ??
-            null)
-          : null,
-      [draftSourceShapeId, shapeById]
-    );
-
     useEffect(() => {
       selectionRef.current = selection;
     }, [selection]);
@@ -1253,11 +1259,11 @@ const TrackCanvas = memo(
           return;
         }
         const nextClosed = closed || draftForceClosed;
-        const points: PolylinePoint[] = draftPath.map((p) => ({
-          x: p.x,
-          y: p.y,
-          z: p.z ?? 0,
-        }));
+        const points: PolylinePoint[] = (
+          nextClosed === draftForceClosed
+            ? draftLine.points
+            : fitDraft(draftPath, nextClosed, draftSourcePath)
+        ).map((p) => ({ ...p, z: p.z ?? 0 }));
         const sourcePath = draftSourcePath;
         const id =
           sourcePath?.id ??
@@ -1289,6 +1295,7 @@ const TrackCanvas = memo(
       },
       [
         addShape,
+        draftLine.points,
         draftForceClosed,
         draftPath,
         draftSourcePath,
@@ -1531,14 +1538,7 @@ const TrackCanvas = memo(
     const draftPreviewSmoothPx = drawing
       ? getPolylineSmoothPointsPx(draftLine, design.field.ppm)
       : [];
-    const draftLength = useMemo(
-      () =>
-        polylineLength(draftPath) +
-        (draftForceClosed && draftPath.length > 2
-          ? distance2D(draftPath[0], draftPath[draftPath.length - 1])
-          : 0),
-      [draftForceClosed, draftPath]
-    );
+    const draftLength = getPolylineTotalLength2D(draftLine);
     const undoDraftPoint = useCallback(() => {
       setDraftForceClosed(false);
       setDraftPath((previous) => previous.slice(0, -1));
@@ -1556,11 +1556,7 @@ const TrackCanvas = memo(
         setDraftSourceShapeId(shape.id);
         setDraftForceClosed(Boolean(shape.closed));
         setDraftPath(
-          shape.points.map((point) => ({
-            x: point.x,
-            y: point.y,
-            z: point.z ?? 0,
-          }))
+          shape.points.map((point) => ({ ...point, z: point.z ?? 0 }))
         );
         setSelection([]);
         setVertexSel(null);
@@ -1739,12 +1735,9 @@ const TrackCanvas = memo(
         const shape = shapeById[polylineId];
         if (!shape || shape.kind !== "polyline") return;
         setDraftSourceShapeId(shape.id);
+        setDraftForceClosed(Boolean(shape.closed));
         setDraftPath(
-          shape.points.map((point) => ({
-            x: point.x,
-            y: point.y,
-            z: point.z ?? 0,
-          }))
+          shape.points.map((point) => ({ ...point, z: point.z ?? 0 }))
         );
         setSelection([]);
         setVertexSel(null);
@@ -1754,6 +1747,7 @@ const TrackCanvas = memo(
         shapeById,
         setActiveTool,
         setDraftPath,
+        setDraftForceClosed,
         setDraftSourceShapeId,
         setSelection,
         setVertexSel,
@@ -1774,7 +1768,7 @@ const TrackCanvas = memo(
     const shapeNodeViewportScale = isMobile ? stageTransform.scale : 1;
 
     // Memoize the shape nodes so that high-frequency local state changes
-    // (cursor position, snap target, stage transform) do not trigger O(n)
+    // (cursor position, snap target, panning) do not trigger O(n)
     // JSX re-creation and React reconciliation for every shape on every frame.
     const shapeNodes = useMemo(
       () => {
@@ -2111,7 +2105,9 @@ const TrackCanvas = memo(
 
               {/* Shapes layer */}
               <Layer>
-                {shapeNodes}
+                <RaceLineZoom.Provider value={stageTransform.scale}>
+                  {shapeNodes}
+                </RaceLineZoom.Provider>
                 {mobileShapeHitTargets}
                 {activeTool === "select" &&
                   !readOnly &&
@@ -2475,8 +2471,45 @@ const TrackCanvas = memo(
           </div>
         </ContextMenuTrigger>
 
+        {!drawing &&
+          singleSelectedShape?.kind === "polyline" &&
+          !singleSelectedShape.locked &&
+          displaySingleSelectedShape?.kind === "polyline" && (
+            <PassageFeedback
+              key={singleSelectedShape.id}
+              original={singleSelectedShape}
+              path={displaySingleSelectedShape}
+              shapes={shapeById}
+              scale={design.field.ppm * stageTransform.scale}
+              x={stageTransform.x}
+              y={stageTransform.y}
+              focus={(x, y) => {
+                const stage = stageRef.current;
+                if (!stage) return;
+                stage.position({
+                  x:
+                    viewportSize.width / 2 -
+                    x * design.field.ppm * stage.scaleX(),
+                  y:
+                    viewportSize.height / 2 -
+                    y * design.field.ppm * stage.scaleY(),
+                });
+                setManualView(true);
+                syncTransform();
+              }}
+            />
+          )}
         {menuPoint && pointPath && effectiveVertexSel && (
-          <RaceLinePointMenu
+          <WaypointEditor
+            key={pointPath.id + ":" + effectiveVertexSel.idx}
+            pixelsPerMeter={design.field.ppm * stageTransform.scale}
+            panBy={(dy) => {
+              const stage = stageRef.current;
+              if (!stage) return;
+              stage.y(stage.y() + dy);
+              setManualView(true);
+              syncTransform();
+            }}
             path={pointPath}
             idx={effectiveVertexSel.idx}
             mobile={mobileLayout}

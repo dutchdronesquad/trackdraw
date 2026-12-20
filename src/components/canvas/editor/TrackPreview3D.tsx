@@ -1,3 +1,4 @@
+import { deriveTurns } from "@/lib/track/turns";
 import { LineInsertion3D } from "./LineInsertion3D";
 import { RaceLinePointMenu, positionPointMenu } from "./RaceLinePointMenu";
 import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
@@ -335,9 +336,11 @@ export interface TrackPreview3DProps {
 
 function ProjectPointMenu({
   point,
+  center,
   element,
 }: {
   point: PolylinePoint;
+  center?: PolylinePoint;
   element: React.RefObject<HTMLDivElement | null>;
 }) {
   const projected = useMemo(() => new THREE.Vector3(), []);
@@ -348,6 +351,11 @@ function ProjectPointMenu({
       .set(point.x, (point.z ?? 0) + POLYLINE_3D_HEIGHT_OFFSET, point.y)
       .project(camera);
     const { x, y, z } = projected;
+    const preferLeft =
+      center &&
+      projected
+        .set(center.x, (center.z ?? 0) + POLYLINE_3D_HEIGHT_OFFSET, center.y)
+        .project(camera).x > x;
     menu.toggleAttribute(
       "hidden",
       Math.abs(z) > 1 || Math.abs(x) > 1 || Math.abs(y) > 1
@@ -359,7 +367,7 @@ function ProjectPointMenu({
         ((1 - y) * size.height) / 2,
         size.width,
         size.height,
-        true
+        Boolean(preferLeft)
       );
   });
   return null;
@@ -630,6 +638,13 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         ? vertex.idx
         : -1;
     const selectedPoint = displayLine?.points[index];
+    const center = useMemo(
+      () =>
+        displayLine && selectedPoint?.turnRadius
+          ? deriveTurns(displayLine.points, displayLine.closed)[index]?.center
+          : undefined,
+      [index, displayLine, selectedPoint]
+    );
     const startFlyThrough = useCallback(() => {
       setFlyMode(true);
       setPlaying(true);
@@ -729,7 +744,11 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           </FlagMotion>
 
           {selectedPoint && (
-            <ProjectPointMenu point={selectedPoint} element={railRef} />
+            <ProjectPointMenu
+              center={center}
+              point={selectedPoint}
+              element={railRef}
+            />
           )}
           {displayLine && !flyMode && !readOnly ? (
             <PolylineElevationHandles3D

@@ -131,7 +131,7 @@ export default function Header({
   const t = useTranslations("editor.header");
   const tToolbar = useTranslations("editor.toolbar");
   const resolvedTitle = title ?? t("untitledTitle");
-  const { undo, redo, canUndo, canRedo } = useUndoRedo();
+  const { undo, redo, canUndo, canRedo } = useUndoRedo(false);
   const theme = useTheme();
   const [showMobileAppMenu, setShowMobileAppMenu] = useState(false);
   const [accountOpen, handleAccountOpenChange] = useStudioDialog("account");

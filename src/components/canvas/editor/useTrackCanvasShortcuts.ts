@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from "react";
+import { useEditor } from "@/store/editor";
 import { toast } from "sonner";
 import { useHistorySession } from "@/hooks/account/useHistorySession";
 import { isPolylineShape } from "@/lib/track/shape-utils";
@@ -164,7 +165,7 @@ export function useTrackCanvasShortcuts({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (isTypingInInput(target)) return;
+      if (event.defaultPrevented || isTypingInInput(target)) return;
 
       const hasSelectedText =
         typeof window !== "undefined"
@@ -235,8 +236,20 @@ export function useTrackCanvasShortcuts({
         activeToolRef.current === "select"
       ) {
         event.preventDefault();
-        beginKeyboardBatch();
-        const step = event.altKey ? 0.1 : designFieldGridStepRef.current;
+        const vertex = effectiveVertexSelRef.current;
+        const waypoint =
+          vertex &&
+          selectionRef.current.length === 1 &&
+          selectionRef.current[0] === vertex.shapeId
+            ? vertex
+            : null;
+        const step = waypoint
+          ? event.shiftKey
+            ? 1
+            : 0.1
+          : event.altKey
+            ? 0.1
+            : designFieldGridStepRef.current;
         const dx =
           event.key === "ArrowLeft"
             ? -step
@@ -249,6 +262,18 @@ export function useTrackCanvasShortcuts({
             : event.key === "ArrowDown"
               ? step
               : 0;
+        if (waypoint) {
+          const editor = useEditor.getState();
+          const path = editor.track.design.shapeById[waypoint.shapeId];
+          const point = path?.kind === "polyline" && path.points[waypoint.idx];
+          if (point)
+            editor.updatePolylinePoint(waypoint.shapeId, waypoint.idx, {
+              x: point.x + dx,
+              y: point.y + dy,
+            });
+          return;
+        }
+        beginKeyboardBatch();
         nudgeShapes(selectionRef.current, dx, dy);
         return;
       }

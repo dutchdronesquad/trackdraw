@@ -1,6 +1,8 @@
+import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
+import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
-import { Plus, Trash2 } from "lucide-react";
+import { Circle, Diamond, Plus, Trash2 } from "lucide-react";
 import { useEditor } from "@/store/editor";
 import { Button } from "@/components/ui/button";
 import { MeasurementNum } from "@/components/inspector/shared";
@@ -53,6 +55,14 @@ export function RouteInspector({
   );
   const idx = vertex?.shapeId === shape.id ? vertex.idx : -1;
   const point = shape.points[idx];
+  const turns = useMemo(
+    () => deriveTurns(shape.points, shape.closed),
+    [shape.points, shape.closed]
+  );
+  const rows = [
+    ...profile.passages.map((p) => ({ d: p.d, passage: p })),
+    ...profile.handles.map((h, index) => ({ d: h.d, index })),
+  ].sort((a, b) => a.d - b.d);
   const next = shape.points[idx + 1] ?? (shape.closed ? shape.points[0] : null);
   const measure = (value: number) =>
     formatMeasurement(value, unitSystem, { precision: 1 });
@@ -112,13 +122,17 @@ export function RouteInspector({
               title={t("insertPointAfter")}
               aria-label={t("insertPointAfter")}
               onClick={() => {
-                if (next)
+                if (next) {
+                  const row = point.flow
+                    ? getPolyline2DDerived(shape).smoothSegmentPoints[idx]
+                    : undefined;
                   insertPolylinePoint(
                     shape.id,
                     idx + 1,
-                    getInsertedWaypointMidpoint(point, next)
+                    row?.[Math.floor(row.length / 2)] ??
+                      getInsertedWaypointMidpoint(point, next)
                   );
-                else
+                } else
                   appendPolylinePoint(shape.id, getNextAppendedWaypoint(point));
                 select({ shapeId: shape.id, idx: idx + 1 });
               }}
@@ -145,32 +159,66 @@ export function RouteInspector({
         <h4 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
           {t("route")}
         </h4>
-        {profile.passages.length === 0 && (
+        {rows.length === 0 && (
           <p className="text-muted-foreground text-xs">{t("empty")}</p>
         )}
-        {profile.passages.map(({ shape: obstacle, number, z }, i) => (
-          <Button
-            key={i}
-            variant="ghost"
-            className="h-10 w-full justify-start gap-2 rounded-none border-t px-0 text-xs lg:h-8"
-            onClick={() => setSelection([obstacle.id])}
-          >
-            <span className="bg-foreground text-background grid size-4 shrink-0 place-items-center rounded-full text-[10px]">
-              {number}
-            </span>
-            <span
-              className="size-2.5 shrink-0 rounded-xs border"
-              style={{ backgroundColor: obstacle.color ?? "#3b82f6" }}
-            />
-            <span className="truncate">
-              {obstacle.name?.trim() ||
-                getShapeKindLabel(obstacle.kind, labels)}
-            </span>
-            <span className="text-muted-foreground ml-auto font-mono">
-              {measure(z)}
-            </span>
-          </Button>
-        ))}
+        {rows.map((row, i) => {
+          if ("index" in row) {
+            const index = row.index,
+              turn = turns[index],
+              wp = shape.points[index],
+              Icon = isTurn(wp) ? Diamond : Circle;
+            return (
+              <Button
+                key={"waypoint-" + index}
+                variant="ghost"
+                className="h-auto min-h-9 w-full justify-start gap-2 rounded-none border-t px-0 text-xs aria-pressed:bg-blue-500/15"
+                aria-pressed={idx === index}
+                onClick={() => select({ shapeId: shape.id, idx: index })}
+              >
+                <Icon className="size-4 text-[#2465f5]" />
+                {t("waypoint")} {index + 1}
+                <span className="ml-auto text-right font-mono">
+                  {isTurn(wp) && (
+                    <span className="mr-3 text-blue-600 dark:text-blue-400">
+                      R {measure(wp.turnRadius!)}
+                    </span>
+                  )}{" "}
+                  {measure(wp.z ?? 0)}
+                  {turn?.clamped && (
+                    <span className="block font-sans text-amber-600 dark:text-amber-400">
+                      {t("turnLimited", { radius: measure(turn.radius) })}
+                    </span>
+                  )}
+                </span>
+              </Button>
+            );
+          }
+          const { shape: obstacle, number, z } = row.passage;
+          return (
+            <Button
+              key={i}
+              variant="ghost"
+              className="h-10 w-full justify-start gap-2 rounded-none border-t px-0 text-xs aria-pressed:bg-blue-500/15 lg:h-8"
+              onClick={() => setSelection([obstacle.id])}
+            >
+              <span className="bg-foreground text-background grid size-4 shrink-0 place-items-center rounded-full text-[10px]">
+                {number}
+              </span>
+              <span
+                className="size-2.5 shrink-0 rounded-xs border"
+                style={{ backgroundColor: obstacle.color ?? "#3b82f6" }}
+              />
+              <span className="truncate">
+                {obstacle.name?.trim() ||
+                  getShapeKindLabel(obstacle.kind, labels)}
+              </span>
+              <span className="text-muted-foreground ml-auto font-mono">
+                {measure(z)}
+              </span>
+            </Button>
+          );
+        })}
       </div>
     </>
   );

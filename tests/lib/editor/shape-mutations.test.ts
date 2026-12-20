@@ -126,8 +126,8 @@ describe("shape mutations", () => {
 
     expect(insertPolylinePoint(polyline, 2, { x: 4, y: 0, z: 0 })).toBe(true);
     expect(polyline.points).toEqual([
-      { x: 0, y: 0, z: 0 },
-      { x: 2, y: 0, z: 1 },
+      { x: 0, y: 0, z: 0, flow: expect.any(Array) },
+      { x: 2, y: 0, z: 1, flow: expect.any(Array) },
       { x: 4, y: 0, z: 0 },
     ]);
   });

@@ -25,7 +25,12 @@ it.each([true, false])(
     const path = useEditor.getState().track.design.shapeById[id];
     if (path.kind !== "polyline") throw new Error();
     const view = render(
-      <RaceLinePointMenu mobile={mobile} path={path} idx={1} />
+      <RaceLinePointMenu
+        railRef={{ current: null }}
+        mobile={mobile}
+        path={path}
+        idx={1}
+      />
     );
     expect(
       (
@@ -43,6 +48,7 @@ it.each([true, false])(
     expectPastStatesCount(1);
     view.rerender(
       <RaceLinePointMenu
+        railRef={{ current: null }}
         mobile={mobile}
         path={{ ...path, locked: true }}
         idx={1}
