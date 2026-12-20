@@ -49,9 +49,12 @@ Screens matching the v11 controls merged in #1249 and the drawing and insertion 
 - On desktop a solid blue plus (9 px) follows the pointer on the line. Clicking it inserts a waypoint; dragging the line bends it without adding one. Waypoints and grips win over the line.
 - The purple grip shapes an Auto waypoint on both sides; the blue grip belongs to a fixed radius.
 - On touch the first tap shows the plus (15 px, 44 px target), a second tap inserts, dragging the plus bends and dragging the line pans. There is no long press.
+- The next leg shows its length and height as two separate labels, without a middle dot. Hovering the last point shows a Finish label, like Close loop on the first point.
+- Continuing a route on a phone goes through the Draw route tool; there is no separate pencil button.
 
 | Topic                      | Issue        | Screens                                                                     |
 | -------------------------- | ------------ | --------------------------------------------------------------------------- |
 | Drawing with drag-to-round | #1254        | `v11-desktop-draw-*`, `v11-phone-draw-*`, `v11-states-draw-*`               |
 | Insert plus and bending    | #1250        | `v11-desktop-edit-plus-*`, `v11-phone-edit-tap-plus-*`, `v11-states-edit-*` |
 | Touch on phones            | #1250, #1255 | `v11-states-touch-*`, `v11-phone-*`                                         |
+| Waypoint grips in the hall | #1249        | `v11-desktop-hall-turns-*`, `v11-phone-hall-turns-*`                        |
