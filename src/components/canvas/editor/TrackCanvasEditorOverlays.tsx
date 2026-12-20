@@ -11,7 +11,13 @@ interface TrackCanvasEditorOverlaysProps {
   designPpm: number;
   draftCloseTarget: { x: number; y: number } | null;
   draftPointsPx: number[];
-  ghost: { x: number; y: number; label: string } | null;
+  ghost: {
+    x: number;
+    y: number;
+    label: string;
+    radius?: number;
+    aligned?: boolean;
+  } | null;
   viewportScale: number;
   rightEdge: number;
   bottomEdge: number;
@@ -156,12 +162,38 @@ export default function TrackCanvasEditorOverlays({
           )}
           {ghost && lastX !== undefined && lastY !== undefined && (
             <>
+              {ghost.radius && (
+                <Circle
+                  x={ghost.x}
+                  y={ghost.y}
+                  radius={ghost.radius}
+                  stroke="#2465f5"
+                  dash={[4 * scale, 3 * scale]}
+                  strokeWidth={1.5 * scale}
+                />
+              )}
+              {ghost.aligned && (
+                <Line
+                  points={[lastX, lastY, ghost.x, ghost.y]}
+                  stroke="#06b6d4"
+                  strokeWidth={3 * scale}
+                />
+              )}
               <Line
+                opacity={0.5}
                 points={[lastX, lastY, ghost.x, ghost.y]}
                 stroke="#2465f5"
                 dash={[5 * scale, 5 * scale]}
                 strokeWidth={1.6 * scale}
                 lineCap="round"
+              />
+              <Circle
+                x={ghost.x}
+                y={ghost.y}
+                radius={4.5 * scale}
+                fill="#fff"
+                stroke="#2465f5"
+                strokeWidth={1.5 * scale}
               />
               <Group
                 x={
@@ -173,7 +205,12 @@ export default function TrackCanvasEditorOverlays({
                 }
                 y={
                   ghost.y +
-                  (ghost.y + 34 * scale > bottomEdge ? -34 : 10) * scale
+                  (ghost.radius
+                    ? -42
+                    : ghost.y + 34 * scale > bottomEdge
+                      ? -34
+                      : 10) *
+                    scale
                 }
                 scaleX={scale}
                 scaleY={scale}

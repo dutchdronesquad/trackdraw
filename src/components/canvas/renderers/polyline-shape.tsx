@@ -142,7 +142,7 @@ export function PolylineShapeContent({
   // Position handles in track coordinates but size them in screen pixels.
   const handleScale = 1 / viewportScale;
   const [target, setTarget] = useState<Insertion | null>(null);
-  const inserted = useRef(false);
+  const suppressLineTap = useRef(false);
   const clientToStagePoint = useCallback(
     (stage: KonvaStage, client: { x: number; y: number }) => {
       const stageBox = stage.container().getBoundingClientRect();
@@ -185,7 +185,7 @@ export function PolylineShapeContent({
         return;
       session.lastResolved = rawPosition;
       session.hasMoved = true;
-      inserted.current = true;
+      suppressLineTap.current = true;
       setTarget(null);
       const points = session.flow.apply(
         (rawPosition.x - session.initialPointPx.x) / designPpm,
@@ -251,6 +251,8 @@ export function PolylineShapeContent({
       setDragSnapPreview(null);
 
       if (!session?.hasMoved) return;
+      if (session.pull && session.touchIdentifier !== null)
+        useEditor.getState().setSegmentSelection(null);
       const editor = useEditor.getState();
       const patch = editor.ui.liveShapePatches[path.id];
       editor.clearLiveShapePatch(path.id);
@@ -406,14 +408,7 @@ export function PolylineShapeContent({
     setVertexSel(null);
   };
 
-  const timer = useRef<number | null>(null);
   const down = useRef<Vector2d | null>(null);
-  const cancelHold = useCallback(() => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-  }, []);
-  useEffect(() => cancelHold, [cancelHold, path]);
-
   const selectNearestSegment = useCallback(
     (pointer: Vector2d) =>
       nearestRaceLinePoint(path, {
@@ -439,8 +434,8 @@ export function PolylineShapeContent({
       (p) =>
         Math.hypot(p.x - hit.point.x, p.y - hit.point.y) *
           designPpm *
-          stage.scaleX() <
-        10
+          stage.scaleX() <=
+        (isMobile ? 22 : 11)
     );
     return nearHandle ? null : hit;
   }
@@ -535,6 +530,7 @@ export function PolylineShapeContent({
           points={displayPts}
           stroke="#000000"
           strokeWidth={selectionStrokePx}
+          name="race-line-segment"
           hitStrokeWidth={selectionStrokePx}
           opacity={0.001}
           lineCap="round"
@@ -584,39 +580,15 @@ export function PolylineShapeContent({
                 }
           }
           onTouchStart={(event) => {
-            inserted.current = false;
-            if (event.evt.touches.length !== 1) {
-              cancelHold();
-              return;
-            }
-            const hit = insertionAt(event);
-            if (!hit) return;
-            handlePathSelect(event);
-            cancelHold();
-            pull(event, hit, event.evt.touches[0]);
-            window.addEventListener("touchend", cancelHold, {
-              once: true,
-              capture: true,
-            });
-            timer.current = window.setTimeout(() => {
-              if (waypointDragSessionRef.current?.hasMoved) return;
-              stopWaypointDrag(false);
-              inserted.current = true;
-              insert(hit);
-            }, 480);
+            suppressLineTap.current = event.evt.touches.length !== 1;
           }}
-          onTouchMove={cancelHold}
-          onTouchCancel={cancelHold}
-          onTouchEnd={cancelHold}
+          onTouchMove={() => {
+            suppressLineTap.current = true;
+          }}
           onTap={(event) => {
-            if (inserted.current) {
-              event.cancelBubble = true;
-              inserted.current = false;
-              return;
-            }
-            handleSegmentSelection(event);
+            event.cancelBubble = true;
+            if (!suppressLineTap.current) handleSegmentSelection(event);
           }}
-
           onContextMenu={handlePathContextMenu}
         />
       )}
@@ -658,7 +630,7 @@ export function PolylineShapeContent({
         ppm={designPpm}
         viewportScale={viewportScale}
       />
-      {canSelectPath && target && (
+      {canSelectPath && !isMobile && target && (
         <Group
           listening={false}
           x={target.point.x * designPpm}
@@ -674,21 +646,63 @@ export function PolylineShapeContent({
       {canSelectPath &&
         isMobile &&
         selectedSegmentIndex !== null &&
-        selectedSegmentPoint && (
+        selectedSegmentPoint &&
+        isSelected &&
+        !path.points.some(
+          (p) =>
+            Math.hypot(
+              p.x - selectedSegmentPoint.x,
+              p.y - selectedSegmentPoint.y
+            ) *
+              designPpm *
+              viewportScale <=
+            22
+        ) && (
           <Group
-            listening={false}
             x={m2px(selectedSegmentPoint.x, designPpm)}
             y={m2px(selectedSegmentPoint.y, designPpm)}
             scaleX={handleScale}
             scaleY={handleScale}
+            onTouchStart={(event) => {
+              suppressLineTap.current = event.evt.touches.length !== 1;
+              if (suppressLineTap.current) return;
+              event.cancelBubble = true;
+              const hit = nearestRaceLinePoint(
+                path,
+                selectedSegmentPoint,
+                selectedSegmentIndex
+              );
+              if (hit) pull(event, hit, event.evt.touches[0]);
+            }}
+            onTap={(event) => {
+              event.cancelBubble = true;
+              if (suppressLineTap.current) return;
+              const hit = nearestRaceLinePoint(
+                path,
+                selectedSegmentPoint,
+                selectedSegmentIndex
+              );
+              if (hit) insert(hit);
+            }}
           >
-            <Circle radius={9} fill="#3b82f6" opacity={0.18} />
             <Circle
-              radius={5.5}
-              fill="#ffffff"
-              stroke="#3b82f6"
-              strokeWidth={1.5}
-              opacity={0.96}
+              radius={15}
+              hitStrokeWidth={14}
+              fill="#2465f5"
+              stroke="#fff"
+              strokeWidth={2}
+            />
+            <Line
+              listening={false}
+              stroke="#fff"
+              strokeWidth={2}
+              points={[-7, 0, 7, 0]}
+            />
+            <Line
+              listening={false}
+              stroke="#fff"
+              strokeWidth={2}
+              points={[0, -7, 0, 7]}
             />
           </Group>
         )}

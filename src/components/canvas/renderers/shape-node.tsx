@@ -328,6 +328,7 @@ function TrackShapeNodeComponent({
       onTouchStart={() => {
         if (
           !allowInteraction ||
+          shape.kind === "polyline" ||
           !isMobile ||
           mobileMultiSelectEnabled ||
           !onMobileMultiSelectStart
