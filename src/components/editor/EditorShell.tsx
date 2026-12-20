@@ -237,15 +237,6 @@ export default function EditorShell({
   const [showObstacleNumbers, setShowObstacleNumbers] = useState(readOnly);
   const [mobileMultiSelectEnabled, setMobileMultiSelectEnabled] =
     useState(false);
-  const [mobileDraftPathState, setMobileDraftPathState] = useState({
-    active: false,
-    canClose: false,
-    closed: false,
-    length: 0,
-    pointCount: 0,
-  });
-  const [mobilePathBuilderPinnedOpen, setMobilePathBuilderPinnedOpen] =
-    useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = usePersistentBoolean(
     SIDEBAR_COLLAPSED_STORAGE_KEY
   );
@@ -503,7 +494,6 @@ export default function EditorShell({
     resetSelectionState: () => {
       setSelection([]);
       setMobileMultiSelectEnabled(false);
-      setMobilePathBuilderPinnedOpen(false);
     },
     setActiveTool: setActiveEditorTool,
     fitCanvas: () => canvasRef.current?.fitToWindow(),
@@ -526,12 +516,6 @@ export default function EditorShell({
   }, [selection]);
 
   useEffect(() => {
-    if (activeTool === "polyline" || mobileDraftPathState.active) return;
-    // oxlint-disable-next-line react/set-state-in-effect -- close the path builder after tool changes
-    setMobilePathBuilderPinnedOpen(false);
-  }, [activeTool, mobileDraftPathState.active]);
-
-  useEffect(() => {
     const id =
       activePlacementElementId[activeTool] ?? toolCatalogEntryIds[activeTool];
     if (!readOnly && id) usePlacementHistory.getState().remember(id);
@@ -551,7 +535,6 @@ export default function EditorShell({
     (tool: EditorTool, entryId: TrackElementCatalogId) => {
       setSelection([]);
       setMobileMultiSelectEnabled(false);
-      setMobilePathBuilderPinnedOpen(false);
       usePlacementHistory.getState().remember(entryId);
       setActivePlacementElementId(tool, entryId);
       setActiveTool(tool);
@@ -561,7 +544,6 @@ export default function EditorShell({
       setActivePlacementElementId,
       setActiveTool,
       setMobileMultiSelectEnabled,
-      setMobilePathBuilderPinnedOpen,
       setMobileToolsOpen,
       setSelection,
     ]
@@ -617,7 +599,6 @@ export default function EditorShell({
       const shape = targetId ? shapeById[targetId] : null;
       if (!shape || shape.kind !== "polyline" || shape.locked) return;
 
-      setMobilePathBuilderPinnedOpen(true);
       handleResumeSelectedPath(shape.id);
     },
     [handleResumeSelectedPath, selection, shapeById]
@@ -631,7 +612,6 @@ export default function EditorShell({
     (presetId: string) => {
       setSelection([]);
       setMobileMultiSelectEnabled(false);
-      setMobilePathBuilderPinnedOpen(false);
       setActivePresetId(presetId);
       setActiveTool("preset");
       setMobileToolsOpen(false);
@@ -790,7 +770,6 @@ export default function EditorShell({
             cursorPos={cursorPos}
             snapActive={snapActive}
             onCursorChange={setCursorPos}
-            onDraftPathStateChange={setMobileDraftPathState}
             onSnapChange={setSnapActive}
             onMobileMultiSelectStart={handleMobileMultiSelectStart}
             onFlyModeChange={setMobileFlyModeActive}
@@ -814,12 +793,7 @@ export default function EditorShell({
             activeTool={activeTool}
             activePlacementElementId={activePlacementElementId}
             activePresetLabel={activePresetLabel}
-            draftPathActive={mobileDraftPathState.active}
-            draftPathClosed={mobileDraftPathState.closed}
-            draftPathLength={mobileDraftPathState.length}
-            draftPathPointCount={mobileDraftPathState.pointCount}
             hasPath={hasPath}
-            pathBuilderPinnedOpen={mobilePathBuilderPinnedOpen}
             mobileInspectorOpen={mobileInspectorOpen}
             mobileToolsOpen={mobileToolsOpen}
             mobileViewOpen={mobileViewOpen}
@@ -862,16 +836,6 @@ export default function EditorShell({
               if (tab === "3d") preview3DRef.current?.fitCourse();
               else canvasRef.current?.fitToWindow();
             }}
-            onCancelPath={() => {
-              canvasRef.current?.cancelDraftPath();
-              setMobilePathBuilderPinnedOpen(false);
-              setActiveTool("select");
-            }}
-            onCloseLoop={() => canvasRef.current?.closeDraftLoop()}
-            onFinishPath={() => {
-              canvasRef.current?.finishDraftPath(false);
-              setMobilePathBuilderPinnedOpen(false);
-            }}
             onOpenInspector={() => {
               setMobileToolsOpen(false);
               setMobileMultiSelectEnabled(false);
@@ -889,7 +853,6 @@ export default function EditorShell({
               setMobileToolsOpen(false);
               setMobileViewOpen(true);
             }}
-            onUndoPathPoint={() => canvasRef.current?.undoDraftPoint()}
             onDeleteSelection={() => {
               if (!selection.length) return;
               if (hasLockedSelection(selection, shapeById)) {
@@ -972,7 +935,6 @@ export default function EditorShell({
                 setPresetPickerOpen(true);
                 return;
               }
-              setMobilePathBuilderPinnedOpen(tool === "polyline");
               setActiveTool(tool);
               setMobileToolsOpen(false);
             }}
@@ -998,9 +960,6 @@ export default function EditorShell({
             }}
             onTabChange={(nextTab) => {
               handleTabChange(nextTab);
-              if (nextTab !== "2d") {
-                setMobilePathBuilderPinnedOpen(false);
-              }
               setMobileInspectorOpen(false);
               setMobileToolsOpen(false);
               setMobileViewOpen(false);

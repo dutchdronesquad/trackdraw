@@ -59,7 +59,7 @@ import {
   normalizeRotationDegrees,
 } from "@/lib/track/orientation";
 import type { PolylinePoint, PolylineShape, Shape } from "@/lib/types";
-import { distance2D, getPolyline2DPoints } from "@/lib/track/geometry";
+import { distance2D, polylineLength } from "@/lib/track/geometry";
 import { findPolylineTarget } from "@/lib/canvas/polyline-targeting";
 import { getObstacleNumberMap } from "@/lib/track/obstacleNumbering";
 import {
@@ -69,7 +69,11 @@ import {
 } from "@/lib/track/shape-groups";
 import { CanvasRuler, RULER_SIZE } from "@/components/canvas/CanvasRuler";
 import { useTheme } from "@/hooks/useTheme";
-import { useIsMobile, useIsTouchDevice } from "@/hooks/use-mobile";
+import {
+  useIsMobile,
+  useIsMobileLayout,
+  useIsTouchDevice,
+} from "@/hooks/use-mobile";
 import { useTranslations } from "use-intl";
 import {
   getShapeDisplayLabel,
@@ -81,7 +85,12 @@ import {
   TooltipTrigger,
 } from "@/components/AppTooltip";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { Kbd } from "@/components/ui/kbd";
+import { RaceLineDrawingBar } from "./RaceLineDrawingBar";
+import { getPolylineSmoothPointsPx } from "@/lib/track/polyline-derived";
+import {
+  shouldCloseDraftLoop,
+  getDraftCloseRadius,
+} from "@/lib/canvas/interaction-helpers";
 import type { ContextMenuData } from "@/components/canvas/editor/CanvasContextMenu";
 import { Scan } from "lucide-react";
 import { MobileShapeHitTarget } from "@/components/canvas/editor/MobileShapeHitTarget";
@@ -116,22 +125,11 @@ const TrackCanvasEditorOverlays = browserLazy(
 export interface TrackCanvasHandle {
   getStage: () => KonvaStage | null;
   fitToWindow: () => void;
-  closeDraftLoop: () => void;
-  finishDraftPath: (closeLoop?: boolean) => void;
-  cancelDraftPath: () => void;
-  undoDraftPoint: () => void;
   resumePolylineEditing: (shapeId: string) => void;
 }
 
 export interface TrackCanvasProps {
   onCursorChange?: (pos: { x: number; y: number } | null) => void;
-  onDraftPathStateChange?: (state: {
-    active: boolean;
-    canClose: boolean;
-    closed: boolean;
-    length: number;
-    pointCount: number;
-  }) => void;
   onSnapChange?: (active: boolean) => void;
   onMobileMultiSelectStart?: (shapeId: string) => void;
   mobileRulersEnabled?: boolean;
@@ -145,7 +143,6 @@ const TrackCanvas = memo(
   forwardRef<TrackCanvasHandle, TrackCanvasProps>(function TrackCanvas(
     {
       onCursorChange,
-      onDraftPathStateChange,
       onSnapChange,
       onMobileMultiSelectStart,
       mobileRulersEnabled = false,
@@ -354,10 +351,27 @@ const TrackCanvas = memo(
     const contextMenuHandledRef = useRef(false);
     const hasManualViewRef = useRef(false);
     const isDark = useTheme() === "dark";
-    const obstacleNumberMap = useMemo(
-      () => (showObstacleNumbers ? getObstacleNumberMap(design) : null),
-      [design, showObstacleNumbers]
+    const drawing = !readOnly && activeTool === "polyline";
+    const mobileLayout = useIsMobileLayout();
+    const draftLine = useMemo<PolylineShape>(
+      () => ({
+        kind: "polyline",
+        id: draftSourceShapeId ?? "",
+        x: 0,
+        y: 0,
+        rotation: 0,
+        points: draftPath,
+        closed: draftForceClosed,
+      }),
+      [draftPath, draftForceClosed, draftSourceShapeId]
     );
+    const obstacleNumberMap = useMemo(() => {
+      if (drawing)
+        return draftPath.length >= 2
+          ? getObstacleNumberMap(design, draftLine)
+          : null;
+      return showObstacleNumbers ? getObstacleNumberMap(design) : null;
+    }, [design, draftLine, draftPath.length, drawing, showObstacleNumbers]);
     const isNarrowViewport = useIsMobile();
     const isMobile = useIsTouchDevice();
     const showRulers = !isNarrowViewport || mobileRulersEnabled;
@@ -488,6 +502,7 @@ const TrackCanvas = memo(
       () => () => {
         if (syncFrameRef.current !== null) {
           window.cancelAnimationFrame(syncFrameRef.current);
+          syncFrameRef.current = null;
         }
         setMarqueeRect(null);
         setGroupDragPreview(null);
@@ -1264,8 +1279,8 @@ const TrackCanvas = memo(
       setDraftForceClosed(false);
       if (draftSourcePath) {
         setSelection([draftSourcePath.id]);
-        setActiveTool("select");
       }
+      setActiveTool("select");
       setDraftSourceShapeId(null);
     }, [
       draftSourcePath,
@@ -1463,123 +1478,49 @@ const TrackCanvas = memo(
       ]);
     }, [design.field.ppm, draftPath]);
 
-    const draftCloseTarget = useMemo(() => {
-      if (activeTool !== "polyline" || draftPath.length < 3 || !cursor) {
-        return null;
-      }
-
-      const candidate = snapTarget ?? cursor.snappedMeters;
-      const firstPoint = draftPath[0];
-      const closeRadius = Math.max(design.field.gridStep * 1.25, 0.9);
-
-      return distance2D(candidate, firstPoint) <= closeRadius
-        ? firstPoint
-        : null;
-    }, [activeTool, cursor, design.field.gridStep, draftPath, snapTarget]);
-
-    const draftPreviewPath = useMemo(() => {
-      if (!draftPath.length) return draftPath;
-
-      const previewPoints = [...draftPath];
-      if (activeTool === "polyline" && cursor) {
-        previewPoints.push({
-          x: draftForceClosed
-            ? draftPath[0].x
-            : (draftCloseTarget?.x ?? snapTarget?.x ?? cursor.snappedMeters.x),
-          y: draftForceClosed
-            ? draftPath[0].y
-            : (draftCloseTarget?.y ?? snapTarget?.y ?? cursor.snappedMeters.y),
-          z: draftPath.at(-1)?.z ?? 0,
-        });
-      }
-
-      return previewPoints;
-    }, [
-      activeTool,
-      cursor,
-      draftCloseTarget,
-      draftForceClosed,
+    const candidate =
+      drawing && cursor ? (snapTarget ?? cursor.snappedMeters) : null;
+    const draftCloseTarget = shouldCloseDraftLoop({
       draftPath,
-      snapTarget,
-    ]);
-
-    const draftPreviewSmoothPx = useMemo(() => {
-      if (draftPreviewPath.length < 2) return [];
-      return getPolyline2DPoints(draftPreviewPath, {
-        closed: Boolean(draftCloseTarget) || draftForceClosed,
-        smooth: true,
-      }).flatMap((point) => [
-        m2px(point.x, design.field.ppm),
-        m2px(point.y, design.field.ppm),
-      ]);
-    }, [
-      design.field.ppm,
-      draftCloseTarget,
-      draftForceClosed,
-      draftPreviewPath,
-    ]);
-
-    const draftLength = useMemo(() => {
-      if (draftPath.length < 2) return 0;
-      let total = 0;
-      for (let i = 1; i < draftPath.length; i++)
-        total += distance2D(draftPath[i - 1], draftPath[i]);
-      return total;
-    }, [draftPath]);
-
-    const draftLengthWithCursor = useMemo(() => {
-      if (activeTool !== "polyline" || !draftPath.length || !cursor)
-        return draftLength;
-      if (draftForceClosed && draftPath.length >= 2) {
-        return (
-          draftLength +
-          distance2D(draftPath[draftPath.length - 1], draftPath[0])
-        );
-      }
-      return (
-        draftLength +
-        distance2D(draftPath[draftPath.length - 1], {
-          x: cursor.snappedMeters.x,
-          y: cursor.snappedMeters.y,
-        })
-      );
-    }, [activeTool, cursor, draftForceClosed, draftLength, draftPath]);
-
-    useEffect(() => {
-      onDraftPathStateChange?.({
-        active: draftPath.length > 0 || activeTool === "polyline",
-        canClose: Boolean(draftCloseTarget) || draftForceClosed,
-        closed: draftForceClosed,
-        length: draftLengthWithCursor,
-        pointCount: draftPath.length,
-      });
-    }, [
-      activeTool,
-      draftCloseTarget,
-      draftForceClosed,
-      draftLengthWithCursor,
-      draftPath.length,
-      onDraftPathStateChange,
-    ]);
+      meters: candidate,
+      closeLoopRadiusMeters: getDraftCloseRadius(design.field.gridStep),
+    })
+      ? draftPath[0]
+      : null;
+    const end = draftCloseTarget ?? candidate;
+    const last = draftPath.at(-1);
+    const segmentLength = end && last ? distance2D(last, end) : 0;
+    const ghost =
+      end && segmentLength > 0.001
+        ? {
+            x: m2px(end.x, design.field.ppm),
+            y: m2px(end.y, design.field.ppm),
+            label: formatMeasurement(segmentLength, unitSystem, {
+              precision: 1,
+            }),
+          }
+        : null;
+    const draftPreviewSmoothPx = drawing
+      ? getPolylineSmoothPointsPx(draftLine, design.field.ppm)
+      : [];
+    const draftLength = useMemo(
+      () =>
+        polylineLength(draftPath) +
+        (draftForceClosed && draftPath.length > 2
+          ? distance2D(draftPath[0], draftPath[draftPath.length - 1])
+          : 0),
+      [draftForceClosed, draftPath]
+    );
+    const undoDraftPoint = useCallback(() => {
+      setDraftForceClosed(false);
+      setDraftPath((previous) => previous.slice(0, -1));
+    }, [setDraftForceClosed, setDraftPath]);
 
     useImperativeHandle(ref, () => ({
       getStage: () => stageRef.current,
       fitToWindow: () => {
         setManualView(false);
         fitFieldToViewport();
-      },
-      closeDraftLoop: () => {
-        if (draftPath.length < 3) return;
-        setDraftForceClosed(true);
-      },
-      finishDraftPath: (closeLoop = Boolean(draftCloseTarget)) =>
-        finalizePath(closeLoop),
-      cancelDraftPath,
-      undoDraftPoint: () => {
-        setDraftForceClosed(false);
-        setDraftPath((previous) =>
-          previous.slice(0, Math.max(0, previous.length - 1))
-        );
       },
       resumePolylineEditing: (shapeId: string) => {
         const shape = shapeById[shapeId];
@@ -2000,7 +1941,7 @@ const TrackCanvas = memo(
             rotateShapes={rotateShapes}
             selection={selection}
             setActiveTool={setActiveTool}
-            setDraftPath={setDraftPath}
+            undoDraftPoint={undoDraftPoint}
             setManualView={setManualView}
             setSelection={setSelection}
             setVertexSel={setVertexSel}
@@ -2019,62 +1960,24 @@ const TrackCanvas = memo(
             onTouchCancelCapture={clearMobilePathPointer}
             onTouchEndCapture={handleCanvasTouchEndCapture}
             onTouchStartCapture={handleCanvasTouchStartCapture}
-            style={{ cursor: cursorStyle, touchAction: "none" }}
+            style={{
+              cursor: cursorStyle,
+              touchAction: "none",
+              height:
+                drawing && mobileLayout
+                  ? "calc(100% - 9.5rem - env(safe-area-inset-bottom))"
+                  : undefined,
+            }}
           >
             <div
               className="border-border/60 bg-card/80 text-muted-foreground pointer-events-none absolute z-20 flex max-w-[min(32rem,calc(100vw-7rem))] flex-col gap-1 rounded-md border px-2 py-1 text-[11px] backdrop-blur"
               style={{
                 top: RULER_SIZE + 6,
                 left: RULER_SIZE + 6,
-                display: showDesktopCanvasChrome ? "flex" : "none",
+                display: showDesktopCanvasChrome && !drawing ? "flex" : "none",
               }}
             >
-              {draftPath.length > 0 ? (
-                <div className="text-foreground/80 flex flex-wrap items-center gap-1.5">
-                  <span className="bg-primary/8 text-primary rounded-full px-1.5 py-0.5 font-medium">
-                    {tCanvas("pathEditing")}
-                  </span>
-                  <span className="text-muted-foreground/60">
-                    {tCanvas("addPoints")}
-                  </span>
-                  <span className="text-border/80">·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Kbd className="bg-background/75 text-foreground/80 h-4 min-w-4 rounded-lg px-1 text-[10px] shadow-none">
-                      Enter
-                    </Kbd>
-                    <span className="text-muted-foreground/70">
-                      {tCanvas("finish")}
-                    </span>
-                  </span>
-                  <span className="text-border/80">·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Kbd className="bg-background/75 text-foreground/80 h-4 min-w-4 rounded-lg px-1 text-[10px] shadow-none">
-                      Esc
-                    </Kbd>
-                    <span className="text-muted-foreground/70">
-                      {tCanvas("cancel")}
-                    </span>
-                  </span>
-                  {draftCloseTarget && (
-                    <>
-                      <span className="text-border/80">·</span>
-                      <span className="rounded-full bg-amber-500/12 px-1.5 py-0.5 text-amber-600 dark:text-amber-300">
-                        {tCanvas("connectEnds")}
-                      </span>
-                    </>
-                  )}
-                  {draftLengthWithCursor > 0 && (
-                    <>
-                      <span className="text-border/80">·</span>
-                      <span className="text-foreground/70 font-medium tabular-nums">
-                        {formatMeasurement(draftLengthWithCursor, unitSystem, {
-                          precision: 1,
-                        })}
-                      </span>
-                    </>
-                  )}
-                </div>
-              ) : (
+              {!drawing && (
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span>{fieldLabel}</span>
                   <span className="text-border">·</span>
@@ -2303,6 +2206,16 @@ const TrackCanvas = memo(
                   cursor={cursor}
                   designPpm={design.field.ppm}
                   draftCloseTarget={draftCloseTarget}
+                  ghost={ghost}
+                  rightEdge={
+                    (viewportSize.width - stageTransform.x) /
+                    stageTransform.scale
+                  }
+                  bottomEdge={
+                    (viewportSize.height - stageTransform.y) /
+                    stageTransform.scale
+                  }
+                  viewportScale={stageTransform.scale}
                   draftPointsPx={draftPointsPx}
                   draftPreviewSmoothPx={draftPreviewSmoothPx}
                   dragSnapPreview={dragSnapPreview}
@@ -2360,8 +2273,7 @@ const TrackCanvas = memo(
               ) : null}
 
               <Layer>
-                {showObstacleNumbers &&
-                  obstacleNumberMap &&
+                {obstacleNumberMap &&
                   designShapes
                     .filter((shape) => shape.id !== draftSourceShapeId)
                     .map((shape) => {
@@ -2374,8 +2286,14 @@ const TrackCanvas = memo(
                       );
                       if (!bounds) return null;
 
-                      const localX = bounds.x + bounds.width / 2;
-                      const localY = bounds.y - 16;
+                      // Keep the approach and exit clear while placing points.
+                      const gap = 16 / stageTransform.scale;
+                      const localX = drawing
+                        ? bounds.x - gap
+                        : bounds.x + bounds.width / 2;
+                      const localY = drawing
+                        ? bounds.y + bounds.height / 2
+                        : bounds.y - gap;
                       const radians = (shape.rotation * Math.PI) / 180;
                       const rotatedX =
                         localX * Math.cos(radians) - localY * Math.sin(radians);
@@ -2407,10 +2325,12 @@ const TrackCanvas = memo(
                         <Group
                           key={`obstacle-number-${shape.id}`}
                           listening={false}
+                          x={x}
+                          y={y}
+                          scaleX={1 / stageTransform.scale}
+                          scaleY={1 / stageTransform.scale}
                         >
                           <Circle
-                            x={x}
-                            y={y}
                             radius={10}
                             fill={
                               selectionIdSet.has(shape.id)
@@ -2426,8 +2346,8 @@ const TrackCanvas = memo(
                             opacity={0.96}
                           />
                           <Text
-                            x={x - 10}
-                            y={y - 9}
+                            x={-10}
+                            y={-9}
                             width={20}
                             height={20}
                             align="center"
@@ -2516,6 +2436,37 @@ const TrackCanvas = memo(
           </div>
         </ContextMenuTrigger>
 
+        {drawing && (
+          <div
+            className="pointer-events-none absolute inset-x-0 z-30 flex justify-center px-3"
+            style={{
+              bottom: mobileLayout
+                ? "calc(5.1rem + env(safe-area-inset-bottom))"
+                : "1.25rem",
+            }}
+          >
+            <div
+              className={
+                mobileLayout
+                  ? "pointer-events-auto w-full max-w-sm"
+                  : "pointer-events-auto"
+              }
+            >
+              <RaceLineDrawingBar
+                compact={mobileLayout || viewportSize.width < 460}
+                count={draftPath.length}
+                length={formatMeasurement(draftLength, unitSystem, {
+                  precision: 1,
+                })}
+                closed={draftForceClosed}
+                onUndo={undoDraftPoint}
+                onDone={() => finalizePath()}
+                onClose={() => finalizePath(true)}
+                onCancel={cancelDraftPath}
+              />
+            </div>
+          </div>
+        )}
         {contextMenu && (
           <CanvasContextMenuContent
             contextMenu={contextMenu}

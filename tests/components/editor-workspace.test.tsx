@@ -42,7 +42,6 @@ function Workspace({ tab }: { tab: EditorView }) {
       cursorPos={null}
       snapActive={false}
       onCursorChange={vi.fn()}
-      onDraftPathStateChange={vi.fn()}
       onSnapChange={vi.fn()}
       onMobileMultiSelectStart={vi.fn()}
       onFlyModeChange={vi.fn()}

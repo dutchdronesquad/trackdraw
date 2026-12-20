@@ -72,13 +72,6 @@ interface EditorWorkspaceProps {
   cursorPos: { x: number; y: number } | null;
   snapActive: boolean;
   onCursorChange: (pos: { x: number; y: number } | null) => void;
-  onDraftPathStateChange: (state: {
-    active: boolean;
-    canClose: boolean;
-    closed: boolean;
-    length: number;
-    pointCount: number;
-  }) => void;
   onSnapChange: (active: boolean) => void;
   onMobileMultiSelectStart: (shapeId: string) => void;
   onFlyModeChange: (active: boolean) => void;
@@ -101,7 +94,6 @@ export function EditorWorkspace({
   cursorPos,
   snapActive,
   onCursorChange,
-  onDraftPathStateChange,
   onSnapChange,
   onMobileMultiSelectStart,
   onFlyModeChange,
@@ -145,7 +137,6 @@ export function EditorWorkspace({
             <TrackCanvas
               ref={canvasRef}
               onCursorChange={onCursorChange}
-              onDraftPathStateChange={onDraftPathStateChange}
               onSnapChange={onSnapChange}
               onMobileMultiSelectStart={onMobileMultiSelectStart}
               mobileRulersEnabled={mobileRulersEnabled}

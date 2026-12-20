@@ -23,6 +23,14 @@
     "rotateLeft": "Rotate left",
     "rotateRight": "Rotate right"
   },
+  "drawingBar": {
+    "label": "Draw Race Line",
+    "undo": "Undo last point",
+    "points": "{count, plural, one {# point} other {# points}}",
+    "close": "Close loop",
+    "done": "Done",
+    "cancel": "Discard drawing"
+  },
   "canvasOverlay": {
     "pathEditing": "Path editing",
     "addPoints": "Add points",
