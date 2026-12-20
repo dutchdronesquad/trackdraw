@@ -40,6 +40,12 @@ Use [the research index](research/README.md) when locating a topic or checking i
 
 When moving a document between statuses, verify its scope against code and the active roadmap or PVA, update its index entry, and repair incoming and relative links. Record remaining scope explicitly; a shipped first slice does not complete every future idea in the document.
 
+### `design/`
+
+Exported design screens that issues and agents can reference. Each topic gets its own folder with a short README that maps screens to issues. Screens named `current` show today's behavior; the others are proposals, not shipped UI.
+
+- `race-line/` — Race Line authoring redesign (epic #1241)
+
 ### `deployment/`
 
 - `deployment-setup.md` — current runtime setup, environments, D1 databases, migrations, and local development workflow. Operational infrastructure details are kept outside this repository.
