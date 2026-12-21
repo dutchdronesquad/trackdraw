@@ -27,6 +27,8 @@ import {
 } from "@/components/canvas/preview3d/OrbitCamera";
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
 import { useOutdoorQuality } from "@/store/presentation";
+import { ObstacleNumbersVisible } from "@/components/canvas/preview3d/items/RaceLineElevation";
+import { ObstacleNumbers3D } from "./ObstacleNumbers3D";
 import { PreviewViewControl } from "@/components/canvas/preview3d/presentation-control";
 import { GroundMarkers3D } from "@/components/canvas/preview3d/GroundMarkers3D";
 import { useGroundMarkerPreview } from "@/components/canvas/preview3d/ground-marker-controls";
@@ -326,6 +328,7 @@ export interface TrackPreview3DProps {
   onFlyModeChange?: (active: boolean) => void;
   readOnly?: boolean;
   syncSplitView?: boolean;
+  showObstacleNumbers?: boolean;
 }
 
 const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
@@ -335,6 +338,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       onFlyModeChange,
       readOnly = false,
       syncSplitView = false,
+      showObstacleNumbers = false,
     }: TrackPreview3DProps,
     ref
   ) {
@@ -615,7 +619,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     return (
       <div
         ref={containerRef}
-        className="relative h-full w-full"
+        className="@container/preview relative h-full w-full"
         style={{
           background: t.bg,
           overscrollBehaviorX: "none",
@@ -654,56 +658,61 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             <GroundMarkers3D markers={groundMarkers.preview.markers} />
           ) : null}
 
-          <FlagMotion playing={active && (!flyMode || playing)}>
-            {shapes.map((shape) => (
-              <Suspense key={shape.id} fallback={null}>
-                {shape.id === displayLine?.id &&
-                displayLine &&
-                !readOnly &&
-                !flyMode &&
-                !elevationDrag ? (
-                  <LineInsertion3D path={displayLine}>
+          {active && !flyMode && showObstacleNumbers && (
+            <ObstacleNumbers3D shapes={shapes} draft={draft} />
+          )}
+          <ObstacleNumbersVisible value={showObstacleNumbers && !flyMode}>
+            <FlagMotion playing={active && (!flyMode || playing)}>
+              {shapes.map((shape) => (
+                <Suspense key={shape.id} fallback={null}>
+                  {shape.id === displayLine?.id &&
+                  displayLine &&
+                  !readOnly &&
+                  !flyMode &&
+                  !elevationDrag ? (
+                    <LineInsertion3D path={displayLine}>
+                      <MemoShape3D
+                        shape={displayLine}
+                        theme={t}
+                        isSelected
+                        onSelect={handleShapeSelect}
+                      />
+                    </LineInsertion3D>
+                  ) : (
                     <MemoShape3D
-                      shape={displayLine}
-                      theme={t}
-                      isSelected
+                      isSelected={selectedIdSet.has(shape.id)}
                       onSelect={handleShapeSelect}
+                      theme={t}
+                      shape={
+                        elevationDrag?.shapeId === shape.id && previewPolyline
+                          ? previewPolyline
+                          : shape
+                      }
+                      outerRef={
+                        rotationDrag?.shapeId === shape.id
+                          ? dragRotationGroupRef
+                          : undefined
+                      }
+                      tiltDragRef={
+                        tiltDrag?.shapeId === shape.id
+                          ? tiltDragValueRef
+                          : undefined
+                      }
+                      elevationOverrideRef={
+                        ladderElevationDrag?.shapeId === shape.id
+                          ? ladderElevationDragValueRef
+                          : towerElevationDrag?.shapeId === shape.id
+                            ? towerElevationDragValueRef
+                            : diveGateElevationDrag?.shapeId === shape.id
+                              ? diveGateElevationDragValueRef
+                              : undefined
+                      }
                     />
-                  </LineInsertion3D>
-                ) : (
-                  <MemoShape3D
-                    isSelected={selectedIdSet.has(shape.id)}
-                    onSelect={handleShapeSelect}
-                    theme={t}
-                    shape={
-                      elevationDrag?.shapeId === shape.id && previewPolyline
-                        ? previewPolyline
-                        : shape
-                    }
-                    outerRef={
-                      rotationDrag?.shapeId === shape.id
-                        ? dragRotationGroupRef
-                        : undefined
-                    }
-                    tiltDragRef={
-                      tiltDrag?.shapeId === shape.id
-                        ? tiltDragValueRef
-                        : undefined
-                    }
-                    elevationOverrideRef={
-                      ladderElevationDrag?.shapeId === shape.id
-                        ? ladderElevationDragValueRef
-                        : towerElevationDrag?.shapeId === shape.id
-                          ? towerElevationDragValueRef
-                          : diveGateElevationDrag?.shapeId === shape.id
-                            ? diveGateElevationDragValueRef
-                            : undefined
-                    }
-                  />
-                )}
-              </Suspense>
-            ))}
-          </FlagMotion>
+                  )}
+                </Suspense>
+              ))}
+            </FlagMotion>
+          </ObstacleNumbersVisible>
 
           {displayLine && !flyMode && !readOnly ? (
             <PolylineElevationHandles3D
@@ -936,7 +945,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             onFrame={frameCamera}
           />
         )}
-        {!flyMode && <PreviewViewControl />}
+        {!flyMode && readOnly && <PreviewViewControl />}
 
         <FlyThroughControlsOverlay
           flyMode={flyMode}

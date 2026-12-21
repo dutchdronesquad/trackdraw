@@ -77,16 +77,30 @@ export function ThemeToggle({
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   if (segmented)
     return (
-      <div className="bg-muted flex gap-0.5 rounded-md p-0.5">
+      <div className="grid grid-cols-3 gap-2">
         {(["light", "dark", "system"] as const).map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={value === theme}
-            className="text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-sm text-xs aria-pressed:shadow-xs [&_svg]:size-3"
+            className="group text-muted-foreground hover:text-foreground aria-pressed:text-foreground flex min-w-0 flex-col gap-1 rounded-lg text-xs aria-pressed:font-semibold"
             onClick={() => applyTheme(value)}
           >
-            {icons[value]}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "border-border group-aria-pressed:ring-foreground group-aria-pressed:ring-offset-popover relative h-12 w-full overflow-hidden rounded-lg border group-aria-pressed:ring-2 group-aria-pressed:ring-offset-1",
+                value === "system"
+                  ? "bg-linear-to-br from-white from-50% to-slate-950 to-50%"
+                  : value === "dark"
+                    ? "bg-slate-950"
+                    : "bg-white"
+              )}
+            >
+              <span className="absolute top-2 left-2 h-1 w-2/5 rounded bg-slate-400/50" />
+              <span className="absolute top-4 left-2 h-1 w-1/4 rounded bg-slate-400/50" />
+              <span className="absolute right-2 bottom-2 h-1 w-4 rounded bg-blue-500" />
+            </span>
             <span className="truncate">{t(`themeToggle.labels.${value}`)}</span>
           </button>
         ))}

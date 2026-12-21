@@ -42,7 +42,7 @@ import { useTranslations } from "use-intl";
 
 function CanvasHintPill({
   icon,
-  position = "top-3",
+  position = "top-3 md:@max-[1340px]/preview:top-15 md:@max-[1340px]/preview:max-w-[calc(100%-8rem)]",
   onClick,
   children,
 }: {

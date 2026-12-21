@@ -41,9 +41,8 @@ import {
   MobileProjectTitle,
   type ProjectTitleStatus,
 } from "@/components/editor/ProjectTitle";
-import ViewModeSwitch, {
-  type SplitViewOption,
-} from "@/components/editor/ViewModeSwitch";
+import { MeasurementUnitToggle } from "@/components/MeasurementUnitToggle";
+import ViewModeSwitch from "@/components/editor/ViewModeSwitch";
 const MobileAppMenu = browserLazy(
   createClientOnlyFn(() => import("@/components/editor/MobileAppMenu")),
   {}
@@ -79,7 +78,6 @@ const LanguagePicker = browserLazy<
 interface HeaderProps {
   tab: "2d" | "3d";
   onTabChange: (t: "2d" | "3d") => void;
-  splitView?: SplitViewOption;
   onShare?: () => void;
   onExport?: () => void;
   onImport?: () => void;
@@ -106,7 +104,6 @@ interface HeaderProps {
 export default function Header({
   tab,
   onTabChange,
-  splitView,
   onShare,
   onExport,
   onImport,
@@ -129,6 +126,8 @@ export default function Header({
 }: HeaderProps) {
   const t = useTranslations("editor.header");
   const common = useTranslations("common");
+  const units = useTranslations("inspector.layout.field");
+  const menu = useTranslations("editor.mobileAppMenu");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const sidebarButtonClass =
     "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring hidden size-8 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden lg:flex";
@@ -196,15 +195,6 @@ export default function Header({
   };
   const headerActionClass =
     "text-muted-foreground hover:bg-muted hover:text-foreground hidden h-8 cursor-pointer gap-1.5 px-2 text-xs lg:inline-flex lg:h-7 lg:px-2.5";
-
-  const viewToggle = (
-    <ViewModeSwitch
-      value={tab}
-      onValueChange={onTabChange}
-      size="desktop"
-      splitView={splitView}
-    />
-  );
 
   const mobileTabToggle = (
     <ViewModeSwitch value={tab} onValueChange={onTabChange} size="mobile" />
@@ -339,7 +329,6 @@ export default function Header({
           )}
         </div>
 
-        <div className="hidden shrink-0 lg:flex">{viewToggle}</div>
         <div className="ml-auto flex h-full shrink-0 items-center gap-1 lg:flex-1 lg:justify-end">
           {readOnly && (
             <>
@@ -436,9 +425,9 @@ export default function Header({
             <PopoverContent
               aria-label={t("settings")}
               align="end"
-              className="w-64 space-y-2 p-2 text-xs"
+              className="w-80 max-w-[calc(100vw-2rem)] space-y-2.5 p-3 text-xs"
             >
-              <div className="px-1 pt-1 font-medium">{t("appearance")}</div>
+              <div className="px-1 pt-1 font-medium">{menu("themeLabel")}</div>
               <ThemeToggle segmented />
               <div className="flex items-center justify-between gap-2 px-1">
                 {common("labels.language")}
@@ -446,6 +435,10 @@ export default function Header({
                   variant="full"
                   className="hover:bg-muted border-0 text-xs"
                 />
+              </div>
+              <div className="flex items-center justify-between gap-2 px-1">
+                {units("unitsLabel")}
+                <MeasurementUnitToggle segmented />
               </div>
               {onOpenShortcuts && (
                 <button

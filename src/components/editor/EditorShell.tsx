@@ -227,7 +227,7 @@ export default function EditorShell({
   const preview3DRef = useRef<TrackPreview3DHandle>(null);
   const [tab, setTab] = useSyncedEditorView(initialTab);
   const [canvasAreaRef, split] = useEditorSplitView(!readOnly && !isMobile);
-  const { setRequested: setSplitRequested } = split;
+  const { setRequested: setSplitRequested, open: openSplit } = split;
   const [hasVisited3D, setHasVisited3D] = useState(initialTab === "3d");
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(
     null
@@ -468,7 +468,7 @@ export default function EditorShell({
     ]
   );
 
-  const openSplitView = () => {
+  const openSplitView = useCallback(() => {
     if (tab === "3d") {
       preview3DRef.current?.stopFlyThrough();
       handleTabChange("2d");
@@ -480,8 +480,8 @@ export default function EditorShell({
       );
     }
     setHasVisited3D(true);
-    split.open();
-  };
+    openSplit();
+  }, [tab, handleTabChange, design.id, openSplit]);
 
   const setActiveEditorTool = useCallback(
     (tool: string) => {
@@ -721,15 +721,6 @@ export default function EditorShell({
             <Header
               tab={tab}
               onTabChange={handleTabChange}
-              splitView={
-                !readOnly
-                  ? {
-                      active: split.active,
-                      available: split.available,
-                      onSelect: openSplitView,
-                    }
-                  : undefined
-              }
               onShare={managedProject ? undefined : () => setShareOpen(true)}
               onExport={() => setExportOpen(true)}
               onImport={managedProject ? undefined : () => setImportOpen(true)}
@@ -776,6 +767,9 @@ export default function EditorShell({
           <EditorWorkspace
             tab={tab}
             canvasAreaRef={canvasAreaRef}
+            onTabChange={handleTabChange}
+            onOpenSplit={openSplitView}
+            flyMode={mobileFlyModeActive}
             split={split}
             inspectorCollapsed={inspectorCollapsed}
             onToggleInspector={toggleInspector}

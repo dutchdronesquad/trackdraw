@@ -45,8 +45,6 @@ export interface InspectorProps {
   collapsed?: boolean;
   onToggleInspector?: () => void;
   onDrawLine?: () => void;
-  showNumbers?: boolean;
-  onShowNumbers?: (value: boolean) => void;
   onResumeSelectedPath?: (shapeId: string) => void;
   mobileInline?: boolean;
 }
@@ -177,8 +175,6 @@ function InspectorContent({
   selection,
   drawing,
   onDrawLine,
-  showNumbers,
-  onShowNumbers,
   onResumeSelectedPath,
   mobileInline = false,
 }: InspectorProps & {
@@ -553,8 +549,6 @@ function InspectorContent({
               setHoveredShapeId={setHoveredShapeId}
               filters={filters}
               onFiltersChange={setFilters}
-              showNumbers={showNumbers}
-              onShowNumbers={onShowNumbers}
               reorderShapes={reorderShapes}
             />
           ) : (

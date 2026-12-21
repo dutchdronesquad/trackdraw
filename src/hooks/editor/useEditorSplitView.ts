@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const STORAGE_KEY = "trackdraw.editorSplitRatio";
 const DEFAULT_RATIO = 50;
@@ -32,7 +32,7 @@ export function useEditorSplitView(enabled: boolean) {
     canvasRef.current?.style.setProperty("--editor-split-ratio", `${ratio}%`);
   }, [ratio]);
 
-  function open() {
+  const open = useCallback(() => {
     try {
       const saved = Number(window.localStorage.getItem(STORAGE_KEY));
       if (Number.isFinite(saved) && saved > 0 && saved < 100) {
@@ -42,7 +42,7 @@ export function useEditorSplitView(enabled: boolean) {
       // The layout still works if browser storage is restricted.
     }
     setRequested(true);
-  }
+  }, []);
 
   function commit(value: number) {
     const next = clamp(value);

@@ -29,6 +29,9 @@ function Workspace({ tab }: { tab: EditorView }) {
   return (
     <EditorWorkspace
       tab={tab}
+      onTabChange={vi.fn()}
+      onOpenSplit={vi.fn()}
+      flyMode={false}
       canvasAreaRef={canvasAreaRef}
       split={split}
       readOnly
@@ -38,6 +41,7 @@ function Workspace({ tab }: { tab: EditorView }) {
       hasVisited3D={false}
       mobileRulersEnabled={false}
       mobileMultiSelectEnabled={false}
+      onShowNumbers={vi.fn()}
       showObstacleNumbers
       cursorPos={null}
       snapActive={false}

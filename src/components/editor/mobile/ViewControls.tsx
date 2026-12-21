@@ -158,6 +158,14 @@ export function ViewControls({
           </div>
           <Scan className="size-4 shrink-0" />
         </button>
+        <ToggleRow
+          title={t("controls.obstacleNumbers.label")}
+          description={t("controls.obstacleNumbers.description")}
+          enabled={mobileObstacleNumbersEnabled}
+          onClick={() =>
+            onSetMobileObstacleNumbersEnabled(!mobileObstacleNumbersEnabled)
+          }
+        />
         {tab === "2d" ? (
           <>
             {onToggleSnapEnabled && (
@@ -197,14 +205,6 @@ export function ViewControls({
               description={t("controls.rulers.description")}
               enabled={mobileRulersEnabled}
               onClick={() => onSetMobileRulersEnabled(!mobileRulersEnabled)}
-            />
-            <ToggleRow
-              title={t("controls.obstacleNumbers.label")}
-              description={t("controls.obstacleNumbers.description")}
-              enabled={mobileObstacleNumbersEnabled}
-              onClick={() =>
-                onSetMobileObstacleNumbersEnabled(!mobileObstacleNumbersEnabled)
-              }
             />
           </>
         ) : (

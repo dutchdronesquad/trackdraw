@@ -236,7 +236,6 @@
   },
   "header": {
     "settings": "Studio settings",
-    "appearance": "Appearance",
     "onDevice": "On this device",
     "projectOptions": "Project options",
     "retry": "Retry",

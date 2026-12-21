@@ -118,7 +118,8 @@ export default function ViewModeSwitch({
             aria-pressed={active}
             aria-disabled={unavailable || undefined}
             aria-describedby={unavailable ? spaceHintId : undefined}
-            title={unavailableHint}
+            title={unavailableHint ?? (splitView ? option.label : undefined)}
+            aria-label={splitView ? option.label : undefined}
             onClick={() => {
               if (optionValue !== "split") {
                 onValueChange(optionValue);
@@ -139,6 +140,9 @@ export default function ViewModeSwitch({
                 (size === "desktop"
                   ? "bg-background shadow-xs"
                   : "border-brand-primary/60 bg-brand-primary/38 border"),
+              splitView &&
+                !active &&
+                "max-[1199px]:flex max-[1199px]:w-7 max-[1199px]:px-0",
               unavailable && "cursor-default opacity-50",
               active
                 ? "text-foreground"
@@ -151,7 +155,12 @@ export default function ViewModeSwitch({
                 className={cn("size-3.5", active ? "opacity-95" : "opacity-65")}
               />
             </span>
-            <span className="block text-center tabular-nums">
+            <span
+              className={cn(
+                "block text-center tabular-nums",
+                splitView && !active && "max-[1199px]:hidden"
+              )}
+            >
               {isDrawer ? option.drawerLabel : option.label}
             </span>
           </button>

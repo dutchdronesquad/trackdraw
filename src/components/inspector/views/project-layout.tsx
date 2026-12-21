@@ -188,8 +188,6 @@ export interface ProjectLayoutInspectorViewProps {
   setHoveredShapeId: (shapeId: string | null) => void;
   filters?: ItemFilters;
   onFiltersChange?: (value: ItemFilters) => void;
-  showNumbers?: boolean;
-  onShowNumbers?: (value: boolean) => void;
   reorderShapes: (fromId: string, beforeId: string | null) => void;
   mobileInline?: boolean;
 }
@@ -210,8 +208,6 @@ export function ProjectLayoutInspectorView({
   setHoveredShapeId,
   filters,
   onFiltersChange,
-  showNumbers,
-  onShowNumbers,
   reorderShapes,
   mobileInline = false,
 }: ProjectLayoutInspectorViewProps) {
@@ -265,9 +261,11 @@ export function ProjectLayoutInspectorView({
         />
       </div>
       <Section title={t("layout.sections.field")}>
-        <Row label={t("layout.field.unitsLabel")}>
-          <MeasurementUnitToggle />
-        </Row>
+        {mobileInline && (
+          <Row label={t("layout.field.unitsLabel")}>
+            <MeasurementUnitToggle />
+          </Row>
+        )}
         <Row label={t("dimensions.widthLabel", { unit: fieldUnitLabel })}>
           <MeasurementNum
             valueMeters={design.field.width}
@@ -336,16 +334,6 @@ export function ProjectLayoutInspectorView({
         setSelection={setSelection}
       />
       <div className="space-y-4">
-        {onShowNumbers && (
-          <InspectorActionButton
-            className="aria-pressed:border-brand-primary/40 aria-pressed:bg-brand-primary/10 w-full justify-between"
-            aria-pressed={showNumbers}
-            onClick={() => onShowNumbers(!showNumbers)}
-          >
-            {t("tabs.numbers")}
-            {showNumbers ? <Eye /> : <EyeOff />}
-          </InspectorActionButton>
-        )}
         {trackItemShapes.length > 0 ? (
           <ItemOverviewList
             filters={filters}

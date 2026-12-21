@@ -5,6 +5,7 @@ import type React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CanvasViewControl } from "@/components/editor/CanvasViewControl";
 import Header from "@/components/editor/Header";
 
 expectCleanConsole();
@@ -120,6 +121,7 @@ describe("Header", () => {
     await user.click(screen.getByRole("button", { name: "Save snapshot" }));
     expect(save).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("button", { name: "Studio settings" }));
+    expect(screen.getByRole("button", { name: /Imperial ft/ })).toBeTruthy();
     await user.click(
       screen.getByRole("button", { name: "Keyboard shortcuts" })
     );
@@ -146,12 +148,31 @@ describe("Header", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
-  it("keeps the active split view without a ratio preset menu", () => {
+  it("toggles obstacle numbers from the canvas in 2D", async () => {
+    const user = userEvent.setup();
+    const update = vi.fn();
     render(
-      <Header
+      <CanvasViewControl
         tab="2d"
         onTabChange={vi.fn()}
-        title="A long course title"
+        showNumbers={false}
+        onShowNumbers={update}
+        splitView={{ active: false, available: true, onSelect: vi.fn() }}
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "View" }));
+    expect(screen.queryByText("Environment")).toBeNull();
+    await user.click(screen.getByRole("switch", { name: "Obstacle numbers" }));
+    expect(update).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps the active split view without a ratio preset menu", () => {
+    render(
+      <CanvasViewControl
+        tab="2d"
+        onTabChange={vi.fn()}
+        showNumbers={false}
+        onShowNumbers={vi.fn()}
         splitView={{ active: true, available: true, onSelect: vi.fn() }}
       />
     );
@@ -160,9 +181,6 @@ describe("Header", () => {
         .getByRole("button", { name: "Side by side" })
         .getAttribute("aria-pressed")
     ).toBe("true");
-    expect(screen.getAllByText("A long course title").length).toBeGreaterThan(
-      0
-    );
     expect(screen.queryByRole("button", { name: "View options" })).toBeNull();
   });
 
@@ -246,7 +264,7 @@ describe("Header", () => {
     expect(onOpenProjectManager).not.toHaveBeenCalled();
   });
 
-  it("switches views and leaves obstacle numbers in Layout", async () => {
+  it("keeps only the mobile mode switch in the header", async () => {
     const user = userEvent.setup();
     const onTabChange = vi.fn();
 
@@ -255,6 +273,7 @@ describe("Header", () => {
     const viewModeGroups = screen.getAllByRole("group", {
       name: "View mode",
     });
+    expect(viewModeGroups).toHaveLength(1);
     await user.click(
       within(viewModeGroups[0]).getByRole("button", { name: "3D" })
     );
