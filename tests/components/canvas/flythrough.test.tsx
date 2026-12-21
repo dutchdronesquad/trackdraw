@@ -122,43 +122,65 @@ describe("live FPV camera lifecycle", () => {
     await renderer.unmount();
   });
 
-  it("holds the start through the entry fade, allows seeking and fades back on exit", async () => {
-    expectedConsole.warn(
-      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
-    );
-    const camera = new THREE.PerspectiveCamera(46);
-    camera.position.set(20, 40, 50);
-    const orbit = camera.position.clone();
-    const start = vi.fn();
-    const active = vi.fn(() => true);
-    const cancel = vi.fn(() => active.mockReturnValue(false));
-    const renderer = await create(
-      <DroneCamera
-        shapes={[route]}
-        playing
-        transitionRef={{ current: { start, active, cancel } }}
-        settings={DEFAULT_FPV_SETTINGS}
-        onFinish={vi.fn()}
-        onUnavailable={vi.fn()}
-      />,
-      { camera }
-    );
-    expect(start).toHaveBeenCalledOnce();
-    const first = camera.position.clone();
-    expect(first.distanceTo(orbit)).toBeGreaterThan(1);
-    await renderer.advanceFrames(20, 1 / 60);
-    expect(camera.position).toEqual(first);
-    expect(useFlythroughPlayback.getState().progress).toBe(0);
-    useFlythroughPlayback.getState().seek(0.5);
-    expect(cancel).toHaveBeenCalledOnce();
-    expect(useFlythroughPlayback.getState().progress).toBe(0.5);
-    await renderer.advanceFrames(10, 1 / 60);
-    expect(useFlythroughPlayback.getState().progress).toBeGreaterThan(0.5);
-    await renderer.unmount();
-    expect(start).toHaveBeenCalledTimes(2);
-    expect(camera.position).toEqual(orbit);
-    expect(camera.fov).toBe(46);
-  });
+  it.each(["approach", "paused", "seek"])(
+    "flies back from %s without losing the original lens or position",
+    async (scenario) => {
+      vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+      expectedConsole.warn(
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+      );
+      const camera = new THREE.PerspectiveCamera(46);
+      camera.position.set(20, 40, 50);
+      camera.lookAt(12, 0, 15);
+      const orbit = camera.clone();
+      const returned = vi.fn();
+      const element = (returning = false, playing = true) => (
+        <DroneCamera
+          shapes={[route]}
+          playing={playing}
+          returning={returning}
+          onReturned={returned}
+          settings={DEFAULT_FPV_SETTINGS}
+          onFinish={vi.fn()}
+          onUnavailable={vi.fn()}
+        />
+      );
+      const renderer = await create(element(), { camera });
+      expect(camera.position).toEqual(orbit.position);
+      await renderer.advanceFrames(24, 1 / 60);
+      expect(camera.position.distanceTo(orbit.position)).toBeGreaterThan(1);
+      expect(camera.fov).toBeGreaterThan(orbit.fov);
+      expect(camera.fov).toBeLessThan(DEFAULT_FPV_SETTINGS.fov);
+      expect(useFlythroughPlayback.getState().progress).toBe(0);
+      if (scenario === "paused") {
+        await renderer.update(element(false, false));
+        await renderer.advanceFrames(75, 1 / 60);
+        expect(camera.fov).toBe(DEFAULT_FPV_SETTINGS.fov);
+        expect(camera.position.x).toBeCloseTo(-0.28);
+        expect(useFlythroughPlayback.getState().progress).toBe(0);
+      }
+      if (scenario === "seek") {
+        useFlythroughPlayback.getState().seek(0.5);
+        expect(camera.position.x).toBeCloseTo(35 - 0.28);
+        await renderer.advanceFrames(10, 1 / 60);
+        expect(useFlythroughPlayback.getState().progress).toBeGreaterThan(0.5);
+      }
+      const start = camera.clone();
+      await renderer.update(element(true, false));
+      expect(camera.position).toEqual(start.position);
+      await renderer.advanceFrames(18, 1 / 60);
+      expect(camera.position.distanceTo(orbit.position)).toBeLessThan(
+        start.position.distanceTo(orbit.position)
+      );
+      expect(returned).not.toHaveBeenCalled();
+      await renderer.advanceFrames(80, 1 / 60);
+      expect(returned).toHaveBeenCalledOnce();
+      expect(camera.position).toEqual(orbit.position);
+      expect(camera.quaternion.angleTo(orbit.quaternion)).toBeLessThan(1e-6);
+      expect(camera.fov).toBe(orbit.fov);
+      await renderer.unmount();
+    }
+  );
 
   it("publishes lap progress for the controls and follows a scrub", async () => {
     expectedConsole.warn(

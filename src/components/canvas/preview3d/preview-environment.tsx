@@ -1,8 +1,4 @@
-import type { RefObject } from "react";
-import {
-  usePreviewTransition,
-  type CameraTransition,
-} from "./usePreviewTransition";
+import { useEnvironmentTransition } from "./useEnvironmentTransition";
 import { usePlanningGrid, usePresentationStore } from "@/store/presentation";
 import type { ThreeEvent } from "@react-three/fiber";
 import { GradientSky, TrackSurface3D } from "./shared-scene";
@@ -11,13 +7,11 @@ import type { Scene3DTheme } from "./theme";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 
 export function PreviewEnvironment({
-  cameraTransitionRef,
   field,
   theme: t,
   sceneryQuality,
   onGroundClick,
 }: {
-  cameraTransitionRef: RefObject<CameraTransition | null>;
   field: {
     width: number;
     height: number;
@@ -29,7 +23,7 @@ export function PreviewEnvironment({
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 }) {
   const mode = usePresentationStore((state) => state.mode);
-  usePreviewTransition(sceneryQuality ? mode : "design", cameraTransitionRef);
+  useEnvironmentTransition(sceneryQuality ? mode : "design");
   const showGrid = usePlanningGrid();
   const { width, height } = field;
   const cx = width / 2;

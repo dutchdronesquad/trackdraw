@@ -279,13 +279,13 @@ export function FlyThroughControlsOverlay({
   compactPane = false,
   flyMode,
   playing,
-  setFlyMode,
+  onExit,
   setPlaying,
 }: {
   compactPane?: boolean;
   flyMode: boolean;
   playing: boolean;
-  setFlyMode: (value: boolean) => void;
+  onExit: () => void;
   setPlaying: (value: boolean | ((previous: boolean) => boolean)) => void;
 }) {
   const t = useTranslations("editor.preview3dOverlay");
@@ -307,20 +307,16 @@ export function FlyThroughControlsOverlay({
     if (!flyMode || settingsOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      setFlyMode(false);
-      setPlaying(false);
+      onExit();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [flyMode, settingsOpen, setFlyMode, setPlaying]);
+  }, [flyMode, settingsOpen, onExit]);
 
   if (!flyMode) return null;
 
   const speed = formatFpvSpeed(settings.speedMps, unitSystem, t);
-  const exit = () => {
-    setFlyMode(false);
-    setPlaying(false);
-  };
+
   const settingsButtons = (
     <>
       <button
@@ -416,7 +412,7 @@ export function FlyThroughControlsOverlay({
           type="button"
           className={cn(flyBarButton, "w-9")}
           aria-label={t("exitFlyThrough")}
-          onClick={exit}
+          onClick={onExit}
         >
           <X className="size-4" />
         </button>
@@ -424,7 +420,7 @@ export function FlyThroughControlsOverlay({
         <button
           type="button"
           className={cn(flyBarButton, "pr-1.5 pl-3")}
-          onClick={exit}
+          onClick={onExit}
         >
           {t("exit")}
           <Kbd className="bg-white/12 font-mono text-[10.5px] text-sky-50/75">

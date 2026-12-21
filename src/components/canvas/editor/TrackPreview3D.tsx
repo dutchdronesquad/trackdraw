@@ -3,6 +3,7 @@ import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
 import { LineInsertion3D } from "./LineInsertion3D";
 import { RaceLinePointMenu } from "./RaceLinePointMenu";
+import { useFlyThrough } from "@/components/canvas/preview3d/useFlyThrough";
 import { useFpvSettings } from "@/store/fpv-settings";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
@@ -32,7 +33,6 @@ import {
   OrbitCamera,
   type FrameTrack,
 } from "@/components/canvas/preview3d/OrbitCamera";
-import type { CameraTransition } from "@/components/canvas/preview3d/usePreviewTransition";
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
 import { useSceneryQuality } from "@/store/presentation";
 import { ObstacleNumbersVisible } from "@/components/canvas/preview3d/items/RaceLineElevation";
@@ -456,14 +456,17 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const t = SCENE_3D_THEME[theme];
 
     const [ready, setReady] = useState(false);
-    const [flyMode, setFlyMode] = useState(false);
-    const [playing, setPlaying] = useState(false);
+    const {
+      flyMode,
+      returning,
+      playing,
+      setPlaying,
+      startFlyThrough,
+      stopFlyThrough,
+      releaseCamera,
+      finishFlyThrough,
+    } = useFlyThrough(hasPath);
     const fpvSettings = useFpvSettings((state) => state.settings);
-    const finishFlyThrough = useCallback(() => setPlaying(false), []);
-    const unavailableFlyThrough = useCallback(() => {
-      setFlyMode(false);
-      setPlaying(false);
-    }, []);
     const screenshotFnRef = useRef<(() => string) | null>(null);
     const orbitControlsRef = useRef<OrbitControlsImpl | null>(null);
     const frameTrackRef = useRef<FrameTrack | null>(null);
@@ -471,7 +474,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       (itemId, view) => frameTrackRef.current?.(itemId, view),
       []
     );
-    const cameraTransitionRef = useRef<CameraTransition | null>(null);
     const savedOrbitFrame = useRef<CameraFrame | null>(null);
     const selectionRef = useRef(selection);
     const selectedIdSet = useMemo(() => new Set(selection), [selection]);
@@ -554,15 +556,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         cameraRef.current instanceof THREE.PerspectiveCamera
           ? cameraRef.current.clone()
           : null,
-      startFlyThrough: () => {
-        if (!hasPath) return;
-        setFlyMode(true);
-        setPlaying(true);
-      },
-      stopFlyThrough: () => {
-        setFlyMode(false);
-        setPlaying(false);
-      },
+      startFlyThrough,
+      stopFlyThrough,
     }));
 
     const handleScreenshotReady = useCallback((fn: () => string) => {
@@ -606,10 +601,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         ? vertex.idx
         : -1;
     const selectedPoint = displayLine?.points[index];
-    const startFlyThrough = useCallback(() => {
-      setFlyMode(true);
-      setPlaying(true);
-    }, []);
 
     return (
       <div
@@ -649,7 +640,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             />
           )}
           <PreviewEnvironment
-            cameraTransitionRef={cameraTransitionRef}
             field={field}
             theme={t}
             sceneryQuality={sceneryQuality}
@@ -911,12 +901,13 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           {flyMode ? (
             <Suspense fallback={null}>
               <DroneCamera
-                transitionRef={cameraTransitionRef}
                 shapes={shapes}
                 playing={playing}
                 settings={fpvSettings}
                 onFinish={finishFlyThrough}
-                onUnavailable={unavailableFlyThrough}
+                returning={returning}
+                onReturned={releaseCamera}
+                onUnavailable={releaseCamera}
               />
             </Suspense>
           ) : null}
@@ -960,9 +951,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
 
         <FlyThroughControlsOverlay
           compactPane={!!mobileSplit}
-          flyMode={flyMode}
+          flyMode={flyMode && !returning}
           playing={playing}
-          setFlyMode={setFlyMode}
+          onExit={stopFlyThrough}
           setPlaying={setPlaying}
         />
 

@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef } from "react";
 import {
   usePresentationStore,
   type PresentationMode,
@@ -25,27 +25,16 @@ function captureFrame(source: HTMLCanvasElement, previous?: HTMLCanvasElement) {
   return frame;
 }
 
-export type CameraTransition = {
-  start: () => void;
-  active: () => boolean;
-  cancel: () => void;
-};
-
-export function usePreviewTransition(
-  mode: PresentationMode,
-  cameraTransitionRef: RefObject<CameraTransition | null>
-) {
+export function useEnvironmentTransition(mode: PresentationMode) {
   const canvas = useThree((state) => state.gl.domElement);
   const pending = useRef<(() => void) | null>(null);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     let frame: HTMLCanvasElement | undefined;
-    let cameraFade = false;
     let animation: Animation | undefined;
     let raf = 0;
     function clear() {
       pending.current = null;
-      cameraFade = false;
       cancelAnimationFrame(raf);
       if (animation) {
         animation.onfinish = null;
@@ -57,7 +46,9 @@ export function usePreviewTransition(
       frame = undefined;
     }
 
-    function start(kind: "camera" | "environment") {
+    // Capture before Fiber replaces the scenery or changes the pixel ratio.
+    const unsubscribe = usePresentationStore.subscribe((next, prev) => {
+      if (next.mode === prev.mode) return;
       if (
         !canvas.width ||
         !canvas.height ||
@@ -72,13 +63,12 @@ export function usePreviewTransition(
       const snapshot = captureFrame(canvas, frame);
       clear();
       if (!snapshot) return;
-      cameraFade = kind === "camera";
       frame = snapshot;
       canvas.after(snapshot);
       pending.current = () => {
         raf = requestAnimationFrame(() => {
           animation = snapshot.animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration: cameraFade ? 320 : 360,
+            duration: 360,
             easing: "ease-in-out",
             fill: "forwards",
           });
@@ -86,27 +76,16 @@ export function usePreviewTransition(
           animation.oncancel = clear;
         });
       };
-    }
-
-    // Keep ownership outside the lazy drone camera so its exit fade survives unmount.
-    cameraTransitionRef.current = {
-      start: () => start("camera"),
-      active: () => cameraFade,
-      cancel: clear,
-    };
-    const unsubscribe = usePresentationStore.subscribe((next, prev) => {
-      if (next.mode !== prev.mode) start("environment");
     });
     canvas.addEventListener("pointerdown", clear, true);
     canvas.addEventListener("wheel", clear, true);
     return () => {
-      cameraTransitionRef.current = null;
       unsubscribe();
       canvas.removeEventListener("pointerdown", clear, true);
       canvas.removeEventListener("wheel", clear, true);
       clear();
     };
-  }, [canvas, cameraTransitionRef]);
+  }, [canvas]);
 
   // Start the fade after the next WebGL draw, including first-use shader compilation.
   useFrame(() => {
