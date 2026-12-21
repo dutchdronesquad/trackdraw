@@ -171,6 +171,7 @@ function MapReferenceSection({
 }
 
 export interface ProjectLayoutInspectorViewProps {
+  generateAction?: React.ReactNode;
   design: TrackDesign;
   shapes: Shape[];
   panel?: "project" | "layout";
@@ -191,6 +192,7 @@ export interface ProjectLayoutInspectorViewProps {
 }
 
 export function ProjectLayoutInspectorView({
+  generateAction,
   design,
   shapes,
   panel = "project",
@@ -323,6 +325,7 @@ export function ProjectLayoutInspectorView({
   const layoutContent = panel === "layout" && (
     <>
       <div className="space-y-4">
+        {generateAction}
         {trackItemShapes.length > 0 ? (
           <ItemOverviewList
             filters={filters}

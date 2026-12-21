@@ -1,3 +1,4 @@
+import { useHiddenLine } from "../RouteSuggestion";
 import { useTrackCheck } from "@/components/editor/TrackCheck";
 import { CheckStrip } from "@/components/inspector/TrackCheckPanel";
 import type { RegisteredRouter } from "@tanstack/react-router";
@@ -486,8 +487,12 @@ export function EditorMobilePanels({
   };
   const check = useTrackCheck();
   const count = check?.report?.issues.length ?? 0;
+  const suggesting = useHiddenLine();
   const showQuickAdjustOverlayVisible =
-    !check?.current && showQuickAdjustOverlay && singleSelectionCanQuickAdjust;
+    !suggesting &&
+    !check?.current &&
+    showQuickAdjustOverlay &&
+    singleSelectionCanQuickAdjust;
   return (
     <>
       {!readOnly && !mobileFlyModeActive && (
@@ -606,11 +611,14 @@ export function EditorMobilePanels({
         </div>
       )}
 
-      {check?.current && !mobileInspectorOpen && !mobileFlyModeActive && (
-        <div className="bg-card fixed inset-x-3 bottom-[calc(5.15rem+env(safe-area-inset-bottom))] z-30 rounded-xl shadow-lg lg:hidden">
-          <CheckStrip mobile />
-        </div>
-      )}
+      {!suggesting &&
+        check?.current &&
+        !mobileInspectorOpen &&
+        !mobileFlyModeActive && (
+          <div className="bg-card fixed inset-x-3 bottom-[calc(5.15rem+env(safe-area-inset-bottom))] z-30 rounded-xl shadow-lg lg:hidden">
+            <CheckStrip mobile />
+          </div>
+        )}
       {showQuickAdjustOverlayVisible && (
         <div
           className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"

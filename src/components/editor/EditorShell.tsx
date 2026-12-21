@@ -1,3 +1,4 @@
+import { RouteSuggestionProvider } from "./RouteSuggestion";
 import { TrackCheckProvider } from "./TrackCheck";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
@@ -674,7 +675,15 @@ export default function EditorShell({
     [design, t]
   );
 
-  return (
+  const showSuggestionMap = useCallback(() => {
+    setMobileInspectorOpen(false);
+    if (tab === "3d" || split.active) handleTabChange("2d");
+  }, [tab, split.active, handleTabChange]);
+  const reviewSuggestion = useCallback(() => {
+    if (isMobile) setMobileInspectorOpen(true);
+    else setInspectorCollapsed(false);
+  }, [isMobile, setInspectorCollapsed]);
+  const studio = (
     <TrackCheckProvider
       enabled={!readOnly}
       draw={drawInspectorLine}
@@ -1231,5 +1240,17 @@ export default function EditorShell({
         {developerModeEnabled ? <PerformanceHud /> : null}
       </div>
     </TrackCheckProvider>
+  );
+  return readOnly ? (
+    studio
+  ) : (
+    <RouteSuggestionProvider
+      design={design}
+      visible={tab === "2d" || split.active}
+      showMap={showSuggestionMap}
+      review={reviewSuggestion}
+    >
+      {studio}
+    </RouteSuggestionProvider>
   );
 }

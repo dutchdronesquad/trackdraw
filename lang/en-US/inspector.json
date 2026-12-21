@@ -355,6 +355,22 @@
     "generate": {
       "button": "Generate race line",
       "regenerateButton": "Regenerate race line",
+      "suggest": "Suggest a new route",
+      "title": "Suggested route",
+      "discard": "Discard",
+      "use": "Use route",
+      "shortUse": "Use",
+      "order": "Order",
+      "reorder": "Reorder {name} with drag or arrow keys",
+      "flip": "Flip direction for {name}",
+      "skipped": "Skipped",
+      "pads": "Starting pads are used for takeoff, outside the lap.",
+      "unsupported": "No flight path is defined for this item.",
+      "length": "Length",
+      "height": "Height",
+      "obstacles": "{count, plural, one {1 obstacle} other {# obstacles}}",
+      "review": "Review order",
+      "map": "View on map",
       "success": "Race line generated.",
       "errors": {
         "noObstacles": "Couldn't generate a race line — add at least two supported obstacles (gates, ladders, or dive gates) first."
