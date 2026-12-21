@@ -52,6 +52,26 @@ describe("Inspector tab switching", () => {
     vi.useRealTimers();
   });
 
+  it("unmounts the panel while collapsed and restores the filtered tab", () => {
+    const s = useEditor.getState();
+    for (let i = 0; i < 10; i++) s.addShape(gateDraft({ name: "Gate " + i }));
+    s.setSelection([]);
+    const panel = (collapsed: boolean) => (
+      <TooltipProvider>
+        <Inspector collapsed={collapsed} />
+      </TooltipProvider>
+    );
+    const { rerender } = render(panel(false));
+    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.change(screen.getByPlaceholderText("Filter items"), {
+      target: { value: "Gate 4" },
+    });
+    rerender(panel(true));
+    expect(screen.queryByRole("tabpanel")).toBeNull();
+    rerender(panel(false));
+    expect(screen.getByDisplayValue("Gate 4")).toBeTruthy();
+  });
+
   it("replaces the tabs for objects and restores Layout including its search", () => {
     const s = useEditor.getState();
     const ids = Array.from({ length: 10 }, (_, i) =>

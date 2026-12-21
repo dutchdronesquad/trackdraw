@@ -241,6 +241,9 @@ export default function EditorShell({
   const [sidebarCollapsed, setSidebarCollapsed] = usePersistentBoolean(
     SIDEBAR_COLLAPSED_STORAGE_KEY
   );
+  const [inspectorCollapsed, setInspectorCollapsed] = usePersistentBoolean(
+    "trackdraw.inspectorCollapsed"
+  );
   const [pendingFlyThroughStart, setPendingFlyThroughStart] = useState(false);
   const [mobileFlyModeActive, setMobileFlyModeActive] = useState(false);
 
@@ -724,6 +727,12 @@ export default function EditorShell({
               onFeedback={() => setFeedbackOpen(true)}
               readOnly={false}
               hideTabsOnMobile
+              inspectorCollapsed={inspectorCollapsed}
+              onToggleInspector={
+                isMobile
+                  ? undefined
+                  : () => setInspectorCollapsed((value) => !value)
+              }
               collapsed={sidebarCollapsed}
               onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
               title={design.title || t("shell.untitledTrack")}
@@ -759,6 +768,7 @@ export default function EditorShell({
             tab={tab}
             canvasAreaRef={canvasAreaRef}
             split={split}
+            inspectorCollapsed={inspectorCollapsed}
             readOnly={readOnly}
             isMobile={isMobile}
             canvasRef={canvasRef}

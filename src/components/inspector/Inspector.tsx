@@ -37,7 +37,7 @@ import { useSavePresetTrigger } from "@/store/save-preset-trigger";
 import { useTranslations } from "use-intl";
 
 export interface InspectorProps {
-  headerAction?: ReactNode;
+  collapsed?: boolean;
   onDrawLine?: () => void;
   showNumbers?: boolean;
   onShowNumbers?: (value: boolean) => void;
@@ -49,22 +49,91 @@ type InspectorPanel = "project" | "layout" | "race";
 
 function Inspector(props: InspectorProps) {
   const designId = useEditor((state) => state.track.design.id);
-  return <InspectorContent key={designId} {...props} />;
+  return <InspectorNavigation key={designId} {...props} />;
+}
+
+// Keep only navigation state while collapsed. The canvas can update without
+// a hidden inspector subscribing to shape edits or calculating a profile.
+function InspectorNavigation({ collapsed, ...props }: InspectorProps) {
+  const selection = useEditor((state) => state.session.selection);
+  const drawing = useEditor((state) => state.ui.activeTool === "polyline");
+  const selectedLineId = useEditor((state) => {
+    const ids = state.session.selection;
+    return ids.length === 1 &&
+      state.track.design.shapeById[ids[0]]?.kind === "polyline"
+      ? ids[0]
+      : undefined;
+  });
+  // Object selection temporarily covers the current tab. An explicit line
+  // selection starts a new route context, even when reselecting the same ID.
+  const [nav, setNav] = useState<{
+    selection: string[];
+    panel: InspectorPanel;
+    lineId?: string;
+    drawing: boolean;
+  }>(() => ({
+    selection,
+    panel: selectedLineId || drawing ? "race" : "project",
+    lineId: selectedLineId,
+    drawing,
+  }));
+  if (nav.selection !== selection || nav.drawing !== drawing) {
+    setNav({
+      selection,
+      drawing,
+      panel: selectedLineId || (drawing && !nav.drawing) ? "race" : nav.panel,
+      lineId: selectedLineId ?? nav.lineId,
+    });
+  }
+  const [filters, setFilters] = useState<ItemFilters>({
+    query: "",
+    viewFilter: "all",
+  });
+  const [positions] = useState(() => new Map<string, number>());
+  if (collapsed) return null;
+  return (
+    <InspectorContent
+      {...props}
+      panel={nav.panel}
+      lineId={nav.lineId}
+      onPanelChange={(panel) => setNav({ ...nav, panel })}
+      filters={filters}
+      setFilters={setFilters}
+      positions={positions}
+      selection={selection}
+      drawing={drawing}
+    />
+  );
 }
 
 function InspectorContent({
+  panel,
+  lineId,
+  onPanelChange,
+  filters,
+  setFilters,
+  positions,
+  selection,
+  drawing,
   onDrawLine,
   showNumbers,
   onShowNumbers,
-  headerAction,
   onResumeSelectedPath,
   mobileInline = false,
-}: InspectorProps) {
+}: InspectorProps & {
+  panel: InspectorPanel;
+  lineId?: string;
+  onPanelChange: (panel: InspectorPanel) => void;
+  filters: ItemFilters;
+  setFilters: (filters: ItemFilters) => void;
+  positions: Map<string, number>;
+  selection: string[];
+  drawing: boolean;
+}) {
   const t = useTranslations("inspector");
   const tCommon = useTranslations("common");
   usePerfMetric("render:Inspector");
   const design = useEditor((state) => state.track.design);
-  const selection = useEditor((state) => state.session.selection);
   const {
     updateShape,
     updateShapes,
@@ -112,36 +181,8 @@ function InspectorContent({
     () => designShapes.filter((shape) => shape.kind === "polyline"),
     [designShapes]
   );
-  const drawing = useEditor((state) => state.ui.activeTool === "polyline");
   const inContext = count > 0 && !selectedLine;
-  // Object selection temporarily covers the current tab. An explicit line
-  // selection starts a new route context, even when reselecting the same ID.
-  const [nav, setNav] = useState<{
-    selection: string[];
-    panel: InspectorPanel;
-    lineId?: string;
-    drawing: boolean;
-  }>(() => ({
-    selection,
-    panel: selectedLine || drawing ? "race" : "project",
-    lineId: selectedLine?.id,
-    drawing,
-  }));
-  if (nav.selection !== selection || nav.drawing !== drawing) {
-    setNav({
-      selection,
-      drawing,
-      panel: selectedLine || (drawing && !nav.drawing) ? "race" : nav.panel,
-      lineId: selectedLine?.id ?? nav.lineId,
-    });
-  }
-  const panel = nav.panel;
-  const remembered = lines.find((line) => line.id === nav.lineId);
-  const [filters, setFilters] = useState<ItemFilters>({
-    query: "",
-    viewFilter: "all",
-  });
-  const [positions] = useState(() => new Map<string, number>());
+  const remembered = lines.find((line) => line.id === lineId);
   const scrollKey = inContext
     ? "selection"
     : panel === "race"
@@ -159,7 +200,7 @@ function InspectorContent({
     [drawing, setActiveTool, setSelection]
   );
   function openTab(next: InspectorPanel) {
-    setNav({ ...nav, panel: next });
+    onPanelChange(next);
     if (next === "race" && !selectedLine && !drawing) {
       const target = remembered ?? lines[0];
       if (target) selectFromInspector([target.id]);
@@ -404,11 +445,6 @@ function InspectorContent({
               ))}
             </div>
           )}
-          {headerAction ? (
-            <div className="-mb-px flex min-h-11 shrink-0 items-center py-1">
-              {headerAction}
-            </div>
-          ) : null}
         </div>
       </div>
 
