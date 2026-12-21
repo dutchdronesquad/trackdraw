@@ -9,9 +9,11 @@ import { useEditor } from "@/store/editor";
 export function DiveDirection({
   path,
   idx,
+  inline = false,
 }: {
   path: PolylineShape;
   idx: number;
+  inline?: boolean;
 }) {
   const point = path.points[idx];
   const shapes = useEditor((state) => state.track.design.shapeById);
@@ -33,13 +35,19 @@ export function DiveDirection({
       });
   }
   return (
-    <div className="bg-popover flex rounded-lg border p-0.5 shadow-sm">
+    <div
+      className={
+        inline
+          ? "bg-muted grid grid-cols-2 rounded-lg p-0.5"
+          : "bg-popover flex rounded-lg border p-0.5 shadow-sm"
+      }
+    >
       {[true, false].map((reverse) => (
         <Button
           key={String(reverse)}
           size="sm"
-          className="text-xs"
-          variant={link?.reverse === reverse ? "secondary" : "ghost"}
+          className="h-10 gap-1 rounded-md px-2 text-xs aria-pressed:bg-blue-600 aria-pressed:text-white lg:h-8 dark:aria-pressed:bg-sky-300 dark:aria-pressed:text-slate-950"
+          variant="ghost"
           aria-pressed={link?.reverse === reverse}
           onClick={() => choose(reverse)}
         >

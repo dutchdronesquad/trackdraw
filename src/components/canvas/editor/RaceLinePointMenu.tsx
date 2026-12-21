@@ -1,11 +1,11 @@
 import { DiveDirection } from "./DiveDirection";
 import { useMemo, type RefObject } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, Trash2, X } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { MeasurementNum } from "@/components/inspector/shared";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
-import { formatMeasurement, metersToFeet } from "@/lib/track/units";
+import { formatMeasurement } from "@/lib/track/units";
 import { getShapeKindLabel, type Translate } from "@/lib/track/items/registry";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { getObstacleNumberMap } from "@/lib/track/obstacleNumbering";
@@ -44,6 +44,7 @@ export function RaceLinePointMenu({
   previous,
 }: Props) {
   const t = useTranslations("editor.raceLinePoint");
+  const actions = useTranslations("common.actions");
   const labels = useTranslations("shapes") as unknown as Translate;
   const { unitSystem } = useMeasurementUnitSystem();
   const design = useEditor((state) => state.track.design);
@@ -51,20 +52,23 @@ export function RaceLinePointMenu({
   const remove = useEditor((state) => state.removePolylinePoint);
   const point = path.points[idx];
   const z = point?.z ?? 0;
-  const color = raceLinePalette(path)(z);
+  const palette = useMemo(() => raceLinePalette(path), [path]);
+  const color = palette(z);
   const snap = useMemo(
     () =>
-      point ? snapOpeningHeight(point, Object.values(design.shapeById)) : null,
+      point && !point.passage
+        ? snapOpeningHeight(point, Object.values(design.shapeById))
+        : null,
     [point, design]
   );
-  const obstacle = snap && Math.abs(z - snap.z) < 0.001 ? snap.shape : null;
+  const obstacle = point?.passage
+    ? design.shapeById[point.passage.obstacleId]
+    : snap && Math.abs(z - snap.z) < 0.001
+      ? snap.shape
+      : null;
   const number = useMemo(
     () => (obstacle ? getObstacleNumberMap(design).get(obstacle.id) : null),
     [design, obstacle]
-  );
-  const limit = Math.max(
-    5,
-    Math.ceil(Math.max(z, previous ?? 0, ...path.points.map((p) => p.z ?? 0)))
   );
   const measure = (value: number) =>
     formatMeasurement(value, unitSystem, { precision: 2 });
@@ -72,49 +76,64 @@ export function RaceLinePointMenu({
   const change = (height: number) =>
     update(path.id, idx, { z: Math.max(0, +height.toFixed(2)) });
   const action = "size-11 lg:size-8 shrink-0 rounded-lg hover:bg-muted";
-  const surface =
-    "bg-popover/95 text-popover-foreground flex items-center gap-1 rounded-xl border p-1 shadow-lg backdrop-blur";
-  const caption = obstacle && (
-    <div className="max-w-40 truncate text-xs font-normal">
-      {number} {obstacle.name || getShapeKindLabel(obstacle.kind, labels)}
-    </div>
-  );
-  const rail = (
-    <div className="flex items-center gap-2 px-2 py-1">
-      <div className="border-muted-foreground/50 relative my-2 h-24 w-7 border-l-2 text-[10px] tabular-nums">
-        {Array.from({ length: 6 }, (_, i) => (
-          <span
-            key={i}
-            className="absolute left-0 -translate-y-1/2 border-l pl-1"
-            style={{ top: (5 - i) * 20 + "%" }}
-          >
-            {unitSystem === "metric"
-              ? +((limit * i) / 5).toFixed(1)
-              : +metersToFeet((limit * i) / 5).toFixed(1)}
-          </span>
-        ))}
-        {previous !== undefined && (
-          <span
-            title={t("previous", { height: measure(previous) })}
-            className="absolute -left-2 w-10 border-t border-dashed border-current"
-            style={{ bottom: (previous / limit) * 100 + "%" }}
-          />
-        )}
-        <span
-          style={{ bottom: (z / limit) * 100 + "%", background: color }}
-          className="absolute -left-[7px] size-3 translate-y-1/2 rounded-full border-2 border-white shadow"
-        />
-      </div>
-      <div className="min-w-16 text-lg font-semibold tabular-nums">
-        {measure(z)}
-        {caption}
-      </div>
-    </div>
-  );
-  const controls = (
-    <>
-      <DiveDirection path={path} idx={idx} />
+
+  const heading = obstacle
+    ? [number, obstacle.name || getShapeKindLabel(obstacle.kind, labels)]
+        .filter(Boolean)
+        .join(" · ")
+    : t("waypoint", { index: idx + 1 });
+  return (
+    <div
+      key={mobile ? "mobile" : "projected"}
+      ref={mobile ? undefined : railRef}
+      role="group"
+      aria-label={t("label", { index: idx + 1 })}
+      className={
+        "bg-popover text-popover-foreground z-30 flex w-64 max-w-[calc(100%-1rem)] flex-col gap-2 rounded-xl border p-2 shadow-lg " +
+        (mobile ? "fixed left-1/2 -translate-x-1/2" : "absolute top-0 left-0")
+      }
+      style={
+        mobile
+          ? { bottom: "calc(5.15rem + env(safe-area-inset-bottom))" }
+          : undefined
+      }
+    >
       <div className="flex items-center gap-1">
+        <span
+          className="mx-1.5 size-2.5 shrink-0 rounded-full"
+          style={{ background: color }}
+        />
+        <span
+          className="min-w-0 flex-1 truncate text-sm font-semibold"
+          title={heading}
+        >
+          {heading}
+        </span>
+        <Button
+          size="icon"
+          variant="ghost"
+          className={action + " text-muted-foreground hover:text-destructive"}
+          aria-label={t("delete")}
+          disabled={path.points.length <= 2}
+          onClick={() => remove(path.id, idx)}
+        >
+          <Trash2 />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          className={action}
+          aria-label={actions("close")}
+          onClick={() => useEditor.getState().setVertexSelection(null)}
+        >
+          <X />
+        </Button>
+      </div>
+      <DiveDirection path={path} idx={idx} inline />
+      <div className="flex items-center gap-1">
+        <span className="text-muted-foreground min-w-0 flex-1 truncate pl-1 text-xs">
+          {t("heightLabel")}
+        </span>
         <Button
           size="icon"
           variant="ghost"
@@ -125,7 +144,7 @@ export function RaceLinePointMenu({
         >
           <Minus />
         </Button>
-        <span className="size-2 rounded-full" style={{ background: color }} />
+
         <div className="w-14">
           <MeasurementNum
             key={idx}
@@ -146,41 +165,12 @@ export function RaceLinePointMenu({
         >
           <Plus />
         </Button>
-        <div className="bg-border h-6 w-px" />
-        <Button
-          size="icon"
-          variant="ghost"
-          className={action + " text-destructive"}
-          aria-label={t("delete")}
-          disabled={path.points.length <= 2}
-          onClick={() => remove(path.id, idx)}
-        >
-          <Trash2 />
-        </Button>
       </div>
-    </>
-  );
-  return (
-    <>
-      <div
-        ref={railRef}
-        className={surface + " absolute top-0 left-0 z-30 flex-col"}
-        role="group"
-        aria-label={t("label", { index: idx + 1 })}
-      >
-        {rail}
-        {!mobile && controls}
-      </div>
-      {mobile && (
-        <div
-          className={surface + " fixed left-1/2 z-30 -translate-x-1/2 flex-col"}
-          style={{ bottom: "calc(5.15rem + env(safe-area-inset-bottom))" }}
-          role="group"
-          aria-label={t("label", { index: idx + 1 })}
-        >
-          {controls}
-        </div>
+      {previous !== undefined && Math.abs(previous - z) > 0.005 && (
+        <span className="text-muted-foreground px-1 pb-1 text-xs tabular-nums">
+          {t("previous", { height: measure(previous) })}
+        </span>
       )}
-    </>
+    </div>
   );
 }

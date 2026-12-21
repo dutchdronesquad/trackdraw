@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { Info } from "lucide-react";
+import { ChartSpline, ChevronRight } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { useEditor } from "@/store/editor";
 import {
@@ -35,11 +35,6 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DesktopModal } from "@/components/DesktopModal";
 import { MobileDrawer } from "@/components/MobileDrawer";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/AppTooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { formatMeasurement } from "@/lib/track/units";
@@ -232,19 +227,6 @@ function isWarningKind(kind: RouteWarningKind) {
   );
 }
 
-const WARNING_SUMMARY_PRIORITY: Partial<Record<RouteWarningKind, number>> = {
-  "turn-radius": 0,
-  "close-points": 1,
-  steep: 2,
-  hairpin: 3,
-  "spacing-shift": 4,
-  "rhythm-break": 5,
-};
-
-function getSummaryPriority(kind: RouteWarningKind) {
-  return WARNING_SUMMARY_PRIORITY[kind] ?? Number.POSITIVE_INFINITY;
-}
-
 function useGroupedWarnings(warnings: RouteWarning[]) {
   return useMemo(() => {
     const map = new Map<RouteWarningKind, { count: number; first?: number }>();
@@ -258,35 +240,6 @@ function useGroupedWarnings(warnings: RouteWarning[]) {
     }
     return Array.from(map.entries());
   }, [warnings]);
-}
-
-function RouteManeuverSummary({
-  maneuvers,
-}: {
-  maneuvers: RouteManeuverDetection[];
-}) {
-  const t = useTranslations("inspector.elevationChart") as unknown as Translate;
-  if (maneuvers.length === 0) return null;
-
-  const first = maneuvers[0];
-  const extraCount = maneuvers.length - 1;
-
-  return (
-    <div className="mb-2 flex items-center gap-1.5 rounded bg-sky-500/8 px-2 py-1 text-[11px] leading-snug text-sky-700 dark:text-sky-300">
-      <span className="shrink-0">↳</span>
-      <span className="min-w-0 truncate">
-        {t("maneuverDetected", {
-          maneuver: getManeuverLabel(first.kind, t),
-          range: formatManeuverRange(first, t),
-        })}
-      </span>
-      {extraCount > 0 && (
-        <span className="text-muted-foreground shrink-0">
-          {t("moreCount", { count: extraCount })}
-        </span>
-      )}
-    </div>
-  );
 }
 
 function RouteManeuverDetails({
@@ -323,41 +276,6 @@ function RouteManeuverDetails({
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function RouteWarningSummary({ warnings }: { warnings: RouteWarning[] }) {
-  const t = useTranslations("inspector.elevationChart") as unknown as Translate;
-  const grouped = useGroupedWarnings(warnings);
-  if (grouped.length === 0) return null;
-
-  const [kind, summary] =
-    grouped
-      .filter(([warningKind]) => isWarningKind(warningKind))
-      .sort(([a], [b]) => getSummaryPriority(a) - getSummaryPriority(b))[0] ??
-    grouped[0];
-  const extraCount = grouped.length - 1;
-  const warn = isWarningKind(kind);
-
-  return (
-    <div
-      className={cn(
-        "mb-2 flex items-center gap-1.5 rounded px-2 py-1 text-[11px] leading-snug",
-        warn
-          ? "bg-amber-500/8 text-amber-600 dark:text-amber-400"
-          : "bg-muted/40 text-muted-foreground"
-      )}
-    >
-      <span className="shrink-0">{warn ? "⚠" : "↳"}</span>
-      <span className="min-w-0 truncate">
-        {getWarningSummary(kind, summary.count, summary.first, t)}
-      </span>
-      {extraCount > 0 && (
-        <span className="text-muted-foreground shrink-0">
-          {t("moreCount", { count: extraCount })}
-        </span>
-      )}
     </div>
   );
 }
@@ -582,7 +500,6 @@ function ElevationSvg({
   activeWaypointIndex,
   fillPath,
   height,
-  interactive,
   minSample,
   maxSample,
   onClearHoveredRouteMarker,
@@ -605,7 +522,6 @@ function ElevationSvg({
   activeWaypointIndex: number | null;
   fillPath: string;
   height: number;
-  interactive: boolean;
   minSample: { d: number; z: number };
   maxSample: { d: number; z: number };
   onClearHoveredRouteMarker: () => void;
@@ -697,112 +613,109 @@ function ElevationSvg({
         );
       })}
 
-      {interactive &&
-        routeMarkers.map((marker) => {
-          const markerSample = getPolylinePointAtDistance(samples, marker.d);
-          const x = toX(marker.d);
-          const y = toY(markerSample.z);
+      {routeMarkers.map((marker) => {
+        const markerSample = getPolylinePointAtDistance(samples, marker.d);
+        const x = toX(marker.d);
+        const y = toY(markerSample.z);
 
-          return (
-            <g
-              key={marker.id}
-              role="button"
-              tabIndex={0}
-              aria-label={marker.ariaLabel}
-              onClick={() => onRouteMarkerSelect(marker.shapeId)}
-              onFocus={() => onRouteMarkerHover(marker.shapeId)}
-              onBlur={onClearHoveredRouteMarker}
-              onMouseEnter={() => onRouteMarkerHover(marker.shapeId)}
-              onMouseLeave={onClearHoveredRouteMarker}
-              onKeyDown={(event) => {
-                if (!isEnterOrSpace(event)) return;
-                event.preventDefault();
-                onRouteMarkerSelect(marker.shapeId);
-              }}
-              className="cursor-pointer outline-none"
-            >
-              <title>{marker.ariaLabel}</title>
-              <path
-                d={`M${x.toFixed(2)},${(y - 6).toFixed(2)} L${(x + 5).toFixed(2)},${y.toFixed(2)} L${x.toFixed(2)},${(y + 6).toFixed(2)} L${(x - 5).toFixed(2)},${y.toFixed(2)} Z`}
-                fill={marker.color}
-                stroke="var(--color-background)"
-                strokeWidth="1.4"
-                clipPath={`url(#${clipId})`}
-              />
-            </g>
-          );
-        })}
-
-      {interactive &&
-        warningMarkers.map((marker) => {
-          const markerSample = getPolylinePointAtDistance(samples, marker.d);
-          const x = toX(marker.d);
-          const y = toY(markerSample.z);
-          const color = getRouteWarningSegmentColor(
-            marker.kind,
-            "var(--color-primary)"
-          );
-
-          return (
-            <g
-              key={`${marker.kind}-${marker.segmentIndex}`}
-              role="button"
-              tabIndex={0}
-              aria-label={marker.label}
-              onClick={() => onWarningSegmentSelect(marker.segmentIndex)}
-              onKeyDown={(event) => {
-                if (!isEnterOrSpace(event)) return;
-                event.preventDefault();
-                onWarningSegmentSelect(marker.segmentIndex);
-              }}
-              className="cursor-pointer outline-none"
-            >
-              <title>{marker.label}</title>
-              <path
-                d={`M${x.toFixed(2)},${(y - 8).toFixed(2)} L${(x + 6).toFixed(2)},${(y + 4).toFixed(2)} L${(x - 6).toFixed(2)},${(y + 4).toFixed(2)} Z`}
-                fill={color}
-                stroke="var(--color-background)"
-                strokeWidth="1.2"
-                clipPath={`url(#${clipId})`}
-              />
-            </g>
-          );
-        })}
-
-      {interactive &&
-        samples.map((sample, index) => (
+        return (
           <g
-            key={`waypoint-${index}`}
+            key={marker.id}
             role="button"
             tabIndex={0}
-            aria-label={t("waypointMarkerAria", { index })}
-            onClick={() => onWaypointSelect(index)}
-            onFocus={() => onWaypointHover(index)}
-            onBlur={onClearHoveredWaypoint}
-            onMouseEnter={() => onWaypointHover(index)}
-            onMouseLeave={onClearHoveredWaypoint}
+            aria-label={marker.ariaLabel}
+            onClick={() => onRouteMarkerSelect(marker.shapeId)}
+            onFocus={() => onRouteMarkerHover(marker.shapeId)}
+            onBlur={onClearHoveredRouteMarker}
+            onMouseEnter={() => onRouteMarkerHover(marker.shapeId)}
+            onMouseLeave={onClearHoveredRouteMarker}
             onKeyDown={(event) => {
               if (!isEnterOrSpace(event)) return;
               event.preventDefault();
-              onWaypointSelect(index);
+              onRouteMarkerSelect(marker.shapeId);
             }}
             className="cursor-pointer outline-none"
           >
-            <title>{t("waypointMarkerAria", { index })}</title>
-            <circle
-              cx={toX(sample.d)}
-              cy={toY(sample.z)}
-              r={activeWaypointIndex === index ? "4.6" : "3"}
-              fill={
-                activeWaypointIndex === index
-                  ? "var(--color-primary)"
-                  : "var(--color-background)"
-              }
-              stroke="var(--color-primary)"
-              strokeWidth={activeWaypointIndex === index ? "2" : "1.3"}
+            <title>{marker.ariaLabel}</title>
+            <path
+              d={`M${x.toFixed(2)},${(y - 6).toFixed(2)} L${(x + 5).toFixed(2)},${y.toFixed(2)} L${x.toFixed(2)},${(y + 6).toFixed(2)} L${(x - 5).toFixed(2)},${y.toFixed(2)} Z`}
+              fill={marker.color}
+              stroke="var(--color-background)"
+              strokeWidth="1.4"
+              clipPath={`url(#${clipId})`}
             />
           </g>
-        ))}
+        );
+      })}
+
+      {warningMarkers.map((marker) => {
+        const markerSample = getPolylinePointAtDistance(samples, marker.d);
+        const x = toX(marker.d);
+        const y = toY(markerSample.z);
+        const color = getRouteWarningSegmentColor(
+          marker.kind,
+          "var(--color-primary)"
+        );
+
+        return (
+          <g
+            key={`${marker.kind}-${marker.segmentIndex}`}
+            role="button"
+            tabIndex={0}
+            aria-label={marker.label}
+            onClick={() => onWarningSegmentSelect(marker.segmentIndex)}
+            onKeyDown={(event) => {
+              if (!isEnterOrSpace(event)) return;
+              event.preventDefault();
+              onWarningSegmentSelect(marker.segmentIndex);
+            }}
+            className="cursor-pointer outline-none"
+          >
+            <title>{marker.label}</title>
+            <path
+              d={`M${x.toFixed(2)},${(y - 8).toFixed(2)} L${(x + 6).toFixed(2)},${(y + 4).toFixed(2)} L${(x - 6).toFixed(2)},${(y + 4).toFixed(2)} Z`}
+              fill={color}
+              stroke="var(--color-background)"
+              strokeWidth="1.2"
+              clipPath={`url(#${clipId})`}
+            />
+          </g>
+        );
+      })}
+
+      {samples.map((sample, index) => (
+        <g
+          key={`waypoint-${index}`}
+          role="button"
+          tabIndex={0}
+          aria-label={t("waypointMarkerAria", { index })}
+          onClick={() => onWaypointSelect(index)}
+          onFocus={() => onWaypointHover(index)}
+          onBlur={onClearHoveredWaypoint}
+          onMouseEnter={() => onWaypointHover(index)}
+          onMouseLeave={onClearHoveredWaypoint}
+          onKeyDown={(event) => {
+            if (!isEnterOrSpace(event)) return;
+            event.preventDefault();
+            onWaypointSelect(index);
+          }}
+          className="cursor-pointer outline-none"
+        >
+          <title>{t("waypointMarkerAria", { index })}</title>
+          <circle
+            cx={toX(sample.d)}
+            cy={toY(sample.z)}
+            r={activeWaypointIndex === index ? "4.6" : "3"}
+            fill={
+              activeWaypointIndex === index
+                ? "var(--color-primary)"
+                : "var(--color-background)"
+            }
+            stroke="var(--color-primary)"
+            strokeWidth={activeWaypointIndex === index ? "2" : "1.3"}
+          />
+        </g>
+      ))}
 
       {minSample.d !== maxSample.d && (
         <>
@@ -918,8 +831,44 @@ function ElevationSvg({
 
 export default function ElevationChart({ className }: { className?: string }) {
   const t = useTranslations("inspector.elevationChart") as unknown as Translate;
-  const { unitSystem } = useMeasurementUnitSystem();
   const path = useEditor(selectPrimaryPolyline);
+  const [open, setOpen] = useState(false);
+  if (!path || path.points.length < 2) return null;
+  return (
+    <div
+      className={cn(
+        "border-border/40 bg-card -mx-4 shrink-0 border-t px-4 py-3 lg:-mx-3 lg:px-3",
+        className
+      )}
+    >
+      <Button
+        variant="outline"
+        aria-label={t("openDetailsAria")}
+        className="w-full justify-start gap-2"
+        onClick={() => setOpen(true)}
+      >
+        <ChartSpline />
+        {t("detailsTooltip")}
+        <ChevronRight className="ml-auto" />
+      </Button>
+      {open &&
+        createPortal(
+          <ElevationDetails path={path} setDetailsOpen={setOpen} />,
+          document.body
+        )}
+    </div>
+  );
+}
+
+function ElevationDetails({
+  path,
+  setDetailsOpen,
+}: {
+  path: PolylineShape;
+  setDetailsOpen: (open: boolean) => void;
+}) {
+  const t = useTranslations("inspector.elevationChart") as unknown as Translate;
+  const { unitSystem } = useMeasurementUnitSystem();
   const design = useEditor((state) => state.track.design);
   const designShapes = useEditor(selectDesignShapes);
   const activeSegmentSelection = useEditor(
@@ -932,8 +881,6 @@ export default function ElevationChart({ className }: { className?: string }) {
   const setSelection = useEditor((state) => state.setSelection);
   const setVertexSelection = useEditor((state) => state.setVertexSelection);
   const isMobile = useIsMobile();
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const portalRoot = typeof document === "undefined" ? null : document.body;
 
   const warnings = useMemo(
     () => (path ? getPolylineRouteWarnings(path) : []),
@@ -1158,7 +1105,7 @@ export default function ElevationChart({ className }: { className?: string }) {
       setSegmentSelection({ shapeId: path.id, segmentIndex, point });
       setDetailsOpen(false);
     },
-    [path, setSegmentSelection, setSelection]
+    [path, setSegmentSelection, setSelection, setDetailsOpen]
   );
 
   const selectRouteMarker = useCallback(
@@ -1168,19 +1115,7 @@ export default function ElevationChart({ className }: { className?: string }) {
     [setSelection]
   );
 
-  if (!path || !chartData) {
-    return (
-      <div
-        className={cn(
-          "border-border/40 bg-card text-muted-foreground -mx-4 flex shrink-0 items-center justify-center border-t px-4 py-4 text-xs lg:-mx-3 lg:px-3",
-          className
-        )}
-      >
-        {t("noRouteSelected")}
-      </div>
-    );
-  }
-
+  if (!chartData) return null;
   const {
     fillPath,
     samples,
@@ -1199,7 +1134,6 @@ export default function ElevationChart({ className }: { className?: string }) {
     activeSegmentIndex,
     activeWaypointIndex,
     fillPath,
-    interactive: true,
     minSample,
     maxSample,
     onClearHoveredRouteMarker: () => setHoveredShapeId(null),
@@ -1253,9 +1187,9 @@ export default function ElevationChart({ className }: { className?: string }) {
       />
     </div>
   );
-  const detailsOverlay = isMobile ? (
+  return isMobile ? (
     <MobileDrawer
-      open={detailsOpen}
+      open
       onOpenChange={setDetailsOpen}
       title={t("title")}
       subtitle={t("subtitle")}
@@ -1264,7 +1198,7 @@ export default function ElevationChart({ className }: { className?: string }) {
     </MobileDrawer>
   ) : (
     <DesktopModal
-      open={detailsOpen}
+      open
       onOpenChange={setDetailsOpen}
       title={t("title")}
       subtitle={t("subtitle")}
@@ -1273,52 +1207,5 @@ export default function ElevationChart({ className }: { className?: string }) {
     >
       {detailsContent}
     </DesktopModal>
-  );
-
-  return (
-    <div
-      className={cn(
-        "border-border/40 bg-card -mx-4 shrink-0 border-t px-4 py-3 lg:-mx-3 lg:px-3",
-        className
-      )}
-    >
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-muted-foreground text-[11px] font-semibold tracking-widest uppercase">
-          {t("title")}
-        </span>
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="text-muted-foreground truncate text-[11px]">
-            {formatMeasurement(totalDist, unitSystem, { precision: 1 })} ·{" "}
-            {formatMeasurement(rawMinZ, unitSystem, { precision: 1 })}–
-            {formatMeasurement(rawMaxZ, unitSystem, { precision: 1 })}
-          </span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground hover:bg-muted/70 hover:text-foreground focus-visible:bg-muted/70 h-6 w-6 shrink-0"
-                aria-label={t("openDetailsAria")}
-                onClick={() => setDetailsOpen(true)}
-              >
-                <Info className="size-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={6}>
-              {t("detailsTooltip")}
-            </TooltipContent>
-          </Tooltip>
-        </div>
-      </div>
-
-      <RouteManeuverSummary maneuvers={maneuvers} />
-      <RouteWarningSummary warnings={warnings} />
-      <RouteColorKey kinds={warningKinds} />
-      <ElevationSvg {...chartProps} height={VIEW_H} interactive={false} />
-      {portalRoot && detailsOpen
-        ? createPortal(detailsOverlay, portalRoot)
-        : null}
-    </div>
   );
 }

@@ -57,3 +57,25 @@ it.each([true, false])(
     expect(screen.queryByRole("button")).toBeNull();
   }
 );
+
+it("drops the projected desktop position on mobile and dismisses without deleting", () => {
+  const editor = resetEditorStore();
+  const id = editor.addShape(polylineDraft());
+  const path = useEditor.getState().track.design.shapeById[id];
+  if (path.kind !== "polyline") throw new Error();
+  editor.setSelection([id]);
+  editor.setVertexSelection({ shapeId: id, idx: 1 });
+  const railRef = { current: null as HTMLDivElement | null };
+  const menu = (mobile: boolean) => (
+    <RaceLinePointMenu {...{ railRef, mobile, path, idx: 1 }} />
+  );
+  const view = render(menu(false));
+  const desktop = screen.getByRole("group");
+  desktop.style.transform = "translate(740px, 360px)";
+  desktop.hidden = true;
+  view.rerender(menu(true));
+  expect(screen.getByRole("group").style.transform).toBe("");
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(useEditor.getState().ui.vertexSelection).toBeNull();
+  expect(useEditor.getState().track.design.shapeById[id]).toEqual(path);
+});

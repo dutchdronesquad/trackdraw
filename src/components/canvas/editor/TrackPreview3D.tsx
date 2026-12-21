@@ -760,7 +760,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             ))}
           </FlagMotion>
 
-          {selectedPoint && (
+          {selectedPoint && !mobileLayout && (
             <ProjectPointMenu
               center={center}
               point={selectedPoint}
