@@ -146,6 +146,8 @@
   "polyline": {
     "setStartFinish": "Set as start/finish",
     "start": "Start line",
+    "removeStartLine": "Remove dotted start line",
+    "restoreStartLine": "Restore dotted start line",
     "editStartLine": "Edit dotted start line",
     "viewStartLine": "View dotted start line",
     "addStartHelp": "Set gate {number} as start/finish to connect the pads automatically.",

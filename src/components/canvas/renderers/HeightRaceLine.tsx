@@ -90,8 +90,8 @@ export const HeightRaceLine = memo(function HeightRaceLine({
           <Line
             points={branch.samples.flatMap((p) => [p.x * ppm, p.y * ppm])}
             stroke={dark ? "#cbd5e1" : "#475569"}
-            strokeWidth={Math.max(2 * scale, width * 0.75)}
-            dash={[1 * scale, 6 * scale]}
+            strokeWidth={2.5 * scale}
+            dash={[0.5 * scale, 7.5 * scale]}
             lineCap="round"
           />
           <Circle

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
-import { Flag, Play, Pencil } from "lucide-react";
+import { Flag, Play, Pencil, Trash2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getTimingMarkerMeta, getShapeTimingMarker } from "@/lib/track/timing";
 import { useEditor } from "@/store/editor";
@@ -12,6 +12,27 @@ import {
 import type { RaceLineProfile } from "@/lib/track/race-line-profile";
 import type { PolylineShape, TrackDesign } from "@/lib/types";
 
+function RemoveStartLine({ line }: { line: PolylineShape }) {
+  const t = useTranslations("inspector.polyline");
+  if (line.locked) return null;
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      className="text-muted-foreground hover:text-destructive size-9 shrink-0"
+      title={t("removeStartLine")}
+      aria-label={t("removeStartLine")}
+      onClick={() =>
+        useEditor
+          .getState()
+          .updateShape(line.id, { leadIn: null, startFinishId: undefined })
+      }
+    >
+      <Trash2 />
+    </Button>
+  );
+}
+
 function SetStart({
   line,
   offer,
@@ -22,6 +43,19 @@ function SetStart({
   const t = useTranslations("inspector.polyline");
   const patch = useMemo(() => withLeadIn(line, offer), [line, offer]);
   if (!patch) return null;
+  if (line.leadIn === null && !offer.throughPads) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-muted-foreground w-full justify-start"
+        onClick={() => useEditor.getState().updateShape(line.id, patch)}
+      >
+        <RotateCcw />
+        {t("restoreStartLine")}
+      </Button>
+    );
+  }
   return (
     <div className="space-y-2 text-xs">
       <p className="text-muted-foreground leading-relaxed">
@@ -79,6 +113,7 @@ export function StartLineAction({ id }: { id: string }) {
     ) : null;
   const { line, offer } = target;
   if (offer) {
+    if (line.leadIn === null) return <SetStart line={line} offer={offer} />;
     if (
       offer.gate.shape.locked ||
       (!offer.throughPads &&
@@ -93,15 +128,18 @@ export function StartLineAction({ id }: { id: string }) {
     return <SetStart line={line} offer={offer} />;
   }
   return (
-    <Button
-      size="sm"
-      variant="outline"
-      className="w-full"
-      onClick={() => useEditor.getState().setSelection([line.id])}
-    >
-      <Pencil />
-      {t(line.locked ? "viewStartLine" : "editStartLine")}
-    </Button>
+    <div className="flex items-center gap-1">
+      <Button
+        size="sm"
+        variant="outline"
+        className="min-w-0 flex-1"
+        onClick={() => useEditor.getState().setSelection([line.id])}
+      >
+        <Pencil />
+        {t(line.locked ? "viewStartLine" : "editStartLine")}
+      </Button>
+      <RemoveStartLine line={line} />
+    </div>
   );
 }
 
@@ -123,7 +161,8 @@ export function StartSection({
     [design, line, profile]
   );
   const branch = useMemo(() => getLeadIn(line), [line]);
-  if (offer?.throughPads) return <SetStart line={line} offer={offer} />;
+  if (offer && (offer.throughPads || line.leadIn === null))
+    return <SetStart line={line} offer={offer} />;
   const gate = line.startFinishId ? design.shapeById[line.startFinishId] : null;
   if (!gate || !branch) return null;
   return (
@@ -143,6 +182,7 @@ export function StartSection({
         <span className="ml-auto shrink-0 font-mono">
           {formatMeasurement(branch.length, unitSystem, { precision: 1 })}
         </span>
+        <RemoveStartLine line={line} />
       </div>
     </section>
   );

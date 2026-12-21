@@ -8,7 +8,11 @@ import {
   StartSection,
 } from "@/components/inspector/views/polyline/StartSection";
 import { useEditor } from "@/store/editor";
-import { createDefaultDesign } from "@/lib/track/design";
+import {
+  createDefaultDesign,
+  serializeDesign,
+  parseDesign,
+} from "@/lib/track/design";
 import { gateDraft, polylineDraft } from "../../helpers/editor-store";
 
 afterEach(cleanup);
@@ -78,5 +82,29 @@ it.each([true, false])(
     );
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByText("Gate 1")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove dotted start line" })
+    );
+    const removed = useEditor.getState().track.design;
+    expect(removed.shapeById.lap).toMatchObject({
+      leadIn: null,
+      points: line.points,
+    });
+    expect(removed.shapeById.gate).toEqual(design.shapeById.gate);
+    expect(removed.shapeById.pads).toEqual(design.shapeById.pads);
+    const saved = JSON.parse(JSON.stringify(serializeDesign(removed)));
+    editor.replaceDesign(parseDesign(saved)!);
+    editor.nudgeShapes(["pads"], 1, 0);
+    expect(useEditor.getState().track.design.shapeById.lap).toMatchObject({
+      leadIn: null,
+    });
+    view.rerender(<StartLineAction id="pads" />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Restore dotted start line" })
+    );
+    expect(useEditor.getState().track.design.shapeById.lap).toMatchObject({
+      startFinishId: "gate",
+      leadIn: { padsId: "pads" },
+    });
   }
 );

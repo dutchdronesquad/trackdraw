@@ -136,7 +136,8 @@ export interface PolylinePoint {
 
 export interface PolylineShape extends BaseShape {
   startFinishId?: UUID;
-  leadIn?: { points: PolylinePoint[]; padsId?: UUID };
+  /** Omitted allows automatic connection. Null records explicit removal. */
+  leadIn?: { points: PolylinePoint[]; padsId?: UUID } | null;
   kind: "polyline";
   points: PolylinePoint[];
   closed?: boolean;

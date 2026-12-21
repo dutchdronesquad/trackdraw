@@ -167,7 +167,13 @@ export function connectStartPads(design: TrackDesign, changed?: string[]) {
       getShapeTimingMarker(shape)?.role === "start_finish"
   );
   for (const line of shapes) {
-    if (line.kind !== "polyline" || !line.closed || line.locked) continue;
+    if (
+      line.kind !== "polyline" ||
+      !line.closed ||
+      line.locked ||
+      line.leadIn === null
+    )
+      continue;
     if (line.leadIn && line.startFinishId) {
       const gate = design.shapeById[line.startFinishId];
       const pad = design.shapeById[line.leadIn.padsId ?? ""];
