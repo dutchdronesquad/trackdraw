@@ -1,3 +1,4 @@
+import { getHeadroom } from "./headroom";
 import {
   getRequiredInventoryCounts,
   inventoryKinds,
@@ -40,7 +41,7 @@ export type TrackPreflightIssue =
       routeId: string;
       shapeIds?: string[];
       type: "route-warning";
-      warningKind: Exclude<RouteWarningKind, "flat">;
+      warningKind: Exclude<RouteWarningKind, "flat"> | "ceiling";
       waypointIndex?: number;
     }
   | {
@@ -116,6 +117,16 @@ function getRouteIssues(design: TrackDesign): TrackPreflightIssue[] {
   }
 
   for (const route of routes) {
+    const hall = getHeadroom(route, design.field.ceilingHeight);
+    if (hall?.warning)
+      issues.push({
+        category: "route",
+        id: `route:warning:${route.id}:ceiling`,
+        routeId: route.id,
+        type: "route-warning",
+        warningKind: "ceiling",
+        waypointIndex: hall.waypointIndex,
+      });
     for (const [index, warning] of getPolylineRouteWarnings(route).entries()) {
       if (warning.kind === "flat") continue;
       issues.push({

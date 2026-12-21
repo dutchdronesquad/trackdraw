@@ -286,6 +286,18 @@ export function ProjectLayoutInspectorView({
             minMeters={MIN_GRID_STEP_METERS}
           />
         </Row>
+        <Row label={t("layout.field.ceiling", { unit: fieldUnitLabel })}>
+          <MeasurementNum
+            unitSystem={unitSystem}
+            valueMeters={design.field.ceilingHeight}
+            placeholder={t("layout.field.unlimited")}
+            onClear={() => updateField({ ceilingHeight: undefined })}
+            onChange={(ceilingHeight) => {
+              if (ceilingHeight > 0 && Number.isFinite(ceilingHeight))
+                updateField({ ceilingHeight });
+            }}
+          />
+        </Row>
       </Section>
       <Section title={t("layout.sections.advanced")} defaultOpen={false}>
         <Row label={t("layout.field.renderScaleLabel")}>

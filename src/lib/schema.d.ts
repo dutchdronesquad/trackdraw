@@ -60,6 +60,7 @@ export const shape = z.discriminatedUnion("kind", [
 ]);
 
 export const fieldSpec = z.object({
+  ceilingHeight: z.number().finite().positive().optional(),
   width: z.number().positive(),
   height: z.number().positive(),
   origin: z.enum(["tl", "bl"]).default("tl"),

@@ -7,6 +7,8 @@ function getRouteWarningLabel(
   t: ReturnType<typeof useTranslations<"inspector">>
 ) {
   switch (issue.warningKind) {
+    case "ceiling":
+      return t("polyline.ceilingWarning");
     case "stub":
       return t("elevationChart.warnings.stub.shortLabel");
     case "steep":

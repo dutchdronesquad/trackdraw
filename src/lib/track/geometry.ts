@@ -143,6 +143,53 @@ function interpolateChannel(
   return safeLerp(t1, t2, b1, b2);
 }
 
+// Plain splines use 3D chord lengths, unlike the plan-view profile.
+// Sample only Z and compute knots once per leg, without allocating XYZ rows.
+export function getSplinePeak(
+  points: PolylinePoint[],
+  closed: boolean,
+  steps: number
+) {
+  let height = 0,
+    waypointIndex = 0;
+  for (let i = 0; i < points.length; i++) {
+    const z = points[i].z ?? 0;
+    if (z > height) {
+      height = z;
+      waypointIndex = i;
+    }
+  }
+  if (points.length >= 3) {
+    for (let i = 0; i < getSegmentCount(points, closed); i++) {
+      const a = getControlPoint(points, i - 1, closed),
+        b = points[i],
+        c = getControlPoint(points, i + 1, closed),
+        d = getControlPoint(points, i + 2, closed);
+      const t1 = chordLength(a, b, 0.5, "3d"),
+        t2 = t1 + chordLength(b, c, 0.5, "3d"),
+        t3 = t2 + chordLength(c, d, 0.5, "3d");
+      for (let j = 1; j < steps; j++) {
+        const z = interpolateChannel(
+          t1 + (t2 - t1) * (j / steps),
+          0,
+          t1,
+          t2,
+          t3,
+          a.z ?? 0,
+          b.z ?? 0,
+          c.z ?? 0,
+          d.z ?? 0
+        );
+        if (z > height) {
+          height = z;
+          waypointIndex = (j * 2 < steps ? i : i + 1) % points.length;
+        }
+      }
+    }
+  }
+  return { height, waypointIndex };
+}
+
 function sampleCatmullRomPoint(
   t: number,
   p0: PolylinePoint,

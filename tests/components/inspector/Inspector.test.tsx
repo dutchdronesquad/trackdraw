@@ -54,6 +54,28 @@ describe("Inspector tab switching", () => {
     vi.useRealTimers();
   });
 
+  it("records setting and clearing an indoor ceiling as single undo steps", () => {
+    renderInspector();
+    const input = screen.getByPlaceholderText("Unlimited");
+    const enter = (value: string) => {
+      vi.advanceTimersByTime(10);
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+    };
+    const ceiling = () => useEditor.getState().track.design.field.ceilingHeight;
+    enter("8,5 m");
+    expect(ceiling()).toBe(8.5);
+    act(() => useEditor.temporal.getState().undo());
+    expect(ceiling()).toBeUndefined();
+    act(() => useEditor.temporal.getState().redo());
+    expect(ceiling()).toBe(8.5);
+    enter("");
+    expect(ceiling()).toBeUndefined();
+    act(() => useEditor.temporal.getState().undo());
+    expect(ceiling()).toBe(8.5);
+  });
+
   it("keeps the rail keyboard accessible and restores the filtered desktop panel", () => {
     vi.mocked(window.matchMedia).mockReturnValue({
       ...window.matchMedia(""),

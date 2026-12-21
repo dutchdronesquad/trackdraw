@@ -194,6 +194,12 @@
     }
   },
   "polyline": {
+    "hall": "Hall",
+    "ceiling": "Ceiling",
+    "highest": "Highest point",
+    "headroom": "{distance} free",
+    "aboveCeiling": "{distance} above ceiling",
+    "ceilingWarning": "Too close to or above ceiling",
     "setStartFinish": "Set as start/finish",
     "start": "Start line",
     "removeStartLine": "Remove dotted start line",
@@ -278,6 +284,8 @@
       "advanced": "Advanced"
     },
     "field": {
+      "ceiling": "Ceiling (indoor, {unit})",
+      "unlimited": "Unlimited",
       "unitsLabel": "Units",
       "renderScaleLabel": "Render scale",
       "renderScaleTooltip": "Internal canvas density in pixels per meter",
