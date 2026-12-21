@@ -8,7 +8,13 @@ import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { FlagMotion } from "@/components/canvas/preview3d/flag-motion";
 
-import { Canvas, useStore, type ThreeEvent } from "@react-three/fiber";
+import { Loading3D } from "./Loading3D";
+import {
+  Canvas,
+  useFrame,
+  useStore,
+  type ThreeEvent,
+} from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   Suspense,
@@ -310,6 +316,11 @@ function TextureDebugPopup({ catalogId }: { catalogId: string }) {
   );
 }
 
+function FirstFrame({ onReady }: { onReady: (ready: boolean) => void }) {
+  useFrame(() => onReady(true));
+  return null;
+}
+
 export interface TrackPreview3DHandle {
   screenshot: () => string;
   getCameraView: () => THREE.PerspectiveCamera | null;
@@ -443,6 +454,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const { enabled: devMode } = useDeveloperMode();
     const t = SCENE_3D_THEME[theme];
 
+    const [ready, setReady] = useState(false);
     const [flyMode, setFlyMode] = useState(false);
     const [playing, setPlaying] = useState(false);
     const fpvSettings = useFpvSettings((state) => state.settings);
@@ -624,6 +636,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           camera={PREVIEW_CAMERA}
           gl={{ antialias: true, preserveDrawingBuffer: true }}
         >
+          {!ready && <FirstFrame onReady={setReady} />}
           {syncSplitView && <SyncSplitCanvasSize />}
           {!flyMode && field.ceilingHeight !== undefined && (
             <CeilingOutline
@@ -915,6 +928,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             shapes={shapes}
           />
         </Canvas>
+        {!ready && <Loading3D />}
         {selectedPoint && displayLine && (
           <RaceLinePointMenu
             key={displayLine.id + "-" + index}

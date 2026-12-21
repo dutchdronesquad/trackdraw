@@ -21,15 +21,45 @@
     transition-behavior: allow-discrete;
   }
 
-  .split {
-    animation: reveal-pane 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Fallback for browsers without scoped view transitions. */
+  .panes[data-split="true"] > :is(.plan, .preview) {
+    transition: opacity 200ms ease-out;
+    @starting-style {
+      opacity: 0;
+    }
   }
-}
 
-@keyframes reveal-pane {
-  from {
-    opacity: 0.55;
-    translate: var(--pane-offset) 0;
+  /* The browser interpolates the retained pane's snapshots over the other
+     pane. Konva and WebGL only lay out at the destination size. */
+  .panes[data-split]:active-view-transition > :is(.plan, .preview) {
+    transition: none;
+  }
+
+  .panes:active-view-transition-type(plan) .plan,
+  .panes:active-view-transition-type(preview) .preview {
+    view-transition-name: course;
+  }
+
+  .panes::view-transition-group(*) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+
+  .panes::view-transition-group(course) {
+    z-index: 1;
+    overflow: clip;
+    background: var(--color-canvas);
+  }
+
+  .panes::view-transition-old(course),
+  .panes::view-transition-new(course) {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .panes:active-view-transition-type(plan)::view-transition-old(course),
+  .panes:active-view-transition-type(plan)::view-transition-new(course) {
+    object-fit: contain;
   }
 }
 

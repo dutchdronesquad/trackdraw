@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 const STORAGE_KEY = "trackdraw.editorSplitRatio";
 const DEFAULT_RATIO = 50;
@@ -39,7 +45,7 @@ export function useEditorSplitView(enabled: boolean, mobile = false) {
     return () => observer.disconnect();
   }, [enabled]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     canvasRef.current?.style.setProperty("--editor-split-ratio", `${ratio}%`);
     canvasRef.current?.style.removeProperty("--divider-preview");
   }, [ratio, layout]);

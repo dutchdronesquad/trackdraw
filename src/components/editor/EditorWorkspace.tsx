@@ -3,12 +3,15 @@ import { createClientOnlyFn } from "@tanstack/react-start";
 import { browserLazy } from "@/lib/browser-lazy";
 import { useTranslations } from "use-intl";
 import {
+  useCallback,
+  useRef,
   useEffect,
   useMemo,
   type ReactNode,
   type ForwardRefExoticComponent,
   type RefAttributes,
 } from "react";
+import { flushSync } from "react-dom";
 import styles from "./EditorWorkspace.module.css";
 import { cn } from "@/lib/utils";
 import ViewModeSwitch from "./ViewModeSwitch";
@@ -31,7 +34,7 @@ import type { RefObject } from "react";
 import { useEditor } from "@/store/editor";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Loading3D } from "@/components/canvas/editor/Loading3D";
 
 const TrackCanvas = browserLazy<TrackCanvasProps>(
   createClientOnlyFn(() => import("@/components/canvas/editor/TrackCanvas")),
@@ -52,17 +55,6 @@ const TrackPreview3D = browserLazy<TrackPreview3DProps>(
 ) as ForwardRefExoticComponent<
   TrackPreview3DProps & RefAttributes<TrackPreview3DHandle>
 >;
-
-function Loading3D() {
-  const t = useTranslations("editor");
-
-  return (
-    <div className="text-muted-foreground/40 flex h-full flex-col items-center justify-center gap-2 text-xs">
-      <Spinner className="size-5" />
-      {t("shell.loading3d")}
-    </div>
-  );
-}
 
 interface EditorWorkspaceProps {
   tab: EditorView;
@@ -136,15 +128,58 @@ export function EditorWorkspace({
   }, [hasVisited3D]);
 
   const designLoadVersion = useEditor((state) => state.ui.designLoadVersion);
+  const panes = useRef<HTMLDivElement>(null);
+  const requestId = useRef(0);
+  const mode = split.active ? "split" : tab;
+  const changeView = useCallback(
+    (next: EditorView | "split") => {
+      // A skipped transition can still run its deferred update. Only apply the latest choice.
+      const id = ++requestId.current;
+      if (mode === next) return;
+      const update = () =>
+        next === "split" ? onOpenSplit() : onTabChange(next);
+      // Scope snapshots to the canvases so the toolbar stays interactive.
+      const area = panes.current as
+        | (HTMLDivElement & {
+            startViewTransition?: Document["startViewTransition"];
+          })
+        | null;
+      if (
+        !area?.startViewTransition ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        update();
+        return;
+      }
+
+      const retained = mode === "split" ? next : next === "split" ? mode : null;
+      const transition = area.startViewTransition({
+        types: retained ? [retained === "2d" ? "plan" : "preview"] : [],
+        update: () => {
+          if (panes.current && id === requestId.current) flushSync(update);
+        },
+      });
+      // Superseded snapshots reject ready.
+      void transition.ready.catch(() => {});
+    },
+    [mode, onOpenSplit, onTabChange]
+  );
   // Cursor updates should only change the status bar, not rebuild the view menu.
   const splitView = useMemo(
     () => ({
       layout: split.layout,
       active: split.active,
       available: split.available,
-      onSelect: onOpenSplit,
+      onSelect: isMobile ? onOpenSplit : () => changeView("split"),
     }),
-    [split.layout, split.active, split.available, onOpenSplit]
+    [
+      split.layout,
+      split.active,
+      split.available,
+      isMobile,
+      onOpenSplit,
+      changeView,
+    ]
   );
   const rows = split.active && split.layout === "rows";
   const columns = split.active && split.layout === "columns";
@@ -171,82 +206,93 @@ export function EditorWorkspace({
           data-layout={split.active ? split.layout : undefined}
           className="bg-canvas relative min-h-0 flex-1 overflow-hidden"
         >
-          {/* 2D: always mounted so export always works; hidden visually when not active */}
           <div
-            id="editor-canvas-2d"
-            aria-hidden={!show2D}
-            inert={!show2D}
-            className={cn(
-              "absolute inset-0 overflow-hidden",
-              animateViews && styles.plan,
-              animateViews && "bg-canvas isolate",
-              animateViews && split.active && styles.split,
-              split.active && "[--pane-offset:-8px]"
-            )}
-            style={{
-              bottom: rows
-                ? "calc(100% - var(--editor-split-ratio,45%) + 6px)"
-                : undefined,
-              right: columns
-                ? "calc(100% - var(--plan-width))"
-                : split.active && !rows
-                  ? "calc(100% - var(--editor-split-ratio, 50%))"
-                  : undefined,
-              visibility: show2D ? "visible" : "hidden",
-              pointerEvents: show2D ? "auto" : "none",
-            }}
+            ref={panes}
+            className={cn("absolute inset-0", animateViews && styles.panes)}
+            data-split={split.active}
           >
-            <TrackCanvas
-              ref={canvasRef}
-              onCursorChange={onCursorChange}
-              onSnapChange={onSnapChange}
-              onMobileMultiSelectStart={onMobileMultiSelectStart}
-              mobileRulersEnabled={mobileRulersEnabled}
-              mobileMultiSelectEnabled={mobileMultiSelectEnabled}
-              readOnly={readOnly}
-              syncSplitView={split.active}
-              showObstacleNumbers={showObstacleNumbers}
-            />
-            {expand("2d")}
-            {show2D && !readOnly ? <ElementPlacementControl /> : null}
-          </div>
-          {hasVisited3D || show3D ? (
+            {/* 2D: always mounted so export always works; hidden visually when not active */}
             <div
-              aria-hidden={!show3D}
-              inert={!show3D}
+              id="editor-canvas-2d"
+              aria-hidden={!show2D}
+              inert={!show2D}
               className={cn(
                 "absolute inset-0 overflow-hidden",
-                animateViews && styles.preview,
-                animateViews && "isolate",
-                animateViews && split.active && styles.split,
-                split.active && "[--pane-offset:8px]"
+                animateViews && styles.plan,
+                animateViews && "bg-canvas isolate"
               )}
               style={{
-                top: rows
-                  ? "calc(var(--editor-split-ratio,45%) + 6px)"
+                bottom: rows
+                  ? "calc(100% - var(--editor-split-ratio,45%) + 6px)"
                   : undefined,
-                left: columns
-                  ? "var(--preview-start)"
+                right: columns
+                  ? "calc(100% - var(--plan-width))"
                   : split.active && !rows
-                    ? "var(--editor-split-ratio, 50%)"
+                    ? "calc(100% - var(--editor-split-ratio, 50%))"
                     : undefined,
-                display: show3D ? "block" : "none",
+                visibility: show2D ? "visible" : "hidden",
+                pointerEvents: show2D ? "auto" : "none",
               }}
             >
-              <TrackPreview3D
-                key={designLoadVersion}
-                ref={preview3DRef}
-                active={show3D}
-                expandedPane={isMobile && expandedPane}
-                mobileSplit={rows ? "rows" : columns ? "columns" : undefined}
-                showObstacleNumbers={showObstacleNumbers}
-                onFlyModeChange={onFlyModeChange}
+              <TrackCanvas
+                ref={canvasRef}
+                onCursorChange={onCursorChange}
+                onSnapChange={onSnapChange}
+                onMobileMultiSelectStart={onMobileMultiSelectStart}
+                mobileRulersEnabled={mobileRulersEnabled}
+                mobileMultiSelectEnabled={mobileMultiSelectEnabled}
                 readOnly={readOnly}
                 syncSplitView={split.active}
+                showObstacleNumbers={showObstacleNumbers}
               />
-              {expand("3d")}
+              {expand("2d")}
+              {show2D && !readOnly ? <ElementPlacementControl /> : null}
             </div>
-          ) : null}
+            {hasVisited3D || show3D ? (
+              <div
+                aria-hidden={!show3D}
+                inert={!show3D}
+                className={cn(
+                  "absolute inset-0 overflow-hidden",
+                  animateViews && styles.preview,
+                  animateViews && "isolate"
+                )}
+                style={{
+                  top: rows
+                    ? "calc(var(--editor-split-ratio,45%) + 6px)"
+                    : undefined,
+                  left: columns
+                    ? "var(--preview-start)"
+                    : split.active && !rows
+                      ? "var(--editor-split-ratio, 50%)"
+                      : undefined,
+                  display: show3D ? "block" : "none",
+                }}
+              >
+                <TrackPreview3D
+                  key={designLoadVersion}
+                  ref={preview3DRef}
+                  active={show3D}
+                  expandedPane={isMobile && expandedPane}
+                  mobileSplit={rows ? "rows" : columns ? "columns" : undefined}
+                  showObstacleNumbers={showObstacleNumbers}
+                  onFlyModeChange={onFlyModeChange}
+                  readOnly={readOnly}
+                  syncSplitView={split.active}
+                />
+                {expand("3d")}
+              </div>
+            ) : null}
+            {!readOnly && isMobile && !(show3D && flyMode) && (
+              <ViewModeSwitch
+                size="mobile"
+                value={tab}
+                onValueChange={onTabChange}
+                splitView={splitView}
+                className="absolute top-3 left-3 z-30 rounded-xl shadow-sm"
+              />
+            )}
+          </div>
           {split.active && !columns && (
             <EditorViewDivider
               key={split.layout}
@@ -254,19 +300,10 @@ export function EditorWorkspace({
               split={split}
             />
           )}
-          {!readOnly && isMobile && !(show3D && flyMode) && (
-            <ViewModeSwitch
-              size="mobile"
-              value={tab}
-              onValueChange={onTabChange}
-              splitView={splitView}
-              className="absolute top-3 left-3 z-30 rounded-xl shadow-sm"
-            />
-          )}
           {!readOnly && !isMobile && !(show3D && flyMode) && (
             <CanvasViewControl
               tab={tab}
-              onTabChange={onTabChange}
+              onTabChange={changeView}
               splitView={splitView}
               showNumbers={showObstacleNumbers}
               onShowNumbers={onShowNumbers}

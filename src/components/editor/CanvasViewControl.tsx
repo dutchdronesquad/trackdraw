@@ -35,13 +35,13 @@ export const CanvasViewControl = memo(function CanvasViewControl({
   return (
     <div
       className={cn(
-        "absolute top-3 left-3 z-30 flex items-center gap-1 select-none motion-safe:transition-[translate,background-color,border-color,box-shadow] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.25,0.8,0.25,1)]",
+        "absolute left-8 z-30 flex items-center gap-1 select-none motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.25,0.8,0.25,1)]",
         inPreview
           ? [
               previewControlGroup,
-              "text-sky-50 [--background:rgb(255_255_255/0.18)] [--border:rgb(255_255_255/0.20)] [--foreground:var(--color-white)] [--muted-foreground:var(--color-sky-100)] [--muted:rgb(255_255_255/0.10)]",
+              "top-8 h-9 rounded-lg px-1 text-sky-50 [--background:rgb(255_255_255/0.18)] [--border:rgb(255_255_255/0.20)] [--foreground:var(--color-white)] [--muted-foreground:var(--color-sky-100)] [--muted:rgb(255_255_255/0.10)]",
             ]
-          : "border-border bg-card h-9 translate-x-5 translate-y-5 rounded-lg border px-1 shadow-sm"
+          : "border-border bg-card top-8 h-9 rounded-lg border px-1 shadow-sm"
       )}
     >
       <ViewModeSwitch
@@ -50,18 +50,13 @@ export const CanvasViewControl = memo(function CanvasViewControl({
         splitView={splitView}
         size="desktop"
         className={cn(
-          "hidden p-0 lg:flex",
-          inPreview ? "h-9 bg-transparent backdrop-blur-none" : "h-7"
+          "hidden h-7 p-0 lg:flex",
+          inPreview && "bg-transparent backdrop-blur-none"
         )}
       />
       <div className="bg-border hidden h-4 w-px lg:block" />
       <Popover>
-        <PopoverTrigger
-          className={cn(
-            "group hover:bg-muted data-[state=open]:bg-muted focus-visible:ring-ring flex items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2",
-            inPreview ? "h-9" : "h-7"
-          )}
-        >
+        <PopoverTrigger className="group hover:bg-muted data-[state=open]:bg-muted focus-visible:ring-ring flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2">
           <Eye className="size-3.5" />
           {t("view")}
           <ChevronDown className="size-3 group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200" />
