@@ -202,7 +202,7 @@ it("finishes an open line on its last point and lets Alt bypass alignment", () =
   const append = vi.mocked(params.setDraftPath).mock.calls[0][0];
   expect(
     typeof append === "function" && append(params.draftPath).at(-1)
-  ).toEqual({ x: 5.125, y: 9, z: 0 });
+  ).toEqual({ x: 5.125, y: 9, z: 0, freehand: true });
 });
 it("commits a touch radius once and suppresses the follow-up tap", () => {
   const params = interactionParams();

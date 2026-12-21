@@ -146,13 +146,7 @@ export function ProfileChart({
             onPointerEnter={() => onHover(idx)}
             onPointerLeave={() => onHover(null)}
             onPointerDown={(e) => {
-              if (
-                e.button !== 0 ||
-                drag.current ||
-                shape.locked ||
-                shape.points[idx]?.passage
-              )
-                return;
+              if (e.button !== 0 || drag.current || shape.locked) return;
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = {
                 pointer: e.pointerId,
@@ -197,10 +191,7 @@ export function ProfileChart({
                 finish(drag.current.pointer, false);
                 return;
               }
-              if (
-                !shape.points[idx]?.passage &&
-                (e.key === "ArrowUp" || e.key === "ArrowDown")
-              ) {
+              if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                 e.preventDefault();
                 onSelect(idx);
                 onChange(

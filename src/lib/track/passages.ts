@@ -214,11 +214,6 @@ export function attachPassage(
   return resolvePassage({ ...p, passage }, o);
 }
 
-export function passageNumbers(points: Point[]) {
-  let number = 0;
-  return points.map((p) => (p.passage ? ++number : 0));
-}
-
 // Copy only the affected line. Committed points can be frozen or shared
 // with undo history. Preview patches never mutate them.
 export function resolveLine(

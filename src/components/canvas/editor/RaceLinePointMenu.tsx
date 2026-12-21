@@ -1,4 +1,4 @@
-import { AttachPassage, PassageControls } from "./PassageControls";
+import { DiveDirection } from "./DiveDirection";
 import { useMemo, type RefObject } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -111,13 +111,9 @@ export function RaceLinePointMenu({
       </div>
     </div>
   );
-  const controls = point.passage ? (
-    <div className="w-72">
-      <PassageControls path={path} idx={idx} />
-    </div>
-  ) : (
+  const controls = (
     <>
-      <AttachPassage path={path} idx={idx} />
+      <DiveDirection path={path} idx={idx} />
       <div className="flex items-center gap-1">
         <Button
           size="icon"
@@ -172,7 +168,7 @@ export function RaceLinePointMenu({
         role="group"
         aria-label={t("label", { index: idx + 1 })}
       >
-        {(!point.passage || mobile) && rail}
+        {rail}
         {!mobile && controls}
       </div>
       {mobile && (

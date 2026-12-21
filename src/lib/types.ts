@@ -138,6 +138,7 @@ export type RoutePassage = {
 );
 
 export interface PolylinePoint {
+  freehand?: boolean; // Bypass obstacle assistance while drawing.
   passage?: RoutePassage;
   flowGrip?: number;
   flow?: number[]; // Outgoing 2D curve in chord coordinates.

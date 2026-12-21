@@ -1,9 +1,6 @@
-import { passageBadges } from "@/lib/canvas/passage-badges";
-import {
-  attachPassage,
-  isPassageTarget,
-  previewPassages,
-} from "@/lib/track/passages";
+import { useRaceLineDraft } from "./useRaceLineDraft";
+import { previewPassages } from "@/lib/track/passages";
+import { assistRaceLine } from "@/lib/track/assist-race-line";
 import { toast } from "sonner";
 import {
   alignDraftPoint,
@@ -13,7 +10,7 @@ import {
 } from "@/lib/canvas/race-line-drawing";
 import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
 import { PassageFeedback } from "./PassageFeedback";
-import { fitDraft } from "@/lib/track/flow-fit";
+
 import { WaypointEditor } from "./WaypointEditor";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
@@ -175,7 +172,7 @@ const TrackCanvas = memo(
   ) {
     usePerfMetric("render:TrackCanvas");
     const t = useTranslations("shapes") as unknown as Translate;
-    const tPass = useTranslations("editor.passage");
+
     const tDraw = useTranslations("editor.drawingBar");
     const tCanvas = useTranslations("editor.canvasOverlay");
     const { unitSystem } = useMeasurementUnitSystem();
@@ -403,25 +400,13 @@ const TrackCanvas = memo(
       [draftSourceShapeId, shapeById]
     );
 
-    const draftLine = useMemo<PolylineShape>(
-      () => ({
-        kind: "polyline",
-        id: draftSourceShapeId ?? "",
-        x: 0,
-        y: 0,
-        rotation: 0,
-        points: fitDraft(draftPath, draftForceClosed, draftSourcePath),
-        closed: draftForceClosed,
-      }),
-      [draftPath, draftForceClosed, draftSourceShapeId, draftSourcePath]
-    );
+    const draftLine = useRaceLineDraft(drawing);
+    const fittedPoints = draftLine?.points ?? draftPath;
     const obstacleNumberMap = useMemo(() => {
       if (drawing)
-        return draftPath.length >= 2
-          ? getObstacleNumberMap(design, draftLine)
-          : null;
+        return draftLine ? getObstacleNumberMap(design, draftLine) : null;
       return showObstacleNumbers ? getObstacleNumberMap(design) : null;
-    }, [design, draftLine, draftPath.length, drawing, showObstacleNumbers]);
+    }, [design, draftLine, drawing, showObstacleNumbers]);
     const isNarrowViewport = useIsMobile();
     const isMobile = useIsTouchDevice();
     const showRulers = !isNarrowViewport || mobileRulersEnabled;
@@ -1003,21 +988,7 @@ const TrackCanvas = memo(
         const path = current.track.design.shapeById[selectedPathIds[0]];
         if (path?.kind === "polyline" && vertex?.shapeId === path.id) {
           const point = path.points[vertex.idx];
-          if (point?.passage) {
-            const badge = passageBadges(path.points, true).get(vertex.idx);
-            if (
-              badge &&
-              Math.hypot(
-                (point.x * design.field.ppm - pointer.x) *
-                  stageTransform.scale +
-                  badge.dx,
-                (point.y * design.field.ppm - pointer.y) *
-                  stageTransform.scale +
-                  badge.dy
-              ) <= 22
-            )
-              return false;
-          }
+
           if (
             point &&
             Math.hypot(
@@ -1324,8 +1295,13 @@ const TrackCanvas = memo(
         if (finished !== draftPath) toast.info(tDraw("endpoint"));
         const points: PolylinePoint[] = (
           nextClosed === draftForceClosed && finished === draftPath
-            ? draftLine.points
-            : fitDraft(finished, nextClosed, draftSourcePath)
+            ? fittedPoints
+            : assistRaceLine(
+                finished,
+                nextClosed,
+                designShapes,
+                draftSourcePath
+              )
         ).map((p) => ({ ...p, z: p.z ?? 0 }));
         const sourcePath = draftSourcePath;
         const id =
@@ -1358,7 +1334,8 @@ const TrackCanvas = memo(
       },
       [
         addShape,
-        draftLine.points,
+        fittedPoints,
+        designShapes,
         tDraw,
         draftForceClosed,
         draftPath,
@@ -1579,26 +1556,8 @@ const TrackCanvas = memo(
       ]);
     }, [design.field.ppm, draftPath]);
 
-    const snapObstacle =
-      drawing &&
-      cursor &&
-      snapEnabled &&
-      !bypass &&
-      !radiusPreview &&
-      snapTarget
-        ? shapeById[snapTarget.id]
-        : undefined;
-    const pass =
-      isPassageTarget(snapObstacle) && cursor
-        ? attachPassage(
-            { ...cursor.rawMeters, z: draftPath.at(-1)?.z ?? 0 },
-            snapObstacle,
-            draftPath.at(-1)
-          )
-        : null;
-    const candidate = pass
-      ? { ...pass, alignX: false, alignY: false }
-      : drawing && cursor && !radiusPreview
+    const candidate =
+      drawing && cursor && !radiusPreview
         ? alignDraftPoint(
             cursor.rawMeters,
             bypass ? cursor.rawMeters : (snapTarget ?? cursor.snappedMeters),
@@ -1629,14 +1588,12 @@ const TrackCanvas = memo(
         : null;
     const preview = useDraftPreview(
       drawing,
-      draftPath,
-      draftLine.points,
+      fittedPoints,
       draftSourcePath,
       ppm,
       !!draftCloseTarget,
       previewEnd?.x,
-      previewEnd?.y,
-      pass
+      previewEnd?.y
     );
     const ghost = radiusPreview
       ? {
@@ -1663,11 +1620,7 @@ const TrackCanvas = memo(
               ? tDraw("close")
               : atLast
                 ? tDraw("finish")
-                : pass && snapObstacle
-                  ? tPass("place", {
-                      name: getShapeDisplayLabel(snapObstacle, t),
-                    })
-                  : measureLeg(segmentLength),
+                : measureLeg(segmentLength),
             heightLabel:
               draftCloseTarget || atLast
                 ? undefined
@@ -1676,7 +1629,7 @@ const TrackCanvas = memo(
         : null;
     const draftPreviewSmoothPx =
       preview?.prefix ??
-      (drawing ? getPolylineSmoothPointsPx(draftLine, ppm) : []);
+      (drawing && draftLine ? getPolylineSmoothPointsPx(draftLine, ppm) : []);
 
     const undoDraftPoint = useCallback(() => {
       setDraftForceClosed(false);
@@ -2776,24 +2729,22 @@ export default TrackCanvas;
 function useDraftPreview(
   drawing: boolean,
   points: PolylinePoint[],
-  fitted: PolylinePoint[],
   source: PolylineShape | null,
   ppm: number,
   closing: boolean,
   x: number | undefined,
-  y: number | undefined,
-  pass: PolylinePoint | null
+  y: number | undefined
 ) {
   const prepareLeg = useMemo(
     () =>
       drawing && points.length
-        ? prepareDraftPreview(points, fitted, ppm, source)
+        ? prepareDraftPreview(points, points, ppm, source)
         : null,
-    [drawing, points, fitted, ppm, source]
+    [drawing, points, ppm, source]
   );
   return useMemo(() => {
     if (!prepareLeg || x === undefined || y === undefined) return null;
     if (closing) return previewLoop(points, ppm, source);
-    return prepareLeg(pass ?? { x, y, z: points.at(-1)?.z });
-  }, [prepareLeg, x, y, closing, points, ppm, source, pass]);
+    return prepareLeg({ x, y, z: points.at(-1)?.z });
+  }, [prepareLeg, x, y, closing, points, ppm, source]);
 }

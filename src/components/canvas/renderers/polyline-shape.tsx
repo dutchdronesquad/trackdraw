@@ -1,14 +1,4 @@
-import { passageBadges } from "@/lib/canvas/passage-badges";
 import {
-  attachPassage,
-  passageTarget,
-  type Target,
-} from "@/lib/track/passages";
-import { useTranslations } from "use-intl";
-import { getShapeKindLabel, type Translate } from "@/lib/track/items/registry";
-import {
-  buildSnapIndex,
-  getNearbySnapCandidates,
   hasExceededTapMoveThreshold,
   MOBILE_TAP_MOVE_THRESHOLD_PX,
 } from "@/lib/canvas/interaction-helpers";
@@ -18,6 +8,7 @@ import { isTurn } from "@/lib/track/turns";
 import { useEditor } from "@/store/editor";
 import {
   nearestRaceLinePoint,
+  snapOpeningHeight,
   type Insertion,
 } from "@/lib/track/race-line-points";
 import { raceLinePalette } from "@/lib/track/race-line-color";
@@ -31,7 +22,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Circle, Group, Line, Rect, Text } from "react-konva";
+import { Circle, Group, Line, Rect } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { Vector2d } from "konva/lib/types";
@@ -114,11 +105,6 @@ export function PolylineShapeContent({
   setPolylinePoints,
 }: PolylineShapeContentProps) {
   const viewportScale = useContext(RaceLineZoom);
-  const [snapping, setSnapping] = useState<Target | null>(null);
-  const badges = useMemo(
-    () => passageBadges(path.points, isMobile),
-    [path.points, isMobile]
-  );
   const waypointDragSessionRef = useRef<{
     cleanup: (() => void) | null;
     hasMoved: boolean;
@@ -129,9 +115,6 @@ export function PolylineShapeContent({
     latestClient: { x: number; y: number } | null;
     offset: Vector2d;
     pull: boolean;
-    obstacle?: Target;
-    source: PolylineShape;
-    snapIndex?: ReturnType<typeof buildSnapIndex>;
     flow: ReturnType<typeof prepareFlow> | null;
     leadIn?: PolylineShape["leadIn"];
     stage: KonvaStage;
@@ -192,22 +175,6 @@ export function PolylineShapeContent({
     const hasPhysicallyMoved =
       Math.abs(session.latestClient.x - session.initialClient.x) > 3 ||
       Math.abs(session.latestClient.y - session.initialClient.y) > 3;
-    if (session.obstacle) {
-      if (
-        session.lastResolved.x === rawPosition.x &&
-        session.lastResolved.y === rawPosition.y
-      )
-        return;
-      session.lastResolved = rawPosition;
-      session.hasMoved = true;
-      const o = session.obstacle;
-      useEditor.getState().setLiveShapePatch(o.id, {
-        kind: o.kind,
-        x: o.x + (rawPosition.x - session.initialPointPx.x) / designPpm,
-        y: o.y + (rawPosition.y - session.initialPointPx.y) / designPpm,
-      });
-      return;
-    }
     if (session.pull && session.flow) {
       if (
         !session.hasMoved &&
@@ -236,33 +203,12 @@ export function PolylineShapeContent({
         .setLiveShapePatch(path.id, { kind: "polyline", points });
       return;
     }
+    const resolved = resolveWaypointDragPosition(
+      rawPosition,
+      hasPhysicallyMoved && dragSnapRef.current,
+      path.id
+    );
     if (!hasPhysicallyMoved && !session.hasMoved) return;
-    if (
-      session.hasMoved &&
-      session.lastResolved.x === rawPosition.x &&
-      session.lastResolved.y === rawPosition.y
-    )
-      return;
-    const raw = { x: rawPosition.x / designPpm, y: rawPosition.y / designPpm };
-    let obstacle: Target | undefined;
-    if (!session.leadIn && dragSnapRef.current && hasPhysicallyMoved) {
-      session.snapIndex ??= buildSnapIndex(
-        Object.values(useEditor.getState().track.design.shapeById),
-        6
-      );
-      obstacle = passageTarget(
-        raw,
-        getNearbySnapCandidates(session.snapIndex, 6, raw)
-      );
-    }
-    const resolved = obstacle
-      ? rawPosition
-      : resolveWaypointDragPosition(
-          rawPosition,
-          hasPhysicallyMoved && dragSnapRef.current,
-          path.id
-        );
-
     if (
       session.hasMoved &&
       session.lastResolved.x === resolved.x &&
@@ -294,24 +240,23 @@ export function PolylineShapeContent({
       (resolved.y - session.initialPointPx.y) / designPpm
     );
     const editor = useEditor.getState();
-    setSnapping(obstacle ?? null);
-    if (obstacle) {
-      const i = session.idx,
-        base = session.source.points;
-      const a =
-        base[i - 1] ?? (session.source.closed ? base.at(-1) : undefined);
-      const b = base[i + 1] ?? (session.source.closed ? base[0] : undefined);
-      const next = points.slice();
-      next[i] = attachPassage(points[i], obstacle, a, b);
-      editor.setLiveShapePatch(path.id, { kind: "polyline", points: next });
-      return;
-    }
+    if (points !== path.points && points[session.idx]?.passage)
+      points[session.idx] = { ...points[session.idx], passage: undefined };
+    const snap = dragSnapRef.current
+      ? snapOpeningHeight(
+          points[session.idx],
+          Object.values(editor.track.design.shapeById)
+        )
+      : null;
+    if (snap && points[session.idx] !== path.points[session.idx])
+      points[session.idx].z = snap.z;
     editor.setLiveShapePatch(path.id, { kind: "polyline", points });
   }, [
     designPpm,
     clientToStagePoint,
     dragSnapRef,
     path.id,
+    path.points,
     resolveWaypointDragPosition,
     setDragSnapPreview,
   ]);
@@ -325,20 +270,12 @@ export function PolylineShapeContent({
         dragFrameRef.current = null;
       }
       session?.cleanup?.();
-      setSnapping(null);
       setDragSnapPreview(null);
 
       if (!session?.hasMoved) return;
       if (session.pull && session.touchIdentifier !== null)
         useEditor.getState().setSegmentSelection(null);
       const editor = useEditor.getState();
-      if (session.obstacle) {
-        const id = session.obstacle.id,
-          patch = editor.ui.liveShapePatches[id];
-        editor.clearLiveShapePatch(id);
-        if (commit && patch) editor.updateShape(id, patch);
-        return;
-      }
       const patch = editor.ui.liveShapePatches[path.id];
       editor.clearLiveShapePatch(path.id);
       if (commit && patch?.kind === "polyline" && patch.leadIn)
@@ -372,16 +309,7 @@ export function PolylineShapeContent({
       stopWaypointDrag(false);
       dragSnapRef.current = snapEnabled;
       const pointer = clientToStagePoint(stage, client);
-      const link = !hit && !leadIn ? path.points[index]?.passage : undefined;
-      const obstacle = link
-        ? (useEditor.getState().track.design.shapeById[
-            link.obstacleId
-          ] as Target)
-        : undefined;
-      if (obstacle?.locked) return;
       waypointDragSessionRef.current = {
-        obstacle,
-        source: path,
         cleanup: null,
         hasMoved: false,
         idx: index,
@@ -395,10 +323,9 @@ export function PolylineShapeContent({
         },
         pull: !!hit,
         leadIn,
-        flow:
-          leadIn || obstacle
-            ? null
-            : prepareFlow(path, index, hit ? "line" : "point", hit?.point),
+        flow: leadIn
+          ? null
+          : prepareFlow(path, index, hit ? "line" : "point", hit?.point),
         stage,
         touchIdentifier,
       };
@@ -818,13 +745,6 @@ export function PolylineShapeContent({
         ppm={designPpm}
         viewportScale={viewportScale}
       />
-      {snapping && (
-        <SnapPreview
-          obstacle={snapping}
-          ppm={designPpm}
-          scale={viewportScale}
-        />
-      )}
       {canSelectPath &&
         isSelected &&
         path.leadIn?.points.slice(1, -1).map((point, i) => {
@@ -944,57 +864,6 @@ export function PolylineShapeContent({
             hoveredWaypoint.idx === index;
 
           const downOnPoint = handlePointerDown(point, index);
-          const badge = badges.get(index);
-          if (badge) {
-            const { dx, dy } = badge;
-            return (
-              <Group
-                key={index}
-                x={x}
-                y={y}
-                scaleX={handleScale}
-                scaleY={handleScale}
-                onMouseDown={downOnPoint}
-                onTouchStart={downOnPoint}
-                onTap={(event) => {
-                  event.cancelBubble = true;
-                }}
-              >
-                <Line
-                  points={[0, 0, dx, dy]}
-                  stroke={active ? "#2465f5" : "#64748b"}
-                  strokeWidth={1.5}
-                  listening={false}
-                />
-                <Circle
-                  radius={4}
-                  fill={tint}
-                  stroke="white"
-                  listening={false}
-                />
-                <Group x={dx} y={dy}>
-                  <Circle radius={isMobile ? 20 : 13} fill="transparent" />
-                  <Circle
-                    radius={active || hovered ? 12 : 10}
-                    fill={active ? "#2465f5" : "#142139"}
-                    stroke="white"
-                    strokeWidth={1.5}
-                  />
-                  <Text
-                    text={String(badge.number)}
-                    width={30}
-                    x={-15}
-                    y={-5.5}
-                    align="center"
-                    fontSize={11}
-                    fontStyle="bold"
-                    fill="white"
-                    listening={false}
-                  />
-                </Group>
-              </Group>
-            );
-          }
           return (
             <Group
               key={`${path.id}-vh-${index}`}
@@ -1040,64 +909,5 @@ export function PolylineShapeContent({
           );
         })}
     </>
-  );
-}
-
-function SnapPreview({
-  obstacle,
-  ppm,
-  scale,
-}: {
-  obstacle: Target;
-  ppm: number;
-  scale: number;
-}) {
-  const t = useTranslations("editor.passage");
-  const labels = useTranslations("shapes") as unknown as Translate;
-  const text = t("release", {
-    name: obstacle.name || getShapeKindLabel(obstacle.kind, labels),
-  });
-  return (
-    <Group
-      x={obstacle.x * ppm}
-      y={obstacle.y * ppm}
-      scaleX={1 / scale}
-      scaleY={1 / scale}
-      listening={false}
-    >
-      <Circle
-        radius={Math.max(
-          20,
-          (obstacle.kind === "flag"
-            ? obstacle.radius + 0.6
-            : obstacle.width / 2 + 0.6) *
-            scale *
-            ppm
-        )}
-        stroke="#2465f5"
-        dash={[5, 4]}
-        strokeWidth={1.5}
-        fill="#2465f51a"
-      />
-      <Rect
-        x={-100}
-        y={-64}
-        width={200}
-        height={28}
-        fill="#142139"
-        cornerRadius={7}
-      />
-      <Text
-        text={text}
-        width={190}
-        x={-95}
-        y={-56}
-        align="center"
-        fontSize={12}
-        ellipsis
-        wrap="none"
-        fill="white"
-      />
-    </Group>
   );
 }

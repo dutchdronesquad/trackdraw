@@ -7,7 +7,6 @@ import {
 } from "@/lib/track/design";
 import {
   attachPassage,
-  passageNumbers,
   passageTarget,
   resolvePassage,
   previewPassages,
@@ -146,7 +145,7 @@ it("keeps two visits independent through preview, move, detach, undo, persistenc
   expect(design().shapeOrder).toHaveLength(2);
   expect(current().points[1].passage?.heading).toBeCloseTo(Math.PI);
   expect(current().points[3].x).toBe(5);
-  expect(passageNumbers(current().points)).toEqual([0, 1, 0, 2, 0]);
+
   const snapshot = current().points;
   for (const serialize of [serializeDesign, serializeDesignForShare]) {
     const restored = parseDesign(
@@ -155,7 +154,8 @@ it("keeps two visits independent through preview, move, detach, undo, persistenc
     expect((restored.shapeById.line as PolylineShape).points).toEqual(snapshot);
   }
   vi.advanceTimersByTime(20);
-  editor.updatePolylinePoint("line", 1, { passage: undefined });
+  editor.updatePolylinePoint("line", 1, { z: 2.3 });
+  expect(current().points[1].z).toBe(2.3);
   expect(current().points[1].passage).toBeUndefined();
   expect(current().points[3].passage).toBeDefined();
   useEditor.temporal.getState().undo();

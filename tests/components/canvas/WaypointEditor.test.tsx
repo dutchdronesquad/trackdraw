@@ -16,7 +16,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(idx = 1, mobile = false, withLadder = false) {
+function setup(idx = 1, mobile = false, dive = false) {
   const editor = resetEditorStore();
   const id = editor.addShape(
     polylineDraft({
@@ -27,16 +27,27 @@ function setup(idx = 1, mobile = false, withLadder = false) {
       ],
     })
   );
-  if (withLadder)
-    editor.addShape({
-      kind: "ladder",
+  if (dive) {
+    const obstacleId = editor.addShape({
+      kind: "divegate",
       x: 5,
       y: 0,
-      width: 1.5,
-      height: 4.5,
-      rungs: 3,
       rotation: 0,
+      width: 2,
+      height: 2,
+      elevation: 3,
     });
+    editor.updatePolylinePoint(id, idx, {
+      passage: {
+        obstacleId,
+        mode: "through",
+        reverse: true,
+        heading: 0,
+        pitch: Math.PI / 2,
+        clearance: 1,
+      },
+    });
+  }
   editor.setSelection([id]);
   editor.setVertexSelection({ shapeId: id, idx });
   editor.clearHistory();
@@ -184,24 +195,19 @@ it("rolls back a curve grip when a second finger takes over", () => {
   expectPastStatesCount(0);
 });
 
-it.each([false, true])(
-  "links an existing point and adjusts its height from the ladder sill (mobile %s)",
+it.each([true, false])(
+  "switches one dive to a climb without moving the waypoint (mobile %s)",
   (mobile) => {
     const point = setup(1, mobile, true);
-    fireEvent.click(screen.getByRole("button", { name: "Link to Ladder" }));
-    expect(point().passage).toMatchObject({
-      mode: "opening",
-      aboveSill: 0.3,
-      level: 1,
+    const start = point();
+    fireEvent.click(screen.getByRole("button", { name: "Climb through" }));
+    expect(point()).toMatchObject({
+      x: start.x,
+      y: start.y,
+      z: start.z,
+      passage: { reverse: false },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Top" }));
-    expect(point().z).toBeCloseTo(3);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Increase Above lower edge" })
-    );
-    expect(point().z).toBeCloseTo(3.1);
-    fireEvent.click(screen.getByRole("button", { name: "Detach" }));
-    expect(point().passage).toBeUndefined();
-    expect(point().z).toBeCloseTo(3.1);
+    fireEvent.click(screen.getByRole("button", { name: "Dive down" }));
+    expect(point().passage?.reverse).toBe(true);
   }
 );

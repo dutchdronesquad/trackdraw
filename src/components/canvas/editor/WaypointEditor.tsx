@@ -1,4 +1,4 @@
-import { AttachPassage, PassageControls } from "./PassageControls";
+import { DiveDirection } from "./DiveDirection";
 import { WaypointTouchValue, useCancelOnPinch } from "./WaypointTouchValue";
 import { fitRaceLine } from "@/lib/track/flow-fit";
 import { FlowGrip } from "./FlowGrip";
@@ -268,24 +268,6 @@ export function WaypointEditor({
     if (Math.abs(dy) > 1) panBy(dy);
   }, [keyboard, anchor.y, panBy]);
   if (!point || path.locked) return null;
-  if (point.passage)
-    return (
-      <div
-        className={
-          "bg-popover text-popover-foreground pointer-events-auto z-30 rounded-xl border shadow-lg " +
-          (mobile
-            ? "fixed inset-x-2"
-            : "absolute bottom-8 left-1/2 w-max max-w-full -translate-x-1/2")
-        }
-        style={
-          mobile
-            ? { bottom: "calc(5.15rem + env(safe-area-inset-bottom))" }
-            : undefined
-        }
-      >
-        <PassageControls path={path} idx={idx} />
-      </div>
-    );
   const measure = (m: number) =>
     (unitSystem === "metric" ? m : metersToFeet(m)).toFixed(1);
   const unit = unitSystem === "metric" ? "m" : "ft";
@@ -359,7 +341,7 @@ export function WaypointEditor({
       >
         {!live && (
           <div className="absolute bottom-full mb-1 flex w-full justify-center">
-            <AttachPassage path={path} idx={idx} />
+            <DiveDirection path={path} idx={idx} />
           </div>
         )}
         {limited && (

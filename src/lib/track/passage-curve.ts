@@ -37,20 +37,33 @@ function align(row: Point[], anchor: Point, sign: number, length: number) {
     y = Math.sin(heading) * Math.cos(pitch) * axis,
     z = Math.sin(pitch) * axis;
   const end = row.length - 1;
-  const extent = Math.max(2, Math.min(end / 2, (4 / length) * end));
+  // Vertical entries need room to climb above the plane before diving
+  // (or to clear the frame on the way out when climbing).
+  const vertical = Math.abs(z) > 0.5;
+  const extent = Math.max(
+    2,
+    Math.min(end / 2, ((vertical ? 6 : 4) / length) * end)
+  );
   for (let k = 1; k < extent; k++) {
     const i = sign === 1 ? k : end - k;
     const q = row[i],
       d = (Math.min(length, 8) * k) / end;
-    const t = (k - 1) / (extent - 1),
+    const hold = vertical ? Math.max(1, extent * 0.16) : 1;
+    const t = Math.max(0, (k - hold) / (extent - hold)),
       blend = t * t * (3 - 2 * t);
     const px = anchor.x + x * d,
       py = anchor.y + y * d,
       pz = Math.max(0, (anchor.z ?? 0) + z * d);
+    // Keep the rise or descent going until the line clears the far edge.
+    // Blending altitude at the same rate as XY can send a short dive back
+    // through the frame, especially when the next waypoint is higher.
+    const verticalStart = extent * 0.58;
+    const u = Math.max(0, (k - verticalStart) / (extent - verticalStart));
+    const heightBlend = vertical ? u * u * (3 - 2 * u) : blend;
     row[i] = {
       x: px + (q.x - px) * blend,
       y: py + (q.y - py) * blend,
-      z: pz + ((q.z ?? 0) - pz) * blend,
+      z: pz + ((q.z ?? 0) - pz) * heightBlend,
     };
   }
 }

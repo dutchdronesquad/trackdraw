@@ -118,6 +118,19 @@ export function setPolylinePoints(
 ) {
   if (!shape || shape.kind !== "polyline") return false;
   if (arePolylinePointsEqual(shape.points, points)) return false;
+  if (shape.points.length === points.length)
+    points = points.map((point, i) => {
+      const old = shape.points[i];
+      return point.passage &&
+        old.passage?.obstacleId === point.passage.obstacleId &&
+        (point.x !== old.x ||
+          point.y !== old.y ||
+          point.z !== old.z ||
+          point.turnRadius !== old.turnRadius ||
+          point.flowGrip !== old.flowGrip)
+        ? { ...point, passage: undefined }
+        : point;
+    });
   shape.points = points;
   return true;
 }
@@ -137,6 +150,14 @@ export function updatePolylinePoint(
   if (!changed) return false;
   shape.points[index] = {
     ...currentPoint,
+    ...(currentPoint.passage &&
+    ("x" in patch ||
+      "y" in patch ||
+      "z" in patch ||
+      "turnRadius" in patch ||
+      "flowGrip" in patch)
+      ? { passage: undefined }
+      : {}),
     ...patch,
   };
   if ("turnRadius" in patch || "x" in patch || "y" in patch)
