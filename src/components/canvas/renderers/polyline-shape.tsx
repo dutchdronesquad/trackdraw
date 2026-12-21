@@ -2,6 +2,7 @@ import {
   hasExceededTapMoveThreshold,
   MOBILE_TAP_MOVE_THRESHOLD_PX,
 } from "@/lib/canvas/interaction-helpers";
+import { getLeadIn } from "@/lib/track/lead-in";
 import { prepareFlow } from "@/lib/track/flow-edit";
 import { isTurn } from "@/lib/track/turns";
 import { useEditor } from "@/store/editor";
@@ -551,7 +552,6 @@ export function PolylineShapeContent({
     original?.kind === "polyline" && original.points !== path.points
       ? getPolylineSmoothSegmentPointsPx(original, designPpm)
       : null;
-  if (!pointsPxMemo.length) return null;
 
   const palette = raceLinePalette(path);
   const canSelectPath = allowInteraction && !path.locked;
@@ -593,10 +593,36 @@ export function PolylineShapeContent({
       });
     };
 
+  const startHit = useMemo(
+    () =>
+      canSelectPath && !isSelected && path.leadIn
+        ? getLeadIn(path)?.samples.flatMap((p) => [
+            p.x * designPpm,
+            p.y * designPpm,
+          ])
+        : null,
+    [canSelectPath, isSelected, path, designPpm]
+  );
+  if (!pointsPxMemo.length) return null;
   const displayPts = smoothPx.length >= 4 ? smoothPx : pointsPxMemo;
 
   return (
     <>
+      {startHit && (
+        <Line
+          points={startHit}
+          stroke="transparent"
+          hitStrokeWidth={(isMobile ? 32 : 16) / Math.max(viewportScale, 0.1)}
+          onMouseDown={
+            isMobile
+              ? undefined
+              : (e) => {
+                  if (e.evt.button === 0) handlePathSelect(e);
+                }
+          }
+          onTap={handlePathSelect}
+        />
+      )}
       {canSelectPath && (
         <Line
           points={displayPts}

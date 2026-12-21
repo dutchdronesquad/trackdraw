@@ -37,7 +37,10 @@ export function getShapeAnchorPosition(shape: Shape) {
 export function getSingleInspectorViewModel(shape: Shape, t: Translate) {
   const groupId = getShapeGroupId(shape);
   const groupName = getShapeGroupName(shape) ?? "";
-  const shapeKindLabel = getShapeKindLabel(shape.kind, t);
+  const shapeKindLabel =
+    shape.kind === "startfinish"
+      ? t("toolLabels.startfinish")
+      : getShapeKindLabel(shape.kind, t);
 
   return {
     actionBtnClass: inspectorActionBtnClass,
