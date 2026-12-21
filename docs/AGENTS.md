@@ -45,6 +45,7 @@ When moving a document between statuses, verify its scope against code and the a
 Exported design screens that issues and agents can reference. Each topic gets its own folder with a short README that maps screens to issues. Screens named `current` show today's behavior; the others are proposals, not shipped UI.
 
 - `race-line/` — Race Line authoring redesign (epic #1241)
+- `studio/` — Studio top bar, Inspector rail and Track Check (#1272)
 
 ### `deployment/`
 
