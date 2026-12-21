@@ -92,6 +92,29 @@ describe("Inspector tab switching", () => {
     expect(screen.getByDisplayValue("North 4")).toBeTruthy();
   });
 
+  it("groups generation with Continue and resumes the selected line", () => {
+    const editor = useEditor.getState();
+    editor.addShape(gateDraft());
+    const path = editor.addShape(polylineDraft({ closed: true }));
+    editor.setSelection([path]);
+    vi.mocked(window.matchMedia).mockReturnValue({
+      ...window.matchMedia(""),
+      matches: true,
+    });
+    const resume = vi.fn();
+    render(
+      <TooltipProvider>
+        <Inspector onResumeSelectedPath={resume} onToggleInspector={vi.fn()} />
+      </TooltipProvider>
+    );
+    const button = screen.getByRole("button", { name: "Continue" });
+    expect(button.nextElementSibling).toBe(
+      screen.getByRole("button", { name: "Generate race line" })
+    );
+    fireEvent.click(button);
+    expect(resume).toHaveBeenCalledWith(path);
+  });
+
   it("does not compute a hidden profile or preflight when editing with the rail collapsed", () => {
     vi.mocked(window.matchMedia).mockReturnValue({
       ...window.matchMedia(""),

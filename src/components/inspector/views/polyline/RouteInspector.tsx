@@ -33,12 +33,14 @@ type Props = Pick<
   shape: PolylineShape;
   unitSystem: MeasurementUnitSystem;
   children: ReactNode;
+  connectAction?: ReactNode;
 };
 export function RouteInspector({
   mobileInline,
   shape,
   unitSystem,
   children,
+  connectAction,
   updatePolylinePoint,
   insertPolylinePoint,
   appendPolylinePoint,
@@ -82,7 +84,7 @@ export function RouteInspector({
         <h3 className="truncate text-sm font-semibold">
           {shape.name?.trim() || t("sectionTitle")}
         </h3>
-        <div className="flex items-center gap-5 text-xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
           <dl className="flex gap-5">
             <div>
               <dt className="text-muted-foreground">{t("length")}</dt>
@@ -96,6 +98,7 @@ export function RouteInspector({
           <div className="font-medium">
             {profile.closed ? t("closed") : t("open")}
           </div>
+          {connectAction}
         </div>
         {children}
       </div>

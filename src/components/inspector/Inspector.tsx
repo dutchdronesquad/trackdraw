@@ -425,14 +425,8 @@ function InspectorContent({
   } else if (count === 1) {
     selectionView = (
       <SingleInspectorView
-        routeActions={
-          selectedLine ? (
-            <>
-              {lines.length > 1 && linePicker}
-              {!drawing && generate}
-            </>
-          ) : undefined
-        }
+        linePicker={selectedLine && lines.length > 1 ? linePicker : undefined}
+        generateAction={selectedLine && !drawing ? generate : undefined}
         linkedPoints={
           inContext ? (
             <LinkedWaypoints
