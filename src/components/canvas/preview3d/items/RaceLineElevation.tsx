@@ -35,8 +35,11 @@ function StartPill({
     return map;
   }, [start, w]);
   useEffect(() => () => texture.dispose(), [texture]);
+  // These screen-sized labels must stay legible over the transparent
+  // grids and over gate posts intersecting the text.
   return (
     <sprite
+      renderOrder={3}
       position={[point.x, point.y + 0.85, point.z]}
       scale={[finish ? 0.127 : 0.066, 0.02475, 1]}
       raycast={() => null}
@@ -45,6 +48,7 @@ function StartPill({
         map={texture}
         sizeAttenuation={false}
         transparent
+        depthTest={false}
         depthWrite={false}
         toneMapped={false}
       />
