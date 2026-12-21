@@ -346,6 +346,26 @@ async function savePng(page, name, method = "screenshot", quality) {
             }
           }
         }
+        // Rapid switches share one visual layer. It must not intercept camera input.
+        const layer = "canvas[aria-hidden=true]";
+        assert.equal(
+          await page.evaluate((selector) => {
+            window.setMode("hall");
+            window.setMode("outdoor");
+            window.setMode("design");
+            const frames = document.querySelectorAll(selector);
+            return (
+              frames.length === 1 &&
+              getComputedStyle(frames[0]).pointerEvents === "none"
+            );
+          }, layer),
+          true
+        );
+        await page.waitForSelector(layer, { state: "detached" });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await setMode("hall");
+        assert.equal(await page.locator(layer).count(), 0);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
         // Repeated toggles must release the old environment instead of growing GPU allocations.
         for (let i = 0; i < 3; i++) {
           await setMode("outdoor");

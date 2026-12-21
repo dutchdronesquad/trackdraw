@@ -1,3 +1,4 @@
+import { useEnvironmentTransition } from "./useEnvironmentTransition";
 import { usePlanningGrid, usePresentationStore } from "@/store/presentation";
 import type { ThreeEvent } from "@react-three/fiber";
 import { GradientSky, TrackSurface3D } from "./shared-scene";
@@ -21,7 +22,8 @@ export function PreviewEnvironment({
   sceneryQuality: OutdoorQuality | null;
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 }) {
-  const hall = usePresentationStore((state) => state.mode === "hall");
+  const mode = usePresentationStore((state) => state.mode);
+  useEnvironmentTransition(sceneryQuality ? mode : "design");
   const showGrid = usePlanningGrid();
   const { width, height } = field;
   const cx = width / 2;
@@ -69,7 +71,7 @@ export function PreviewEnvironment({
   );
   return sceneryQuality ? (
     <Scenery
-      hall={hall}
+      hall={mode === "hall"}
       ceilingHeight={field.ceilingHeight}
       width={width}
       height={height}

@@ -47,7 +47,10 @@ vi.mock("@react-three/fiber", () => {
     useFrame: vi.fn(),
     useThree: vi.fn(
       (select) =>
-        select?.({ invalidate: vi.fn() }) ?? {
+        select?.({
+          invalidate: vi.fn(),
+          gl: { domElement: document.createElement("canvas") },
+        }) ?? {
           camera: { position: { distanceTo: vi.fn(() => 10) } },
           size: { width: 640, height: 480 },
           gl: {
