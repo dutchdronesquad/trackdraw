@@ -148,7 +148,10 @@ export function EditorWorkspace({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div
           ref={canvasAreaRef}
-          className="bg-canvas relative min-h-0 flex-1 overflow-hidden"
+          className={cn(
+            "bg-canvas relative min-h-0 flex-1 overflow-hidden",
+            animateViews && !show2D && !flyMode && "@container/studio3d"
+          )}
         >
           {/* 2D: always mounted so export always works; hidden visually when not active */}
           <div

@@ -43,7 +43,7 @@ import { useTranslations } from "use-intl";
 
 function CanvasHintPill({
   icon,
-  position = "top-3 md:@max-[1340px]/preview:top-17 md:w-max md:max-w-[calc(100%-8rem)]",
+  position = "top-3 md:@max-[1340px]/preview:top-17 md:w-max md:max-w-[calc(100%-8rem)] md:@max-[1340px]/preview:@max-[800px]/studio3d:top-3 md:@max-[800px]/studio3d:max-w-[calc(100%-10rem)]",
   onClick,
   children,
 }: {

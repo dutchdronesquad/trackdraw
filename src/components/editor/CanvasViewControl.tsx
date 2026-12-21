@@ -39,7 +39,7 @@ export const CanvasViewControl = memo(function CanvasViewControl({
         inPreview
           ? [
               previewControlGroup,
-              "text-sky-50 [--background:rgb(255_255_255/0.18)] [--border:rgb(255_255_255/0.20)] [--foreground:var(--color-white)] [--muted-foreground:var(--color-sky-100)] [--muted:rgb(255_255_255/0.10)]",
+              "text-sky-50 [--background:rgb(255_255_255/0.18)] [--border:rgb(255_255_255/0.20)] [--foreground:var(--color-white)] [--muted-foreground:var(--color-sky-100)] [--muted:rgb(255_255_255/0.10)] @max-[800px]/studio3d:flex-col",
             ]
           : "border-border bg-card h-9 translate-x-5 translate-y-5 rounded-lg border px-1 shadow-sm"
       )}
@@ -51,20 +51,23 @@ export const CanvasViewControl = memo(function CanvasViewControl({
         size="desktop"
         className={cn(
           "hidden p-0 lg:flex",
-          inPreview ? "h-9 bg-transparent backdrop-blur-none" : "h-7"
+          inPreview
+            ? "h-9 bg-transparent backdrop-blur-none @max-[800px]/studio3d:h-auto @max-[800px]/studio3d:flex-col"
+            : "h-7"
         )}
       />
-      <div className="bg-border hidden h-4 w-px lg:block" />
+      <div className="bg-border hidden h-4 w-px lg:block @max-[800px]/studio3d:h-px @max-[800px]/studio3d:w-9" />
       <Popover>
         <PopoverTrigger
+          title={t("view")}
           className={cn(
-            "group hover:bg-muted data-[state=open]:bg-muted focus-visible:ring-ring flex items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2",
+            "group hover:bg-muted data-[state=open]:bg-muted focus-visible:ring-ring flex items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2 @max-[800px]/studio3d:w-12 @max-[800px]/studio3d:justify-center",
             inPreview ? "h-9" : "h-7"
           )}
         >
           <Eye className="size-3.5" />
-          {t("view")}
-          <ChevronDown className="size-3 group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200" />
+          <span className="@max-[800px]/studio3d:sr-only">{t("view")}</span>
+          <ChevronDown className="size-3 group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200 @max-[800px]/studio3d:hidden" />
         </PopoverTrigger>
         <PopoverContent
           align="start"
