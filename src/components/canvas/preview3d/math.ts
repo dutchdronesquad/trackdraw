@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-export const ROTATION_SNAP_STEP_DEG = 5;
+export const ROTATION_SNAP_STEP_DEG = 15;
 
 export function groundAngle(
   clientX: number,
@@ -43,6 +43,7 @@ export function sideGateTiltAngle(
   return Math.atan2(toHit.y, -toHit.dot(gateForward));
 }
 
-export function snapRotationDegrees(rotation: number) {
-  return Math.round(rotation / ROTATION_SNAP_STEP_DEG) * ROTATION_SNAP_STEP_DEG;
+export function snapRotationDegrees(rotation: number, free = false) {
+  const step = free ? 1 : ROTATION_SNAP_STEP_DEG;
+  return Math.round(rotation / step) * step || 0;
 }

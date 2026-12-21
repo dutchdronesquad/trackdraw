@@ -1,27 +1,21 @@
 import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { Line as DreiLine } from "@react-three/drei";
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { type ThreeEvent } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { getPreviewRotationGuideDegrees } from "@/lib/track/orientation";
 import {
   DEFAULT_POLYLINE_STROKE_WIDTH,
   POLYLINE_3D_HEIGHT_OFFSET,
 } from "@/lib/track/constants";
-import {
-  getDiveGateElevationMax,
-  getDiveGateElevationMin,
-  getDiveGateVisualSpec,
-  getLadderVisualSpec,
-} from "@/lib/track/elements/visual";
-import {
-  resolveDiveGateElevation,
-  getLadderRenderedHeight,
-  getMultiGpDiveGateArchTopY,
-  getMultiGpLaunchGateTopY,
-} from "@/lib/track/render3d-layout";
-import { getTowerTopY } from "@/components/canvas/preview3d/items/Tower3D";
+import { getDiveGateVisualSpec } from "@/lib/track/elements/visual";
+import { resolveDiveGateElevation } from "@/lib/track/render3d-layout";
+import { useHandleValue } from "@/store/handle-reading";
+import { formatHandleElevation } from "@/lib/track/units";
+import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
+import { SceneLabel } from "../preview3d/SceneLabel";
+import { ROTATION_SNAP_STEP_DEG } from "../preview3d/math";
 import type {
   DiveGateShape,
   FlagShape,
@@ -35,393 +29,6 @@ import {
   selectHoveredWaypoint,
   selectVertexSelection,
 } from "@/store/selectors";
-
-export function TowerElevationHandle3D({
-  shape,
-  onDragStart,
-  isDragging,
-  isMobile,
-  elevationOverrideRef,
-  elevationMin,
-  elevationMax,
-}: {
-  shape: TowerShape;
-  onDragStart: (event: ThreeEvent<PointerEvent>) => void;
-  isDragging: boolean;
-  isMobile: boolean;
-  elevationOverrideRef: RefObject<number | null>;
-  elevationMin: number;
-  elevationMax: number | null;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const guideGroupRef = useRef<THREE.Group>(null);
-  const guideColor = isDragging ? "#f59e0b" : hovered ? "#bfdbfe" : "#93c5fd";
-  const guideHeight = 0.65;
-  const handleY = 0.42;
-  const gripRadius = isMobile
-    ? isDragging
-      ? 0.22
-      : 0.2
-    : isDragging
-      ? 0.18
-      : 0.16;
-  const gripHeight = isMobile
-    ? isDragging
-      ? 0.26
-      : 0.22
-    : isDragging
-      ? 0.2
-      : 0.17;
-  const touchTargetRadius = isMobile ? 0.34 : gripRadius;
-  const touchTargetHeight = isMobile ? 0.58 : gripHeight;
-  const getHandleBaseY = (elevation: number) =>
-    getTowerTopY({
-      ...shape,
-      elevation: Math.max(elevationMin, elevation),
-    });
-  const topY = getHandleBaseY(shape.elevation ?? elevationMin);
-  const minHandleBaseY = getHandleBaseY(elevationMin);
-  const maxHandleBaseY =
-    elevationMax == null ? null : getHandleBaseY(elevationMax);
-  const rangeHeight =
-    maxHandleBaseY == null ? 0 : Math.max(0, maxHandleBaseY - minHandleBaseY);
-
-  useFrame(() => {
-    if (!guideGroupRef.current) return;
-    const liveElevation = elevationOverrideRef.current;
-    if (liveElevation === null) return;
-    guideGroupRef.current.position.set(
-      shape.x,
-      getHandleBaseY(liveElevation),
-      shape.y
-    );
-  });
-
-  return (
-    <>
-      {maxHandleBaseY !== null && rangeHeight > 0 ? (
-        <group position={[shape.x, 0, shape.y]}>
-          <mesh position={[0, minHandleBaseY + rangeHeight / 2, 0]}>
-            <cylinderGeometry args={[0.028, 0.028, rangeHeight, 16]} />
-            <meshBasicMaterial
-              color={guideColor}
-              transparent
-              opacity={isDragging ? 0.38 : hovered ? 0.3 : 0.18}
-            />
-          </mesh>
-          {[minHandleBaseY, maxHandleBaseY].map((limitY) => (
-            <mesh
-              key={limitY}
-              position={[0, limitY, 0]}
-              rotation={[-Math.PI / 2, 0, 0]}
-            >
-              <ringGeometry args={[0.05, 0.1, 20]} />
-              <meshBasicMaterial
-                color={guideColor}
-                transparent
-                opacity={isDragging ? 0.7 : hovered ? 0.55 : 0.35}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-          ))}
-        </group>
-      ) : null}
-      <group ref={guideGroupRef} position={[shape.x, topY, shape.y]}>
-        <mesh position={[0, guideHeight / 2, 0]}>
-          <cylinderGeometry args={[0.028, 0.028, guideHeight, 16]} />
-          <meshBasicMaterial color={guideColor} transparent opacity={0.5} />
-        </mesh>
-        <mesh
-          position={[0, handleY, 0]}
-          onPointerDown={(event) => {
-            event.stopPropagation();
-            onDragStart(event);
-          }}
-          onPointerOver={() => setHovered(true)}
-          onPointerOut={() => setHovered(false)}
-        >
-          <cylinderGeometry
-            args={[touchTargetRadius, touchTargetRadius, touchTargetHeight, 24]}
-          />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        </mesh>
-        <mesh position={[0, handleY, 0]}>
-          <cylinderGeometry args={[gripRadius, gripRadius, gripHeight, 24]} />
-          <meshStandardMaterial
-            color={isDragging ? "#f59e0b" : hovered ? "#38bdf8" : "#1e293b"}
-            emissive={isDragging ? "#fbbf24" : hovered ? "#7dd3fc" : "#60a5fa"}
-            emissiveIntensity={isDragging ? 1 : hovered ? 0.62 : 0.28}
-            roughness={0.16}
-            metalness={0.14}
-          />
-        </mesh>
-        <mesh position={[0, handleY + gripHeight * 0.26, 0]}>
-          <coneGeometry
-            args={[gripRadius * 0.78, Math.max(gripHeight * 0.6, 0.08), 24]}
-          />
-          <meshStandardMaterial
-            color={isDragging ? "#fff3c4" : hovered ? "#f8fbff" : "#cbd5e1"}
-            emissive={isDragging ? "#fbbf24" : hovered ? "#bae6fd" : "#93c5fd"}
-            emissiveIntensity={isDragging ? 0.7 : hovered ? 0.38 : 0.16}
-            roughness={0.12}
-            metalness={0.08}
-          />
-        </mesh>
-      </group>
-    </>
-  );
-}
-
-export function LadderElevationHandle3D({
-  shape,
-  onDragStart,
-  isDragging,
-  isMobile,
-  elevationOverrideRef,
-}: {
-  shape: LadderShape;
-  onDragStart: (event: ThreeEvent<PointerEvent>) => void;
-  isDragging: boolean;
-  isMobile: boolean;
-  elevationOverrideRef: RefObject<number | null>;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const guideGroupRef = useRef<THREE.Group>(null);
-  const ladderVisual = getLadderVisualSpec(shape);
-  const ladderRenderedHeight = getLadderRenderedHeight(
-    shape,
-    ladderVisual?.variant === "panel-frame" ? ladderVisual : null
-  );
-  const renderedHeight = Math.max(ladderRenderedHeight, 1);
-  const guideHeight = renderedHeight + 0.65;
-  const handleY = renderedHeight + 0.42;
-  const gripRadius = isMobile
-    ? isDragging
-      ? 0.22
-      : 0.2
-    : isDragging
-      ? 0.18
-      : 0.16;
-  const gripHeight = isMobile
-    ? isDragging
-      ? 0.26
-      : 0.22
-    : isDragging
-      ? 0.2
-      : 0.17;
-  const touchTargetRadius = isMobile ? 0.34 : gripRadius;
-  const touchTargetHeight = isMobile ? 0.58 : gripHeight;
-  const guideColor = isDragging ? "#f59e0b" : hovered ? "#bfdbfe" : "#93c5fd";
-
-  useFrame(() => {
-    if (!guideGroupRef.current) return;
-    guideGroupRef.current.position.set(
-      shape.x,
-      Math.max(elevationOverrideRef.current ?? shape.elevation ?? 0, 0),
-      shape.y
-    );
-  });
-
-  return (
-    <group
-      ref={guideGroupRef}
-      position={[shape.x, Math.max(shape.elevation ?? 0, 0), shape.y]}
-    >
-      <mesh position={[0, guideHeight / 2, 0]}>
-        <cylinderGeometry args={[0.028, 0.028, guideHeight, 16]} />
-        <meshBasicMaterial color={guideColor} transparent opacity={0.5} />
-      </mesh>
-      <mesh
-        position={[0, handleY, 0]}
-        onPointerDown={(event) => {
-          event.stopPropagation();
-          onDragStart(event);
-        }}
-        onPointerOver={() => setHovered(true)}
-        onPointerOut={() => setHovered(false)}
-      >
-        <cylinderGeometry
-          args={[touchTargetRadius, touchTargetRadius, touchTargetHeight, 24]}
-        />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
-      <mesh position={[0, handleY, 0]}>
-        <cylinderGeometry args={[gripRadius, gripRadius, gripHeight, 24]} />
-        <meshStandardMaterial
-          color={isDragging ? "#f59e0b" : hovered ? "#38bdf8" : "#1e293b"}
-          emissive={isDragging ? "#fbbf24" : hovered ? "#7dd3fc" : "#60a5fa"}
-          emissiveIntensity={isDragging ? 1 : hovered ? 0.62 : 0.28}
-          roughness={0.16}
-          metalness={0.14}
-        />
-      </mesh>
-      <mesh position={[0, handleY + gripHeight * 0.26, 0]}>
-        <coneGeometry
-          args={[gripRadius * 0.78, Math.max(gripHeight * 0.6, 0.08), 24]}
-        />
-        <meshStandardMaterial
-          color={isDragging ? "#fff3c4" : hovered ? "#f8fbff" : "#cbd5e1"}
-          emissive={isDragging ? "#fbbf24" : hovered ? "#bae6fd" : "#93c5fd"}
-          emissiveIntensity={isDragging ? 0.7 : hovered ? 0.38 : 0.16}
-          roughness={0.12}
-          metalness={0.08}
-        />
-      </mesh>
-    </group>
-  );
-}
-
-export function DiveGateElevationHandle3D({
-  shape,
-  onDragStart,
-  isDragging,
-  isMobile,
-  elevationOverrideRef,
-}: {
-  shape: DiveGateShape;
-  onDragStart: (event: ThreeEvent<PointerEvent>) => void;
-  isDragging: boolean;
-  isMobile: boolean;
-  elevationOverrideRef: RefObject<number | null>;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const groupRef = useRef<THREE.Group>(null);
-
-  const visual = getDiveGateVisualSpec(shape);
-  const elevationVariant =
-    visual?.variant === "arch" || visual?.variant === "launch"
-      ? visual.variant
-      : "generic";
-  const sz = shape.width ?? 2.8;
-  const tilt = shape.tilt ?? 0;
-  const tiltRad = (tilt * Math.PI) / 180;
-
-  const getGateTopY = (elevation: number) => {
-    if (visual?.variant === "arch")
-      return getMultiGpDiveGateArchTopY(elevation);
-    if (visual?.variant === "launch")
-      return getMultiGpLaunchGateTopY(elevation);
-    return elevation + (sz / 2) * Math.sin(tiltRad);
-  };
-
-  const storedElev = resolveDiveGateElevation(
-    shape.elevation,
-    elevationVariant
-  );
-  const baseTopY = getGateTopY(storedElev);
-
-  const gripRadius = isMobile
-    ? isDragging
-      ? 0.22
-      : 0.2
-    : isDragging
-      ? 0.18
-      : 0.16;
-  const gripHeight = isMobile
-    ? isDragging
-      ? 0.26
-      : 0.22
-    : isDragging
-      ? 0.2
-      : 0.17;
-  const touchTargetRadius = isMobile ? 0.34 : gripRadius;
-  const touchTargetHeight = isMobile ? 0.58 : gripHeight;
-  const guideColor = isDragging ? "#f59e0b" : hovered ? "#bfdbfe" : "#93c5fd";
-  const guideHeight = 0.65;
-  const handleY = 0.42;
-
-  const elevationMin = getDiveGateElevationMin(shape);
-  const elevationMax = getDiveGateElevationMax(shape);
-  const rangeHeight = elevationMax != null ? elevationMax - elevationMin : 0;
-  const rangeMidY = elevationMin + rangeHeight / 2;
-
-  useFrame(() => {
-    if (!isDragging || !groupRef.current || !elevationOverrideRef) return;
-    const liveElev = elevationOverrideRef.current;
-    if (liveElev === null) return;
-    groupRef.current.position.set(shape.x, getGateTopY(liveElev), shape.y);
-  });
-
-  return (
-    <>
-      {elevationMax != null && rangeHeight > 0 && (
-        <group position={[shape.x, 0, shape.y]}>
-          <mesh position={[0, rangeMidY, 0]}>
-            <cylinderGeometry args={[0.028, 0.028, rangeHeight, 16]} />
-            <meshBasicMaterial
-              color={guideColor}
-              transparent
-              opacity={isDragging ? 0.45 : hovered ? 0.35 : 0.22}
-            />
-          </mesh>
-          <mesh position={[0, elevationMin, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.05, 0.1, 20]} />
-            <meshBasicMaterial
-              color={guideColor}
-              transparent
-              opacity={isDragging ? 0.7 : hovered ? 0.55 : 0.35}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <mesh
-            position={[0, elevationMax!, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-          >
-            <ringGeometry args={[0.05, 0.1, 20]} />
-            <meshBasicMaterial
-              color={guideColor}
-              transparent
-              opacity={isDragging ? 0.7 : hovered ? 0.55 : 0.35}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        </group>
-      )}
-      <group ref={groupRef} position={[shape.x, baseTopY, shape.y]}>
-        <mesh position={[0, guideHeight / 2, 0]}>
-          <cylinderGeometry args={[0.028, 0.028, guideHeight, 16]} />
-          <meshBasicMaterial color={guideColor} transparent opacity={0.5} />
-        </mesh>
-        <mesh
-          position={[0, handleY, 0]}
-          onPointerDown={(event) => {
-            event.stopPropagation();
-            onDragStart(event);
-          }}
-          onPointerOver={() => setHovered(true)}
-          onPointerOut={() => setHovered(false)}
-        >
-          <cylinderGeometry
-            args={[touchTargetRadius, touchTargetRadius, touchTargetHeight, 24]}
-          />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        </mesh>
-        <mesh position={[0, handleY, 0]}>
-          <cylinderGeometry args={[gripRadius, gripRadius, gripHeight, 24]} />
-          <meshStandardMaterial
-            color={isDragging ? "#f59e0b" : hovered ? "#38bdf8" : "#1e293b"}
-            emissive={isDragging ? "#fbbf24" : hovered ? "#7dd3fc" : "#60a5fa"}
-            emissiveIntensity={isDragging ? 1 : hovered ? 0.62 : 0.28}
-            roughness={0.16}
-            metalness={0.14}
-          />
-        </mesh>
-        <mesh position={[0, handleY + gripHeight * 0.26, 0]}>
-          <coneGeometry
-            args={[gripRadius * 0.78, Math.max(gripHeight * 0.6, 0.08), 24]}
-          />
-          <meshStandardMaterial
-            color={isDragging ? "#fff3c4" : hovered ? "#f8fbff" : "#cbd5e1"}
-            emissive={isDragging ? "#fbbf24" : hovered ? "#bae6fd" : "#93c5fd"}
-            emissiveIntensity={isDragging ? 0.7 : hovered ? 0.38 : 0.16}
-            roughness={0.12}
-            metalness={0.08}
-          />
-        </mesh>
-      </group>
-    </>
-  );
-}
 
 export function PolylineElevationHandles3D({
   isMobile,
@@ -642,145 +249,232 @@ export function PolylineElevationHandles3D({
   );
 }
 
-export function GateRotateHandle3D({
-  shape,
-  onDragStart,
-  isDragging,
-  isMobile,
-  rotationOverrideRef,
-}: {
-  shape: GateShape | LadderShape | TowerShape | DiveGateShape | FlagShape;
-  onDragStart: (event: ThreeEvent<PointerEvent>) => void;
-  isDragging: boolean;
+type HandleProps<T> = {
+  shape: T;
   isMobile: boolean;
-  rotationOverrideRef: RefObject<number | null>;
+  isDragging: boolean;
+  hideLabel: boolean;
+  onDragStart: (event: ThreeEvent<PointerEvent>) => void;
+};
+const rad = Math.PI / 180;
+const blue = "#2699ff";
+const amber = "#ffb020";
+const violet = "#9966ff";
+const orange = "#ff7823";
+
+function Knob({
+  color,
+  label,
+  labelSide = "right",
+  onDragStart,
+  isMobile,
+}: {
+  color: string;
+  label?: string;
+  labelSide?: "left" | "right";
+  onDragStart: HandleProps<GateShape>["onDragStart"];
+  isMobile: boolean;
 }) {
-  const [hovered, setHovered] = useState(false);
-  const guideRotationDeg = getPreviewRotationGuideDegrees(shape);
-  const ringRadius = Math.max(
-    shape.kind === "gate"
-      ? ((shape as GateShape).width ?? 3) / 2 + 0.85
-      : shape.kind === "flag"
-        ? Math.max(((shape as FlagShape).poleHeight ?? 3.5) * 0.22, 1.45)
-        : shape.kind === "ladder"
-          ? ((shape as LadderShape).width ?? 2) / 2 + 0.85
-          : shape.kind === "tower"
-            ? ((shape as TowerShape).width ?? 2) / 2 + 0.85
-            : ((shape as DiveGateShape).width ?? 2.8) / 2 + 0.85,
-    1.7
-  );
-  const yawRad = (-guideRotationDeg * Math.PI) / 180;
-  const hitR = isMobile ? 0.65 : 0.5;
-  const ringThickness = 0.16;
-  const indicatorThickness = ringThickness;
-
-  const ringColor = isDragging ? "#fbbf24" : hovered ? "#7dd3fc" : "#38bdf8";
-  const ringMatRef = useRef<THREE.MeshBasicMaterial>(null);
-  const needleMatRef = useRef<THREE.MeshBasicMaterial>(null);
-  const centerMatRef = useRef<THREE.MeshBasicMaterial>(null);
-  const needleGroupRef = useRef<THREE.Group>(null);
-  const pulseRef = useRef(0);
-
-  useFrame((_, delta) => {
-    if (isDragging && needleGroupRef.current) {
-      const rot = getPreviewRotationGuideDegrees({
-        ...shape,
-        rotation: rotationOverrideRef.current ?? shape.rotation,
-      });
-      needleGroupRef.current.rotation.y = (-rot * Math.PI) / 180;
-    }
-    if (isDragging || hovered) return;
-    pulseRef.current += delta * 1.6;
-    const t = 0.62 + Math.sin(pulseRef.current) * 0.13;
-    if (ringMatRef.current) {
-      ringMatRef.current.opacity = t;
-    }
-    if (needleMatRef.current) {
-      needleMatRef.current.opacity = t * 0.88;
-    }
-    if (centerMatRef.current) {
-      centerMatRef.current.opacity = t * 0.92;
-    }
-  });
-
-  const ringOpacity = isDragging ? 0.96 : hovered ? 0.88 : 0.68;
-  const needleOpacity = isDragging ? 0.96 : hovered ? 0.88 : 0.68;
-
+  const [hover, setHover] = useState(false);
   return (
     <group>
-      <mesh position={[shape.x, 0.07, shape.y]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[ringRadius - 0.08, ringRadius + 0.08, 72]} />
-        <meshBasicMaterial
-          ref={ringMatRef}
-          color={ringColor}
-          transparent
-          opacity={ringOpacity}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
+      <mesh scale={hover ? 1.18 : 1}>
+        <sphereGeometry args={[0.14, 20, 12]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+        <mesh>
+          <sphereGeometry args={[0.17, 20, 12]} />
+          <meshBasicMaterial color="white" side={THREE.BackSide} />
+        </mesh>
       </mesh>
-
       <mesh
-        position={[shape.x, 0.07, shape.y]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        onPointerDown={(event) => {
-          event.stopPropagation();
-          onDragStart(event);
-        }}
-        onPointerOver={() => setHovered(true)}
-        onPointerOut={() => setHovered(false)}
+        onPointerDown={onDragStart}
+        onPointerOver={() => setHover(true)}
+        onPointerOut={() => setHover(false)}
       >
-        <ringGeometry
-          args={[Math.max(0.2, ringRadius - hitR), ringRadius + hitR, 72]}
-        />
+        <sphereGeometry args={[isMobile ? 0.52 : 0.33, 12, 8]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
+      {label && (
+        <SceneLabel
+          handle={labelSide}
+          position={[0, 0.18, 0]}
+          width={label.includes("  ") ? 384 : labelSide === "left" ? 256 : 192}
+          label={label}
+        />
+      )}
+    </group>
+  );
+}
 
-      <group
-        ref={needleGroupRef}
-        position={[shape.x, 0, shape.y]}
-        rotation={[0, yawRad, 0]}
-      >
-        <mesh position={[0, 0.026, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[indicatorThickness / 2, 32]} />
-          <meshBasicMaterial
-            ref={centerMatRef}
-            color={ringColor}
-            transparent
-            opacity={needleOpacity}
-            depthWrite={false}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
+const ruler = Array.from({ length: 11 }, (_, i) => [
+  new THREE.Vector3(0, i / 2, 0),
+  new THREE.Vector3(i % 2 ? -0.09 : -0.2, i / 2, 0),
+]).flat();
+
+export function ObstacleElevationHandle3D({
+  shape,
+  isMobile,
+  onDragStart,
+  hideLabel,
+}: HandleProps<LadderShape | TowerShape | DiveGateShape>) {
+  const variant =
+    shape.kind === "divegate" ? getDiveGateVisualSpec(shape)?.variant : null;
+  const initial =
+    shape.kind === "divegate"
+      ? resolveDiveGateElevation(
+          shape.elevation,
+          variant === "arch" || variant === "launch" ? variant : "generic"
+        )
+      : (shape.elevation ?? 0);
+  const height = useHandleValue(shape.id, "elevation", initial);
+  const rotation = useHandleValue(shape.id, "rotation", shape.rotation);
+  const { unitSystem } = useMeasurementUnitSystem();
+  const x = -(shape.width ?? 2.8) / 2 - 0.98;
+  const guide = useMemo(
+    () => [new THREE.Vector3(), new THREE.Vector3(-x, 0, 0)],
+    [x]
+  );
+  return (
+    <group position={[shape.x, 0, shape.y]} rotation={[0, -rotation * rad, 0]}>
+      <group position={[x, 0, 0]}>
         <mesh
-          position={[0, 0.025, ringRadius / 2]}
-          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, Math.max(5, height) / 2, 0]}
+          scale={[1, Math.max(5, height), 1]}
         >
-          <planeGeometry args={[indicatorThickness, ringRadius]} />
-          <meshBasicMaterial
-            ref={needleMatRef}
-            color={ringColor}
-            transparent
-            opacity={needleOpacity}
-            depthWrite={false}
-            side={THREE.DoubleSide}
-          />
+          <cylinderGeometry args={[0.021, 0.021, 1, 8]} />
+          <meshBasicMaterial color={violet} toneMapped={false} />
         </mesh>
-        <mesh
-          position={[0, 0.027, ringRadius / 2]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          onPointerDown={(event) => {
-            event.stopPropagation();
-            onDragStart(event);
-          }}
-          onPointerOver={() => setHovered(true)}
-          onPointerOut={() => setHovered(false)}
+        <DreiLine points={ruler} segments color={violet} lineWidth={2} />
+        <group position={[0, height, 0]}>
+          <DreiLine
+            points={guide}
+            color={violet}
+            dashed
+            dashSize={0.12}
+            gapSize={0.08}
+            lineWidth={1.5}
+          />
+          <Knob
+            labelSide="left"
+            color={violet}
+            isMobile={isMobile}
+            onDragStart={onDragStart}
+            label={
+              hideLabel ? undefined : formatHandleElevation(height, unitSystem)
+            }
+          />
+        </group>
+      </group>
+    </group>
+  );
+}
+
+// Reuse the same ring buffer for every heading, including Shift drags.
+function Sweep({ radius, delta }: { radius: number; delta: number }) {
+  const arc = useRef<THREE.RingGeometry>(null);
+  useLayoutEffect(() => {
+    arc.current?.setDrawRange(0, 6 * Math.round(Math.abs(delta)));
+  }, [delta]);
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} scale-x={delta > 0 ? -1 : 1}>
+        <ringGeometry
+          ref={arc}
+          args={[radius - 0.21, radius + 0.03, 360, 1, -Math.PI / 2]}
+        />
+        <meshBasicMaterial
+          color={amber}
+          side={THREE.DoubleSide}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh position={[0, 0.04, radius]} rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.14, 0.035, 8, 24]} />
+        <meshBasicMaterial color={amber} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+export function GateRotateHandle3D({
+  shape,
+  isMobile,
+  isDragging,
+  onDragStart,
+  hideLabel,
+}: HandleProps<
+  GateShape | LadderShape | TowerShape | DiveGateShape | FlagShape
+>) {
+  const radius = Math.max(
+    1.7,
+    shape.kind === "flag"
+      ? (shape.poleHeight ?? 3.5) * 0.22
+      : (shape.width ?? 2.8) / 2 + 0.85
+  );
+  const rotation = useHandleValue(shape.id, "rotation", shape.rotation);
+  const offset = getPreviewRotationGuideDegrees(shape) - shape.rotation;
+  const delta = Math.round(((rotation - shape.rotation + 540) % 360) - 180);
+  const ticks = useMemo(
+    () =>
+      Array.from({ length: 360 / ROTATION_SNAP_STEP_DEG }, (_, i) => {
+        const a = i * ROTATION_SNAP_STEP_DEG;
+        const length = a % 90 === 0 ? 0.34 : a % 45 === 0 ? 0.24 : 0.13;
+        return [radius - length, radius].map(
+          (r) =>
+            new THREE.Vector3(Math.sin(a * rad) * r, 0, Math.cos(a * rad) * r)
+        );
+      }).flat(),
+    [radius]
+  );
+  const hit = isMobile ? 0.65 : 0.45;
+  const color = isDragging ? amber : blue;
+  const label =
+    rotation +
+    "°" +
+    (isDragging && delta ? "  " + (delta > 0 ? "+" : "") + delta + "°" : "");
+  return (
+    <group
+      position={[shape.x, 0.075, shape.y]}
+      rotation={[0, -offset * rad, 0]}
+    >
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[radius - 0.035, radius + 0.035, 96]} />
+        <meshBasicMaterial
+          color={blue}
+          side={THREE.DoubleSide}
+          toneMapped={false}
+        />
+      </mesh>
+      <DreiLine points={ticks} segments lineWidth={2} color={blue} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} onPointerDown={onDragStart}>
+        <ringGeometry args={[radius - hit, radius + hit, 72]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      {isDragging && (
+        <group
+          rotation={[0, -shape.rotation * rad, 0]}
+          position={[0, 0.015, 0]}
         >
-          <planeGeometry
-            args={[Math.max(hitR * 1.2, 0.5), ringRadius + hitR]}
-          />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          <Sweep radius={radius} delta={delta} />
+        </group>
+      )}
+      <group rotation={[0, -rotation * rad, 0]}>
+        <mesh onPointerDown={onDragStart}>
+          <boxGeometry args={[0.065, 0.025, radius * 1.12]} />
+          <meshBasicMaterial color={color} toneMapped={false} />
         </mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, radius * 0.56]}>
+          <coneGeometry args={[0.16, 0.36, 12]} />
+          <meshBasicMaterial color={color} toneMapped={false} />
+        </mesh>
+        <group position={[0, 0.06, radius]}>
+          <Knob
+            isMobile={isMobile}
+            color={color}
+            onDragStart={onDragStart}
+            label={hideLabel ? undefined : label}
+          />
+        </group>
       </group>
     </group>
   );
@@ -788,182 +482,56 @@ export function GateRotateHandle3D({
 
 export function DiveGateTiltHandle3D({
   shape,
-  onDragStart,
-  isDragging,
   isMobile,
-  tiltOverrideRef,
-}: {
-  shape: DiveGateShape;
-  onDragStart: (event: ThreeEvent<PointerEvent>) => void;
-  isDragging: boolean;
-  isMobile: boolean;
-  tiltOverrideRef: RefObject<number | null>;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const sz = shape.width ?? 2.8;
-  const tilt = shape.tilt ?? 0;
-  const tiltRad = (tilt * Math.PI) / 180;
-  const yawRad = (-shape.rotation * Math.PI) / 180;
-  const centerY = shape.elevation ?? 3.0;
-  const arcR = sz / 2;
-  const localX = arcR + 0.68;
-
-  const tickY = centerY + arcR * Math.sin(tiltRad);
-  const tickZ = -arcR * Math.cos(tiltRad);
-
-  const arcPoints = useMemo(() => {
-    const steps = 22;
-    return Array.from({ length: steps + 1 }, (_, i) => {
-      const t = (i / steps) * (Math.PI / 2);
-      return new THREE.Vector3(
-        localX,
-        centerY + arcR * Math.sin(t),
-        -arcR * Math.cos(t)
-      );
-    });
-  }, [arcR, centerY, localX]);
-
-  const tubeCurve = useMemo(
-    () => new THREE.CatmullRomCurve3(arcPoints),
-    [arcPoints]
-  );
-  const tubeGeo = useMemo(
+  onDragStart,
+  hideLabel,
+}: HandleProps<DiveGateShape>) {
+  const tilt = useHandleValue(shape.id, "tilt", shape.tilt ?? 0);
+  const rotation = useHandleValue(shape.id, "rotation", shape.rotation);
+  const elevation = useHandleValue(shape.id, "elevation", shape.elevation ?? 3);
+  const radius = (shape.width ?? 2.8) / 2;
+  const curve = useMemo(
     () =>
-      new THREE.TubeGeometry(tubeCurve, 22, isMobile ? 0.55 : 0.42, 6, false),
-    [isMobile, tubeCurve]
+      new THREE.CatmullRomCurve3(
+        Array.from({ length: 23 }, (_, i) => {
+          const t = (i * Math.PI) / 44;
+          return new THREE.Vector3(
+            0,
+            radius * Math.sin(t),
+            -radius * Math.cos(t)
+          );
+        })
+      ),
+    [radius]
   );
-  useEffect(() => () => tubeGeo.dispose(), [tubeGeo]);
-
-  const visArcCurve = useMemo(
-    () => new THREE.CatmullRomCurve3(arcPoints),
-    [arcPoints]
-  );
-  const visArcGeo = useMemo(
-    () => new THREE.TubeGeometry(visArcCurve, 22, 0.032, 8, false),
-    [visArcCurve]
-  );
-  useEffect(() => () => visArcGeo.dispose(), [visArcGeo]);
-
-  const arcColor = isDragging ? "#fb923c" : "#f97316";
-  const arcMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const crossH = useRef<THREE.MeshStandardMaterial>(null);
-  const crossV = useRef<THREE.MeshStandardMaterial>(null);
-  const crosshairGroupRef = useRef<THREE.Group>(null);
-  const crossVMeshRef = useRef<THREE.Mesh>(null);
-  const pulseRef = useRef(0);
-
-  useFrame((_, delta) => {
-    if (isDragging && crosshairGroupRef.current && crossVMeshRef.current) {
-      const liveTilt = tiltOverrideRef.current ?? tilt;
-      const liveTiltRad = (liveTilt * Math.PI) / 180;
-      crosshairGroupRef.current.position.y =
-        centerY + arcR * Math.sin(liveTiltRad);
-      crosshairGroupRef.current.position.z = -arcR * Math.cos(liveTiltRad);
-      crossVMeshRef.current.rotation.x = liveTiltRad;
-    }
-    if (isDragging || hovered) return;
-    pulseRef.current += delta * 1.6;
-    const t = 0.62 + Math.sin(pulseRef.current) * 0.13;
-    const ei = 0.45 + Math.sin(pulseRef.current) * 0.12;
-    for (const ref of [arcMatRef, crossH, crossV]) {
-      if (ref.current) {
-        ref.current.opacity = t;
-        ref.current.emissiveIntensity = ei;
-      }
-    }
-  });
-
-  const arcOpacity = isDragging ? 0.96 : hovered ? 0.88 : 0.7;
-  const arcEI = isDragging ? 1.1 : hovered ? 0.8 : 0.5;
-  const crossColor = isDragging ? "#fbbf24" : hovered ? "#fde68a" : arcColor;
-  const crossOpacity = isDragging ? 0.98 : hovered ? 0.9 : 0.72;
-  const crossEI = isDragging ? 1.1 : hovered ? 0.8 : 0.5;
-
   return (
-    <group position={[shape.x, 0, shape.y]} rotation={[0, yawRad, 0]}>
-      <DreiLine
-        points={[
-          new THREE.Vector3(arcR, centerY, 0),
-          new THREE.Vector3(localX, centerY, 0),
-        ]}
-        color={arcColor}
-        lineWidth={2}
-        transparent
-        opacity={arcOpacity * 0.5}
-      />
-
-      <mesh geometry={visArcGeo}>
-        <meshStandardMaterial
-          ref={arcMatRef}
-          color={arcColor}
-          emissive={arcColor}
-          emissiveIntensity={arcEI}
-          transparent
-          opacity={arcOpacity}
-          roughness={0.15}
-          depthWrite={false}
-        />
-      </mesh>
-
-      {(
-        [
-          [localX, centerY, -arcR],
-          [localX, centerY + arcR, 0],
-        ] as const
-      ).map(([x, y, z], i) => (
-        <mesh key={i} position={[x, y, z]}>
-          <sphereGeometry args={[0.085, 10, 10]} />
-          <meshStandardMaterial
-            color={arcColor}
-            emissive={arcColor}
-            emissiveIntensity={arcEI * 0.85}
-            transparent
-            opacity={arcOpacity * 0.85}
-            roughness={0.15}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
-
-      <mesh
-        geometry={tubeGeo}
-        onPointerDown={(event) => {
-          event.stopPropagation();
-          onDragStart(event);
-        }}
-        onPointerOver={() => setHovered(true)}
-        onPointerOut={() => setHovered(false)}
-      >
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
-
-      <group ref={crosshairGroupRef} position={[localX, tickY, tickZ]}>
+    <group
+      position={[shape.x, elevation, shape.y]}
+      rotation={[0, -rotation * rad, 0]}
+    >
+      <group position={[radius + 0.68, 0, 0]}>
         <mesh>
-          <boxGeometry args={[0.44, 0.058, 0.058]} />
-          <meshStandardMaterial
-            ref={crossH}
-            color={crossColor}
-            emissive={crossColor}
-            emissiveIntensity={crossEI}
-            transparent
-            opacity={crossOpacity}
-            roughness={0.15}
-            depthWrite={false}
-          />
+          <tubeGeometry args={[curve, 22, 0.032, 8, false]} />
+          <meshBasicMaterial color={orange} toneMapped={false} />
         </mesh>
-        <mesh ref={crossVMeshRef} rotation={[tiltRad, 0, 0]}>
-          <boxGeometry args={[0.058, 0.34, 0.058]} />
-          <meshStandardMaterial
-            ref={crossV}
-            color={crossColor}
-            emissive={crossColor}
-            emissiveIntensity={crossEI}
-            transparent
-            opacity={crossOpacity}
-            roughness={0.15}
-            depthWrite={false}
-          />
+        <mesh onPointerDown={onDragStart}>
+          <tubeGeometry args={[curve, 22, isMobile ? 0.55 : 0.42, 6, false]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
+        <group
+          position={[
+            0,
+            radius * Math.sin(tilt * rad),
+            -radius * Math.cos(tilt * rad),
+          ]}
+        >
+          <Knob
+            color={orange}
+            onDragStart={onDragStart}
+            isMobile={isMobile}
+            label={hideLabel ? undefined : tilt + "°"}
+          />
+        </group>
       </group>
     </group>
   );

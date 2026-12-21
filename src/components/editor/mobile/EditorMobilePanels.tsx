@@ -1,3 +1,6 @@
+import { useHandleReading } from "@/store/handle-reading";
+import { formatHandleElevation } from "@/lib/track/units";
+import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { useHiddenLine } from "../RouteSuggestion";
 import { useTrackCheck } from "@/components/editor/TrackCheck";
 import { CheckStrip } from "@/components/inspector/TrackCheckPanel";
@@ -534,12 +537,10 @@ export function EditorMobilePanels({
             </button>
             <div className="min-w-0 flex-[1.25]">
               <div className="mx-auto flex max-w-34 flex-col items-center justify-center rounded-[0.95rem] border border-white/10 bg-white/8 px-1.5 py-1 text-center">
-                <p className="text-[8px] font-medium tracking-[0.08em] text-white/52 uppercase">
-                  {mobileStatusTitle}
-                </p>
-                <p className="max-w-full truncate text-[11px] leading-tight font-semibold text-white">
-                  {mobileStatusValue}
-                </p>
+                <MobileStatus
+                  title={mobileStatusTitle}
+                  value={mobileStatusValue}
+                />
               </div>
             </div>
             <button
@@ -785,6 +786,36 @@ export function EditorMobilePanels({
           />
         </MobileDrawer>
       )}
+    </>
+  );
+}
+
+function MobileStatus({ title, value }: { title: string; value: string }) {
+  const reading = useHandleReading();
+  const { unitSystem } = useMeasurementUnitSystem();
+  const t = useTranslations("inspector");
+  if (reading) {
+    title =
+      reading.kind === "rotation"
+        ? t("transform.rotationLabel")
+        : reading.kind === "tilt"
+          ? t("dimensions.tiltLabel")
+          : t("dimensions.elevationLabel", {
+              unit: unitSystem === "metric" ? "m" : "ft",
+            });
+    value =
+      reading.kind === "elevation"
+        ? formatHandleElevation(reading.value, unitSystem)
+        : reading.value + "°";
+  }
+  return (
+    <>
+      <p className="text-[8px] font-medium tracking-[0.08em] text-white/52 uppercase">
+        {title}
+      </p>
+      <p className="max-w-full truncate text-[11px] leading-tight font-semibold text-white">
+        {value}
+      </p>
     </>
   );
 }

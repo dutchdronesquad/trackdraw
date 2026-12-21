@@ -1,3 +1,4 @@
+import { showReading, clearReading } from "@/store/handle-reading";
 import { snapOpeningHeight } from "@/lib/track/race-line-points";
 import { useEditor } from "@/store/editor";
 import {
@@ -100,6 +101,40 @@ function getLiveRotationYawRadians(shape: Shape, rotation: number) {
   return (-meshRotation * Math.PI) / 180;
 }
 
+type StaffDrag = {
+  shapeId: string;
+  startClientX: number;
+  startClientY: number;
+  startElevation: number;
+  anchorX: number;
+  anchorZ: number;
+};
+
+function staffDelta(
+  drag: StaffDrag,
+  clientY: number,
+  camera: THREE.Camera | null,
+  container: HTMLDivElement | null
+) {
+  // Measure on a vertical plane through the grabbed knob, preserving the grab offset.
+  if (camera && container) {
+    const rect = container.getBoundingClientRect();
+    const at = (y: number) =>
+      getVerticalDragPlaneY(
+        drag.startClientX,
+        y,
+        rect,
+        camera,
+        drag.anchorX,
+        drag.anchorZ
+      );
+    const start = at(drag.startClientY);
+    const end = at(clientY);
+    if (start !== null && end !== null) return end - start;
+  }
+  return (drag.startClientY - clientY) * 0.035;
+}
+
 function clampElevation(value: number, min: number, max: number | null) {
   return Math.min(max ?? Infinity, Math.max(min, value));
 }
@@ -140,21 +175,12 @@ export function useTrackPreview3DInteractions({
     shapeId: string;
     startTilt: number;
   } | null>(null);
-  const [ladderElevationDrag, setLadderElevationDrag] = useState<{
-    shapeId: string;
-    startClientY: number;
-    startElevation: number;
-  } | null>(null);
-  const [towerElevationDrag, setTowerElevationDrag] = useState<{
-    shapeId: string;
-    startClientY: number;
-    startElevation: number;
-  } | null>(null);
-  const [diveGateElevationDrag, setDiveGateElevationDrag] = useState<{
-    shapeId: string;
-    startClientY: number;
-    startElevation: number;
-  } | null>(null);
+  const [ladderElevationDrag, setLadderElevationDrag] =
+    useState<StaffDrag | null>(null);
+  const [towerElevationDrag, setTowerElevationDrag] =
+    useState<StaffDrag | null>(null);
+  const [diveGateElevationDrag, setDiveGateElevationDrag] =
+    useState<StaffDrag | null>(null);
   const [isMiddleMousePanning, setIsMiddleMousePanning] = useState(false);
   const { startSession, finishSession, cancelSession } = useHistorySession({
     beginInteraction,
@@ -182,9 +208,11 @@ export function useTrackPreview3DInteractions({
   const pendingElevationClientRef = useRef<{ x: number; y: number } | null>(
     null
   );
-  const pendingRotationClientRef = useRef<{ x: number; y: number } | null>(
-    null
-  );
+  const pendingRotationClientRef = useRef<{
+    x: number;
+    y: number;
+    free: boolean;
+  } | null>(null);
   const pendingTiltClientYRef = useRef<number | null>(null);
   const pendingTiltClientXRef = useRef<number | null>(null);
   const pendingLadderElevationClientYRef = useRef<number | null>(null);
@@ -483,7 +511,7 @@ export function useTrackPreview3DInteractions({
   ]);
 
   const applyRotationDrag = useCallback(
-    (clientX: number, clientY: number) => {
+    (clientX: number, clientY: number, free: boolean) => {
       const drag = rotationDragRef.current;
       if (!drag) return;
       const camera = cameraRef.current;
@@ -503,10 +531,12 @@ export function useTrackPreview3DInteractions({
       if (angle === null) return;
       const deltaRad = angle - drag.startAngle;
       const rotation = snapRotationDegrees(
-        drag.startRotation - (deltaRad * 180) / Math.PI
+        drag.startRotation - (deltaRad * 180) / Math.PI,
+        free
       );
       if (rotationDragValueRef.current === rotation) return;
       rotationDragValueRef.current = rotation;
+      showReading(drag.shapeId, "rotation", rotation);
       if (syncSplitView) setLiveShapePatch(drag.shapeId, { rotation });
       if (dragRotationGroupRef.current) {
         dragRotationGroupRef.current.rotation.y = getLiveRotationYawRadians(
@@ -543,6 +573,7 @@ export function useTrackPreview3DInteractions({
         if (angle !== null) startAngle = angle;
       }
       if (!startSession()) return;
+      showReading(shapeId, "rotation", currentRotation);
       setRotationDrag({ shapeId, startAngle, startRotation: currentRotation });
     },
     [shapeById, startSession]
@@ -572,36 +603,40 @@ export function useTrackPreview3DInteractions({
       const drag = rotationDragRef.current;
       const pendingPoint = pendingRotationClientRef.current;
       if (rotationDragAnimationFrameRef.current !== null && pendingPoint) {
-        applyRotationDrag(pendingPoint.x, pendingPoint.y);
+        applyRotationDrag(pendingPoint.x, pendingPoint.y, pendingPoint.free);
       }
       const finalRotation = rotationDragValueRef.current;
       cleanupListeners();
       finishSession(() => {
         if (!drag || finalRotation === null) return;
-        const normalizedFinalRotation = snapRotationDegrees(finalRotation);
         if (
-          normalizeRotationDegrees(normalizedFinalRotation) ===
+          normalizeRotationDegrees(finalRotation) ===
           normalizeRotationDegrees(drag.startRotation)
         ) {
           return;
         }
         updateShape(drag.shapeId, {
-          rotation: normalizedFinalRotation,
+          rotation: finalRotation,
         });
       });
       if (drag && syncSplitView) clearLiveShapePatch(drag.shapeId);
       rotationDragValueRef.current = null;
+      clearReading();
       setRotationDrag(null);
     };
 
     const handleMouseMove = (event: MouseEvent) => {
-      pendingRotationClientRef.current = { x: event.clientX, y: event.clientY };
+      pendingRotationClientRef.current = {
+        free: event.shiftKey,
+        x: event.clientX,
+        y: event.clientY,
+      };
       if (rotationDragAnimationFrameRef.current !== null) return;
       rotationDragAnimationFrameRef.current = window.requestAnimationFrame(
         () => {
           rotationDragAnimationFrameRef.current = null;
           const point = pendingRotationClientRef.current;
-          if (point) applyRotationDrag(point.x, point.y);
+          if (point) applyRotationDrag(point.x, point.y, point.free);
         }
       );
     };
@@ -610,6 +645,7 @@ export function useTrackPreview3DInteractions({
       if (!event.touches.length) return;
       event.preventDefault();
       pendingRotationClientRef.current = {
+        free: event.shiftKey,
         x: event.touches[0].clientX,
         y: event.touches[0].clientY,
       };
@@ -618,7 +654,7 @@ export function useTrackPreview3DInteractions({
         () => {
           rotationDragAnimationFrameRef.current = null;
           const point = pendingRotationClientRef.current;
-          if (point) applyRotationDrag(point.x, point.y);
+          if (point) applyRotationDrag(point.x, point.y, point.free);
         }
       );
     };
@@ -641,6 +677,7 @@ export function useTrackPreview3DInteractions({
         );
       }
       cancelSession(() => {
+        clearReading();
         setRotationDrag(null);
       });
     };
@@ -686,7 +723,7 @@ export function useTrackPreview3DInteractions({
       const sz = dg.width ?? 2.8;
       const yawRad = (-dg.rotation * Math.PI) / 180;
       const centerY = dg.elevation ?? 3.0;
-      const localX = sz / 2 + 0.6;
+      const localX = sz / 2 + 0.68;
       const arcCenter = new THREE.Vector3(
         shape.x + localX * Math.cos(yawRad),
         centerY,
@@ -713,8 +750,13 @@ export function useTrackPreview3DInteractions({
         gateForward
       );
       if (tiltRad === null) return;
-      const tilt = Math.max(0, Math.min(90, (tiltRad * 180) / Math.PI));
+      const tilt = Math.max(
+        0,
+        Math.min(90, Math.round((tiltRad * 180) / Math.PI))
+      );
+      if (tiltDragValueRef.current === tilt) return;
       tiltDragValueRef.current = tilt;
+      showReading(drag.shapeId, "tilt", tilt);
       if (syncSplitView) {
         setLiveShapePatch(drag.shapeId, { tilt: Math.round(tilt) });
       }
@@ -729,6 +771,7 @@ export function useTrackPreview3DInteractions({
       if (!shape || shape.kind !== "divegate" || shape.locked) return;
       if (getDiveGateVisualSpec(shape)) return;
       if (!startSession()) return;
+      showReading(shapeId, "tilt", currentTilt);
       setTiltDrag({ shapeId, startTilt: currentTilt });
     },
     [shapeById, startSession]
@@ -740,7 +783,12 @@ export function useTrackPreview3DInteractions({
       if (!drag) return;
       const shape = shapeById[drag.shapeId];
       if (!shape || shape.kind !== "ladder") return;
-      const deltaMeters = (drag.startClientY - clientY) * 0.035;
+      const deltaMeters = staffDelta(
+        drag,
+        clientY,
+        cameraRef.current,
+        containerRef.current
+      );
       const nextElevation = Math.max(
         0,
         +(drag.startElevation + deltaMeters).toFixed(2)
@@ -753,6 +801,7 @@ export function useTrackPreview3DInteractions({
         return;
       }
       ladderElevationDragValueRef.current = nextElevation;
+      showReading(drag.shapeId, "elevation", nextElevation);
       setLiveShapePatch(drag.shapeId, { elevation: nextElevation });
     },
     [setLiveShapePatch, shapeById]
@@ -769,9 +818,13 @@ export function useTrackPreview3DInteractions({
       if (!shape || shape.kind !== "ladder" || shape.locked) return;
       if (!startSession()) return;
       ladderElevationDragValueRef.current = currentElevation;
+      showReading(shapeId, "elevation", currentElevation);
       setLadderElevationDrag({
         shapeId,
         startClientY: event.nativeEvent.clientY,
+        startClientX: event.nativeEvent.clientX,
+        anchorX: event.point.x,
+        anchorZ: event.point.z,
         startElevation: currentElevation,
       });
     },
@@ -784,7 +837,12 @@ export function useTrackPreview3DInteractions({
       if (!drag) return;
       const shape = shapeById[drag.shapeId];
       if (!shape || shape.kind !== "tower") return;
-      const deltaMeters = (drag.startClientY - clientY) * 0.035;
+      const deltaMeters = staffDelta(
+        drag,
+        clientY,
+        cameraRef.current,
+        containerRef.current
+      );
       const nextElevation = +clampElevation(
         drag.startElevation + deltaMeters,
         getTowerElevationMin(shape),
@@ -797,6 +855,7 @@ export function useTrackPreview3DInteractions({
         0;
       if (Math.abs(currentElevation - roundedNextElevation) < 0.01) return;
       towerElevationDragValueRef.current = roundedNextElevation;
+      showReading(drag.shapeId, "elevation", roundedNextElevation);
       setLiveShapePatch(drag.shapeId, { elevation: roundedNextElevation });
     },
     [setLiveShapePatch, shapeById]
@@ -824,9 +883,13 @@ export function useTrackPreview3DInteractions({
         getTowerElevationMax(shape)
       );
       towerElevationDragValueRef.current = +clampedElevation.toFixed(2);
+      showReading(shapeId, "elevation", currentElevation);
       setTowerElevationDrag({
         shapeId,
         startClientY: event.nativeEvent.clientY,
+        startClientX: event.nativeEvent.clientX,
+        anchorX: event.point.x,
+        anchorZ: event.point.z,
         startElevation: clampedElevation,
       });
     },
@@ -855,6 +918,14 @@ export function useTrackPreview3DInteractions({
       if (finished) return;
       finished = true;
       const drag = tiltDragRef.current;
+      if (
+        tiltDragAnimationFrameRef.current !== null &&
+        pendingTiltClientYRef.current !== null
+      )
+        applyTiltDrag(
+          pendingTiltClientXRef.current ?? 0,
+          pendingTiltClientYRef.current
+        );
       const finalTilt = tiltDragValueRef.current;
       cleanupListeners();
       finishSession(() => {
@@ -863,6 +934,7 @@ export function useTrackPreview3DInteractions({
       });
       if (drag && syncSplitView) clearLiveShapePatch(drag.shapeId);
       tiltDragValueRef.current = null;
+      clearReading();
       setTiltDrag(null);
     };
 
@@ -901,6 +973,7 @@ export function useTrackPreview3DInteractions({
       tiltDragValueRef.current = null;
       if (syncSplitView) clearLiveShapePatch(tiltDrag.shapeId);
       cancelSession(() => {
+        clearReading();
         setTiltDrag(null);
       });
     };
@@ -955,6 +1028,11 @@ export function useTrackPreview3DInteractions({
       if (finished) return;
       finished = true;
       const drag = ladderElevationDragRef.current;
+      if (
+        ladderElevationDragAnimationFrameRef.current !== null &&
+        pendingLadderElevationClientYRef.current !== null
+      )
+        applyLadderElevationDrag(pendingLadderElevationClientYRef.current);
       const finalElevation = ladderElevationDragValueRef.current;
       cleanupListeners();
       finishSession(() => {
@@ -966,6 +1044,7 @@ export function useTrackPreview3DInteractions({
         }
       });
       ladderElevationDragValueRef.current = null;
+      clearReading();
       setLadderElevationDrag(null);
     };
 
@@ -1009,6 +1088,7 @@ export function useTrackPreview3DInteractions({
         if (drag) {
           clearLiveShapePatch(drag.shapeId);
         }
+        clearReading();
         setLadderElevationDrag(null);
       });
     };
@@ -1062,6 +1142,11 @@ export function useTrackPreview3DInteractions({
       if (finished) return;
       finished = true;
       const drag = towerElevationDragRef.current;
+      if (
+        towerElevationDragAnimationFrameRef.current !== null &&
+        pendingTowerElevationClientYRef.current !== null
+      )
+        applyTowerElevationDrag(pendingTowerElevationClientYRef.current);
       const finalElevation = towerElevationDragValueRef.current;
       cleanupListeners();
       finishSession(() => {
@@ -1072,6 +1157,7 @@ export function useTrackPreview3DInteractions({
           clearLiveShapePatch(drag.shapeId);
         }
       });
+      clearReading();
       setTowerElevationDrag(null);
       towerElevationClearAnimationFrameRef.current =
         window.requestAnimationFrame(() => {
@@ -1122,6 +1208,7 @@ export function useTrackPreview3DInteractions({
         if (drag) {
           clearLiveShapePatch(drag.shapeId);
         }
+        clearReading();
         setTowerElevationDrag(null);
       });
     };
@@ -1157,19 +1244,22 @@ export function useTrackPreview3DInteractions({
       if (!drag) return;
       const shape = shapeById[drag.shapeId];
       if (!shape || shape.kind !== "divegate") return;
-      const deltaMeters = (drag.startClientY - clientY) * 0.035;
+      const deltaMeters = staffDelta(
+        drag,
+        clientY,
+        cameraRef.current,
+        containerRef.current
+      );
       const elevationMin = getDiveGateElevationMin(shape);
       const elevationMax = getDiveGateElevationMax(shape);
       const raw = drag.startElevation + deltaMeters;
-      const clamped =
-        elevationMin > 0 || elevationMax != null
-          ? Math.min(elevationMax ?? Infinity, Math.max(elevationMin, raw))
-          : raw;
+      const clamped = clampElevation(raw, elevationMin, elevationMax);
       const nextElevation = +clamped.toFixed(2);
       const currentElevation =
         diveGateElevationDragValueRef.current ?? drag.startElevation;
       if (Math.abs(currentElevation - nextElevation) < 0.01) return;
       diveGateElevationDragValueRef.current = nextElevation;
+      showReading(drag.shapeId, "elevation", nextElevation);
       setLiveShapePatch(drag.shapeId, { elevation: nextElevation });
     },
     [setLiveShapePatch, shapeById]
@@ -1186,9 +1276,13 @@ export function useTrackPreview3DInteractions({
       if (!shape || shape.kind !== "divegate" || shape.locked) return;
       if (!startSession()) return;
       diveGateElevationDragValueRef.current = currentElevation;
+      showReading(shapeId, "elevation", currentElevation);
       setDiveGateElevationDrag({
         shapeId,
         startClientY: event.nativeEvent.clientY,
+        startClientX: event.nativeEvent.clientX,
+        anchorX: event.point.x,
+        anchorZ: event.point.z,
         startElevation: currentElevation,
       });
     },
@@ -1219,10 +1313,13 @@ export function useTrackPreview3DInteractions({
       if (finished) return;
       finished = true;
       const drag = diveGateElevationDragRef.current;
-      cleanupListeners();
-      if (pendingDiveGateElevationClientYRef.current !== null) {
+      if (
+        diveGateElevationDragAnimationFrameRef.current !== null &&
+        pendingDiveGateElevationClientYRef.current !== null
+      ) {
         applyDiveGateElevationDrag(pendingDiveGateElevationClientYRef.current);
       }
+      cleanupListeners();
       const finalElevation = diveGateElevationDragValueRef.current;
       finishSession(() => {
         if (drag && finalElevation !== null) {
@@ -1232,6 +1329,7 @@ export function useTrackPreview3DInteractions({
           clearLiveShapePatch(drag.shapeId);
         }
       });
+      clearReading();
       setDiveGateElevationDrag(null);
     };
 
@@ -1279,6 +1377,7 @@ export function useTrackPreview3DInteractions({
         if (drag) {
           clearLiveShapePatch(drag.shapeId);
         }
+        clearReading();
         setDiveGateElevationDrag(null);
       });
     };
