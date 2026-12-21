@@ -261,7 +261,7 @@ function InspectorContent({
       <Button
         key={line.id}
         variant="outline"
-        className="w-full justify-start"
+        className="aria-pressed:border-brand-primary/40 aria-pressed:bg-brand-primary/10 w-full justify-start"
         onClick={() => selectFromInspector([line.id])}
         aria-pressed={selectedLine?.id === line.id}
       >

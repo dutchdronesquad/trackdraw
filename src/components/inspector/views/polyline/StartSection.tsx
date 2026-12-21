@@ -19,7 +19,7 @@ function RemoveStartLine({ line }: { line: PolylineShape }) {
     <Button
       size="icon"
       variant="ghost"
-      className="text-muted-foreground hover:text-destructive size-9 shrink-0"
+      className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive size-9 shrink-0"
       title={t("removeStartLine")}
       aria-label={t("removeStartLine")}
       onClick={() =>

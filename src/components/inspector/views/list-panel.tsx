@@ -154,11 +154,10 @@ function ItemRow({
 }) {
   const dragControls = useDragControls();
   const rowClassName =
-    "group/item hover:bg-brand-primary/8 relative grid w-full grid-cols-[minmax(0,1fr)_40px] items-stretch text-left transition-colors";
+    "group/item hover:bg-muted relative grid w-full grid-cols-[minmax(0,1fr)_40px] items-stretch text-left transition-colors";
 
   const selectionContent = (
     <>
-      <span className="bg-brand-primary absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-r-full opacity-0 transition-opacity group-hover/item:opacity-100" />
       <div className="flex min-w-0 items-center">
         <span
           className={cn(
@@ -211,7 +210,7 @@ function ItemRow({
       <button
         type="button"
         onClick={() => setSelection([shape.id])}
-        className="focus-visible:ring-brand-primary/20 grid min-w-0 grid-cols-[32px_minmax(0,1fr)_48px] items-center gap-3 px-3 py-2 text-left focus-visible:ring-2 focus-visible:outline-hidden"
+        className="focus-visible:ring-ring grid min-w-0 grid-cols-[32px_minmax(0,1fr)_48px] items-center gap-3 px-3 py-2 text-left focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset"
       >
         {selectionContent}
       </button>
@@ -221,7 +220,7 @@ function ItemRow({
           title={removeItemTitle}
           aria-label={removeItemTitle}
           disabled={shape.locked}
-          className="text-muted-foreground/55 hover:bg-brand-primary/10 hover:text-brand-primary focus-visible:ring-brand-primary/30 flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-35"
+          className="text-muted-foreground/55 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-ring flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-35"
           onClick={() => {
             if (shape.locked) return;
             removeShapes([shape.id]);

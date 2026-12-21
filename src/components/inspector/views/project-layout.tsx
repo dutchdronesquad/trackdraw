@@ -55,7 +55,7 @@ function MapReferenceSection({
   const [dialogOpen, setDialogOpen] = useState(false);
   const reference = design.mapReference ?? null;
   const actionBtnClass =
-    "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-border/45 bg-background/80 px-2.5 text-xs font-medium text-foreground/82 transition-colors hover:bg-muted/35 disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:text-[13px]";
+    "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-border/45 bg-background/80 px-2.5 text-xs font-medium text-foreground/82 transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:text-[13px]";
   const actionBtnPrimaryClass =
     "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-brand-primary/30 bg-brand-primary/8 px-2.5 text-xs font-medium text-brand-primary transition-colors hover:bg-brand-primary/12 disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:text-[13px]";
 
@@ -347,7 +347,7 @@ export function ProjectLayoutInspectorView({
         {onShowNumbers && (
           <Button
             variant="outline"
-            className="w-full justify-between"
+            className="aria-pressed:border-brand-primary/40 aria-pressed:bg-brand-primary/10 w-full justify-between"
             aria-pressed={showNumbers}
             onClick={() => onShowNumbers(!showNumbers)}
           >

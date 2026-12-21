@@ -201,6 +201,7 @@ export function RouteInspector({
             <Button
               variant="ghost"
               size="icon"
+              className="hover:bg-destructive/10 hover:text-destructive"
               disabled={profile.count <= 2}
               title={t("removePoint")}
               aria-label={t("removePoint")}
