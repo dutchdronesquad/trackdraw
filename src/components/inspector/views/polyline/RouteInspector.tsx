@@ -29,14 +29,18 @@ type Props = Pick<
   | "removePolylinePoint"
   | "setHoveredWaypoint"
 > & {
+  mobileInline?: boolean;
   shape: PolylineShape;
   unitSystem: MeasurementUnitSystem;
   children: ReactNode;
+  connectAction?: ReactNode;
 };
 export function RouteInspector({
+  mobileInline,
   shape,
   unitSystem,
   children,
+  connectAction,
   updatePolylinePoint,
   insertPolylinePoint,
   appendPolylinePoint,
@@ -66,6 +70,12 @@ export function RouteInspector({
     select({ shapeId: shape.id, idx: (target + count) % count });
   }
   const next = shape.points[idx + 1] ?? (shape.closed ? shape.points[0] : null);
+  const run =
+    point && next ? Math.hypot(next.x - point.x, next.y - point.y) : 0;
+  const grade =
+    point && next && run >= 0.5
+      ? Math.round((100 * ((next.z ?? 0) - (point.z ?? 0))) / run)
+      : null;
   const measure = (value: number) =>
     formatMeasurement(value, unitSystem, { precision: 1 });
   return (
@@ -74,7 +84,7 @@ export function RouteInspector({
         <h3 className="truncate text-sm font-semibold">
           {shape.name?.trim() || t("sectionTitle")}
         </h3>
-        <div className="flex items-center gap-5 text-xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
           <dl className="flex gap-5">
             <div>
               <dt className="text-muted-foreground">{t("length")}</dt>
@@ -88,6 +98,7 @@ export function RouteInspector({
           <div className="font-medium">
             {profile.closed ? t("closed") : t("open")}
           </div>
+          {connectAction}
         </div>
         {children}
       </div>
@@ -138,15 +149,17 @@ export function RouteInspector({
                     getShapeKindLabel(obstacle.kind, labels)}
                 </div>
               )}
-              {point && isTurn(point) && (
-                <div className="text-muted-foreground">
-                  {turn?.clamped ? (
-                    t("turnLimited", { radius: measure(turn.radius) })
-                  ) : (
-                    <>R {measure(point.turnRadius!)}</>
-                  )}
-                </div>
-              )}
+              {point &&
+                isTurn(point) &&
+                (mobileInline || shape.locked || turn?.clamped) && (
+                  <div className="text-muted-foreground">
+                    {turn?.clamped ? (
+                      t("turnLimited", { radius: measure(turn.radius) })
+                    ) : (
+                      <>R {measure(point.turnRadius!)}</>
+                    )}
+                  </div>
+                )}
               {point && shape.locked && <div>{measure(point.z ?? 0)}</div>}
             </div>
             <InspectorActionButton
@@ -162,17 +175,25 @@ export function RouteInspector({
         )}
         {point && !shape.locked && (
           <div className="mt-2 flex items-center gap-1 text-xs">
-            <span className="mr-auto">{t("elevation")}</span>
-            <div className="w-16">
-              <MeasurementNum
-                key={idx}
-                ariaLabel={t("height", { index: idx + 1 })}
-                unitSystem={unitSystem}
-                valueMeters={point.z ?? 0}
-                minMeters={0}
-                onChange={(z) => updatePolylinePoint(shape.id, idx, { z })}
-              />
-            </div>
+            {mobileInline ? (
+              <>
+                <span className="mr-auto">{t("elevation")}</span>
+                <div className="w-16">
+                  <MeasurementNum
+                    key={idx}
+                    ariaLabel={t("height", { index: idx + 1 })}
+                    unitSystem={unitSystem}
+                    valueMeters={point.z ?? 0}
+                    minMeters={0}
+                    onChange={(z) => updatePolylinePoint(shape.id, idx, { z })}
+                  />
+                </div>
+              </>
+            ) : (
+              <span className="text-muted-foreground mr-auto">
+                {grade !== null && t("gradeToNext", { grade })}
+              </span>
+            )}
             <InspectorActionButton
               size="icon"
               title={t("insertPointAfter")}

@@ -1,3 +1,4 @@
+import { InspectorPosition } from "./views/layout";
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { useHistorySession } from "@/hooks/account/useHistorySession";
@@ -109,9 +110,15 @@ export function Section({
   summary?: ReactNode;
 }) {
   const contentId = useId();
+  const panel = useContext(InspectorPosition);
+  const sectionKey =
+    panel && panel.key !== "selection"
+      ? JSON.stringify([panel.key, title, defaultOpen])
+      : undefined;
   const [openState, setOpenState] = useState(() => ({
     defaultOpen,
-    open: defaultOpen,
+    open:
+      (sectionKey ? panel?.sections.get(sectionKey) : undefined) ?? defaultOpen,
   }));
   const open =
     openState.defaultOpen === defaultOpen ? openState.open : defaultOpen;
@@ -127,7 +134,10 @@ export function Section({
       {collapsible ? (
         <button
           type="button"
-          onClick={() => setOpenState({ defaultOpen, open: !open })}
+          onClick={() => {
+            if (sectionKey) panel?.sections.set(sectionKey, !open);
+            setOpenState({ defaultOpen, open: !open });
+          }}
           aria-expanded={isOpen}
           aria-controls={contentId}
           className="text-muted-foreground/75 hover:text-foreground focus-visible:ring-ring/40 mb-2 flex min-h-9 w-full shrink-0 items-center justify-between gap-3 rounded-sm text-left text-[13px] font-medium tracking-[0.12em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-hidden lg:min-h-8"

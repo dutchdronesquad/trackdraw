@@ -122,7 +122,8 @@ export interface SingleInspectorViewProps {
     waypoint: { shapeId: string; idx: number } | null
   ) => void;
   linkedPoints?: React.ReactNode;
-  routeActions?: React.ReactNode;
+  linePicker?: React.ReactNode;
+  generateAction?: React.ReactNode;
   onResumeSelectedPath?: (shapeId: string) => void;
   mobileInline?: boolean;
 }
@@ -144,7 +145,8 @@ export function SingleInspectorView({
   ungroupSelection,
   setHoveredWaypoint,
   linkedPoints,
-  routeActions,
+  linePicker,
+  generateAction,
   onResumeSelectedPath,
   mobileInline = false,
 }: SingleInspectorViewProps) {
@@ -161,11 +163,8 @@ export function SingleInspectorView({
     groupName,
     shapeDisplayName,
     shapeKindLabel,
-    showPathActions: showDefaultPathActions,
+    showPathActions: canConnectEnds,
   } = getSingleInspectorViewModel(shape, tShapes);
-  const showPathActions =
-    shape.kind === "polyline" &&
-    (Boolean(onResumeSelectedPath) || showDefaultPathActions);
   const timingMarker = getShapeTimingMarker(shape);
   const catalogIdentity = getTrackElementCatalogIdentity(shape.meta);
   const catalogEntry = getTrackElementCatalogEntry(catalogIdentity?.elementId);
@@ -216,7 +215,7 @@ export function SingleInspectorView({
   const actions = (
     <div className="space-y-2.5">
       {!mobileInline || shape.kind === "polyline" ? (
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5 lg:[&_button]:gap-1 lg:[&_button]:px-1">
           <InspectorActionButton
             type="button"
             onClick={() => setShapesLocked([shape.id], !shape.locked)}
@@ -258,8 +257,8 @@ export function SingleInspectorView({
           </InspectorActionButton>
         </div>
       ) : null}
-      {showPathActions ? (
-        <div className="grid auto-cols-fr grid-flow-col gap-1.5">
+      {shape.kind === "polyline" && (onResumeSelectedPath || generateAction) ? (
+        <div className="flex flex-wrap gap-1.5 empty:hidden [&>button]:w-auto [&>button]:min-w-fit [&>button]:flex-auto">
           {onResumeSelectedPath ? (
             <InspectorActionButton
               type="button"
@@ -272,18 +271,7 @@ export function SingleInspectorView({
               <span className="truncate">{t("actions.continueEditing")}</span>
             </InspectorActionButton>
           ) : null}
-          {!shape.closed && shape.points.length >= 3 ? (
-            <InspectorActionButton
-              type="button"
-              onClick={() => closePolyline(shape.id)}
-              title={t("actions.connectEnds")}
-              aria-label={t("actions.connectEnds")}
-              disabled={shape.locked}
-            >
-              <Link2 />
-              <span className="truncate">{t("actions.connectEnds")}</span>
-            </InspectorActionButton>
-          ) : null}
+          {generateAction}
         </div>
       ) : null}
       {shape.locked ? (
@@ -299,6 +287,22 @@ export function SingleInspectorView({
         <div className="space-y-5 px-4 py-4 pb-[max(env(safe-area-inset-bottom),1rem)] lg:space-y-4 lg:px-3 lg:py-3 lg:pb-3">
           {shape.kind === "polyline" ? (
             <RouteInspector
+              mobileInline={mobileInline}
+              connectAction={
+                canConnectEnds ? (
+                  <InspectorActionButton
+                    type="button"
+                    className="ml-auto h-7 text-xs lg:h-7"
+                    onClick={() => closePolyline(shape.id)}
+                    title={t("actions.connectEnds")}
+                    aria-label={t("actions.connectEnds")}
+                    disabled={shape.locked}
+                  >
+                    <Link2 />
+                    <span className="truncate">{t("actions.connectEnds")}</span>
+                  </InspectorActionButton>
+                ) : null
+              }
               key={shape.id}
               shape={shape}
               unitSystem={unitSystem}
@@ -309,7 +313,7 @@ export function SingleInspectorView({
               setHoveredWaypoint={setHoveredWaypoint}
             >
               {actions}
-              {routeActions}
+              {linePicker}
             </RouteInspector>
           ) : (
             <>

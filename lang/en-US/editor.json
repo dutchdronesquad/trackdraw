@@ -235,6 +235,10 @@
     "typeLabel": "{tool} type"
   },
   "header": {
+    "settings": "Studio settings",
+    "onDevice": "On this device",
+    "projectOptions": "Project options",
+    "retry": "Retry",
     "untitledTitle": "Untitled",
     "statusFailed": "Failed",
     "statusPending": "Pending",

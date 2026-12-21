@@ -5,6 +5,7 @@ import type React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CanvasViewControl } from "@/components/editor/CanvasViewControl";
 import Header from "@/components/editor/Header";
 
 expectCleanConsole();
@@ -105,30 +106,26 @@ describe("Header", () => {
     });
   });
 
-  it("keeps the inspector toggle in the header when the panel closes", async () => {
-    const toggle = vi.fn();
-    const props = {
-      tab: "2d" as const,
-      onTabChange: vi.fn(),
-      onToggleInspector: toggle,
-    };
-    const { rerender } = render(<Header {...props} />);
-    const button = screen.getByRole("button", { name: "Collapse inspector" });
-    expect(button.getAttribute("aria-controls")).toBe(
-      "desktop-inspector-panel"
+  it("saves a local snapshot through the device status and opens settings", async () => {
+    const save = vi.fn(),
+      shortcuts = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Header
+        tab="2d"
+        onTabChange={vi.fn()}
+        onSaveSnapshot={save}
+        onOpenShortcuts={shortcuts}
+      />
     );
-    expect(button.getAttribute("aria-expanded")).toBe("true");
-    await userEvent.click(button);
-    expect(toggle).toHaveBeenCalledOnce();
-    rerender(<Header {...props} inspectorCollapsed />);
-    expect(screen.getByRole("button", { name: "Expand inspector" })).toBe(
-      button
+    await user.click(screen.getByRole("button", { name: "Save snapshot" }));
+    expect(save).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("button", { name: "Studio settings" }));
+    expect(screen.getByRole("button", { name: /Imperial ft/ })).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: "Keyboard shortcuts" })
     );
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-    rerender(<Header {...props} readOnly />);
-    expect(
-      screen.queryByRole("button", { name: "Collapse inspector" })
-    ).toBeNull();
+    expect(shortcuts).toHaveBeenCalledOnce();
   });
 
   it("renders read-only review actions", () => {
@@ -151,12 +148,31 @@ describe("Header", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
-  it("keeps the active split view without a ratio preset menu", () => {
+  it("toggles obstacle numbers from the canvas in 2D", async () => {
+    const user = userEvent.setup();
+    const update = vi.fn();
     render(
-      <Header
+      <CanvasViewControl
         tab="2d"
         onTabChange={vi.fn()}
-        title="A long course title"
+        showNumbers={false}
+        onShowNumbers={update}
+        splitView={{ active: false, available: true, onSelect: vi.fn() }}
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "View" }));
+    expect(screen.queryByText("Environment")).toBeNull();
+    await user.click(screen.getByRole("switch", { name: "Obstacle numbers" }));
+    expect(update).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps the active split view without a ratio preset menu", () => {
+    render(
+      <CanvasViewControl
+        tab="2d"
+        onTabChange={vi.fn()}
+        showNumbers={false}
+        onShowNumbers={vi.fn()}
         splitView={{ active: true, available: true, onSelect: vi.fn() }}
       />
     );
@@ -165,9 +181,6 @@ describe("Header", () => {
         .getByRole("button", { name: "Side by side" })
         .getAttribute("aria-pressed")
     ).toBe("true");
-    expect(screen.getAllByText("A long course title").length).toBeGreaterThan(
-      0
-    );
     expect(screen.queryByRole("button", { name: "View options" })).toBeNull();
   });
 
@@ -251,33 +264,23 @@ describe("Header", () => {
     expect(onOpenProjectManager).not.toHaveBeenCalled();
   });
 
-  it("switches tabs and toggles obstacle numbers", async () => {
+  it("keeps only the mobile mode switch in the header", async () => {
     const user = userEvent.setup();
     const onTabChange = vi.fn();
-    const onToggleObstacleNumbers = vi.fn();
 
-    render(
-      <Header
-        tab="2d"
-        onTabChange={onTabChange}
-        onShare={vi.fn()}
-        onToggleObstacleNumbers={onToggleObstacleNumbers}
-        showObstacleNumbers={false}
-      />
-    );
+    render(<Header tab="2d" onTabChange={onTabChange} onShare={vi.fn()} />);
 
     const viewModeGroups = screen.getAllByRole("group", {
       name: "View mode",
     });
+    expect(viewModeGroups).toHaveLength(1);
     await user.click(
       within(viewModeGroups[0]).getByRole("button", { name: "3D" })
     );
-    await user.click(
-      screen.getByRole("button", { name: "Show obstacle numbers" })
-    );
-
+    expect(
+      screen.queryByRole("button", { name: "Show obstacle numbers" })
+    ).toBeNull();
     expect(onTabChange).toHaveBeenCalledWith("3d");
-    expect(onToggleObstacleNumbers).toHaveBeenCalledTimes(1);
   });
 
   it("runs undo and redo actions when history is available", async () => {

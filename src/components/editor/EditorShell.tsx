@@ -28,7 +28,11 @@ import { downloadJsonFile } from "@/lib/export/download-json";
 import { findPresetById } from "@/lib/planning/layout-presets";
 import { useUserPresets } from "@/store/user-presets";
 import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
-import { useIsMobileLandscape, useIsMobileLayout } from "@/hooks/use-mobile";
+import {
+  useIsMobileLandscape,
+  useIsMobileLayout,
+  useCompactStudio,
+} from "@/hooks/use-mobile";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import {
   useDeveloperMode,
@@ -223,7 +227,7 @@ export default function EditorShell({
   const preview3DRef = useRef<TrackPreview3DHandle>(null);
   const [tab, setTab] = useSyncedEditorView(initialTab);
   const [canvasAreaRef, split] = useEditorSplitView(!readOnly && !isMobile);
-  const { setRequested: setSplitRequested } = split;
+  const { setRequested: setSplitRequested, open: openSplit } = split;
   const [hasVisited3D, setHasVisited3D] = useState(initialTab === "3d");
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(
     null
@@ -238,9 +242,15 @@ export default function EditorShell({
   const [showObstacleNumbers, setShowObstacleNumbers] = useState(readOnly);
   const [mobileMultiSelectEnabled, setMobileMultiSelectEnabled] =
     useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = usePersistentBoolean(
-    SIDEBAR_COLLAPSED_STORAGE_KEY
+  const compact = useCompactStudio();
+  const wideSidebar = usePersistentBoolean(SIDEBAR_COLLAPSED_STORAGE_KEY);
+  const compactSidebar = usePersistentBoolean(
+    "trackdraw.compactSidebarCollapsed",
+    true
   );
+  const [sidebarCollapsed, setSidebarCollapsed] = compact
+    ? compactSidebar
+    : wideSidebar;
   const [inspectorCollapsed, setInspectorCollapsed] = usePersistentBoolean(
     "trackdraw.inspectorCollapsed"
   );
@@ -458,7 +468,7 @@ export default function EditorShell({
     ]
   );
 
-  const openSplitView = () => {
+  const openSplitView = useCallback(() => {
     if (tab === "3d") {
       preview3DRef.current?.stopFlyThrough();
       handleTabChange("2d");
@@ -470,8 +480,8 @@ export default function EditorShell({
       );
     }
     setHasVisited3D(true);
-    split.open();
-  };
+    openSplit();
+  }, [tab, handleTabChange, design.id, openSplit]);
 
   const setActiveEditorTool = useCallback(
     (tool: string) => {
@@ -508,6 +518,15 @@ export default function EditorShell({
     createBlankDesign: createFirstUseBlankDesign,
   });
 
+  const toggleInspector = useCallback(
+    () => setInspectorCollapsed((v) => !v),
+    [setInspectorCollapsed]
+  );
+  const drawInspectorLine = useCallback(() => {
+    if (tab === "3d" && !split.active) handleTabChange("2d");
+    setSelection([]);
+    setActiveTool("polyline");
+  }, [handleTabChange, setActiveTool, setSelection, split.active, tab]);
   const shouldShowStarter = !managedProject && initialized && starterShouldShow;
 
   // Returning from an object clears selection but keeps the inspector open.
@@ -702,15 +721,6 @@ export default function EditorShell({
             <Header
               tab={tab}
               onTabChange={handleTabChange}
-              splitView={
-                !readOnly
-                  ? {
-                      active: split.active,
-                      available: split.available,
-                      onSelect: openSplitView,
-                    }
-                  : undefined
-              }
               onShare={managedProject ? undefined : () => setShareOpen(true)}
               onExport={() => setExportOpen(true)}
               onImport={managedProject ? undefined : () => setImportOpen(true)}
@@ -727,12 +737,6 @@ export default function EditorShell({
               onFeedback={() => setFeedbackOpen(true)}
               readOnly={false}
               hideTabsOnMobile
-              inspectorCollapsed={inspectorCollapsed}
-              onToggleInspector={
-                isMobile
-                  ? undefined
-                  : () => setInspectorCollapsed((value) => !value)
-              }
               collapsed={sidebarCollapsed}
               onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
               title={design.title || t("shell.untitledTrack")}
@@ -749,10 +753,6 @@ export default function EditorShell({
                   ? () => void handleSyncProject(design.id)
                   : undefined
               }
-              showObstacleNumbers={showObstacleNumbers}
-              onToggleObstacleNumbers={() =>
-                setShowObstacleNumbers((current) => !current)
-              }
               selectionLabel={
                 selection.length > 0
                   ? t("statusBar.selected", { count: selection.length })
@@ -767,8 +767,12 @@ export default function EditorShell({
           <EditorWorkspace
             tab={tab}
             canvasAreaRef={canvasAreaRef}
+            onTabChange={handleTabChange}
+            onOpenSplit={openSplitView}
+            flyMode={mobileFlyModeActive}
             split={split}
             inspectorCollapsed={inspectorCollapsed}
+            onToggleInspector={toggleInspector}
             readOnly={readOnly}
             isMobile={isMobile}
             canvasRef={canvasRef}
@@ -785,11 +789,7 @@ export default function EditorShell({
             onFlyModeChange={setMobileFlyModeActive}
             onResumeSelectedPath={handleResumeSelectedPath}
             onShowNumbers={setShowObstacleNumbers}
-            onDrawLine={() => {
-              if (tab === "3d" && !split.active) handleTabChange("2d");
-              setSelection([]);
-              setActiveTool("polyline");
-            }}
+            onDrawLine={drawInspectorLine}
             overlay={
               <StudioWelcomeDialog
                 isMobile={isMobile}

@@ -307,7 +307,9 @@ export default function Toolbar({
         >
           {item.icon}
         </span>
-        <span className="flex-1 truncate text-[13px]">{item.label}</span>
+        <span className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2 flex-1 truncate text-[13px] motion-safe:duration-200">
+          {item.label}
+        </span>
         {item.shortcut && (
           <Kbd
             className={cn(
@@ -348,7 +350,11 @@ export default function Toolbar({
         <span className="flex size-4 shrink-0 items-center justify-center">
           {icon}
         </span>
-        {!collapsed && <span className="text-[13px]">{label}</span>}
+        {!collapsed && (
+          <span className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2 text-[13px] motion-safe:duration-200">
+            {label}
+          </span>
+        )}
       </SidebarMenuButton>
     );
 
@@ -376,16 +382,24 @@ export default function Toolbar({
 
   return (
     <SidebarProvider
-      className="hidden h-full min-h-0! w-auto! shrink-0 lg:flex"
+      className="relative z-10 hidden h-full min-h-0! w-(--sidebar-width)! shrink-0 lg:flex"
       style={
         {
           "--sidebar-width": collapsed ? "3.5rem" : "12.5rem",
         } as React.CSSProperties
       }
     >
+      {/* Reserve the final width once so the canvas does not resize every frame. */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "bg-sidebar border-border pointer-events-none absolute inset-y-0 left-0 w-50 border-r motion-safe:transition-transform motion-safe:duration-[240ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
+          collapsed && "-translate-x-36"
+        )}
+      />
       <Sidebar
         collapsible="none"
-        className="border-border h-full overflow-hidden border-r transition-[width] duration-200 ease-in-out"
+        className="relative h-full overflow-hidden border-r border-transparent bg-transparent"
         style={{ width: "var(--sidebar-width)" }}
       >
         {/* Logo header */}

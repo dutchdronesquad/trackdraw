@@ -78,7 +78,7 @@ import {
 import type { PolylinePoint, PolylineShape, Shape } from "@/lib/types";
 import { distance2D } from "@/lib/track/geometry";
 import { findPolylineTarget } from "@/lib/canvas/polyline-targeting";
-import { getObstacleNumberMap } from "@/lib/track/obstacleNumbering";
+import { editorObstacleNumbers } from "./obstacle-numbers";
 import {
   getShapeGroupId,
   getShapeGroupName,
@@ -184,9 +184,7 @@ const TrackCanvas = memo(
       design.field.height,
       unitSystem
     );
-    const gridLabel = formatMeasurement(design.field.gridStep, unitSystem, {
-      precision: 2,
-    });
+
     const selection = useEditor((state) => state.session.selection);
     const {
       setSelection,
@@ -404,8 +402,8 @@ const TrackCanvas = memo(
     const fittedPoints = draftLine?.points ?? draftPath;
     const obstacleNumberMap = useMemo(() => {
       if (drawing)
-        return draftLine ? getObstacleNumberMap(design, draftLine) : null;
-      return showObstacleNumbers ? getObstacleNumberMap(design) : null;
+        return draftLine ? editorObstacleNumbers(design, draftLine) : null;
+      return showObstacleNumbers ? editorObstacleNumbers(design) : null;
     }, [design, draftLine, drawing, showObstacleNumbers]);
     const isNarrowViewport = useIsMobile();
     const isMobile = useIsTouchDevice();
@@ -2143,30 +2141,6 @@ const TrackCanvas = memo(
             }}
           >
             <div
-              className="border-border/60 bg-card/80 text-muted-foreground pointer-events-none absolute z-20 flex max-w-[min(32rem,calc(100vw-7rem))] flex-col gap-1 rounded-md border px-2 py-1 text-[11px] backdrop-blur"
-              style={{
-                top: canvasLabelTop,
-                maxWidth:
-                  singleSelectedShape?.kind === "polyline"
-                    ? "calc(36% - 38px)"
-                    : undefined,
-                left: RULER_SIZE + 6,
-                display: showDesktopCanvasChrome && !drawing ? "flex" : "none",
-              }}
-            >
-              {!drawing && (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span>{fieldLabel}</span>
-                  <span className="text-border">·</span>
-                  <span>{tCanvas("grid", { grid: gridLabel })}</span>
-                  <span className="text-border">·</span>
-                  <span>
-                    {snapEnabled ? tCanvas("snapOn") : tCanvas("snapOff")}
-                  </span>
-                </div>
-              )}
-            </div>
-            <div
               className="border-border/60 bg-card/80 text-muted-foreground/70 pointer-events-none absolute right-2 z-20 rounded-md border px-2 py-1 text-[11px] backdrop-blur"
               style={{
                 top: canvasLabelTop,
@@ -2628,7 +2602,14 @@ const TrackCanvas = memo(
           displaySingleSelectedShape?.kind === "polyline" && (
             <PassageFeedback
               key={singleSelectedShape.id}
-              top={showRulers ? canvasLabelTop : 16}
+              top={
+                showRulers
+                  ? canvasLabelTop +
+                    (!mobileLayout && !readOnly && viewportSize.width < 1024
+                      ? 46
+                      : 0)
+                  : 16
+              }
               inlineWithLabels={showDesktopCanvasChrome}
               original={singleSelectedShape}
               path={displaySingleSelectedShape}

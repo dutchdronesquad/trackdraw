@@ -66,9 +66,46 @@ const icons: Record<ThemePreference, React.ReactNode> = {
   system: <Monitor className="size-4" />,
 };
 
-export function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({
+  className,
+  segmented = false,
+}: {
+  className?: string;
+  segmented?: boolean;
+}) {
   const t = useTranslations("common");
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  if (segmented)
+    return (
+      <div className="grid grid-cols-3 gap-2">
+        {(["light", "dark", "system"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={value === theme}
+            className="group text-muted-foreground hover:text-foreground aria-pressed:text-foreground flex min-w-0 flex-col gap-1 rounded-lg text-xs aria-pressed:font-semibold"
+            onClick={() => applyTheme(value)}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "border-border group-aria-pressed:ring-foreground group-aria-pressed:ring-offset-popover relative h-12 w-full overflow-hidden rounded-lg border group-aria-pressed:ring-2 group-aria-pressed:ring-offset-1",
+                value === "system"
+                  ? "bg-linear-to-br from-white from-50% to-slate-950 to-50%"
+                  : value === "dark"
+                    ? "bg-slate-950"
+                    : "bg-white"
+              )}
+            >
+              <span className="absolute top-2 left-2 h-1 w-2/5 rounded bg-slate-400/50" />
+              <span className="absolute top-4 left-2 h-1 w-1/4 rounded bg-slate-400/50" />
+              <span className="absolute right-2 bottom-2 h-1 w-4 rounded bg-blue-500" />
+            </span>
+            <span className="truncate">{t(`themeToggle.labels.${value}`)}</span>
+          </button>
+        ))}
+      </div>
+    );
   const currentThemeLabel = t(`themeToggle.labels.${theme}`);
   const nextThemeLabel = t(`themeToggle.labels.${NEXT[theme]}`);
 

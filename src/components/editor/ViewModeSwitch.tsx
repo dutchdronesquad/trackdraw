@@ -79,16 +79,30 @@ export default function ViewModeSwitch({
           : isMobile
             ? "h-8 w-[6.125rem] text-[11px]"
             : "h-7 w-[6.25rem] text-[11px]",
+        splitView &&
+          size === "desktop" &&
+          "bg-muted/75 border-transparent shadow-none",
         splitView && "w-auto grid-cols-[3rem_3rem_auto]",
         outerRadiusClassName,
         className
       )}
     >
+      {splitView && size === "desktop" && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "bg-background ring-foreground/10 pointer-events-none absolute inset-y-px left-0 w-12 rounded-md shadow-sm ring-1 ring-inset motion-safe:transition-[translate,width] motion-safe:duration-[250ms] motion-safe:ease-[cubic-bezier(0.2,0.85,0.2,1)]",
+            splitView.active
+              ? "w-[calc(100%-6rem)] translate-x-24"
+              : value === "3d" && "translate-x-12"
+          )}
+        />
+      )}
       {!splitView && (
         <span
           aria-hidden="true"
           className={cn(
-            "border-brand-primary/60 bg-brand-primary/38 absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] border shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-transform duration-200 ease-out",
+            "border-brand-primary/60 bg-brand-primary/38 absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] border shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out",
             innerRadiusClassName,
             value === "3d" && "translate-x-full"
           )}
@@ -115,7 +129,8 @@ export default function ViewModeSwitch({
             aria-pressed={active}
             aria-disabled={unavailable || undefined}
             aria-describedby={unavailable ? spaceHintId : undefined}
-            title={unavailableHint}
+            title={unavailableHint ?? (splitView ? option.label : undefined)}
+            aria-label={splitView ? option.label : undefined}
             onClick={() => {
               if (optionValue !== "split") {
                 onValueChange(optionValue);
@@ -132,21 +147,52 @@ export default function ViewModeSwitch({
                   ? "grid-cols-[1rem_auto] px-3.5"
                   : "grid-cols-[0.875rem_1.125rem] px-1.5",
               splitView &&
+                size === "desktop" &&
+                optionValue !== "split" &&
+                "w-12",
+              splitView &&
                 active &&
+                size !== "desktop" &&
                 "border-brand-primary/60 bg-brand-primary/38 border",
+              splitView &&
+                optionValue === "split" &&
+                !active &&
+                "max-[1199px]:flex max-[1199px]:w-7 max-[1199px]:px-0",
               unavailable && "cursor-default opacity-50",
               active
                 ? "text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <span className="flex size-3.5 items-center justify-center">
+            <span
+              className={cn(
+                "flex size-3.5 items-center justify-center",
+                splitView &&
+                  optionValue !== "split" &&
+                  "motion-safe:transition-transform motion-safe:duration-200",
+                splitView &&
+                  optionValue !== "split" &&
+                  !active &&
+                  "max-[1199px]:translate-x-[0.625rem]"
+              )}
+            >
               <Icon
                 strokeWidth={2.1}
                 className={cn("size-3.5", active ? "opacity-95" : "opacity-65")}
               />
             </span>
-            <span className="block text-center tabular-nums">
+            <span
+              className={cn(
+                "block text-center tabular-nums",
+                splitView &&
+                  "motion-safe:transition-opacity motion-safe:duration-150",
+                splitView &&
+                  !active &&
+                  (optionValue === "split"
+                    ? "max-[1199px]:hidden"
+                    : "max-[1199px]:opacity-0")
+              )}
+            >
               {isDrawer ? option.drawerLabel : option.label}
             </span>
           </button>

@@ -42,6 +42,16 @@ describe("3D environment controls", () => {
     expect(usePresentationStore.getState().outdoorGrid).toBe(true);
   });
 
+  it("toggles the planning grid from the compact desktop menu", () => {
+    render(<PreviewEnvironmentSwitch variant="menu" />);
+    fireEvent.click(screen.getByRole("button", { name: "Daylight" }));
+    const grid = screen.getByRole("switch", { name: "Planning grid" });
+    fireEvent.click(grid);
+    expect(grid.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
   it("switches between the design grid and daylight", () => {
     render(<PreviewEnvironmentSwitch variant="drawer" />);
     const grid = screen.getByRole("button", { name: "Grid" });

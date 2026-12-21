@@ -24,20 +24,30 @@ vi.mock("@/components/editor/EditorViewDivider", () => ({
 }));
 afterEach(cleanup);
 
-function Workspace({ tab }: { tab: EditorView }) {
+function Workspace({
+  tab,
+  visited = false,
+}: {
+  tab: EditorView;
+  visited?: boolean;
+}) {
   const [canvasAreaRef, split] = useEditorSplitView(false);
   return (
     <EditorWorkspace
       tab={tab}
+      onTabChange={vi.fn()}
+      onOpenSplit={vi.fn()}
+      flyMode={false}
       canvasAreaRef={canvasAreaRef}
       split={split}
       readOnly
       isMobile={false}
       canvasRef={createRef()}
       preview3DRef={createRef()}
-      hasVisited3D={false}
+      hasVisited3D={visited}
       mobileRulersEnabled={false}
       mobileMultiSelectEnabled={false}
+      onShowNumbers={vi.fn()}
       showObstacleNumbers
       cursorPos={null}
       snapActive={false}
@@ -55,4 +65,15 @@ it("mounts 3D when route navigation changes the view without the toolbar handler
   expect(screen.queryByText("3D preview")).toBeNull();
   rerender(<Workspace tab="3d" />);
   expect(screen.getByText("3D preview")).toBeTruthy();
+});
+
+it("removes the outgoing pane from interaction immediately on rapid view changes", () => {
+  const { rerender } = render(<Workspace tab="3d" visited />);
+  const plan = screen.getByText("2D canvas").parentElement!;
+  const preview = screen.getByText("3D preview").parentElement!;
+  for (const tab of ["2d", "3d", "2d"] as const) {
+    rerender(<Workspace tab={tab} visited />);
+    expect(plan.hasAttribute("inert")).toBe(tab === "3d");
+    expect(preview.hasAttribute("inert")).toBe(tab === "2d");
+  }
 });

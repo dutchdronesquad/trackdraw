@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { browserLazy } from "@/lib/browser-lazy";
@@ -9,7 +10,9 @@ const Inspector = browserLazy<InspectorProps>(
   {}
 );
 
-export function DesktopInspectorPanel(props: InspectorProps) {
+export const DesktopInspectorPanel = memo(function DesktopInspectorPanel(
+  props: InspectorProps
+) {
   const t = useTranslations("editor.desktopInspectorPanel");
   return (
     <aside
@@ -17,11 +20,11 @@ export function DesktopInspectorPanel(props: InspectorProps) {
       aria-label={t("ariaLabel")}
       className={
         props.collapsed
-          ? "hidden"
-          : "border-border/80 bg-card/95 hidden min-h-0 w-85 shrink-0 overflow-hidden border-l backdrop-blur lg:block"
+          ? "relative z-10 hidden min-h-0 w-12 shrink-0 lg:block"
+          : "relative z-10 hidden min-h-0 w-92 shrink-0 lg:block"
       }
     >
       <Inspector {...props} />
     </aside>
   );
-}
+});

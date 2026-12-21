@@ -70,16 +70,18 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
     <div
       role="status"
       aria-live="polite"
-      className="border-border bg-sidebar text-muted-foreground hidden items-center gap-3 border-t px-3 py-1.5 font-mono text-xs select-none lg:flex"
+      className="border-border bg-sidebar text-muted-foreground @container hidden items-center gap-3 border-t px-3 py-1.5 font-mono text-xs whitespace-nowrap select-none lg:flex"
     >
-      <span className="text-foreground/80 shrink-0">{activeToolLabel}</span>
+      <span className="text-foreground/80 max-w-36 truncate">
+        {activeToolLabel}
+      </span>
       <span className="text-muted-foreground/45">·</span>
 
       {/* Zoom */}
       <span>{Math.round(zoom * 100)}%</span>
 
       {/* Grid step — desktop only */}
-      <span className="hidden lg:contents">
+      <span className="hidden @min-[660px]:contents">
         <span className="text-muted-foreground/45">·</span>
         <span>
           {formatMeasurement(field.gridStep, unitSystem, { precision: 1 })}
@@ -88,7 +90,7 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
       </span>
 
       {/* Cursor position — desktop only */}
-      <span className="hidden lg:contents">
+      <span className="hidden @min-[800px]:contents">
         {cursorPos ? (
           <span>
             {formatMeasurement(cursorPos.x, unitSystem, {
@@ -163,7 +165,7 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
           {selectedGroupLabel && (
             <>
               <span className="text-muted-foreground/45">·</span>
-              <span className="text-sky-600 dark:text-sky-300">
+              <span className="truncate text-sky-600 dark:text-sky-300">
                 {selectedGroupLabel}
               </span>
             </>
@@ -173,7 +175,7 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
       )}
 
       {/* Field size — desktop only */}
-      <span className="hidden lg:contents">
+      <span className="hidden @min-[660px]:contents">
         <span>{formatFieldSize(field.width, field.height, unitSystem)}</span>
         <span className="text-muted-foreground/45">·</span>
       </span>

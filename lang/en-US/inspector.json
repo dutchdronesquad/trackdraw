@@ -170,6 +170,7 @@
     "nextWaypoint": "Next waypoint",
     "chooseWaypoint": "Select a waypoint",
     "currentWaypoint": "Waypoint {index} of {count}",
+    "gradeToNext": "Grade to next waypoint: {grade}%",
     "turnLimited": "Radius limited to {radius}",
     "route": "On this route",
     "empty": "No obstacles on this route.",

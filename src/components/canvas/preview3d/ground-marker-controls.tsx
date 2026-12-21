@@ -1,3 +1,8 @@
+import {
+  segmentButton,
+  segmentGroup,
+  type PreviewControlVariant,
+} from "./control-styles";
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 import {
@@ -80,7 +85,7 @@ const MODES: Array<{ mode: GroundMarkerMode; key: "off" | "auto" }> = [
 export function GroundMarkerSettings({
   variant,
 }: {
-  variant: "overlay" | "drawer";
+  variant: PreviewControlVariant;
 }) {
   const t = useTranslations("editor.preview3dOverlay.groundMarkers");
   const shapes = useEditor(selectDesignShapes);
@@ -96,12 +101,7 @@ export function GroundMarkerSettings({
       <div
         role="group"
         aria-label={t("label")}
-        className={cn(
-          "grid grid-cols-2 gap-0.5 p-0.5",
-          overlay
-            ? "rounded-lg bg-white/8"
-            : "border-border/70 bg-sidebar/90 h-11 rounded-lg border"
-        )}
+        className={cn("grid grid-cols-2 gap-0.5 p-0.5", segmentGroup[variant])}
       >
         {MODES.map(({ mode: option, key }) => {
           const selected = mode === option;
@@ -114,20 +114,9 @@ export function GroundMarkerSettings({
               disabled={disabled}
               onClick={() => setMode(option)}
               className={cn(
-                "flex cursor-pointer items-center justify-center rounded-md text-xs font-medium transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45",
-                overlay
-                  ? cn(
-                      "h-7 focus-visible:ring-2 focus-visible:ring-sky-200/60",
-                      selected
-                        ? "bg-white/16 text-white"
-                        : "text-sky-50/70 hover:text-white"
-                    )
-                  : cn(
-                      "focus-visible:ring-ring/50 border border-transparent focus-visible:ring-2",
-                      selected
-                        ? "border-brand-primary/60 bg-brand-primary/38 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
-                        : "text-muted-foreground hover:text-foreground"
-                    )
+                "flex cursor-pointer items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45",
+                "text-xs focus-visible:ring-2",
+                segmentButton[variant]
               )}
             >
               {t(key)}
@@ -146,7 +135,9 @@ export function GroundMarkerSettings({
               "w-full text-xs",
               overlay
                 ? "h-8 border-white/12 bg-transparent text-sky-50/92"
-                : "h-11"
+                : variant === "menu"
+                  ? "h-8 py-1"
+                  : "h-11"
             )}
           >
             <SelectValue />

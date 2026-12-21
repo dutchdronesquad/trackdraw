@@ -1,19 +1,24 @@
 import { getLeadIn } from "@/lib/track/lead-in";
 import { createLeadIn3D } from "@/lib/track/lead-in-3d";
 import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
-import { useEffect, useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useTranslations } from "use-intl";
 import type { PolylineShape } from "@/lib/types";
 
+export const ObstacleNumbersVisible = createContext(false);
+
 function StartPill({
   point,
   finish = false,
+  pad = false,
 }: {
   point: THREE.Vector3;
   finish?: boolean;
+  pad?: boolean;
 }) {
   const t = useTranslations("shapes");
+  const numbered = useContext(ObstacleNumbersVisible);
   const start = finish ? "⚑ " + t("raceLineStartFinish") : t("raceLineStart");
   const w = finish ? 492 : 256;
   const texture = useMemo(() => {
@@ -40,6 +45,8 @@ function StartPill({
   return (
     <sprite
       renderOrder={3}
+      // Lift the route label above the screen-sized obstacle number.
+      center={numbered && !pad ? [0.5, -1.75] : [0.5, 0.5]}
       position={[point.x, point.y + 0.85, point.z]}
       scale={[finish ? 0.127 : 0.066, 0.02475, 1]}
       raycast={() => null}
@@ -203,6 +210,7 @@ export function RaceLineElevation({
         <>
           <primitive object={entry} />
           <StartPill
+            pad
             point={new THREE.Vector3().fromBufferAttribute(
               entry.geometry.getAttribute("position"),
               0

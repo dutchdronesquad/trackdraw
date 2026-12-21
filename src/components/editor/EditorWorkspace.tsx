@@ -4,10 +4,14 @@ import { browserLazy } from "@/lib/browser-lazy";
 import { useTranslations } from "use-intl";
 import {
   useEffect,
+  useMemo,
   type ReactNode,
   type ForwardRefExoticComponent,
   type RefAttributes,
 } from "react";
+import styles from "./EditorWorkspace.module.css";
+import { cn } from "@/lib/utils";
+import { CanvasViewControl } from "./CanvasViewControl";
 import { DesktopInspectorPanel } from "./DesktopInspectorPanel";
 import { ElementPlacementControl } from "./ElementPlacementControl";
 import StatusBar from "./StatusBar";
@@ -59,6 +63,9 @@ function Loading3D() {
 
 interface EditorWorkspaceProps {
   tab: EditorView;
+  onTabChange: (value: EditorView) => void;
+  onOpenSplit: () => void;
+  flyMode: boolean;
   canvasAreaRef: RefObject<HTMLDivElement | null>;
   split: ReturnType<typeof useEditorSplitView>[1];
   readOnly: boolean;
@@ -77,13 +84,17 @@ interface EditorWorkspaceProps {
   onFlyModeChange: (active: boolean) => void;
   onResumeSelectedPath: (shapeId: string) => void;
   inspectorCollapsed?: boolean;
+  onToggleInspector?: () => void;
   onDrawLine?: () => void;
-  onShowNumbers?: (value: boolean) => void;
+  onShowNumbers: (value: boolean) => void;
   overlay?: ReactNode;
 }
 
 export function EditorWorkspace({
   tab,
+  onTabChange,
+  onOpenSplit,
+  flyMode,
   canvasAreaRef,
   split,
   readOnly,
@@ -102,6 +113,7 @@ export function EditorWorkspace({
   onFlyModeChange,
   onResumeSelectedPath,
   inspectorCollapsed,
+  onToggleInspector,
   onDrawLine,
   onShowNumbers,
   overlay,
@@ -117,6 +129,16 @@ export function EditorWorkspace({
   }, [hasVisited3D]);
 
   const designLoadVersion = useEditor((state) => state.ui.designLoadVersion);
+  // Cursor updates should only change the status bar, not rebuild the view menu.
+  const splitView = useMemo(
+    () => ({
+      active: split.active,
+      available: split.available,
+      onSelect: onOpenSplit,
+    }),
+    [split.active, split.available, onOpenSplit]
+  );
+  const animateViews = !readOnly && !isMobile;
   const show2D = split.active || tab === "2d";
   const show3D = split.active || tab === "3d";
 
@@ -131,7 +153,15 @@ export function EditorWorkspace({
           {/* 2D: always mounted so export always works; hidden visually when not active */}
           <div
             id="editor-canvas-2d"
-            className="absolute inset-0 overflow-hidden"
+            aria-hidden={!show2D}
+            inert={!show2D}
+            className={cn(
+              "absolute inset-0 overflow-hidden",
+              animateViews && styles.plan,
+              animateViews && "bg-canvas isolate",
+              split.active && styles.split,
+              split.active && "[--pane-offset:-8px]"
+            )}
             style={{
               right: split.active
                 ? "calc(100% - var(--editor-split-ratio, 50%))"
@@ -155,7 +185,15 @@ export function EditorWorkspace({
           </div>
           {hasVisited3D || show3D ? (
             <div
-              className="absolute inset-0 overflow-hidden"
+              aria-hidden={!show3D}
+              inert={!show3D}
+              className={cn(
+                "absolute inset-0 overflow-hidden",
+                animateViews && styles.preview,
+                animateViews && "isolate",
+                split.active && styles.split,
+                split.active && "[--pane-offset:8px]"
+              )}
               style={{
                 left: split.active
                   ? "var(--editor-split-ratio, 50%)"
@@ -167,6 +205,7 @@ export function EditorWorkspace({
                 key={designLoadVersion}
                 ref={preview3DRef}
                 active={show3D}
+                showObstacleNumbers={showObstacleNumbers}
                 onFlyModeChange={onFlyModeChange}
                 readOnly={readOnly}
                 syncSplitView={split.active}
@@ -175,6 +214,15 @@ export function EditorWorkspace({
           ) : null}
           {split.active && (
             <EditorViewDivider canvasAreaRef={canvasAreaRef} split={split} />
+          )}
+          {!readOnly && !isMobile && !(show3D && flyMode) && (
+            <CanvasViewControl
+              tab={tab}
+              onTabChange={onTabChange}
+              splitView={splitView}
+              showNumbers={showObstacleNumbers}
+              onShowNumbers={onShowNumbers}
+            />
           )}
           {overlay}
         </div>
@@ -185,9 +233,8 @@ export function EditorWorkspace({
       {!readOnly && !isMobile && (
         <DesktopInspectorPanel
           collapsed={inspectorCollapsed}
+          onToggleInspector={onToggleInspector}
           onDrawLine={onDrawLine}
-          showNumbers={showObstacleNumbers}
-          onShowNumbers={onShowNumbers}
           onResumeSelectedPath={onResumeSelectedPath}
         />
       )}
