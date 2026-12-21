@@ -349,6 +349,10 @@ function MobileQuickActionsOverlay({
   );
 }
 
+// Let translated labels set the minimum button width, even on a single foldable pane.
+const navButton =
+  "flex min-h-12 min-w-11 flex-[1_0_auto] flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white @max-[360px]/nav:min-h-11 @max-[360px]/nav:py-1 @max-[300px]/nav:text-[10px] landscape:gap-0.5 landscape:py-1.5";
+
 export function EditorMobilePanels({
   splitView,
   activeTool,
@@ -503,7 +507,7 @@ export function EditorMobilePanels({
     <>
       {!readOnly && !mobileFlyModeActive && (
         <div
-          className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
+          className="@container/nav pointer-events-none fixed inset-x-0 z-30 flex justify-center px-1.5 lg:hidden"
           data-plan-tools=""
           style={{
             bottom: isLandscapeMobile
@@ -514,33 +518,33 @@ export function EditorMobilePanels({
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-1 rounded-[1.35rem] border border-white/10 bg-slate-950/86 p-1.5 text-white shadow-[0_18px_36px_rgba(15,23,42,0.32)] backdrop-blur landscape:max-w-66 landscape:gap-0.5 landscape:px-1 landscape:py-1"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-0.5 rounded-[1.35rem] border border-white/10 bg-slate-950/86 p-1.5 text-white shadow-[0_18px_36px_rgba(15,23,42,0.32)] backdrop-blur @max-[360px]/nav:flex-wrap @max-[360px]/nav:p-1 @min-[378px]/nav:mx-1.5 landscape:py-1"
           >
             <button
               type="button"
               onClick={handleMobileSelectButton}
               className={cn(
-                "flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium transition-colors landscape:gap-0.5 landscape:px-1.5 landscape:py-1.5",
-                activeTool === "select" && !mobileMultiSelectEnabled
-                  ? "bg-white text-slate-950"
-                  : "text-white/72 hover:bg-white/10 hover:text-white"
+                navButton,
+                activeTool === "select" &&
+                  !mobileMultiSelectEnabled &&
+                  "bg-white text-slate-950 hover:bg-white hover:text-slate-950"
               )}
             >
               <SquareMousePointer className="size-3.5" />
-              <span className="max-w-full truncate">
+              <span className="whitespace-nowrap">
                 {mobileMultiSelectEnabled ? t("nav.exit") : t("nav.select")}
               </span>
             </button>
             <button
               type="button"
               onClick={openToolsDrawer}
-              className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white landscape:gap-0.5 landscape:px-1.5 landscape:py-1.5"
+              className={navButton}
             >
               <LayoutGrid className="size-3.5" />
-              <span className="max-w-full truncate">{t("nav.tools")}</span>
+              <span className="whitespace-nowrap">{t("nav.tools")}</span>
             </button>
-            <div className="min-w-0 flex-[1.25]">
-              <div className="mx-auto flex max-w-34 flex-col items-center justify-center rounded-[0.95rem] border border-white/10 bg-white/8 px-1.5 py-1 text-center">
+            <div className="min-w-0 flex-[1_1_5rem] @max-[360px]/nav:order-first @max-[360px]/nav:basis-full">
+              <div className="mx-auto flex max-w-34 flex-col items-center justify-center rounded-[0.95rem] border border-white/10 bg-white/8 px-1 py-1 text-center @max-[360px]/nav:max-w-full @max-[360px]/nav:flex-row @max-[360px]/nav:gap-1.5 @max-[360px]/nav:border-0 @max-[360px]/nav:bg-transparent @max-[360px]/nav:py-0">
                 <MobileStatus
                   title={mobileStatusTitle}
                   value={mobileStatusValue}
@@ -550,7 +554,7 @@ export function EditorMobilePanels({
             <button
               type="button"
               onClick={openInspectorDrawer}
-              className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white landscape:gap-0.5 landscape:px-1.5 landscape:py-1.5"
+              className={navButton}
             >
               <span className="relative">
                 <SlidersHorizontal className="size-3.5" />
@@ -560,15 +564,15 @@ export function EditorMobilePanels({
                   </span>
                 )}
               </span>
-              <span className="max-w-full truncate">{t("nav.inspect")}</span>
+              <span className="whitespace-nowrap">{t("nav.inspect")}</span>
             </button>
             <button
               type="button"
               onClick={openViewDrawer}
-              className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white landscape:gap-0.5 landscape:px-1.5 landscape:py-1.5"
+              className={navButton}
             >
               <Scan className="size-3.5" />
-              <span className="max-w-full truncate">{t("nav.view")}</span>
+              <span className="whitespace-nowrap">{t("nav.view")}</span>
             </button>
           </motion.div>
         </div>
@@ -825,7 +829,7 @@ function MobileStatus({ title, value }: { title: string; value: string }) {
       <p className="text-[8px] font-medium tracking-[0.08em] text-white/52 uppercase">
         {title}
       </p>
-      <p className="max-w-full truncate text-[11px] leading-tight font-semibold text-white">
+      <p className="line-clamp-2 max-w-full text-[11px] leading-tight font-semibold wrap-anywhere text-white @max-[360px]/nav:line-clamp-1">
         {value}
       </p>
     </>
