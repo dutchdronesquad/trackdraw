@@ -24,6 +24,7 @@ import {
 import { useIsMobileLayout } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import {
+  usePlanningGrid,
   usePresentationStore,
   type PresentationMode,
 } from "@/store/presentation";
@@ -50,8 +51,10 @@ export function PreviewEnvironmentSwitch({
   const t = useTranslations("editor.preview3dOverlay");
   const mode = usePresentationStore((state) => state.mode);
   const setMode = usePresentationStore((state) => state.setMode);
-  const outdoorGrid = usePresentationStore((state) => state.outdoorGrid);
-  const setOutdoorGrid = usePresentationStore((state) => state.setOutdoorGrid);
+  const showGrid = usePlanningGrid();
+  const setShowGrid = usePresentationStore((state) =>
+    state.mode === "hall" ? state.setHallGrid : state.setOutdoorGrid
+  );
   const ceilingHeight = useEditor(
     (state) => state.track.design.field.ceilingHeight
   );
@@ -92,13 +95,13 @@ export function PreviewEnvironmentSwitch({
       {mode === "hall" && ceilingHeight === undefined && (
         <p className="text-xs opacity-80">{t("decorativeRoof")}</p>
       )}
-      {mode === "outdoor" &&
+      {mode !== "design" &&
         (variant === "menu" ? (
           <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">
             {t("environmentPlanningGrid")}
             <Switch
-              checked={outdoorGrid}
-              onCheckedChange={setOutdoorGrid}
+              checked={showGrid}
+              onCheckedChange={setShowGrid}
               aria-label={t("environmentPlanningGrid")}
             />
           </label>
@@ -106,14 +109,14 @@ export function PreviewEnvironmentSwitch({
           <Button
             type="button"
             variant="outline"
-            aria-pressed={outdoorGrid}
-            onClick={() => setOutdoorGrid(!outdoorGrid)}
+            aria-pressed={showGrid}
+            onClick={() => setShowGrid(!showGrid)}
             className={cn(
               "w-full justify-start",
               !overlay && "h-11",
               overlay &&
                 "border-white/16 bg-white/5 text-sky-50 hover:bg-white/12 hover:text-white",
-              outdoorGrid &&
+              showGrid &&
                 (overlay
                   ? "border-sky-200/50 bg-sky-200/15 hover:bg-sky-200/20"
                   : "border-brand-primary/60 bg-brand-primary/38 text-foreground hover:bg-brand-primary/38 hover:text-foreground")
@@ -125,7 +128,7 @@ export function PreviewEnvironmentSwitch({
               aria-hidden="true"
               className={cn(
                 "ml-auto size-2 rounded-full",
-                outdoorGrid ? "bg-current" : "border border-current opacity-40"
+                showGrid ? "bg-current" : "border border-current opacity-40"
               )}
             />
           </Button>

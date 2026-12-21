@@ -49,7 +49,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { TrackPreview3DHandle } from "@/components/canvas/editor/TrackPreview3D";
-import { usePresentationStore, useSceneryQuality } from "@/store/presentation";
+import {
+  usePlanningGrid,
+  usePresentationStore,
+  useSceneryQuality,
+} from "@/store/presentation";
 import { useIsTouchDevice } from "@/hooks/use-mobile";
 import { useTheme } from "@/hooks/useTheme";
 import { useLocale, useTranslations } from "use-intl";
@@ -757,7 +761,7 @@ export default function ExportDialog({
   const { unitSystem } = useMeasurementUnitSystem();
   const currentTheme = useTheme();
   const hall = usePresentationStore((state) => state.mode === "hall");
-  const outdoorGrid = usePresentationStore((state) => state.outdoorGrid);
+  const showGrid = usePlanningGrid();
   const isTouch = useIsTouchDevice();
   const sceneryQuality = useSceneryQuality(
     isTouch,
@@ -1131,7 +1135,7 @@ export default function ExportDialog({
                   exportTheme,
                   camera ?? undefined,
                   transparent3d,
-                  { quality: sceneryQuality, outdoorGrid, hall }
+                  { quality: sceneryQuality, showGrid, hall }
                 );
               } catch {
                 throw new Error(t("export.messages.presentationUnavailable"));
@@ -1222,7 +1226,7 @@ export default function ExportDialog({
                   );
                 },
                 useFpvSettings.getState().settings,
-                { quality: sceneryQuality, outdoorGrid, hall },
+                { quality: sceneryQuality, showGrid, hall },
                 seamless
               );
             } finally {

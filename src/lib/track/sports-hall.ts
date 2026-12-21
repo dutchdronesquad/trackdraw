@@ -153,44 +153,6 @@ function wall(
   return build();
 }
 
-function bannerTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#091629";
-  ctx.fillRect(0, 0, 1024, 128);
-  ctx.font = "italic 900 78px Arial, sans-serif";
-  ctx.fillStyle = "#f2f5ff";
-  ctx.fillText("TRACKDRAW", 34, 92, 478);
-  ctx.fillStyle = "#ff812d";
-  ctx.fillText("FPV RACING", 557, 92, 434);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
-function banners(length: number, h: number, map: THREE.Texture) {
-  const count = Math.min(5, Math.max(1, Math.floor(length / 15)));
-  const width = Math.min(10, h * 0.9, (length / count) * 0.85);
-  const mesh = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(width, width / 8),
-    new THREE.MeshBasicMaterial({ map, toneMapped: false }),
-    count
-  );
-  for (let i = 0; i < count; i++)
-    mesh.setMatrixAt(
-      i,
-      new THREE.Matrix4().makeTranslation(
-        length * ((i + 0.5) / count - 0.5),
-        h * 0.52,
-        0.6
-      )
-    );
-  return mesh;
-}
-
 function roof(
   width: number,
   depth: number,
@@ -406,11 +368,8 @@ export function createSportsHall(
   group.position.set(width / 2, 0, height / 2);
   const top = roof(w, d, h, columns, rows, full);
   group.add(top);
-  const logo = bannerTexture();
-  const signs = [w, d, w, d].map((length) => banners(length, h, logo));
   const sides = [0, 1, 2, 3].map((i) => {
     const mesh = wall(i % 2 ? d : w, h, i % 2 === 0, full);
-    mesh.add(signs[i]);
     mesh.rotation.y = (i * Math.PI) / 2;
     mesh.translateZ(-(i % 2 ? w : d) / 2);
     group.add(mesh);
@@ -467,11 +426,6 @@ export function createSportsHall(
       fade(sides[1], x + 1);
       fade(sides[2], height + 0.8 - z);
       fade(sides[3], width + 1 - x);
-      signs.forEach((sign, i) => {
-        sign.material.opacity = sides[i].material.opacity;
-        sign.material.transparent = sides[i].material.transparent;
-        sign.material.depthWrite = sides[i].material.depthWrite;
-      });
       if (mirror) {
         mirror.visible = top.visible;
         (mirror.material as THREE.ShaderMaterial).uniforms.strength.value =
@@ -480,12 +434,11 @@ export function createSportsHall(
     },
     dispose() {
       group.removeFromParent();
-      for (const mesh of [top, ...sides, ...signs]) {
+      for (const mesh of [top, ...sides]) {
         mesh.dispose();
         mesh.geometry.dispose();
         mesh.material.dispose();
       }
-      logo.dispose();
       mirror?.dispose();
       key.dispose();
       floor.geometry.dispose();

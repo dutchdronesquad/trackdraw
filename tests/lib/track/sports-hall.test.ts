@@ -9,7 +9,6 @@ afterEach(() => vi.restoreAllMocks());
 
 function mockFloor() {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    fillText: vi.fn(),
     scale: vi.fn(),
     fillRect: vi.fn(),
     translate: vi.fn(),
@@ -103,7 +102,11 @@ describe("Sports hall", () => {
       true,
       true
     );
-    const group = scene.children[0];
+    const grid = scene.getObjectByName(
+      "outdoor-planning-grid"
+    ) as THREE.Mesh<THREE.PlaneGeometry>;
+    expect(grid.geometry.parameters).toMatchObject({ width: 12, height: 8 });
+    const group = scene.getObjectByName("Trusses")!.parent!;
     const roof = group.getObjectByName("Trusses") as THREE.InstancedMesh;
     const floor = group.children.find(
       (o) =>

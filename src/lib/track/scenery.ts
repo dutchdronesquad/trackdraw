@@ -1,3 +1,4 @@
+import { createOutdoorPlanningGrid } from "./outdoor-planning-grid";
 import type * as THREE from "three";
 import type { FieldSpec } from "@/lib/types";
 import {
@@ -9,7 +10,7 @@ import { createSportsHall } from "./sports-hall";
 export type SceneryOptions = {
   quality: OutdoorQuality | null;
   hall: boolean;
-  outdoorGrid: boolean;
+  showGrid: boolean;
 };
 export function attachScenery(
   scene: THREE.Scene,
@@ -23,6 +24,15 @@ export function attachScenery(
   const indoor = hall ? createSportsHall(field, quality) : null;
   const environment =
     indoor ?? createOutdoorPresentation(field, quality, showGrid);
+  const grid =
+    indoor && showGrid
+      ? createOutdoorPlanningGrid(
+          field.width,
+          field.height,
+          field.gridStep ?? 1
+        )
+      : null;
+  if (grid) scene.add(grid);
   const previousFog = scene.fog;
   const before = scene.onBeforeRender;
   const background = scene.background;
@@ -44,6 +54,11 @@ export function attachScenery(
       if (indoor) {
         scene.onBeforeRender = before;
         scene.background = background;
+      }
+      if (grid) {
+        grid.removeFromParent();
+        grid.geometry.dispose();
+        grid.material.dispose();
       }
       environment.dispose();
     },

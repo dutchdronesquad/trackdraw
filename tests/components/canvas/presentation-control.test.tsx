@@ -11,6 +11,7 @@ import { usePresentationStore } from "@/store/presentation";
 beforeEach(() => {
   usePresentationStore.getState().setMode("design");
   usePresentationStore.getState().setOutdoorGrid(false);
+  usePresentationStore.getState().setHallGrid(false);
 });
 afterEach(() => {
   cleanup();
@@ -19,18 +20,27 @@ afterEach(() => {
 
 describe("3D environment controls", () => {
   it.each(["menu", "drawer", "overlay"] as const)(
-    "remembers Sports hall from the %s without enabling the daylight grid",
+    "remembers the Sports hall grid independently of Daylight from the %s",
     async (variant) => {
       render(<PreviewEnvironmentSwitch variant={variant} />);
       fireEvent.click(screen.getByRole("button", { name: "Sports hall" }));
       expect(screen.getByText(/roof is illustrative/)).toBeTruthy();
-      expect(screen.queryByText("Planning grid")).toBeNull();
+      const grid = screen.getByRole(variant === "menu" ? "switch" : "button", {
+        name: "Planning grid",
+      });
+      const attr = variant === "menu" ? "aria-checked" : "aria-pressed";
+      expect(grid.getAttribute(attr)).toBe("false");
+      fireEvent.click(grid);
+      expect(grid.getAttribute(attr)).toBe("true");
+      expect(usePresentationStore.getState().outdoorGrid).toBe(false);
       const saved = window.localStorage.getItem("trackdraw.presentation")!;
       cleanup();
       usePresentationStore.getState().setMode("design");
+      usePresentationStore.getState().setHallGrid(false);
       window.localStorage.setItem("trackdraw.presentation", saved);
       await usePresentationStore.persist.rehydrate();
       expect(usePresentationStore.getState().mode).toBe("hall");
+      expect(usePresentationStore.getState().hallGrid).toBe(true);
     }
   );
 
@@ -116,6 +126,7 @@ describe("ground marker settings", () => {
       mode: "design",
       groundMarkers: "auto",
       outdoorGrid: false,
+      hallGrid: false,
     });
     usePresentationStore.getState().setGroundMarkers("off");
   });

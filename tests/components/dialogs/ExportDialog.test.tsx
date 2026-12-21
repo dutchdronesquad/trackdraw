@@ -173,6 +173,7 @@ describe("ExportDialog mobile workflow", () => {
     viewport.isMobile = true;
     usePresentationStore.getState().setMode("design");
     usePresentationStore.getState().setOutdoorGrid(false);
+    usePresentationStore.getState().setHallGrid(false);
     mocks.downloadJsonFile.mockReset();
     mocks.exportFlythrough.mockReset();
     mocks.exportPdf.mockReset();
@@ -263,7 +264,7 @@ describe("ExportDialog mobile workflow", () => {
         "dark",
         undefined,
         true,
-        { quality: null, outdoorGrid: false, hall: false }
+        { quality: null, showGrid: false, hall: false }
       )
     );
     expect(onRequest3DView).not.toHaveBeenCalled();
@@ -309,7 +310,7 @@ describe("ExportDialog mobile workflow", () => {
         "dark",
         camera,
         true,
-        { quality: null, outdoorGrid: false, hall: false }
+        { quality: null, showGrid: false, hall: false }
       )
     );
   });
@@ -318,7 +319,8 @@ describe("ExportDialog mobile workflow", () => {
     "exports the active %s quality in an opaque overview from 2D without switching views",
     async (mode) => {
       usePresentationStore.getState().setMode(mode);
-      usePresentationStore.getState().setOutdoorGrid(true);
+      if (mode === "hall") usePresentationStore.getState().setHallGrid(true);
+      else usePresentationStore.getState().setOutdoorGrid(true);
       const user = userEvent.setup();
       const onRequest3DView = vi.fn();
       mocks.renderTrack3dPng.mockResolvedValue("data:image/png;base64,opaque");
@@ -353,7 +355,7 @@ describe("ExportDialog mobile workflow", () => {
           "dark",
           undefined,
           false,
-          { quality: "low", outdoorGrid: true, hall: mode === "hall" }
+          { quality: "low", showGrid: true, hall: mode === "hall" }
         )
       );
       expect(onRequest3DView).not.toHaveBeenCalled();
@@ -430,7 +432,7 @@ describe("ExportDialog mobile workflow", () => {
         "dark",
         camera,
         true,
-        { quality: null, outdoorGrid: false, hall: false }
+        { quality: null, showGrid: false, hall: false }
       )
     );
     expect(handle.screenshot).not.toHaveBeenCalled();
@@ -918,7 +920,7 @@ describe("ExportDialog mobile workflow", () => {
           speedMps: 7,
           bankingEnabled: true,
         }),
-        { quality: "low", outdoorGrid: false, hall: true },
+        { quality: "low", showGrid: false, hall: true },
         false
       );
     });

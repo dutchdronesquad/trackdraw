@@ -10,10 +10,13 @@ type SavedPresentation = {
   mode?: unknown;
   groundMarkers?: unknown;
   outdoorGrid?: unknown;
+  hallGrid?: unknown;
 };
 
 export const usePresentationStore = create<{
   outdoorGrid: boolean;
+  hallGrid: boolean;
+  setHallGrid: (visible: boolean) => void;
   setOutdoorGrid: (visible: boolean) => void;
   mode: PresentationMode;
   setMode: (mode: PresentationMode) => void;
@@ -26,6 +29,8 @@ export const usePresentationStore = create<{
   persist(
     (set) => ({
       outdoorGrid: false,
+      hallGrid: false,
+      setHallGrid: (hallGrid) => set({ hallGrid }),
       setOutdoorGrid: (outdoorGrid) => set({ outdoorGrid }),
       mode: "design",
       setMode: (mode) => set({ mode }),
@@ -37,10 +42,11 @@ export const usePresentationStore = create<{
     {
       name: "trackdraw.presentation",
       // A picked Race Line belongs to one design and session; the mode is a preference.
-      partialize: ({ mode, groundMarkers, outdoorGrid }) => ({
+      partialize: ({ mode, groundMarkers, outdoorGrid, hallGrid }) => ({
         mode,
         groundMarkers,
         outdoorGrid,
+        hallGrid,
       }),
       merge: (saved, current) => {
         const state = saved as SavedPresentation | undefined;
@@ -55,12 +61,21 @@ export const usePresentationStore = create<{
           ...current,
           mode,
           groundMarkers,
+          hallGrid: state?.hallGrid === true,
           outdoorGrid: state?.outdoorGrid === true,
         };
       },
     }
   )
 );
+
+export function usePlanningGrid() {
+  return usePresentationStore((state) =>
+    state.mode === "hall"
+      ? state.hallGrid
+      : state.mode === "outdoor" && state.outdoorGrid
+  );
+}
 
 export function useSceneryQuality(
   isTouch: boolean,

@@ -64,7 +64,7 @@ function PresentationScene({
   currentCamera,
   transparent,
   sceneryQuality,
-  outdoorGrid,
+  showGrid,
   hall,
   onReady,
   onError,
@@ -74,7 +74,7 @@ function PresentationScene({
   currentCamera?: THREE.PerspectiveCamera;
   transparent: boolean;
   sceneryQuality: OutdoorQuality | null;
-  outdoorGrid: boolean;
+  showGrid: boolean;
   hall: boolean;
   onReady: (url: string) => void;
   onError: (error: unknown) => void;
@@ -147,7 +147,7 @@ function PresentationScene({
           height={design.field.height}
           quality={sceneryQuality}
           gridStep={design.field.gridStep}
-          showGrid={outdoorGrid}
+          showGrid={showGrid}
           fallback={
             <>
               {designLights}
@@ -199,7 +199,7 @@ export async function renderTrack3dPng(
   const {
     quality: sceneryQuality = null,
     hall = false,
-    outdoorGrid = false,
+    showGrid = false,
   } = scenery ?? {};
   let artworkTimer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -260,7 +260,7 @@ export async function renderTrack3dPng(
                   currentCamera={currentCamera}
                   transparent={transparent}
                   sceneryQuality={transparent ? null : sceneryQuality}
-                  outdoorGrid={outdoorGrid}
+                  showGrid={showGrid}
                   hall={hall}
                   onReady={resolve}
                   onError={reject}

@@ -47,9 +47,9 @@ function Surroundings({
     };
   }, [hall, ceilingHeight, width, height, quality, scene, invalidate, host]);
 
-  // Keep the landscape, shadow map and grass texture alive across grid changes.
+  // Toggle the grid without rebuilding scenery or its GPU resources.
   useLayoutEffect(() => {
-    if (hall || !showGrid) return;
+    if (!showGrid) return;
     const grid = createOutdoorPlanningGrid(width, height, gridStep);
     scene.add(grid);
     invalidate();
@@ -59,7 +59,7 @@ function Surroundings({
       grid.material.dispose();
       invalidate();
     };
-  }, [hall, width, height, gridStep, showGrid, scene, invalidate]);
+  }, [width, height, gridStep, showGrid, scene, invalidate]);
 
   const extent = outdoorGroundExtent(width, height);
   return onGroundClick ? (
