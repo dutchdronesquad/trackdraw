@@ -3,10 +3,10 @@ import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
 import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
-import { Circle, Diamond, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useEditor } from "@/store/editor";
 import { Button } from "@/components/ui/button";
-import { MeasurementNum, Section } from "@/components/inspector/shared";
+import { MeasurementNum } from "@/components/inspector/shared";
 import {
   getInsertedWaypointMidpoint,
   getNextAppendedWaypoint,
@@ -28,7 +28,6 @@ type Props = Pick<
   | "appendPolylinePoint"
   | "removePolylinePoint"
   | "setHoveredWaypoint"
-  | "setSelection"
 > & {
   shape: PolylineShape;
   unitSystem: MeasurementUnitSystem;
@@ -38,7 +37,6 @@ export function RouteInspector({
   shape,
   unitSystem,
   children,
-  setSelection,
   updatePolylinePoint,
   insertPolylinePoint,
   appendPolylinePoint,
@@ -60,6 +58,13 @@ export function RouteInspector({
     () => deriveTurns(shape.points, shape.closed),
     [shape.points, shape.closed]
   );
+  const count = shape.points.length;
+  const obstacle = point?.passage && design.shapeById[point.passage.obstacleId];
+  const turn = turns[idx];
+  function step(direction: -1 | 1) {
+    const target = point ? idx + direction : direction === 1 ? 0 : count - 1;
+    select({ shapeId: shape.id, idx: (target + count) % count });
+  }
   const next = shape.points[idx + 1] ?? (shape.closed ? shape.points[0] : null);
   const measure = (value: number) =>
     formatMeasurement(value, unitSystem, { precision: 1 });
@@ -106,9 +111,60 @@ export function RouteInspector({
           }
           onChange={(i, z) => updatePolylinePoint(shape.id, i, { z })}
         />
+        {count > 0 && (
+          <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={t("previousWaypoint")}
+              title={t("previousWaypoint")}
+              disabled={!!point && !shape.closed && idx === 0}
+              onClick={() => step(-1)}
+            >
+              <ChevronLeft />
+            </Button>
+            <div
+              className="min-w-0 text-center text-xs"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <div className="font-medium tabular-nums">
+                {point
+                  ? t("currentWaypoint", { index: idx + 1, count })
+                  : t("chooseWaypoint")}
+              </div>
+              {obstacle && (
+                <div className="text-muted-foreground truncate">
+                  {obstacle.name?.trim() ||
+                    getShapeKindLabel(obstacle.kind, labels)}
+                </div>
+              )}
+              {point && isTurn(point) && (
+                <div className="text-muted-foreground">
+                  {turn?.clamped ? (
+                    t("turnLimited", { radius: measure(turn.radius) })
+                  ) : (
+                    <>R {measure(point.turnRadius!)}</>
+                  )}
+                </div>
+              )}
+              {point && shape.locked && <div>{measure(point.z ?? 0)}</div>}
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={t("nextWaypoint")}
+              title={t("nextWaypoint")}
+              disabled={!!point && !shape.closed && idx === count - 1}
+              onClick={() => step(1)}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
+        )}
         {point && !shape.locked && (
           <div className="mt-2 flex items-center gap-1 text-xs">
-            <span className="mr-auto">{t("point", { index: idx + 1 })}</span>
+            <span className="mr-auto">{t("elevation")}</span>
             <div className="w-16">
               <MeasurementNum
                 key={idx}
@@ -150,7 +206,7 @@ export function RouteInspector({
               aria-label={t("removePoint")}
               onClick={() => {
                 removePolylinePoint(shape.id, idx);
-                select(null);
+                select({ shapeId: shape.id, idx: Math.min(idx, count - 2) });
               }}
             >
               <Trash2 />
@@ -158,75 +214,6 @@ export function RouteInspector({
           </div>
         )}
       </div>
-      <div className="border-t pt-3">
-        <h4 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
-          {t(shape.leadIn ? "lap" : "route")}
-        </h4>
-        {profile.passages.length === 0 && (
-          <p className="text-muted-foreground text-xs">{t("empty")}</p>
-        )}
-        {profile.passages.map((passage, i) => {
-          const { shape: obstacle, number, z } = passage;
-          return (
-            <Button
-              key={i}
-              variant="ghost"
-              className="h-10 w-full justify-start gap-2 rounded-none border-t px-0 text-xs aria-pressed:bg-blue-500/15 lg:h-8"
-              onClick={() => setSelection([obstacle.id])}
-            >
-              <span className="bg-foreground text-background grid size-4 shrink-0 place-items-center rounded-full text-[10px]">
-                {number}
-              </span>
-              <span
-                className="size-2.5 shrink-0 rounded-xs border"
-                style={{ backgroundColor: obstacle.color ?? "#3b82f6" }}
-              />
-              <span className="truncate">
-                {obstacle.name?.trim() ||
-                  getShapeKindLabel(obstacle.kind, labels)}
-              </span>
-              <span className="text-muted-foreground ml-auto font-mono">
-                {measure(z)}
-              </span>
-            </Button>
-          );
-        })}
-      </div>
-      <Section
-        title={t("waypointsTitle")}
-        defaultOpen={false}
-        summary={profile.count}
-      >
-        {shape.points.map((wp, index) => {
-          const turn = turns[index],
-            Icon = isTurn(wp) ? Diamond : Circle;
-          return (
-            <Button
-              key={"waypoint-" + index}
-              variant="ghost"
-              className="h-auto min-h-9 w-full justify-start gap-2 rounded-none border-t px-0 text-xs aria-pressed:bg-blue-500/15"
-              aria-pressed={idx === index}
-              onClick={() => select({ shapeId: shape.id, idx: index })}
-            >
-              <Icon className="size-4 text-[#2465f5]" />
-              {t("waypoint")} {index + 1}
-              <span className="ml-auto text-right font-mono">
-                {isTurn(wp) && (
-                  <span className="mr-3 text-blue-600 dark:text-blue-400">
-                    R {measure(wp.turnRadius!)}
-                  </span>
-                )}{" "}
-                {measure(wp.z ?? 0)}
-                {turn?.clamped && (
-                  <span className="block font-sans text-amber-600 dark:text-amber-400">
-                    {t("turnLimited", { radius: measure(turn.radius) })}
-                  </span>
-                )}
-              </span>
-            </Button>
-          );
-        })}
-      </Section>
     </>
   );
 }

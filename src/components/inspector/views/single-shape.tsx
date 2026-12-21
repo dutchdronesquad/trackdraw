@@ -316,7 +316,6 @@ export function SingleInspectorView({
               key={shape.id}
               shape={shape}
               unitSystem={unitSystem}
-              setSelection={setSelection}
               updatePolylinePoint={updatePolylinePoint}
               insertPolylinePoint={insertPolylinePoint}
               removePolylinePoint={removePolylinePoint}

@@ -129,6 +129,53 @@ describe("Inspector tab switching", () => {
     });
   });
 
+  it("steps through an open line without wrapping and follows profile selection", () => {
+    const s = useEditor.getState();
+    const shapeId = s.addShape(polylineDraft());
+    s.setSelection([shapeId]);
+    renderInspector();
+    const prev = screen.getByRole("button", { name: "Previous waypoint" });
+    const next = screen.getByRole("button", { name: "Next waypoint" });
+    expect(screen.queryByText("Waypoints")).toBeNull();
+    expect(screen.queryByText("On this route")).toBeNull();
+    fireEvent.click(next);
+    expect(prev.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("Waypoint 1 of 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Point 2 height/ }));
+    expect(next.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(prev);
+    expect(useEditor.getState().ui.vertexSelection).toEqual({
+      shapeId,
+      idx: 0,
+    });
+  });
+
+  it("wraps at both ends of a closed line without editing locked points", () => {
+    const s = useEditor.getState();
+    const shapeId = s.addShape(
+      polylineDraft({
+        closed: true,
+        locked: true,
+        points: [
+          { x: 0, y: 0 },
+          { x: 4, y: 0 },
+          { x: 4, y: 4 },
+        ],
+      })
+    );
+    s.setSelection([shapeId]);
+    renderInspector();
+    const prev = screen.getByRole("button", { name: "Previous waypoint" });
+    const next = screen.getByRole("button", { name: "Next waypoint" });
+    fireEvent.click(prev);
+    expect(screen.getByText("Waypoint 3 of 3")).toBeTruthy();
+    fireEvent.click(next);
+    expect(screen.getByText("Waypoint 1 of 3")).toBeTruthy();
+    fireEvent.click(prev);
+    expect(screen.getByText("Waypoint 3 of 3")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove point" })).toBeNull();
+  });
+
   it("shows a Race Line tab on an empty design and leaves a draft intact", () => {
     const s = useEditor.getState();
     renderInspector();
