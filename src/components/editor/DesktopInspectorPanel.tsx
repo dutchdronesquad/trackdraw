@@ -20,8 +20,8 @@ export const DesktopInspectorPanel = memo(function DesktopInspectorPanel(
       aria-label={t("ariaLabel")}
       className={
         props.collapsed
-          ? "bg-card hidden w-12 shrink-0 lg:block"
-          : "border-border/80 bg-card/95 hidden min-h-0 w-92 shrink-0 overflow-hidden border-l backdrop-blur lg:block"
+          ? "relative z-10 hidden min-h-0 w-12 shrink-0 lg:block"
+          : "relative z-10 hidden min-h-0 w-92 shrink-0 lg:block"
       }
     >
       <Inspector {...props} />

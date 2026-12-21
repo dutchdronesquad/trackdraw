@@ -143,8 +143,18 @@ function InspectorNavigation({
     if (objectSelected) editor.setSelection([]);
   }
   return (
-    <div className="flex h-full min-h-0">
-      {!collapsed && <div className="min-w-0 flex-1">{content}</div>}
+    <div className="flex h-full min-h-0 justify-end">
+      {/* Only the shell slides. Unmount expensive controls immediately on close. */}
+      <div
+        aria-hidden={collapsed}
+        className={cn(
+          "border-border bg-card absolute inset-y-0 right-12 w-80 overflow-hidden border-l motion-safe:transition-[translate,opacity] motion-safe:duration-200 motion-safe:ease-out",
+          collapsed &&
+            "pointer-events-none translate-x-full opacity-0 motion-safe:duration-150"
+        )}
+      >
+        {content}
+      </div>
       <InspectorRail
         panel={nav.panel}
         collapsed={collapsed}
@@ -517,7 +527,11 @@ function InspectorContent({
           id={inContext ? "inspector-selection" : `inspector-panel-${panel}`}
           aria-label={inContext ? t("tabs.selection") : undefined}
           aria-labelledby={inContext ? undefined : `inspector-tab-${panel}`}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          className={cn(
+            "flex min-h-0 flex-1 flex-col overflow-hidden",
+            rail &&
+              "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-2 motion-safe:duration-150 motion-safe:ease-out"
+          )}
         >
           {inContext || (selectedLine && panel === "race") ? (
             selectionView

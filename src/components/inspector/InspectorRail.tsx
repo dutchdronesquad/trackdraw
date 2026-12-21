@@ -1,10 +1,4 @@
-import {
-  Folder,
-  LayoutList,
-  Route,
-  PanelRightClose,
-  PanelRightOpen,
-} from "lucide-react";
+import { Folder, LayoutList, Route, PanelRightClose } from "lucide-react";
 import { useTranslations } from "use-intl";
 import {
   Tooltip,
@@ -40,13 +34,13 @@ export function InspectorRail({
   const button =
     "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring flex size-9 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden";
   return (
-    <div className="border-border bg-sidebar flex w-12 shrink-0 flex-col items-center gap-1 border-l py-2">
+    <div className="border-border bg-sidebar relative flex w-12 shrink-0 flex-col items-center gap-1 border-l py-2">
       <div
         role="toolbar"
         tabIndex={-1}
         aria-orientation="vertical"
         aria-label={t("tabs.ariaLabel")}
-        className="flex flex-col gap-1"
+        className="relative flex flex-col gap-1"
         onKeyDown={(event) => {
           const buttons = event.currentTarget.querySelectorAll("button");
           const index = Array.from(buttons).indexOf(
@@ -67,6 +61,15 @@ export function InspectorRail({
           buttons[next].focus();
         }}
       >
+        <span
+          aria-hidden="true"
+          className={cn(
+            "bg-muted before:bg-foreground pointer-events-none absolute inset-x-0 top-0 h-9 rounded-md before:absolute before:top-2 before:-left-1.5 before:h-5 before:w-[3px] before:rounded-r motion-safe:transition-[translate,opacity] motion-safe:duration-200 motion-safe:ease-out",
+            panel === "layout" && "translate-y-10",
+            panel === "race" && "translate-y-20",
+            collapsed && "opacity-0"
+          )}
+        />
         {items.map(({ id, label, icon: Icon }) => {
           const active = !collapsed && id === panel;
           return (
@@ -77,15 +80,15 @@ export function InspectorRail({
                 aria-pressed={active}
                 id={"inspector-tab-" + id}
                 tabIndex={panel === id ? 0 : -1}
-                className={cn(
-                  button,
-                  "relative",
-                  active &&
-                    "bg-muted text-foreground before:bg-foreground before:absolute before:-left-1.5 before:h-5 before:w-[3px] before:rounded-r"
-                )}
+                className={cn(button, "relative", active && "text-foreground")}
                 onClick={() => onOpen(id)}
               >
-                <Icon className="size-4" />
+                <Icon
+                  className={cn(
+                    "size-4 motion-safe:transition-transform motion-safe:duration-150",
+                    active && "scale-110"
+                  )}
+                />
               </TooltipTrigger>
               <TooltipContent side="left">{label}</TooltipContent>
             </Tooltip>
@@ -101,11 +104,12 @@ export function InspectorRail({
           aria-controls="desktop-inspector-panel"
           onClick={onToggle}
         >
-          {collapsed ? (
-            <PanelRightOpen className="size-4" />
-          ) : (
-            <PanelRightClose className="size-4" />
-          )}
+          <PanelRightClose
+            className={cn(
+              "size-4 motion-safe:transition-transform motion-safe:duration-200",
+              collapsed && "-scale-x-100"
+            )}
+          />
         </TooltipTrigger>
         <TooltipContent side="left">{toggleLabel}</TooltipContent>
       </Tooltip>
