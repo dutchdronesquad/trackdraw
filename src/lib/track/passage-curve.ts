@@ -30,7 +30,9 @@ export function alignPassages(points: Point[], segments: Point[][]) {
 }
 function align(row: Point[], anchor: Point, sign: number, length: number) {
   const link = anchor.passage;
-  if (!link || !length) return;
+  // Stacked openings already pin the centre and height. Forcing a shared
+  // normal on successive turns introduces a counterturn in the spiral.
+  if (!link || link.mode === "opening" || !length) return;
   const { heading, pitch, reverse } = link;
   const axis = sign * (reverse ? -1 : 1);
   const x = Math.cos(heading) * Math.cos(pitch) * axis,
@@ -63,9 +65,7 @@ function align(row: Point[], anchor: Point, sign: number, length: number) {
     row[i] = {
       x: px + (q.x - px) * blend,
       y: py + (q.y - py) * blend,
-      // A ladder or tower only constrains the approach in plan view.
-      // Preserve the fitted climb or descent through the selected opening.
-      z: link.mode === "opening" ? q.z : pz + ((q.z ?? 0) - pz) * heightBlend,
+      z: pz + ((q.z ?? 0) - pz) * heightBlend,
     };
   }
 }

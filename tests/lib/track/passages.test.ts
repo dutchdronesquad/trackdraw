@@ -13,6 +13,7 @@ import {
   openings,
 } from "@/lib/track/passages";
 import { smoothPolylinePointSegments } from "@/lib/track/geometry";
+import { fitRaceLine } from "@/lib/track/flow-fit";
 import { reverseFlow } from "@/lib/track/flow-segment";
 import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
 import type { PolylineShape } from "@/lib/types";
@@ -200,11 +201,37 @@ it.each([1, -1])(
     ]);
     const before = incoming.at(-2)!,
       after = outgoing[1];
-    expect(before.x).toBeCloseTo(middle.x);
-    expect(after.x).toBeCloseTo(middle.x);
+    expect(before.x).toBeCloseTo(freeIn.at(-2)!.x);
+    expect(after.x).toBeCloseTo(freeOut[1].x);
     expect((z - before.z!) * direction).toBeGreaterThan(0);
     expect((after.z! - z) * direction).toBeGreaterThan(0);
     expect(before.z).toBeCloseTo(freeIn.at(-2)!.z!);
     expect(after.z).toBeCloseTo(freeOut[1].z!);
   }
 );
+
+it("preserves the fitted spiral through two openings of the same ladder", () => {
+  const lower = attachPassage({ x: 0, y: 0, z: 2.5 }, ladder, a, b);
+  const points = fitRaceLine([
+    { x: 12, y: 3 },
+    { x: 1, y: 2.2 },
+    visit,
+    { x: 1.5, y: -1.4 },
+    { x: 3, y: 0 },
+    { x: 1.5, y: 1.6 },
+    lower,
+    { x: 0, y: -8 },
+  ]);
+  const free = points.map(({ x, y, z, flow }) => ({ x, y, z, flow }));
+  const spiral = smoothPolylinePointSegments(points);
+  const original = smoothPolylinePointSegments(free);
+  for (const i of [2, 6]) {
+    expect(spiral[i][0]).toMatchObject({
+      x: ladder.x,
+      y: ladder.y,
+      z: points[i].z,
+    });
+    expect(spiral[i - 1]).toEqual(original[i - 1]);
+    expect(spiral[i]).toEqual(original[i]);
+  }
+});
