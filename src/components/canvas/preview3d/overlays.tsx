@@ -279,13 +279,13 @@ export function FlyThroughControlsOverlay({
   compactPane = false,
   flyMode,
   playing,
-  setFlyMode,
+  onExit,
   setPlaying,
 }: {
   compactPane?: boolean;
   flyMode: boolean;
   playing: boolean;
-  setFlyMode: (value: boolean) => void;
+  onExit: () => void;
   setPlaying: (value: boolean | ((previous: boolean) => boolean)) => void;
 }) {
   const t = useTranslations("editor.preview3dOverlay");
@@ -307,20 +307,16 @@ export function FlyThroughControlsOverlay({
     if (!flyMode || settingsOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      setFlyMode(false);
-      setPlaying(false);
+      onExit();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [flyMode, settingsOpen, setFlyMode, setPlaying]);
+  }, [flyMode, settingsOpen, onExit]);
 
   if (!flyMode) return null;
 
   const speed = formatFpvSpeed(settings.speedMps, unitSystem, t);
-  const exit = () => {
-    setFlyMode(false);
-    setPlaying(false);
-  };
+
   const settingsButtons = (
     <>
       <button
@@ -355,7 +351,7 @@ export function FlyThroughControlsOverlay({
     <div
       role="toolbar"
       aria-label={t("flyThrough")}
-      className="absolute bottom-3 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/78 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none"
+      className="motion-safe:animate-in motion-safe:fade-in absolute bottom-3 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/78 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none motion-safe:duration-300"
     >
       <button
         type="button"
@@ -416,7 +412,7 @@ export function FlyThroughControlsOverlay({
           type="button"
           className={cn(flyBarButton, "w-9")}
           aria-label={t("exitFlyThrough")}
-          onClick={exit}
+          onClick={onExit}
         >
           <X className="size-4" />
         </button>
@@ -424,7 +420,7 @@ export function FlyThroughControlsOverlay({
         <button
           type="button"
           className={cn(flyBarButton, "pr-1.5 pl-3")}
-          onClick={exit}
+          onClick={onExit}
         >
           {t("exit")}
           <Kbd className="bg-white/12 font-mono text-[10.5px] text-sky-50/75">
@@ -442,7 +438,7 @@ export function StartFlyThroughButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-sky-200/16 bg-slate-950/72 px-3.5 py-1.5 text-[11px] font-medium text-sky-50/88 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md transition-colors select-none hover:bg-slate-900/80 hover:text-sky-50 focus-visible:ring-2 focus-visible:ring-sky-200/60"
+      className="motion-safe:animate-in motion-safe:fade-in absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-sky-200/16 bg-slate-950/72 px-3.5 py-1.5 text-[11px] font-medium text-sky-50/88 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md transition-colors select-none hover:bg-slate-900/80 hover:text-sky-50 focus-visible:ring-2 focus-visible:ring-sky-200/60 motion-safe:duration-300"
     >
       <span className="flex size-5 items-center justify-center rounded-full bg-sky-300/12 text-sky-200/85">
         <Wind className="size-3" aria-hidden />

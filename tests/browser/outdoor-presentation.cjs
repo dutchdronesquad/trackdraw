@@ -107,7 +107,7 @@ async function sample() {
 const screenshot = () => canvasNode().toDataURL("image/png");
 async function png(quality) {
   const design = createPresentationCourse();
-  return renderTrack3dPng(design, "dark", camera, false, quality, usePresentationStore.getState().outdoorGrid);
+  return renderTrack3dPng(design, "dark", camera, false, {quality, showGrid:usePresentationStore.getState().outdoorGrid,hall:false});
 }
 function movie(quality) {
   const design = createPresentationCourse();
@@ -116,7 +116,7 @@ function movie(quality) {
   design.shapeById["race-line"].points = [
     {x:23,y:44,z:0.65},{x:23,y:33,z:0.65},{x:26,y:26,z:1.25},
   ];
-  return exportFlythrough(design, "outdoor-preview.webm", "dark", undefined, undefined, quality, usePresentationStore.getState().outdoorGrid);
+  return exportFlythrough(design, "outdoor-preview.webm", "dark", undefined, undefined, {quality, showGrid:usePresentationStore.getState().outdoorGrid,hall:false});
 }
 function snapshotId() {
   return toViewerDesignSnapshot(useEditor.getState().track.design).snapshotId;
@@ -318,7 +318,7 @@ async function savePng(page, name, method = "screenshot", quality) {
           snapshotId
         );
         await page.evaluate(() => window.setGrid(false));
-        await page.evaluate(() => window.waitFrames(3));
+        await page.waitForFunction(() => !window.gridVisible());
         assert.equal(await page.evaluate(() => window.gridVisible()), false);
         if (!large && device === "desktop") {
           await page.evaluate(() => window.setCamera("low", false));
@@ -346,6 +346,26 @@ async function savePng(page, name, method = "screenshot", quality) {
             }
           }
         }
+        // Rapid switches share one visual layer. It must not intercept camera input.
+        const layer = "canvas[aria-hidden=true]";
+        assert.equal(
+          await page.evaluate((selector) => {
+            window.setMode("hall");
+            window.setMode("outdoor");
+            window.setMode("design");
+            const frames = document.querySelectorAll(selector);
+            return (
+              frames.length === 1 &&
+              getComputedStyle(frames[0]).pointerEvents === "none"
+            );
+          }, layer),
+          true
+        );
+        await page.waitForSelector(layer, { state: "detached" });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await setMode("hall");
+        assert.equal(await page.locator(layer).count(), 0);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
         // Repeated toggles must release the old environment instead of growing GPU allocations.
         for (let i = 0; i < 3; i++) {
           await setMode("outdoor");

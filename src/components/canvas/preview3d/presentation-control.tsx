@@ -5,7 +5,14 @@ import {
   type PreviewControlVariant,
 } from "./control-styles";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, Grid3x3, Layers, Sun, Triangle } from "lucide-react";
+import {
+  ChevronDown,
+  Grid3x3,
+  Warehouse,
+  Layers,
+  Sun,
+  Triangle,
+} from "lucide-react";
 import { GroundMarkerSettings } from "./ground-marker-controls";
 import { useTranslations } from "use-intl";
 import {
@@ -16,21 +23,23 @@ import {
 import { useIsMobileLayout } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import {
+  usePlanningGrid,
   usePresentationStore,
   type PresentationMode,
 } from "@/store/presentation";
 
 const ENVIRONMENTS: Array<{
   mode: PresentationMode;
-  labelKey: "environmentGrid" | "environmentDaylight";
+  labelKey: "environmentGrid" | "environmentDaylight" | "environmentSportsHall";
   Icon: typeof Sun;
 }> = [
   { mode: "design", labelKey: "environmentGrid", Icon: Grid3x3 },
   { mode: "outdoor", labelKey: "environmentDaylight", Icon: Sun },
+  { mode: "hall", labelKey: "environmentSportsHall", Icon: Warehouse },
 ];
 
 /**
- * Grid or Daylight, as a segmented switch. The overlay variant sits on the 3D
+ * Environment selector. The overlay variant sits on the 3D
  * glass; the drawer variant follows the mobile View panel.
  */
 export function PreviewEnvironmentSwitch({
@@ -41,15 +50,20 @@ export function PreviewEnvironmentSwitch({
   const t = useTranslations("editor.preview3dOverlay");
   const mode = usePresentationStore((state) => state.mode);
   const setMode = usePresentationStore((state) => state.setMode);
-  const outdoorGrid = usePresentationStore((state) => state.outdoorGrid);
-  const setOutdoorGrid = usePresentationStore((state) => state.setOutdoorGrid);
+  const showGrid = usePlanningGrid();
+  const setShowGrid = usePresentationStore((state) =>
+    state.mode === "hall" ? state.setHallGrid : state.setOutdoorGrid
+  );
   const overlay = variant === "overlay";
   return (
     <div className="space-y-2">
       <div
         role="group"
         aria-label={t("environment")}
-        className={cn("grid grid-cols-2 gap-0.5 p-0.5", segmentGroup[variant])}
+        className={cn(
+          "grid grid-cols-[auto_auto_auto] gap-0.5 p-0.5",
+          segmentGroup[variant]
+        )}
       >
         {ENVIRONMENTS.map(({ mode: option, labelKey, Icon }) => {
           const selected = mode === option;
@@ -60,24 +74,27 @@ export function PreviewEnvironmentSwitch({
               aria-pressed={selected}
               onClick={() => setMode(option)}
               className={cn(
-                "flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none",
+                "flex cursor-pointer items-center justify-center gap-1 rounded-md font-medium transition-colors focus-visible:outline-none",
                 "text-xs focus-visible:ring-2",
                 segmentButton[variant]
               )}
             >
-              <Icon className="size-3.5" aria-hidden="true" />
+              <Icon
+                className={cn("size-3.5", variant !== "drawer" && "hidden")}
+                aria-hidden="true"
+              />
               {t(labelKey)}
             </button>
           );
         })}
       </div>
-      {mode === "outdoor" &&
+      {mode !== "design" &&
         (variant === "menu" ? (
           <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">
             {t("environmentPlanningGrid")}
             <Switch
-              checked={outdoorGrid}
-              onCheckedChange={setOutdoorGrid}
+              checked={showGrid}
+              onCheckedChange={setShowGrid}
               aria-label={t("environmentPlanningGrid")}
             />
           </label>
@@ -85,14 +102,14 @@ export function PreviewEnvironmentSwitch({
           <Button
             type="button"
             variant="outline"
-            aria-pressed={outdoorGrid}
-            onClick={() => setOutdoorGrid(!outdoorGrid)}
+            aria-pressed={showGrid}
+            onClick={() => setShowGrid(!showGrid)}
             className={cn(
               "w-full justify-start",
               !overlay && "h-11",
               overlay &&
                 "border-white/16 bg-white/5 text-sky-50 hover:bg-white/12 hover:text-white",
-              outdoorGrid &&
+              showGrid &&
                 (overlay
                   ? "border-sky-200/50 bg-sky-200/15 hover:bg-sky-200/20"
                   : "border-brand-primary/60 bg-brand-primary/38 text-foreground hover:bg-brand-primary/38 hover:text-foreground")
@@ -104,7 +121,7 @@ export function PreviewEnvironmentSwitch({
               aria-hidden="true"
               className={cn(
                 "ml-auto size-2 rounded-full",
-                outdoorGrid ? "bg-current" : "border border-current opacity-40"
+                showGrid ? "bg-current" : "border border-current opacity-40"
               )}
             />
           </Button>
@@ -124,7 +141,8 @@ export function PreviewViewControl() {
   const groundMarkers = usePresentationStore((state) => state.groundMarkers);
   const mobileLayout = useIsMobileLayout();
   if (mobileLayout) return null;
-  const StateIcon = mode === "outdoor" ? Sun : Grid3x3;
+  const StateIcon =
+    ENVIRONMENTS.find((option) => option.mode === mode)?.Icon ?? Grid3x3;
   return (
     <Popover>
       <PopoverTrigger asChild>

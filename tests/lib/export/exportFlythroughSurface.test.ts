@@ -61,6 +61,24 @@ describe("flythrough track surface", () => {
     disposeFlythroughSceneResources(surface.group, surface.ownedTextures);
   });
 
+  it("centres the ruler and checker blocks on odd field dimensions", () => {
+    const surface = createFlythroughSurface(
+      { width: 63, height: 47, gridStep: 0.5 },
+      "dark"
+    );
+    const texture = surface.ownedTextures[0];
+    const border = surface.group.getObjectByName(
+      "flythrough-track-border"
+    ) as THREE.Mesh<THREE.ExtrudeGeometry, THREE.ShaderMaterial>;
+    expect(texture.offset.x + texture.repeat.x / 2).toBeCloseTo(0);
+    expect(texture.offset.y + texture.repeat.y / 2).toBeCloseTo(0);
+    expect(border.material.uniforms.halfSize.value.toArray()).toEqual([
+      31.5, 23.5,
+    ]);
+    expect(border.material.uniforms.spacing.value).toBe(0.5);
+    disposeFlythroughSceneResources(surface.group, surface.ownedTextures);
+  });
+
   it("caps extreme imported grid density without adding grid geometry", () => {
     const gridStep = resolveFlythroughGridStep({
       width: 100_000,

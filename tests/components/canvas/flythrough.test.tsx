@@ -122,6 +122,146 @@ describe("live FPV camera lifecycle", () => {
     await renderer.unmount();
   });
 
+  it.each([30, 60])(
+    "joins the moving route without a stationary frame at %i fps",
+    async (fps) => {
+      vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+      expectedConsole.warn(
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+      );
+      const camera = new THREE.PerspectiveCamera(46);
+      camera.position.set(-20.28, 35, 20);
+      const renderer = await create(
+        <DroneCamera
+          shapes={[route]}
+          playing
+          settings={DEFAULT_FPV_SETTINGS}
+          onFinish={vi.fn()}
+          onUnavailable={vi.fn()}
+        />,
+        { camera }
+      );
+      await renderer.advanceFrames(fps, 1 / fps);
+      expect(camera.fov).toBeLessThan(DEFAULT_FPV_SETTINGS.fov);
+      expect(useFlythroughPlayback.getState().progress).toBe(0);
+      const speeds = [];
+      for (let i = 0; i < fps; i++) {
+        const before = camera.position.clone();
+        await renderer.advanceFrames(1, 1 / fps);
+        speeds.push(camera.position.distanceTo(before) * fps);
+      }
+      expect(Math.min(...speeds)).toBeGreaterThan(3);
+      expect(speeds.at(-1)).toBeCloseTo(DEFAULT_FPV_SETTINGS.speedMps);
+      expect(camera.fov).toBe(DEFAULT_FPV_SETTINGS.fov);
+      expect(useFlythroughPlayback.getState().progress).toBeGreaterThan(0);
+      await renderer.unmount();
+    }
+  );
+
+  it.each([30, 60])(
+    "keeps moving at flight speed into the return at %i fps",
+    async (fps) => {
+      vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+      expectedConsole.warn(
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+      );
+      const camera = new THREE.PerspectiveCamera(46);
+      camera.position.set(-20, 35, 20);
+      const orbit = camera.clone();
+      const returned = vi.fn();
+      const element = (returning: boolean) => (
+        <DroneCamera
+          shapes={[route]}
+          playing
+          returning={returning}
+          onReturned={returned}
+          settings={DEFAULT_FPV_SETTINGS}
+          onFinish={vi.fn()}
+          onUnavailable={vi.fn()}
+        />
+      );
+      const renderer = await create(element(false), { camera });
+      await renderer.advanceFrames(3 * fps, 1 / fps);
+      const start = camera.position.clone();
+      const progress = useFlythroughPlayback.getState().progress;
+      await renderer.update(element(true));
+      expect(camera.position).toEqual(start);
+      await renderer.advanceFrames(1, 1 / fps);
+      expect((camera.position.x - start.x) * fps).toBeCloseTo(
+        DEFAULT_FPV_SETTINGS.speedMps,
+        0
+      );
+      await renderer.advanceFrames(Math.round(fps * 1.35), 1 / fps);
+      expect(returned).not.toHaveBeenCalled();
+      expect(useFlythroughPlayback.getState().progress).toBe(progress);
+      await renderer.advanceFrames(fps, 1 / fps);
+      expect(returned).toHaveBeenCalledOnce();
+      expect(camera.position).toEqual(orbit.position);
+      expect(camera.fov).toBe(orbit.fov);
+      await renderer.unmount();
+    }
+  );
+
+  it.each(["approach", "paused", "seek"])(
+    "flies back from %s without losing the original lens or position",
+    async (scenario) => {
+      vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+      expectedConsole.warn(
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+      );
+      const camera = new THREE.PerspectiveCamera(46);
+      camera.position.set(20, 40, 50);
+      camera.lookAt(12, 0, 15);
+      const orbit = camera.clone();
+      const returned = vi.fn();
+      const element = (returning = false, playing = true) => (
+        <DroneCamera
+          shapes={[route]}
+          playing={playing}
+          returning={returning}
+          onReturned={returned}
+          settings={DEFAULT_FPV_SETTINGS}
+          onFinish={vi.fn()}
+          onUnavailable={vi.fn()}
+        />
+      );
+      const renderer = await create(element(), { camera });
+      expect(camera.position).toEqual(orbit.position);
+      await renderer.advanceFrames(24, 1 / 60);
+      expect(camera.position.distanceTo(orbit.position)).toBeGreaterThan(1);
+      expect(camera.fov).toBeGreaterThan(orbit.fov);
+      expect(camera.fov).toBeLessThan(DEFAULT_FPV_SETTINGS.fov);
+      expect(useFlythroughPlayback.getState().progress).toBe(0);
+      if (scenario === "paused") {
+        await renderer.update(element(false, false));
+        await renderer.advanceFrames(105, 1 / 60);
+        expect(camera.fov).toBe(DEFAULT_FPV_SETTINGS.fov);
+        expect(camera.position.x).toBeCloseTo(-0.28);
+        expect(useFlythroughPlayback.getState().progress).toBe(0);
+      }
+      if (scenario === "seek") {
+        useFlythroughPlayback.getState().seek(0.5);
+        expect(camera.position.x).toBeCloseTo(35 - 0.28);
+        await renderer.advanceFrames(10, 1 / 60);
+        expect(useFlythroughPlayback.getState().progress).toBeGreaterThan(0.5);
+      }
+      const start = camera.clone();
+      await renderer.update(element(true, false));
+      expect(camera.position).toEqual(start.position);
+      await renderer.advanceFrames(18, 1 / 60);
+      expect(camera.position.distanceTo(orbit.position)).toBeLessThan(
+        start.position.distanceTo(orbit.position)
+      );
+      expect(returned).not.toHaveBeenCalled();
+      await renderer.advanceFrames(110, 1 / 60);
+      expect(returned).toHaveBeenCalledOnce();
+      expect(camera.position).toEqual(orbit.position);
+      expect(camera.quaternion.angleTo(orbit.quaternion)).toBeLessThan(1e-6);
+      expect(camera.fov).toBe(orbit.fov);
+      await renderer.unmount();
+    }
+  );
+
   it("publishes lap progress for the controls and follows a scrub", async () => {
     expectedConsole.warn(
       "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."

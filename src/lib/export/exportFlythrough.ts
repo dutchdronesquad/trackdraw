@@ -1,3 +1,11 @@
+import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
+import {
+  gridBorder,
+  gridSurround,
+  gridTerrainSize,
+  GRID_SKY_FRAGMENT,
+} from "@/lib/track/design-grid";
+import { attachScenery, type SceneryOptions } from "@/lib/track/scenery";
 import { getLeadIn } from "@/lib/track/lead-in";
 import { createLeadIn3D } from "@/lib/track/lead-in-3d";
 import { colorRaceLineTube } from "@/lib/track/race-line-color-3d";
@@ -19,10 +27,7 @@ import {
   normalizeFpvSettings,
   type FpvSettings,
 } from "@/lib/track/fpv-settings";
-import {
-  createOutdoorPresentation,
-  type OutdoorQuality,
-} from "@/lib/track/outdoor-presentation";
+
 import type { PolylineShape, Shape, TrackDesign } from "@/lib/types";
 
 const BITRATE = 8_000_000;
@@ -33,43 +38,15 @@ const TRACK_BORDER_WIDTH = 0.45;
 const TRACK_BORDER_HEIGHT = 0.08;
 
 const THEME = {
-  dark: {
-    bg: "#0b1018",
-    skyTop: "#182848",
-    skyHorizon: "#2e4870",
-    ambientIntensity: 0.7,
-    dirIntensity: 1.4,
-    terrainColor: "#080e15",
-    groundColor: "#142234",
-    groundChecker: "#192b40",
-    groundBorder: "#2b435a",
-    gridCell: 0x425a70,
-    gridSection: 0x6f8498,
-    gridCellThickness: 0.45,
-    gridSectionThickness: 0.8,
-  },
-  light: {
-    bg: "#e4f0fa",
-    skyTop: "#68a8de",
-    skyHorizon: "#e4f0fa",
-    ambientIntensity: 1.2,
-    dirIntensity: 1.8,
-    terrainColor: "#b7c4cf",
-    groundColor: "#d0d8e4",
-    groundChecker: "#c2ccd7",
-    groundBorder: "#8da3b8",
-    gridCell: 0x7890a6,
-    gridSection: 0x526f8b,
-    gridCellThickness: 0.75,
-    gridSectionThickness: 1.0,
-  },
-} as const;
+  dark: { ...SCENE_3D_THEME.dark, ambientIntensity: 0.7, dirIntensity: 1.4 },
+  light: { ...SCENE_3D_THEME.light, ambientIntensity: 1.2, dirIntensity: 1.8 },
+};
 
 const GRID_VERT = `
-  out vec2 vWorldXZ;
+  out vec2 vGridPosition;
   void main() {
     vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-    vWorldXZ = worldPosition.xz;
+    vGridPosition = position.xy;
     gl_Position = projectionMatrix * viewMatrix * worldPosition;
   }
 `;
@@ -80,7 +57,7 @@ const GRID_FRAG = `
   uniform float sectionSize;
   uniform float cellThickness;
   uniform float sectionThickness;
-  in vec2 vWorldXZ;
+  in vec2 vGridPosition;
   out vec4 gridColor;
 
   float gridLine(vec2 position, float size, float thickness) {
@@ -96,8 +73,8 @@ const GRID_FRAG = `
   }
 
   void main() {
-    float minor = gridLine(vWorldXZ, cellSize, cellThickness);
-    float major = gridLine(vWorldXZ, sectionSize, sectionThickness);
+    float minor = gridLine(vGridPosition, cellSize, cellThickness);
+    float major = gridLine(vGridPosition, sectionSize, sectionThickness);
     float alpha = max(minor * 0.72, major * 0.96);
     if (alpha < 0.01) discard;
     gridColor = vec4(mix(cellColor, sectionColor, major), alpha);
@@ -109,16 +86,6 @@ const SKY_VERT = `
   void main() {
     vWorldPos = position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const SKY_FRAG = `
-  uniform vec3 topColor;
-  uniform vec3 horizonColor;
-  varying vec3 vWorldPos;
-  void main() {
-    float h = normalize(vWorldPos).y;
-    float t = pow(max(0.0, h), 0.6);
-    gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
   }
 `;
 
@@ -183,6 +150,7 @@ function createFlythroughCheckerTexture({
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   const textureSizeMeters = gridStep * 10;
   texture.repeat.set(width / textureSizeMeters, height / textureSizeMeters);
+  texture.offset.set(-texture.repeat.x / 2, -texture.repeat.y / 2);
   texture.needsUpdate = true;
   return texture;
 }
@@ -223,7 +191,7 @@ export function createFlythroughSurface(
   const cx = width / 2;
   const cz = height / 2;
   const longest = Math.max(width, height);
-  const terrainSize = Math.max(longest * 3, longest + 80);
+  const terrainSize = gridTerrainSize(longest);
   const gridStep = resolveFlythroughGridStep(field);
   const sectionSize = gridStep * 5;
   const theme = THEME[themeName];
@@ -241,7 +209,9 @@ export function createFlythroughSurface(
         outerWidth: terrainSize,
       })
     ),
-    new THREE.MeshBasicMaterial({ color: theme.terrainColor })
+    new THREE.ShaderMaterial(
+      gridSurround(width, height, theme.terrainColor, theme.skyHorizon)
+    )
   );
   terrain.name = "flythrough-terrain";
   terrain.rotation.x = -Math.PI / 2;
@@ -258,11 +228,9 @@ export function createFlythroughSurface(
       }),
       { bevelEnabled: false, depth: TRACK_BORDER_HEIGHT, steps: 1 }
     ),
-    new THREE.MeshStandardMaterial({
-      color: theme.groundBorder,
-      roughness: 0.98,
-      metalness: 0,
-    })
+    new THREE.ShaderMaterial(
+      gridBorder(width, height, gridStep, theme.groundBorder, theme.gridAccent)
+    )
   );
   border.name = "flythrough-track-border";
   border.position.set(cx, -TRACK_BORDER_HEIGHT - 0.01, cz);
@@ -390,10 +358,14 @@ export function exportFlythrough(
   themeName: FlythroughTheme,
   onProgress?: (progress: FlythroughProgress) => void,
   options?: Partial<FpvSettings>,
-  outdoorQuality: OutdoorQuality | null = null,
-  outdoorGrid = false,
+  scenery?: SceneryOptions,
   seamless = false
 ): Promise<void> {
+  const {
+    quality: sceneryQuality = null,
+    hall = false,
+    showGrid = false,
+  } = scenery ?? {};
   return new Promise((resolve, reject) => {
     const shapes = getOrderedShapes(design);
     const polyline = shapes.find(
@@ -448,20 +420,22 @@ export function exportFlythrough(
           horizonColor: { value: new THREE.Color(t.skyHorizon) },
         },
         vertexShader: SKY_VERT,
-        fragmentShader: SKY_FRAG,
+        fragmentShader: GRID_SKY_FRAGMENT,
         side: THREE.BackSide,
         depthWrite: false,
         depthTest: false,
       })
     );
     skySphere.renderOrder = -1;
-    let outdoor: ReturnType<typeof createOutdoorPresentation> | undefined;
-    if (outdoorQuality) {
+    let scenery: ReturnType<typeof attachScenery> | undefined;
+    if (sceneryQuality) {
       try {
-        outdoor = createOutdoorPresentation(
+        scenery = attachScenery(
+          scene,
           design.field,
-          outdoorQuality,
-          outdoorGrid
+          sceneryQuality,
+          hall,
+          showGrid
         );
       } catch {
         // Retain the original render if the optional presentation cannot be created.
@@ -471,16 +445,14 @@ export function exportFlythrough(
       settings.fov,
       WIDTH / HEIGHT,
       0.1,
-      Math.max(500, outdoor ? outdoor.fog.far + 1 : 0)
+      Math.max(500, scenery ? scenery.fog.far + 1 : 0)
     );
     const ownedTextures = new Set<THREE.Texture>();
-    if (outdoor) {
-      scene.fog = outdoor.fog;
-      scene.add(outdoor.group);
+    if (scenery) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.shadowMap.enabled = outdoorQuality === "full";
+      renderer.shadowMap.enabled = sceneryQuality === "full";
       renderer.shadowMap.type = THREE.PCFShadowMap;
-      // The course and daylight stay fixed for every frame of the recording.
+      // The course and lighting stay fixed for every frame of the recording.
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = true;
       skySphere.geometry.dispose();
@@ -530,7 +502,7 @@ export function exportFlythrough(
         scene.remove(flag.group);
         flag.dispose();
       }
-      outdoor?.dispose();
+      scenery?.dispose();
       disposeFlythroughSceneResources(scene, ownedTextures);
       renderer.dispose();
       if (document.body.contains(canvas)) document.body.removeChild(canvas);
@@ -553,7 +525,7 @@ export function exportFlythrough(
 
     const tickCamera = (pose: ReturnType<typeof sample>) => {
       camera.position.copy(pose.position);
-      if (!outdoor) skySphere.position.copy(pose.position);
+      if (!scenery) skySphere.position.copy(pose.position);
       camera.up.copy(pose.up);
       camera.lookAt(pose.lookTarget);
       camera.rotateZ(pose.bankAngle);
@@ -572,7 +544,7 @@ export function exportFlythrough(
       try {
         await addFlythroughShapes(scene, shapes, flags);
 
-        const wmTex = outdoor ? null : await loadWatermarkTexture(isDark);
+        const wmTex = scenery ? null : await loadWatermarkTexture(isDark);
         if (wmTex) {
           ownedTextures.add(wmTex);
           const aspect = wmTex.image.width / wmTex.image.height;

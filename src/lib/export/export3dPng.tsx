@@ -1,3 +1,4 @@
+import type { SceneryOptions } from "@/lib/track/scenery";
 import { IntlProvider } from "use-intl";
 import shapes from "@lang/en-US/shapes.json";
 import { Component, Suspense, useRef, type ReactNode } from "react";
@@ -16,7 +17,7 @@ import {
   MemoShape3D,
 } from "@/components/canvas/preview3d/shared-scene";
 import { updateOrbitClipping } from "@/components/canvas/preview3d/orbit-clipping";
-import { OutdoorScene } from "@/components/canvas/preview3d/outdoor-scene";
+import { Scenery } from "@/components/canvas/preview3d/scenery";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
 import type { Shape, TrackDesign } from "@/lib/types";
@@ -62,8 +63,9 @@ function PresentationScene({
   theme,
   currentCamera,
   transparent,
-  outdoorQuality,
-  outdoorGrid,
+  sceneryQuality,
+  showGrid,
+  hall,
   onReady,
   onError,
 }: {
@@ -71,8 +73,9 @@ function PresentationScene({
   theme: "light" | "dark";
   currentCamera?: THREE.PerspectiveCamera;
   transparent: boolean;
-  outdoorQuality: OutdoorQuality | null;
-  outdoorGrid: boolean;
+  sceneryQuality: OutdoorQuality | null;
+  showGrid: boolean;
+  hall: boolean;
   onReady: (url: string) => void;
   onError: (error: unknown) => void;
 }) {
@@ -98,7 +101,7 @@ function PresentationScene({
           camera,
           new THREE.Box3().setFromObject(group.current!, true)
         );
-      if (outdoorQuality) {
+      if (sceneryQuality) {
         const bounds = new THREE.Box3().setFromObject(group.current!, true);
         const sphere = bounds.getBoundingSphere(new THREE.Sphere());
         updateOrbitClipping(
@@ -136,13 +139,15 @@ function PresentationScene({
   );
   return (
     <>
-      {outdoorQuality ? (
-        <OutdoorScene
+      {sceneryQuality ? (
+        <Scenery
+          hall={hall}
+          ceilingHeight={design.field.ceilingHeight}
           width={design.field.width}
           height={design.field.height}
-          quality={outdoorQuality}
+          quality={sceneryQuality}
           gridStep={design.field.gridStep}
-          showGrid={outdoorGrid}
+          showGrid={showGrid}
           fallback={
             <>
               {designLights}
@@ -154,8 +159,8 @@ function PresentationScene({
         designLights
       )}
       <group ref={group}>
-        {/* Fit the course and field only. The outdoor horizon is outside these bounds. */}
-        {outdoorQuality ? (
+        {/* Fit the course and field only. Scenery is outside these bounds. */}
+        {sceneryQuality ? (
           <mesh
             visible={false}
             position={[design.field.width / 2, 0, design.field.height / 2]}
@@ -189,9 +194,13 @@ export async function renderTrack3dPng(
   theme: "light" | "dark",
   currentCamera?: THREE.PerspectiveCamera,
   transparent = true,
-  outdoorQuality: OutdoorQuality | null = null,
-  outdoorGrid = false
+  scenery?: SceneryOptions
 ): Promise<string> {
+  const {
+    quality: sceneryQuality = null,
+    hall = false,
+    showGrid = false,
+  } = scenery ?? {};
   let artworkTimer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
@@ -238,7 +247,7 @@ export async function renderTrack3dPng(
           <Canvas
             dpr={1}
             shadows={
-              outdoorQuality === "full" && !transparent ? "percentage" : false
+              sceneryQuality === "full" && !transparent ? "percentage" : false
             }
             camera={{ fov: PRESENTATION_FOV }}
             gl={{ alpha: true, antialias: true, preserveDrawingBuffer: true }}
@@ -250,8 +259,9 @@ export async function renderTrack3dPng(
                   theme={theme}
                   currentCamera={currentCamera}
                   transparent={transparent}
-                  outdoorQuality={transparent ? null : outdoorQuality}
-                  outdoorGrid={outdoorGrid}
+                  sceneryQuality={transparent ? null : sceneryQuality}
+                  showGrid={showGrid}
+                  hall={hall}
                   onReady={resolve}
                   onError={reject}
                 />

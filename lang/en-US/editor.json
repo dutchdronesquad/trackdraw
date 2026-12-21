@@ -139,6 +139,7 @@
     "environment": "Environment",
     "environmentGrid": "Grid",
     "environmentDaylight": "Daylight",
+    "environmentSportsHall": "Sports hall",
     "environmentPlanningGrid": "Planning grid"
   },
   "statusBar": {

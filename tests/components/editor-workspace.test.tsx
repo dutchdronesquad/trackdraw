@@ -35,21 +35,23 @@ function Workspace({
   tab,
   visited = false,
   mobile = false,
+  onChange,
 }: {
   tab: EditorView;
   visited?: boolean;
   mobile?: boolean;
+  onChange?: (view: EditorView | "split") => void;
 }) {
   const [canvasAreaRef, split] = useEditorSplitView(mobile, mobile);
   return (
     <EditorWorkspace
       tab={tab}
-      onTabChange={vi.fn()}
-      onOpenSplit={split.open}
+      onTabChange={onChange ?? vi.fn()}
+      onOpenSplit={onChange ? () => onChange("split") : split.open}
       flyMode={false}
       canvasAreaRef={canvasAreaRef}
-      split={split}
-      readOnly={!mobile}
+      split={onChange ? { ...split, available: true } : split}
+      readOnly={!mobile && !onChange}
       isMobile={mobile}
       canvasRef={createRef()}
       preview3DRef={createRef()}
@@ -150,3 +152,23 @@ it.each(["2d", "3d"] as const)(
     );
   }
 );
+
+it("keeps the most recent view choice when a snapshot update is delayed", () => {
+  const change = vi.fn();
+  render(<Workspace tab="2d" onChange={change} />);
+  const panes = screen.getByText("2D canvas").parentElement!.parentElement!;
+  const updates: Array<() => void> = [];
+  const start = vi.fn(({ update }: { update: () => void }) => {
+    updates.push(update);
+    return { ready: Promise.resolve() };
+  });
+  Object.assign(panes, { startViewTransition: start });
+
+  fireEvent.click(screen.getByRole("button", { name: "preview3dShort" }));
+  fireEvent.click(screen.getByRole("button", { name: "sideBySide" }));
+  expect(start).toHaveBeenLastCalledWith(
+    expect.objectContaining({ types: ["plan"] })
+  );
+  for (const update of updates) update();
+  expect(change.mock.calls).toEqual([["split"]]);
+});
