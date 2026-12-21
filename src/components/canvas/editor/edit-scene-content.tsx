@@ -2,8 +2,8 @@ import { useTranslations } from "use-intl";
 import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { Line as DreiLine } from "@react-three/drei";
-import { type ThreeEvent } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { getPreviewRotationGuideDegrees } from "@/lib/track/orientation";
 import {
@@ -13,7 +13,7 @@ import {
 import { getDiveGateVisualSpec } from "@/lib/track/elements/visual";
 import { resolveDiveGateElevation } from "@/lib/track/render3d-layout";
 import { useHandleReading, useHandleValue } from "@/store/handle-reading";
-import { formatHandleElevation } from "@/lib/track/units";
+import { feetToMeters, formatHandleElevation } from "@/lib/track/units";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { SceneLabel } from "../preview3d/SceneLabel";
 import { ROTATION_SNAP_STEP_DEG } from "../preview3d/math";
@@ -170,7 +170,7 @@ export function PolylineElevationHandles3D({
                     [point.x, lineCenterY, point.y],
                   ]}
                   color={tint}
-                  lineWidth={1.5}
+                  lineWidth={1}
                   raycast={() => null}
                 />
                 <mesh
@@ -254,6 +254,7 @@ type HandleProps<T> = {
   shape: T;
   isMobile: boolean;
   isDragging: boolean;
+  dark: boolean;
   hideLabel: boolean;
   onDragStart: (event: ThreeEvent<PointerEvent>) => void;
 };
@@ -266,7 +267,11 @@ const orange = "#ff7823";
 function Knob({
   color,
   label,
-  labelSide = "right",
+  labelSide = "below",
+  dark,
+  active,
+  vertical = false,
+  delta,
   shortcut,
   onDragStart,
   isMobile,
@@ -274,21 +279,64 @@ function Knob({
   color: string;
   label?: string;
   shortcut?: { key: string; active: boolean };
-  labelSide?: "left" | "right";
+  active: boolean;
+  dark: boolean;
+  vertical?: boolean;
+  delta?: number;
+  labelSide?: "below" | "right" | "tilt";
   onDragStart: HandleProps<GateShape>["onDragStart"];
   isMobile: boolean;
 }) {
   const [hover, setHover] = useState(false);
+  const busy = useHandleReading((r) => r !== null);
+  // A fixed screen silhouette keeps controls small up close. The hit sphere stays generous.
+  const icon = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = vertical ? 96 : 64;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 64, canvas.height, 32);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(7, 7, 50, canvas.height - 14, 25);
+    ctx.fill();
+    if (vertical) {
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 6;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      for (const sign of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(20, 48 + 10 * sign);
+        ctx.lineTo(32, 48 + 22 * sign);
+        ctx.lineTo(44, 48 + 10 * sign);
+        ctx.stroke();
+      }
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }, [color, vertical]);
+  useEffect(() => () => icon.dispose(), [icon]);
+  const size = hover || active ? 0.021 : 0.018;
   return (
     <group>
-      <mesh scale={hover ? 1.18 : 1}>
-        <sphereGeometry args={[0.14, 20, 12]} />
-        <meshBasicMaterial color={color} toneMapped={false} />
-        <mesh>
-          <sphereGeometry args={[0.17, 20, 12]} />
-          <meshBasicMaterial color="white" side={THREE.BackSide} />
-        </mesh>
-      </mesh>
+      <sprite
+        scale={[size, vertical ? size * 1.5 : size, 1]}
+        raycast={() => null}
+        renderOrder={2}
+      >
+        <spriteMaterial
+          map={icon}
+          sizeAttenuation={false}
+          transparent
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </sprite>
       <mesh
         onPointerDown={onDragStart}
         onPointerOver={() => setHover(true)}
@@ -297,12 +345,14 @@ function Knob({
         <sphereGeometry args={[isMobile ? 0.52 : 0.33, 12, 8]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      {label && (
+      {label && (!busy || active) && (
         <SceneLabel
+          dark={dark}
+          delta={delta}
           shortcut={shortcut}
           handle={labelSide}
-          position={[0, 0.18, 0]}
-          width={label.includes("  ") ? 384 : labelSide === "left" ? 256 : 192}
+          position={[0, 0, 0]}
+          width={delta ? 358 : vertical ? 252 : 184}
           label={label}
         />
       )}
@@ -310,15 +360,46 @@ function Knob({
   );
 }
 
-const ruler = Array.from({ length: 11 }, (_, i) => [
-  new THREE.Vector3(0, i / 2, 0),
-  new THREE.Vector3(i % 2 ? -0.09 : -0.2, i / 2, 0),
-]).flat();
+// A single texture keeps the six scale labels aligned without six text sprites.
+function StaffScale({ dark, imperial }: { dark: boolean; imperial: boolean }) {
+  const step = imperial ? feetToMeters(3) : 1;
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 1104;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = dark ? "#cbd5e1" : "#334155";
+    ctx.font = "500 53px sans-serif";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i <= 5; i++) {
+      const y = 1052 - i * 200;
+      ctx.fillRect(0, y - 2, 28, 4);
+      ctx.fillText(String(i * (imperial ? 3 : 1)), 40, y);
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  }, [dark, imperial]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return (
+    <mesh position={[0.32 * step, 2.5 * step, 0]} raycast={() => null}>
+      <planeGeometry args={[0.64 * step, 5.52 * step]} />
+      <meshBasicMaterial
+        map={texture}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
 
 export function ObstacleElevationHandle3D({
   shape,
   isMobile,
+  isDragging,
   onDragStart,
+  dark,
   hideLabel,
 }: HandleProps<LadderShape | TowerShape | DiveGateShape>) {
   const variant =
@@ -331,24 +412,37 @@ export function ObstacleElevationHandle3D({
         )
       : (shape.elevation ?? 0);
   const height = useHandleValue(shape.id, "elevation", initial);
-  const rotation = useHandleValue(shape.id, "rotation", shape.rotation);
   const { unitSystem } = useMeasurementUnitSystem();
-  const x = -(shape.width ?? 2.8) / 2 - 0.98;
+  const x = (shape.width ?? 2.8) / 2 + 1.35;
+  const staff = useRef<THREE.Group>(null);
+  // Keep the ruler on the screen-right side as the camera orbits or the gate turns.
+  useFrame(({ camera }) => {
+    if (!staff.current) return;
+    const basis = camera.matrixWorld.elements;
+    const angle = Math.atan2(-basis[2], basis[0]);
+    if (staff.current.rotation.y !== angle) staff.current.rotation.y = angle;
+  });
   const guide = useMemo(
     () => [new THREE.Vector3(), new THREE.Vector3(-x, 0, 0)],
     [x]
   );
   return (
-    <group position={[shape.x, 0, shape.y]} rotation={[0, -rotation * rad, 0]}>
+    <group ref={staff} position={[shape.x, 0, shape.y]}>
       <group position={[x, 0, 0]}>
-        <mesh
-          position={[0, Math.max(5, height) / 2, 0]}
-          scale={[1, Math.max(5, height), 1]}
-        >
-          <cylinderGeometry args={[0.021, 0.021, 1, 8]} />
+        <mesh position={[0, 2.5, 0]}>
+          <cylinderGeometry args={[0.012, 0.012, 5, 8]} />
+          <meshBasicMaterial
+            color={dark ? "#94a3b8" : "#475569"}
+            transparent
+            opacity={0.65}
+            toneMapped={false}
+          />
+        </mesh>
+        <mesh position={[0, height / 2, 0]} scale={[1, height, 1]}>
+          <cylinderGeometry args={[0.025, 0.025, 1, 8]} />
           <meshBasicMaterial color={violet} toneMapped={false} />
         </mesh>
-        <DreiLine points={ruler} segments color={violet} lineWidth={2} />
+        <StaffScale dark={dark} imperial={unitSystem === "imperial"} />
         <group position={[0, height, 0]}>
           <DreiLine
             points={guide}
@@ -356,10 +450,13 @@ export function ObstacleElevationHandle3D({
             dashed
             dashSize={0.12}
             gapSize={0.08}
-            lineWidth={1.5}
+            lineWidth={1}
           />
           <Knob
-            labelSide="left"
+            dark={dark}
+            active={isDragging}
+            vertical
+            labelSide="right"
             color={violet}
             isMobile={isMobile}
             onDragStart={onDragStart}
@@ -382,18 +479,24 @@ function Sweep({ radius, delta }: { radius: number; delta: number }) {
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} scale-x={delta > 0 ? -1 : 1}>
-        <ringGeometry
-          ref={arc}
-          args={[radius - 0.21, radius + 0.03, 360, 1, -Math.PI / 2]}
-        />
+        <ringGeometry ref={arc} args={[0, radius, 360, 1, -Math.PI / 2]} />
         <meshBasicMaterial
           color={amber}
+          transparent
+          opacity={0.23}
+          depthWrite={false}
           side={THREE.DoubleSide}
           toneMapped={false}
         />
       </mesh>
+      <group rotation={[0, -delta * rad, 0]}>
+        <mesh position={[0, 0, radius / 2]}>
+          <boxGeometry args={[0.024, 0.01, radius]} />
+          <meshBasicMaterial color={amber} toneMapped={false} />
+        </mesh>
+      </group>
       <mesh position={[0, 0.04, radius]} rotation={[-Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.14, 0.035, 8, 24]} />
+        <torusGeometry args={[0.115, 0.028, 8, 24]} />
         <meshBasicMaterial color={amber} toneMapped={false} />
       </mesh>
     </group>
@@ -405,6 +508,7 @@ export function GateRotateHandle3D({
   isMobile,
   isDragging,
   onDragStart,
+  dark,
   hideLabel,
 }: HandleProps<
   GateShape | LadderShape | TowerShape | DiveGateShape | FlagShape
@@ -412,7 +516,7 @@ export function GateRotateHandle3D({
   const t = useTranslations("editor.rotationHandle");
   const [hovered, setHovered] = useState(false);
   const fine = useHandleReading((r) => r?.id === shape.id && r.fine);
-  const hint = !hideLabel && (hovered || (isDragging && !isMobile));
+  const hint = !hideLabel && (isDragging ? fine && !isMobile : hovered);
   const radius = Math.max(
     1.7,
     shape.kind === "flag"
@@ -422,24 +526,26 @@ export function GateRotateHandle3D({
   const rotation = useHandleValue(shape.id, "rotation", shape.rotation);
   const offset = getPreviewRotationGuideDegrees(shape) - shape.rotation;
   const delta = Math.round(((rotation - shape.rotation + 540) % 360) - 180);
-  const ticks = useMemo(
-    () =>
-      Array.from({ length: 360 / ROTATION_SNAP_STEP_DEG }, (_, i) => {
-        const a = i * ROTATION_SNAP_STEP_DEG;
-        const length = a % 90 === 0 ? 0.34 : a % 45 === 0 ? 0.24 : 0.13;
-        return [radius - length, radius].map(
-          (r) =>
-            new THREE.Vector3(Math.sin(a * rad) * r, 0, Math.cos(a * rad) * r)
-        );
-      }).flat(),
-    [radius]
-  );
+  // The circumference and ticks share one screen-width stroke and draw call.
+  const compass = useMemo(() => {
+    const point = (angle: number, r: number) =>
+      new THREE.Vector3(
+        Math.sin(angle * rad) * r,
+        0,
+        Math.cos(angle * rad) * r
+      );
+    const points: THREE.Vector3[] = [];
+    for (let a = 0; a < 360; a += 3)
+      points.push(point(a, radius), point(a + 3, radius));
+    for (let a = 0; a < 360; a += ROTATION_SNAP_STEP_DEG) {
+      const length = a % 90 === 0 ? 0.3 : a % 45 === 0 ? 0.19 : 0.095;
+      points.push(point(a, radius - length), point(a, radius));
+    }
+    return points;
+  }, [radius]);
   const hit = isMobile ? 0.65 : 0.45;
   const color = isDragging ? amber : blue;
-  const label =
-    rotation +
-    "°" +
-    (isDragging && delta ? "  " + (delta > 0 ? "+" : "") + delta + "°" : "");
+  const label = rotation + "°";
   return (
     <group
       onPointerOver={(e) => setHovered(e.pointerType === "mouse")}
@@ -447,15 +553,16 @@ export function GateRotateHandle3D({
       position={[shape.x, 0.075, shape.y]}
       rotation={[0, -offset * rad, 0]}
     >
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[radius - 0.035, radius + 0.035, 96]} />
-        <meshBasicMaterial
-          color={blue}
-          side={THREE.DoubleSide}
-          toneMapped={false}
-        />
-      </mesh>
-      <DreiLine points={ticks} segments lineWidth={2} color={blue} />
+      <DreiLine
+        points={compass}
+        segments
+        lineWidth={hovered || isDragging ? 1.5 : 1.15}
+        color={dark ? "#cbd5e1" : "#334155"}
+        transparent
+        opacity={hovered || isDragging ? 0.95 : 0.72}
+        depthWrite={false}
+        toneMapped={false}
+      />
       <mesh rotation={[-Math.PI / 2, 0, 0]} onPointerDown={onDragStart}>
         <ringGeometry args={[radius - hit, radius + hit, 72]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -470,18 +577,21 @@ export function GateRotateHandle3D({
       )}
       <group rotation={[0, -rotation * rad, 0]}>
         <mesh onPointerDown={onDragStart}>
-          <boxGeometry args={[0.065, 0.025, radius * 1.12]} />
-          <meshBasicMaterial color={color} toneMapped={false} />
+          <boxGeometry args={[0.058, 0.018, radius * 1.12]} />
+          <meshBasicMaterial color={blue} toneMapped={false} />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, radius * 0.56]}>
-          <coneGeometry args={[0.16, 0.36, 12]} />
-          <meshBasicMaterial color={color} toneMapped={false} />
+          <coneGeometry args={[0.12, 0.29, 12]} />
+          <meshBasicMaterial color={blue} toneMapped={false} />
         </mesh>
         <group position={[0, 0.06, radius]}>
           <Knob
+            dark={dark}
+            active={isDragging}
             isMobile={isMobile}
             color={color}
             onDragStart={onDragStart}
+            delta={isDragging ? delta : undefined}
             shortcut={hint ? { key: t("shiftKey"), active: !!fine } : undefined}
             label={hideLabel ? undefined : label}
           />
@@ -494,7 +604,9 @@ export function GateRotateHandle3D({
 export function DiveGateTiltHandle3D({
   shape,
   isMobile,
+  isDragging,
   onDragStart,
+  dark,
   hideLabel,
 }: HandleProps<DiveGateShape>) {
   const tilt = useHandleValue(shape.id, "tilt", shape.tilt ?? 0);
@@ -522,7 +634,7 @@ export function DiveGateTiltHandle3D({
     >
       <group position={[radius + 0.68, 0, 0]}>
         <mesh>
-          <tubeGeometry args={[curve, 22, 0.032, 8, false]} />
+          <tubeGeometry args={[curve, 22, 0.022, 8, false]} />
           <meshBasicMaterial color={orange} toneMapped={false} />
         </mesh>
         <mesh onPointerDown={onDragStart}>
@@ -537,6 +649,9 @@ export function DiveGateTiltHandle3D({
           ]}
         >
           <Knob
+            dark={dark}
+            active={isDragging}
+            labelSide="tilt"
             color={orange}
             onDragStart={onDragStart}
             isMobile={isMobile}

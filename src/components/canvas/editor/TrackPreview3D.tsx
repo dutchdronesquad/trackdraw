@@ -742,6 +742,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={ladderElevationDrag?.shapeId === shape.id}
                   isMobile={isMobile}
+                  dark={theme === "dark"}
                   hideLabel={mobileLayout}
                 />
               );
@@ -779,6 +780,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={towerElevationDrag?.shapeId === shape.id}
                   isMobile={isMobile}
+                  dark={theme === "dark"}
                   hideLabel={mobileLayout}
                 />
               );
@@ -815,6 +817,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={diveGateElevationDrag?.shapeId === shape.id}
                   isMobile={isMobile}
+                  dark={theme === "dark"}
                   hideLabel={mobileLayout}
                 />
               );
@@ -843,6 +846,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={rotationDrag?.shapeId === shape.id}
                   isMobile={isMobile}
+                  dark={theme === "dark"}
                   hideLabel={mobileLayout}
                 />
               );
@@ -867,6 +871,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={tiltDrag?.shapeId === shape.id}
                   isMobile={isMobile}
+                  dark={theme === "dark"}
                   hideLabel={mobileLayout}
                 />
               );
