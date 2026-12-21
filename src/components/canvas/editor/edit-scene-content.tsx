@@ -526,7 +526,8 @@ export function GateRotateHandle3D({
   const rotation = useHandleValue(shape.id, "rotation", shape.rotation);
   const offset = getPreviewRotationGuideDegrees(shape) - shape.rotation;
   const delta = Math.round(((rotation - shape.rotation + 540) % 360) - 180);
-  // The circumference and ticks share one screen-width stroke and draw call.
+  // The surface can be dark even in light mode. Outline the ring and ticks in screen pixels.
+  const strokeWidth = hovered || isDragging ? 2.5 : 1.8;
   const compass = useMemo(() => {
     const point = (angle: number, r: number) =>
       new THREE.Vector3(
@@ -556,12 +557,25 @@ export function GateRotateHandle3D({
       <DreiLine
         points={compass}
         segments
-        lineWidth={hovered || isDragging ? 1.5 : 1.15}
-        color={dark ? "#cbd5e1" : "#334155"}
+        renderOrder={1}
+        lineWidth={strokeWidth + 2}
+        color="#0f172a"
         transparent
-        opacity={hovered || isDragging ? 0.95 : 0.72}
+        opacity={0.85}
         depthWrite={false}
         toneMapped={false}
+        raycast={() => null}
+      />
+      <DreiLine
+        points={compass}
+        segments
+        renderOrder={1.5}
+        lineWidth={strokeWidth}
+        color="#f8fafc"
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+        raycast={() => null}
       />
       <mesh rotation={[-Math.PI / 2, 0, 0]} onPointerDown={onDragStart}>
         <ringGeometry args={[radius - hit, radius + hit, 72]} />
