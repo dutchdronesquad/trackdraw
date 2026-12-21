@@ -63,7 +63,9 @@ function align(row: Point[], anchor: Point, sign: number, length: number) {
     row[i] = {
       x: px + (q.x - px) * blend,
       y: py + (q.y - py) * blend,
-      z: pz + ((q.z ?? 0) - pz) * heightBlend,
+      // A ladder or tower only constrains the approach in plan view.
+      // Preserve the fitted climb or descent through the selected opening.
+      z: link.mode === "opening" ? q.z : pz + ((q.z ?? 0) - pz) * heightBlend,
     };
   }
 }

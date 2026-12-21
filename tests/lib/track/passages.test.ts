@@ -181,3 +181,30 @@ it("keeps an unlinked old point free and drops a missing reference without movin
   expect(points[1].z).toBe(visit.z);
   expect(points[0]).toEqual(a);
 });
+
+it.each([1, -1])(
+  "keeps the fitted slope across a ladder opening (direction %i)",
+  (direction) => {
+    const middle = attachPassage({ x: 0, y: 0, z: 3 }, ladder, a, b);
+    const z = middle.z!;
+    const points = [
+      { ...a, z: z - direction },
+      middle,
+      { ...b, z: z + direction },
+    ];
+    const [incoming, outgoing] = smoothPolylinePointSegments(points);
+    const [freeIn, freeOut] = smoothPolylinePointSegments([
+      points[0],
+      { ...middle, passage: undefined },
+      points[2],
+    ]);
+    const before = incoming.at(-2)!,
+      after = outgoing[1];
+    expect(before.x).toBeCloseTo(middle.x);
+    expect(after.x).toBeCloseTo(middle.x);
+    expect((z - before.z!) * direction).toBeGreaterThan(0);
+    expect((after.z! - z) * direction).toBeGreaterThan(0);
+    expect(before.z).toBeCloseTo(freeIn.at(-2)!.z!);
+    expect(after.z).toBeCloseTo(freeOut[1].z!);
+  }
+);
