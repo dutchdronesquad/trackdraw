@@ -552,6 +552,9 @@ export function PolylineElevationHandles3D({
             <mesh
               position={[point.x, handleY, point.y]}
               onPointerDown={(event) => onDragStart(event, index)}
+              // R3F dispatches click separately after pointerup. Keep it
+              // from reaching the track surface and clearing the waypoint.
+              onClick={(event) => event.stopPropagation()}
               onPointerOver={() => setHoveredIndex(index)}
               onPointerOut={() =>
                 setHoveredIndex((current) =>

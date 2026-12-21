@@ -1,3 +1,4 @@
+import { useCancelOnPinch } from "./WaypointTouchValue";
 import { useMemo, useRef, useEffect, type PointerEvent } from "react";
 import { MoveHorizontal } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -36,6 +37,10 @@ export function FlowGrip({
     },
     [id, idx]
   );
+  useCancelOnPinch(() => {
+    if (session.current?.points) useEditor.getState().clearLiveShapePatch(id);
+    session.current = null;
+  });
   const { x, y } = plan.tangent,
     len = Math.hypot(x, y);
   if (len < 1e-6) return null;
@@ -79,11 +84,17 @@ export function FlowGrip({
     >
       <button
         type="button"
+        data-waypoint-value="flow"
         aria-label={t("flowGrip")}
         title={t("flowGrip")}
         className="pointer-events-auto absolute right-0 grid size-11 translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center active:cursor-grabbing"
         onPointerDown={(e) => {
-          if (e.button || session.current) return;
+          if (
+            e.button ||
+            session.current ||
+            (e.pointerType === "touch" && !e.isPrimary)
+          )
+            return;
           e.currentTarget.setPointerCapture(e.pointerId);
           session.current = {
             pointer: e.pointerId,

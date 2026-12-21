@@ -130,3 +130,46 @@ it("shows live height changes and rolls back an interrupted scrub", () => {
   expect(input.value).toBe("1.3");
   expectPastStatesCount(0);
 });
+
+it("shows the live touch value clear of the finger and cancels a scrub on pinch", () => {
+  const point = setup(1, true);
+  const height = screen.getByText("Height");
+  expect(
+    screen.getByRole("textbox", { name: "Height" }).getAttribute("inputmode")
+  ).toBe("decimal");
+  const finger = {
+    button: 0,
+    pointerId: 1,
+    isPrimary: true,
+    pointerType: "touch",
+    clientX: 140,
+    clientY: 480,
+  };
+  fireEvent.pointerDown(height, finger);
+  fireEvent.pointerMove(height, { ...finger, clientX: 180 });
+  expect(screen.getByText("Height 2.3 m").style.top).toBe("420px");
+  fireEvent.touchStart(height, { touches: [{}, {}] });
+  fireEvent.pointerUp(height, finger);
+  expect(screen.queryByText("Height 2.3 m")).toBeNull();
+  expect(point().z).toBe(1.3);
+  expectPastStatesCount(0);
+});
+it("rolls back a curve grip when a second finger takes over", () => {
+  const point = setup(1, true);
+  const grip = screen.getByRole("button", { name: /Adjust curve/ });
+  const finger = {
+    button: 0,
+    pointerId: 1,
+    isPrimary: true,
+    pointerType: "touch",
+    clientX: 40,
+    clientY: 45,
+  };
+  fireEvent.pointerDown(grip, finger);
+  fireEvent.pointerMove(grip, { ...finger, clientX: 80, clientY: 65 });
+  expect(screen.getByText(/Auto +R /).style.top).toBe("125px");
+  fireEvent.touchStart(grip, { touches: [{}, {}] });
+  fireEvent.pointerUp(grip, finger);
+  expect(point().flowGrip).toBeUndefined();
+  expectPastStatesCount(0);
+});

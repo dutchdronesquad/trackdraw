@@ -11,6 +11,8 @@ type Props = {
   anchor: { x: number; y: number; width: number; height: number };
   pixelsPerMeter: number;
   label: string;
+  hideLabel: boolean;
+  mobile: boolean;
   handlers: HTMLAttributes<HTMLElement>;
   onFocusRadius: () => void;
   bottomInset: number;
@@ -24,6 +26,8 @@ export function WaypointGrip({
   pixelsPerMeter: ppm,
   label,
   handlers,
+  hideLabel,
+  mobile,
   onFocusRadius,
   bottomInset,
 }: Props) {
@@ -108,10 +112,14 @@ export function WaypointGrip({
       <Button
         size="icon"
         variant="ghost"
+        data-waypoint-value="turnRadius"
         aria-label={label}
         type="button"
         {...handlers}
-        className="pointer-events-auto absolute size-9 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none rounded-full hover:bg-transparent active:cursor-grabbing"
+        className={
+          "pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none rounded-full hover:bg-transparent active:cursor-grabbing " +
+          (mobile ? "size-11" : "size-9")
+        }
         style={{ left: gx, top: gy }}
         onClick={(e) => {
           if (e.detail === 0) onFocusRadius();
@@ -133,16 +141,18 @@ export function WaypointGrip({
           />
         </span>
       </Button>
-      <span
-        className="absolute -translate-x-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-white shadow-sm"
-        style={{
-          left: gx + dx,
-          top: gy + dy,
-          background: turn?.clamped ? "#a54b04" : blue,
-        }}
-      >
-        {label}
-      </span>
+      {!hideLabel && (
+        <span
+          className="absolute -translate-x-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-white shadow-sm"
+          style={{
+            left: gx + dx,
+            top: gy + dy,
+            background: turn?.clamped ? "#a54b04" : blue,
+          }}
+        >
+          {label}
+        </span>
+      )}
     </div>
   );
 }

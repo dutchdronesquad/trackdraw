@@ -1,3 +1,4 @@
+import { WaypointTouchValue, useCancelOnPinch } from "./WaypointTouchValue";
 import { fitRaceLine } from "@/lib/track/flow-fit";
 import { FlowGrip } from "./FlowGrip";
 import {
@@ -62,12 +63,20 @@ function useWaypointDrag(path: PolylineShape, idx: number) {
     if (commit)
       editor.updatePolylinePoint(id, idx, { [active.field]: active.value });
   }
+  useCancelOnPinch(() => {
+    if (session.current) finish(session.current.pointer, false);
+  });
   return (
     field: WaypointField,
     project: (dx: number, dy: number) => number
   ) => ({
     onPointerDown(e: PointerEvent<HTMLElement>) {
-      if (e.button !== 0 || session.current) return;
+      if (
+        e.button !== 0 ||
+        session.current ||
+        (e.pointerType === "touch" && !e.isPrimary)
+      )
+        return;
       e.currentTarget.setPointerCapture(e.pointerId);
       session.current = {
         pointer: e.pointerId,
@@ -146,6 +155,7 @@ function ValueField({
         }
       >
         <span
+          data-waypoint-value={field}
           {...(!reason ? drag(field, (dx) => initial + dx / 40) : {})}
           className="flex h-10 cursor-ew-resize touch-none items-center gap-1 font-medium select-none"
         >
@@ -224,6 +234,7 @@ export function WaypointEditor({
   const t = useTranslations("editor.raceLinePoint");
   const { unitSystem } = useMeasurementUnitSystem();
   const point = path.points[idx];
+  const live = useEditor((s) => mobile && !!s.ui.liveShapePatches[path.id]);
   const grip = useMemo(() => waypointGrip(path, idx), [path, idx]);
   const drag = useWaypointDrag(path, idx);
   const bar = useRef<HTMLDivElement>(null);
@@ -269,6 +280,14 @@ export function WaypointEditor({
       });
   return (
     <>
+      {mobile && (
+        <WaypointTouchValue
+          active={live}
+          position={`X ${measure(point.x)}  Y ${measure(point.y)}  Z ${measure(point.z ?? 0)} ${unit}`}
+          height={`${t("heightLabel")} ${measure(point.z ?? 0)} ${unit}`}
+          radius={grip ? label : t("auto")}
+        />
+      )}
       {grip && !grip.turn && (
         <FlowGrip
           path={path}
@@ -285,6 +304,8 @@ export function WaypointEditor({
           grip={grip}
           pixelsPerMeter={pixelsPerMeter}
           label={label}
+          mobile={mobile}
+          hideLabel={live}
           bottomInset={
             (mobile ? (keyboard ? keyboard + 64 : 158) : 100) +
             (limited ? 50 : 0)
@@ -301,7 +322,7 @@ export function WaypointEditor({
       <div
         ref={bar}
         className={
-          "text-popover-foreground z-30 text-xs " +
+          "text-popover-foreground pointer-events-auto z-30 text-xs " +
           (mobile
             ? "fixed inset-x-2"
             : "absolute bottom-8 left-1/2 -translate-x-1/2")

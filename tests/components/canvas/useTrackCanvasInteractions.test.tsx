@@ -245,3 +245,82 @@ it("commits a touch radius once and suppresses the follow-up tap", () => {
   ).toEqual({ x: 5, y: 6, z: 1.2, turnRadius: 2 });
   expect(params.finalizePath).not.toHaveBeenCalled();
 });
+
+it("ignores both releases from a pinch while drawing and accepts the next tap", () => {
+  const params = interactionParams();
+  params.activeTool = "polyline";
+  params.isMobile = true;
+  params.draftPath = [{ x: 1, y: 2 }];
+  const stage = {
+    scaleX: () => 1,
+    scaleY: () => 1,
+    x: () => 0,
+    y: () => 0,
+    stopDrag: vi.fn(),
+    getRelativePointerPosition: () => ({ x: 120, y: 144 }),
+    container: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0 }) }),
+  } as unknown as Stage;
+  params.stageRef.current = stage;
+  const { result } = renderHook(() => useTrackCanvasInteractions(params));
+  const touch = (...xs: number[]) =>
+    ({
+      cancelable: true,
+      preventDefault: vi.fn(),
+      touches: xs.map((clientX) => ({ clientX, clientY: 144 })),
+    }) as unknown as TouchEvent;
+  act(() => result.current.onTouchStart({ target: stage, evt: touch(120) }));
+  act(() => result.current.onTouchMove({ evt: touch(168) }));
+  expect(result.current.radiusPreview).toBeTruthy();
+  act(() =>
+    result.current.onTouchStart({ target: stage, evt: touch(168, 240) })
+  );
+  expect(result.current.radiusPreview).toBeNull();
+  for (const evt of [touch(168), touch()]) {
+    act(() => result.current.onTouchEnd({ evt }));
+    act(() => result.current.onTap({ target: stage }));
+  }
+  expect(params.setDraftPath).not.toHaveBeenCalled();
+  act(() => result.current.onTouchStart({ target: stage, evt: touch(120) }));
+  act(() => result.current.onTouchEnd({ evt: touch() }));
+  act(() => result.current.onTap({ target: stage }));
+  expect(params.setDraftPath).toHaveBeenCalledOnce();
+});
+
+it("pans ten times from a line without placing points or selecting a segment", () => {
+  const params = interactionParams();
+  params.isMobile = true;
+  params.onMobileSelectedPathSegmentTap = vi.fn();
+  const position = vi.fn();
+  const stage = {
+    scaleX: () => 1,
+    scaleY: () => 1,
+    x: () => 0,
+    y: () => 0,
+    position,
+    batchDraw: vi.fn(),
+    container: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0 }) }),
+  } as unknown as Stage;
+  params.stageRef.current = stage;
+  const target = { name: () => "race-line-segment" };
+  const { result } = renderHook(() => useTrackCanvasInteractions(params));
+  const touch = (y: number) =>
+    ({
+      preventDefault: vi.fn(),
+      touches: [{ clientX: 120, clientY: y }],
+    }) as unknown as TouchEvent;
+  for (let i = 0; i < 10; i++) {
+    act(() => result.current.onTouchStart({ target, evt: touch(140) }));
+    act(() => result.current.onTouchMove({ evt: touch(145) }));
+    act(() => result.current.onTouchMove({ evt: touch(180) }));
+    act(() =>
+      result.current.onTouchEnd({
+        evt: { touches: [] } as unknown as TouchEvent,
+      })
+    );
+    act(() => result.current.onTap({ target: stage }));
+  }
+  expect(position).toHaveBeenCalledTimes(10);
+  expect(params.setDraftPath).not.toHaveBeenCalled();
+  expect(params.onMobileSelectedPathSegmentTap).not.toHaveBeenCalled();
+  expect(params.setSelection).not.toHaveBeenCalled();
+});

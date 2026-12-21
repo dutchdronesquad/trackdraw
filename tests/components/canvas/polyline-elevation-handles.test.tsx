@@ -25,13 +25,16 @@ const path: PolylineShape = {
 
 function renderHandles(strokeWidth: number, isMobile = false) {
   const onDragStart = vi.fn();
+  const groundClick = vi.fn();
   const result = render(
-    <PolylineElevationHandles3D
-      path={{ ...path, strokeWidth }}
-      isMobile={isMobile}
-      activeIndex={null}
-      onDragStart={onDragStart}
-    />
+    <div onClick={groundClick}>
+      <PolylineElevationHandles3D
+        path={{ ...path, strokeWidth }}
+        isMobile={isMobile}
+        activeIndex={null}
+        onDragStart={onDragStart}
+      />
+    </div>
   );
   const geometries = Array.from(
     result.container.querySelectorAll("cylinderGeometry")
@@ -44,6 +47,7 @@ function renderHandles(strokeWidth: number, isMobile = false) {
   );
   return {
     ...result,
+    groundClick,
     onDragStart,
     grip: grip!.getAttribute("args")!.split(",").map(Number),
     hit,
@@ -67,4 +71,16 @@ it("keeps the mobile hit area and waypoint drag action while shrinking the grip"
   expect(Number(result.hit!.getAttribute("args")!.split(",")[0])).toBe(0.38);
   fireEvent.pointerDown(result.hit!.parentElement!);
   expect(result.onDragStart).toHaveBeenCalledWith(expect.anything(), 0);
+});
+
+it("keeps a waypoint click from clearing selection on the ground behind it", () => {
+  const { hit, onDragStart, container, groundClick } = renderHandles(0.1);
+  const handle = hit!.parentElement!;
+  fireEvent.pointerDown(handle);
+  fireEvent.pointerUp(handle);
+  fireEvent.click(handle);
+  expect(onDragStart).toHaveBeenCalledOnce();
+  expect(groundClick).not.toHaveBeenCalled();
+  fireEvent.click(container.firstElementChild!);
+  expect(groundClick).toHaveBeenCalledOnce();
 });
