@@ -208,3 +208,24 @@ it("takes off from rest on a flat route and rejoins the normal camera height bef
   expect(at(0.25).distanceTo(at(0))).toBeLessThan(at(1).distanceTo(at(0.75)));
   expect(fpv.playbackLength - fpv.length).toBeCloseTo(3.5);
 });
+
+it("looks through the finish gate without extending the flight or pitching down", () => {
+  const { linked } = setup();
+  linked.points = linked.points.map((p) => ({ ...p, z: 0 }));
+  linked.leadIn!.points[1].z = 0;
+  const flight = createFpvFlightPath(linked)!;
+  const finish = flight.samplePoint(1);
+  expect(flight.samplePoint(1.01)).toEqual(finish);
+  for (const left of [1, 0.5, 0.1, 0]) {
+    const pose = flight.poseAt(
+      1 - left / flight.playbackLength,
+      0,
+      1 / 60,
+      DEFAULT_FPV_SETTINGS
+    );
+    expect(pose.position.y).toBeCloseTo(1.05);
+    const direction = pose.lookTarget.clone().sub(pose.position);
+    expect(direction.x).toBeGreaterThan(0.9);
+    expect(direction.y).toBeGreaterThan(-0.45);
+  }
+});

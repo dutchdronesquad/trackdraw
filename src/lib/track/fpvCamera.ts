@@ -157,6 +157,16 @@ export function createFpvFlightPath(path: PolylineShape) {
   if (!Number.isFinite(length) || length < 1e-6) return null;
   const closed = Boolean(path.closed) && !branch;
   const samplePoint = createCurveSampler(curve, closed, "pointAt");
+  // The flight stops at the timing gate, but the camera still looks
+  // through it. Continue only the look-ahead along the lap, in metres.
+  const lapLength = branch ? lap.getLength() : 0;
+  const cameraSample =
+    lapLength > 0
+      ? (t: number) =>
+          t > 1
+            ? lap.getPointAt((((t - 1) * length) / lapLength) % 1)
+            : samplePoint(t)
+      : samplePoint;
   // Bounded parallel transport: evaluate once per changed route, never per frame.
   const count = Math.min(2048, Math.max(256, derived.segmentCount));
   const tangents = Array.from({ length: count + 1 }, (_, i) =>
@@ -221,7 +231,7 @@ export function createFpvFlightPath(path: PolylineShape) {
     const lift =
       ramp > 0 ? THREE.MathUtils.smoothstep(elapsed, 0, 2 * ramp) : 1;
     return getFpvCameraPose(
-      samplePoint,
+      cameraSample,
       ramp ? distance / length : progress,
       bank,
       delta,
