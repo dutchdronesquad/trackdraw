@@ -205,7 +205,7 @@ function Shape3D({
     case "polyline":
       return (
         <group onClick={(event) => onSelect(event, shape.id)}>
-          <RaceLine3D shape={shape} theme={theme} />
+          <RaceLine3D selected={isSelected} shape={shape} theme={theme} />
           {isSelected && <SelectionMarker3D shape={shape} />}
         </group>
       );

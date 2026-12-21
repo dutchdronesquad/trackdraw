@@ -1,3 +1,4 @@
+import { PassageHighlights } from "@/components/canvas/preview3d/PassageHighlights";
 import { useFpvSettings } from "@/store/fpv-settings";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
@@ -185,6 +186,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             onGroundClick={clearPickedItem}
           />
 
+          <PassageHighlights shapes={shapes} />
           <FlagMotion playing={active && (!flyMode || playing)}>
             {shapeNodes}
           </FlagMotion>

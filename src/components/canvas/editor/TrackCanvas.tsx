@@ -1,3 +1,4 @@
+import { RaceLineBridges } from "@/components/canvas/renderers/RaceLineBridges";
 import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
 import { assistRaceLine } from "@/lib/track/assist-race-line";
@@ -2246,6 +2247,16 @@ const TrackCanvas = memo(
               <Layer>
                 <RaceLineZoom.Provider value={stageTransform.scale}>
                   {shapeNodes}
+                  {!draftSourceShapeId &&
+                    !rotationSession &&
+                    !groupDragPreview &&
+                    !Object.keys(liveShapePatches).length && (
+                      <RaceLineBridges
+                        shapes={designShapes}
+                        ppm={design.field.ppm}
+                        dark={isDark}
+                      />
+                    )}
                 </RaceLineZoom.Provider>
                 {mobileShapeHitTargets}
                 {activeTool === "select" &&

@@ -1,3 +1,4 @@
+import { RaceLineBridges } from "@/components/canvas/renderers/RaceLineBridges";
 import {
   memo,
   useCallback,
@@ -359,9 +360,16 @@ const TrackCanvas = memo(
       return elements;
     }, [design.field.ppm, heightPx, isDark, stepPx, widthPx]);
 
+    const orderedShapes = useMemo(
+      () => [
+        ...designShapes.filter((s) => s.kind === "polyline"),
+        ...designShapes.filter((s) => s.kind !== "polyline"),
+      ],
+      [designShapes]
+    );
     const shapeNodes = useMemo(
       () =>
-        designShapes.map((shape) => (
+        orderedShapes.map((shape) => (
           <ShapeNode
             key={shape.id}
             designPpm={design.field.ppm}
@@ -370,7 +378,7 @@ const TrackCanvas = memo(
             shape={shape}
           />
         )),
-      [design.field.ppm, designShapes, isDark, stageTransform.scale]
+      [design.field.ppm, orderedShapes, isDark, stageTransform.scale]
     );
 
     return (
@@ -451,7 +459,14 @@ const TrackCanvas = memo(
             />
           </Layer>
 
-          <Layer>{shapeNodes}</Layer>
+          <Layer>
+            {shapeNodes}
+            <RaceLineBridges
+              shapes={designShapes}
+              ppm={design.field.ppm}
+              dark={isDark}
+            />
+          </Layer>
 
           <Layer>
             {showObstacleNumbers &&

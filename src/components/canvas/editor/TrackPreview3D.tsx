@@ -1,3 +1,4 @@
+import { PassageHighlights } from "@/components/canvas/preview3d/PassageHighlights";
 import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
 import { deriveTurns } from "@/lib/track/turns";
@@ -709,6 +710,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             <GroundMarkers3D markers={groundMarkers.preview.markers} />
           ) : null}
 
+          {!isManipulating && <PassageHighlights shapes={shapes} />}
           <FlagMotion playing={active && (!flyMode || playing)}>
             {shapes.map((shape) => (
               <Suspense key={shape.id} fallback={null}>

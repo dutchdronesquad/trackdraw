@@ -23,9 +23,11 @@ const TUBE_RADIAL_SEGMENTS = 10;
 export function RaceLine3D({
   shape,
   theme,
+  selected = false,
 }: {
   shape: PolylineShape;
   theme: Scene3DTheme;
+  selected?: boolean;
 }) {
   const tubeRadius = getPolylineTubeRadius(shape);
   const curveData = useMemo(
@@ -62,6 +64,18 @@ export function RaceLine3D({
       <mesh geometry={geometry}>
         <meshBasicMaterial vertexColors toneMapped={false} />
       </mesh>
+      {selected && (
+        <mesh geometry={geometry} raycast={() => null} renderOrder={2}>
+          <meshBasicMaterial
+            vertexColors
+            toneMapped={false}
+            transparent
+            opacity={0.15}
+            depthFunc={THREE.GreaterDepth}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
       <RaceLineElevation
         shape={shape}
         tube={geometry}
