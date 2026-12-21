@@ -351,7 +351,7 @@ function MobileQuickActionsOverlay({
 
 // Let translated labels set the minimum button width, even on a single foldable pane.
 const navButton =
-  "flex min-h-12 min-w-11 flex-[1_0_auto] flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white @max-[360px]/nav:min-h-11 @max-[360px]/nav:py-1 @max-[300px]/nav:text-[10px] landscape:gap-0.5 landscape:py-1.5";
+  "flex min-h-12 min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-1 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white @max-[360px]/nav:min-h-11 @max-[300px]/nav:text-[10px] landscape:gap-0.5 landscape:py-1.5";
 
 export function EditorMobilePanels({
   splitView,
@@ -518,8 +518,17 @@ export function EditorMobilePanels({
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-0.5 rounded-[1.35rem] border border-white/10 bg-slate-950/86 p-1.5 text-white shadow-[0_18px_36px_rgba(15,23,42,0.32)] backdrop-blur @max-[360px]/nav:grid @max-[360px]/nav:grid-cols-[repeat(4,minmax(max-content,1fr))] @max-[360px]/nav:p-1 @min-[300px]/nav:mx-1.5 @min-[360px]/nav:mx-0 @min-[378px]/nav:mx-1.5 landscape:py-1"
+            className="pointer-events-auto grid w-full max-w-sm grid-cols-[repeat(4,minmax(max-content,1fr))] items-center gap-0.5 rounded-[1.35rem] border border-white/10 bg-slate-950/86 p-1 text-white shadow-[0_18px_36px_rgba(15,23,42,0.32)] backdrop-blur @min-[300px]/nav:mx-1.5"
           >
+            <MobileStatus
+              title={mobileStatusTitle}
+              value={mobileStatusValue}
+              selectionOnly={
+                activeTool === "select" &&
+                !mobileMultiSelectEnabled &&
+                selectedCount <= 1
+              }
+            />
             <button
               type="button"
               onClick={handleMobileSelectButton}
@@ -543,15 +552,6 @@ export function EditorMobilePanels({
               <LayoutGrid className="size-3.5" />
               <span className="whitespace-nowrap">{t("nav.tools")}</span>
             </button>
-            <MobileStatus
-              title={mobileStatusTitle}
-              value={mobileStatusValue}
-              hideWhenNarrow={
-                activeTool === "select" &&
-                !mobileMultiSelectEnabled &&
-                selectedCount <= 1
-              }
-            />
             <button
               type="button"
               onClick={openInspectorDrawer}
@@ -810,15 +810,16 @@ export function EditorMobilePanels({
 function MobileStatus({
   title,
   value,
-  hideWhenNarrow,
+  selectionOnly,
 }: {
   title: string;
   value: string;
-  hideWhenNarrow: boolean;
+  selectionOnly: boolean;
 }) {
   const reading = useHandleReading();
   const { unitSystem } = useMeasurementUnitSystem();
   const t = useTranslations("inspector");
+  if (selectionOnly && !reading) return null;
   if (reading) {
     title =
       reading.kind === "rotation"
@@ -834,20 +835,13 @@ function MobileStatus({
         : reading.value + "°";
   }
   return (
-    <div
-      className={cn(
-        "min-w-0 flex-[1_1_5rem] @max-[360px]/nav:order-first @max-[360px]/nav:col-span-full",
-        hideWhenNarrow && !reading && "@max-[360px]/nav:hidden"
-      )}
-    >
-      <div className="mx-auto flex max-w-34 flex-col items-center justify-center rounded-[0.95rem] border border-white/10 bg-white/8 px-1 py-1 text-center @max-[360px]/nav:max-w-full @max-[360px]/nav:flex-row @max-[360px]/nav:gap-1.5 @max-[360px]/nav:border-0 @max-[360px]/nav:bg-transparent @max-[360px]/nav:py-0">
-        <p className="text-[8px] font-medium tracking-[0.08em] text-white/52 uppercase">
-          {title}
-        </p>
-        <p className="line-clamp-2 max-w-full text-[11px] leading-tight font-semibold wrap-anywhere text-white @max-[360px]/nav:line-clamp-1">
-          {value}
-        </p>
-      </div>
+    <div className="col-span-full flex min-w-0 items-center justify-center gap-1.5 px-1 text-center">
+      <p className="text-[8px] font-medium tracking-[0.08em] text-white/52 uppercase">
+        {title}
+      </p>
+      <p className="line-clamp-1 max-w-full text-[11px] leading-tight font-semibold wrap-anywhere text-white">
+        {value}
+      </p>
     </div>
   );
 }
