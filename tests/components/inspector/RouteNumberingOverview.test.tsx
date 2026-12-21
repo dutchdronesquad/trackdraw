@@ -1,273 +1,179 @@
 // @vitest-environment happy-dom
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  act,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { RouteSuggestionProvider } from "@/components/editor/RouteSuggestion";
+import { SuggestedRoute } from "@/components/canvas/editor/SuggestedRoute";
+import Inspector from "@/components/inspector/Inspector";
+import { TooltipProvider } from "@/components/AppTooltip";
+import { useEditor } from "@/store/editor";
+import * as engine from "@/lib/track/generated-route";
+import {
+  normalizeDesign,
+  parseDesign,
+  serializeDesign,
+} from "@/lib/track/design";
+import {
+  resetEditorStore,
+  gateDraft,
+  polylineDraft,
+  coneDraft,
+  expectPastStatesCount,
+} from "../../helpers/editor-store";
+import { toast } from "sonner";
 
-import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GenerateRaceLine } from "@/components/inspector/views/polyline/GenerateRaceLine";
-import { ProjectLayoutInspectorView } from "@/components/inspector/views/project-layout";
-import { createDefaultDesign } from "@/lib/track/design";
-import type {
-  PolylineShape,
-  Shape,
-  ShapeDraft,
-  TrackDesign,
-} from "@/lib/types";
-
-const mocks = vi.hoisted(() => ({
-  toastError: vi.fn(),
-  toastSuccess: vi.fn(),
-}));
-
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/components/inspector/ElevationChart", () => ({
-  default: () => <div data-testid="elevation-chart" />,
+  default: () => null,
 }));
-
-vi.mock("sonner", () => ({
-  toast: {
-    error: mocks.toastError,
-    success: mocks.toastSuccess,
-  },
+vi.mock("@/components/editor/SaveAsPresetDialog", () => ({
+  SaveAsPresetDialog: () => null,
 }));
-
-function gate(
-  id: string,
-  x: number,
-  y: number
-): Extract<Shape, { kind: "gate" }> {
-  return { id, kind: "gate", x, y, rotation: 0, width: 2, height: 2 };
-}
-
-function designWithGates(gates: Shape[]): TrackDesign {
-  return {
-    ...createDefaultDesign(),
-    shapeOrder: gates.map((shape) => shape.id),
-    shapeById: Object.fromEntries(gates.map((shape) => [shape.id, shape])),
-  };
-}
-
-function renderProjectLayoutInspector(
-  design: TrackDesign,
-  shapes: Shape[],
-  overrides: {
-    addShape?: (draft: ShapeDraft<PolylineShape>) => string;
-    removeShapes?: (ids: string[]) => void;
-    setSelection?: (ids: string[]) => void;
-  } = {}
-) {
-  render(
-    <>
-      <GenerateRaceLine
-        design={design}
-        shapes={shapes}
-        addShape={overrides.addShape ?? vi.fn()}
-        removeShapes={overrides.removeShapes ?? vi.fn()}
-        setSelection={overrides.setSelection ?? vi.fn()}
-      />
-      <ProjectLayoutInspectorView
-        clearMapReference={vi.fn()}
-        design={design}
-        mobileInline
-        panel="layout"
-        removeShapes={overrides.removeShapes ?? vi.fn()}
-        reorderShapes={vi.fn()}
-        setHoveredShapeId={vi.fn()}
-        setMapReference={vi.fn()}
-        setMapReferenceOpacity={vi.fn()}
-        setMapReferenceRotation={vi.fn()}
-        setMapReferenceVisibility={vi.fn()}
-        setSelection={overrides.setSelection ?? vi.fn()}
-        shapes={shapes}
-        updateDesignMeta={vi.fn()}
-        updateField={vi.fn()}
-      />
-    </>
+beforeEach(() => {
+  resetEditorStore();
+  vi.useRealTimers();
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockReturnValue({
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      matches: false,
+    })
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+const design = () => useEditor.getState().track.design;
+function Studio() {
+  const current = useEditor((s) => s.track.design);
+  return (
+    <TooltipProvider>
+      <RouteSuggestionProvider
+        design={current}
+        showMap={vi.fn()}
+        review={vi.fn()}
+      >
+        <Inspector mobileInline />
+        <SuggestedRoute transform={{ x: 0, y: 0, scale: 1 }} />
+      </RouteSuggestionProvider>
+    </TooltipProvider>
   );
 }
+function setup() {
+  const editor = useEditor.getState();
+  editor.addShapes([
+    gateDraft({ x: 1, name: "Entry" }),
+    gateDraft({ x: 9, name: "Middle" }),
+    gateDraft({ x: 16, name: "Exit" }),
+    coneDraft({ name: "Decoration" }),
+  ]);
+  editor.clearHistory();
+  render(<Studio />);
+  return design();
+}
+const suggest = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Suggest a new route" }));
+const accept = () =>
+  fireEvent.click(screen.getByRole("button", { name: /Use route/ }));
+const points = () =>
+  document.querySelector("polyline[stroke-dasharray]")?.getAttribute("points");
 
-describe("RouteNumberingOverview generate race line action", () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn().mockReturnValue({
-        addEventListener: vi.fn(),
-        matches: false,
-        removeEventListener: vi.fn(),
-      })
-    );
-    mocks.toastError.mockReset();
-    mocks.toastSuccess.mockReset();
+it("only generates on request and keeps preview edits out of the design and history", () => {
+  const generate = vi.spyOn(engine, "generateRaceLineDraft");
+  const before = setup();
+  fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+  expect(screen.queryByRole("button", { name: /Review Preflight/ })).toBeNull();
+  expect(generate).not.toHaveBeenCalled();
+  suggest();
+  expect(screen.getByText("Skipped")).toBeTruthy();
+  expect(screen.getByText("Decoration")).toBeTruthy();
+  const initial = points();
+  expect(initial).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Flip direction for 2/ }));
+  const flipped = points();
+  expect(flipped).not.toEqual(initial);
+  fireEvent.keyDown(screen.getByRole("button", { name: /Reorder 2/ }), {
+    key: "ArrowDown",
   });
+  expect(points()).not.toEqual(flipped);
+  expect(generate).toHaveBeenCalledTimes(3);
+  expect(design()).toBe(before);
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(points()).toBeUndefined();
+  expect(design()).toBe(before);
+  expectPastStatesCount(0);
+});
 
-  afterEach(() => {
-    cleanup();
-    vi.unstubAllGlobals();
+it("replaces only the selected manual line and restores its exact geometry with one undo", () => {
+  const editor = useEditor.getState();
+  const [other, id] = editor.addShapes([
+    polylineDraft({ meta: { generatedRoute: true } }),
+    polylineDraft({ name: "Lap", closed: true, meta: { custom: true } }),
+  ]);
+  editor.setSelection([id]);
+  const before = setup();
+  suggest();
+  accept();
+  const after = design();
+  expect(after.shapeOrder).toEqual(before.shapeOrder);
+  expect(after.shapeById[other]).toEqual(before.shapeById[other]);
+  expect(after.shapeById[id]).toMatchObject({
+    name: "Lap",
+    closed: false,
+    meta: { custom: true, generatedRoute: true },
   });
-
-  it("generates and selects a race line from placed obstacles", async () => {
-    const user = userEvent.setup();
-    const gates = [gate("gate-1", 0, 0), gate("gate-2", 10, 0)];
-    const design = designWithGates(gates);
-    const addShape = vi.fn().mockReturnValue("new-polyline-id");
-    const setSelection = vi.fn();
-
-    renderProjectLayoutInspector(design, gates, { addShape, setSelection });
-
-    await user.click(
-      screen.getByRole("button", { name: "Generate race line" })
-    );
-
-    expect(addShape).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "polyline" })
-    );
-    expect(setSelection).toHaveBeenCalledWith(["new-polyline-id"]);
-    expect(mocks.toastSuccess).toHaveBeenCalled();
-    expect(mocks.toastError).not.toHaveBeenCalled();
+  const line = after.shapeById[id];
+  if (line.kind !== "polyline") throw new Error("Missing race line");
+  expect(
+    parseDesign(JSON.parse(JSON.stringify(serializeDesign(after))))?.shapeById[
+      id
+    ]
+  ).toMatchObject({
+    points: line.points,
   });
-
-  it("leaves preflight to Track Check instead of duplicating it in Layout", () => {
-    const gates = [gate("gate-1", 0, 0), gate("gate-2", 10, 0)];
-    renderProjectLayoutInspector(designWithGates(gates), gates, {
-      setSelection: vi.fn(),
-    });
-    expect(
-      screen.queryByRole("button", { name: /Review Preflight/ })
-    ).toBeNull();
-  });
-
-  it("still generates a race line but surfaces a warning when only one obstacle is placed", async () => {
-    const user = userEvent.setup();
-    const gates = [gate("gate-1", 0, 0)];
-    const design = designWithGates(gates);
-    const addShape = vi.fn().mockReturnValue("new-polyline-id");
-    const setSelection = vi.fn();
-
-    renderProjectLayoutInspector(design, gates, { addShape, setSelection });
-
-    await user.click(
-      screen.getByRole("button", { name: "Generate race line" })
-    );
-
-    expect(addShape).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "polyline" })
-    );
-    expect(setSelection).toHaveBeenCalledWith(["new-polyline-id"]);
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      expect.stringContaining("more useful race line")
-    );
-    expect(mocks.toastError).not.toHaveBeenCalled();
-  });
-
-  it("keeps a manual race line when generating a generated race line", async () => {
-    const user = userEvent.setup();
-    const gates = [gate("gate-1", 0, 0), gate("gate-2", 10, 0)];
-    const polyline = {
-      id: "existing-line",
-      kind: "polyline" as const,
-      x: 0,
-      y: 0,
-      rotation: 0,
-      points: [
-        { x: 0, y: 0, z: 1 },
-        { x: 10, y: 0, z: 1 },
-      ],
-    };
-    const design = designWithGates([...gates, polyline]);
-    const addShape = vi.fn().mockReturnValue("new-polyline-id");
-    const removeShapes = vi.fn();
-
-    renderProjectLayoutInspector(design, [...gates, polyline], {
-      addShape,
-      removeShapes,
-    });
-
-    await user.click(
-      screen.getByRole("button", { name: "Generate race line" })
-    );
-
-    expect(removeShapes).not.toHaveBeenCalled();
-    expect(addShape).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "polyline" })
-    );
-  });
-
-  it("replaces only the generated race line when multiple paths exist", async () => {
-    const user = userEvent.setup();
-    const gates = [gate("gate-1", 0, 0), gate("gate-2", 10, 0)];
-    const manualPolyline = {
-      id: "manual-line",
-      kind: "polyline" as const,
-      x: 0,
-      y: 0,
-      rotation: 0,
-      points: [
-        { x: 0, y: 0, z: 1 },
-        { x: 10, y: 0, z: 1 },
-      ],
-      color: "#3b82f6",
-    };
-    const generatedPolyline = {
-      id: "generated-line",
-      kind: "polyline" as const,
-      x: 0,
-      y: 0,
-      rotation: 0,
-      points: [
-        { x: 0, y: 1, z: 1 },
-        { x: 10, y: 1, z: 1 },
-      ],
-      smooth: true,
-      showArrows: true,
-      meta: { generatedRoute: true },
-    };
-    const design = designWithGates([
-      ...gates,
-      manualPolyline,
-      generatedPolyline,
-    ]);
-    const addShape = vi.fn().mockReturnValue("new-polyline-id");
-    const removeShapes = vi.fn();
-
-    renderProjectLayoutInspector(
-      design,
-      [...gates, manualPolyline, generatedPolyline],
-      {
-        addShape,
-        removeShapes,
-      }
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: "Regenerate race line" })
-    );
-
-    expect(removeShapes).toHaveBeenCalledWith(["generated-line"]);
-    expect(addShape).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "polyline" })
-    );
-  });
-
-  it("labels the action as regenerate when the existing race line was generated", async () => {
-    const gates = [gate("gate-1", 0, 0), gate("gate-2", 10, 0)];
-    const polyline = {
-      id: "existing-generated-line",
-      kind: "polyline" as const,
-      x: 0,
-      y: 0,
-      rotation: 0,
-      points: [
-        { x: 0, y: 0, z: 1 },
-        { x: 10, y: 0, z: 1 },
-      ],
-      smooth: true,
-      showArrows: true,
-      meta: { generatedRoute: true },
-    };
-    const design = designWithGates([...gates, polyline]);
-
-    renderProjectLayoutInspector(design, [...gates, polyline]);
-
-    expect(
-      screen.getByRole("button", { name: "Regenerate race line" })
-    ).toBeTruthy();
-  });
+  expectPastStatesCount(1);
+  act(() => useEditor.temporal.getState().undo());
+  expect(design().shapeById).toEqual(normalizeDesign(before).shapeById);
+  act(() => useEditor.temporal.getState().redo());
+  expect(design().shapeById).toEqual(normalizeDesign(after).shapeById);
+});
+it("adds and selects the first line only on acceptance", () => {
+  const before = setup();
+  fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+  suggest();
+  expect(design()).toBe(before);
+  accept();
+  expect(design().shapeOrder).toHaveLength(before.shapeOrder.length + 1);
+  expect(
+    design().shapeById[useEditor.getState().session.selection[0]].kind
+  ).toBe("polyline");
+  expect(toast.success).toHaveBeenCalledWith("Race line generated.");
+  expectPastStatesCount(1);
+});
+it("invalidates stale suggestions after a design change", () => {
+  const before = setup();
+  fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+  suggest();
+  act(() => useEditor.getState().updateShape(before.shapeOrder[0], { x: 6 }));
+  expect(points()).toBeUndefined();
+  expectPastStatesCount(1);
+});
+it("respects locked lines", () => {
+  const editor = useEditor.getState();
+  const id = editor.addShape(polylineDraft({ locked: true }));
+  editor.setSelection([id]);
+  setup();
+  expect(
+    screen
+      .getByRole("button", { name: "Suggest a new route" })
+      .hasAttribute("disabled")
+  ).toBe(true);
 });

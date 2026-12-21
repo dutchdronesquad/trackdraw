@@ -418,6 +418,23 @@ describe("generateRaceLineDraft", () => {
     expect(flagPoint?.y).toBeLessThan(-0.5);
   });
 
+  it("reverses an interior gate and switches the passing side of a flag without changing either obstacle", () => {
+    const design = makeDesign([
+      gate("a", 0, 0),
+      gate("middle", 10, 0),
+      flag("marker", 20, 0, 90),
+      gate("b", 30, 0),
+    ]);
+    const before = generateRaceLineDraft(design);
+    const result = generateRaceLineDraft(design, new Set(["middle", "marker"]));
+    const points = result.draft!.points;
+    expect(points[2].y).toBeLessThan(0);
+    expect(points[3]).toMatchObject({ x: 10, y: 0 });
+    expect(points[4].y).toBeGreaterThan(0);
+    expect(points[5].y).toBeGreaterThan(0.5);
+    expect(generateRaceLineDraft(design)).toEqual(before);
+  });
+
   it("reports unsupported non-route shapes without blocking supported obstacles", () => {
     const label: Extract<Shape, { kind: "label" }> = {
       id: "label-1",

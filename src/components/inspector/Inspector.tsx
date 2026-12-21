@@ -1,3 +1,4 @@
+import { useRouteSuggestion } from "@/components/editor/RouteSuggestion";
 import { useTrackCheck } from "@/components/editor/TrackCheck";
 import { TrackCheckPanel, CheckStrip } from "./TrackCheckPanel";
 import { getShapeGroupId } from "@/lib/track/shape-groups";
@@ -10,7 +11,10 @@ import {
   InspectorPosition,
   useIsDesktopInspector,
 } from "./views/layout";
-import { GenerateRaceLine } from "./views/polyline/GenerateRaceLine";
+import {
+  GenerateRaceLine,
+  SuggestedRoutePanel,
+} from "./views/polyline/GenerateRaceLine";
 import type { ItemFilters } from "./views/list-panel";
 import {
   memo,
@@ -101,9 +105,17 @@ function InspectorNavigation({
   const [sections] = useState(() => new Map<string, boolean>());
   const desktop = useIsDesktopInspector();
   const check = useTrackCheck();
-  const activePanel = check?.active ? "check" : nav.panel;
+  const suggestion = useRouteSuggestion();
+  const activePanel = suggestion?.preview
+    ? "race"
+    : check?.active
+      ? "check"
+      : nav.panel;
   const content =
-    collapsed || (onToggleInspector && !desktop) ? null : (
+    collapsed ||
+    (onToggleInspector && !desktop) ? null : suggestion?.preview ? (
+      <SuggestedRoutePanel mobile={!!props.mobileInline} />
+    ) : (
       <InspectorContent
         rail={!!onToggleInspector}
         sections={sections}
@@ -126,6 +138,7 @@ function InspectorNavigation({
     );
   if (!onToggleInspector) return content;
   function openPanel(next: InspectorPanel) {
+    if (suggestion?.preview && next !== "race") suggestion.discard();
     const objectSelected = selection.length > 0 && !selectedLineId;
     if (
       collapsed ||
@@ -236,7 +249,6 @@ function InspectorContent({
     setMapReferenceVisibility,
     setMapReferenceOpacity,
     setMapReferenceRotation,
-    addShape,
     arrangeShapes,
     reorderShapes,
   } = useTrackActions();
@@ -397,15 +409,11 @@ function InspectorContent({
     tabRefs.current[nextPanel]?.focus();
   };
 
-  const generate = (
-    <GenerateRaceLine
-      design={design}
-      shapes={designShapes}
-      addShape={addShape}
-      removeShapes={removeShapes}
-      setSelection={selectFromInspector}
-    />
-  );
+  const target = selectedLine ?? remembered ?? lines[0];
+  const generate =
+    !drawing && (!lines.length || selectedLine || lines.length === 1) ? (
+      <GenerateRaceLine shapes={designShapes} target={target} />
+    ) : null;
   const linePicker =
     panel === "race" &&
     !inContext &&
@@ -582,6 +590,7 @@ function InspectorContent({
             selectionView
           ) : panel !== "race" ? (
             <ProjectLayoutInspectorView
+              generateAction={!lines.length ? generate : undefined}
               mobileInline={mobileInline}
               panel={panel}
               design={design}

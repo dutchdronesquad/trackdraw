@@ -1,3 +1,5 @@
+import { useHiddenLine } from "@/components/editor/RouteSuggestion";
+import { SuggestedRoute } from "./SuggestedRoute";
 import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
 import { assistRaceLine } from "@/lib/track/assist-race-line";
@@ -1943,12 +1945,13 @@ const TrackCanvas = memo(
         ),
       [designShapes]
     );
+    const hiddenLine = useHiddenLine();
     const shapeNodes = useMemo(
       () => {
         // Render polylines first so obstacles (gates, flags, etc.) are drawn on
         // top — the race line passes visually under the gates.
         const filtered = designShapes.filter(
-          (shape) => shape.id !== draftSourceShapeId
+          (shape) => shape.id !== draftSourceShapeId && shape.id !== hiddenLine
         );
         const ordered = [
           ...filtered.filter((s) => s.kind === "polyline"),
@@ -2023,6 +2026,7 @@ const TrackCanvas = memo(
         dragBound,
         dragSnapRef,
         draftSourceShapeId,
+        hiddenLine,
         effectiveVertexSel,
         getDisplayShape,
         groupDragIdSet,
@@ -2469,7 +2473,8 @@ const TrackCanvas = memo(
               ) : null}
 
               <Layer>
-                {obstacleNumberMap &&
+                {!hiddenLine &&
+                  obstacleNumberMap &&
                   designShapes
                     .filter((shape) => shape.id !== draftSourceShapeId)
                     .map((shape) => {
@@ -2635,6 +2640,9 @@ const TrackCanvas = memo(
           </div>
         </ContextMenuTrigger>
 
+        {!readOnly && hiddenLine && (
+          <SuggestedRoute transform={stageTransform} />
+        )}
         {measuringFrom && measuringTo && (
           <PassageFeedback
             from={measuringFrom}
@@ -2645,7 +2653,7 @@ const TrackCanvas = memo(
             y={stageTransform.y}
           />
         )}
-        {menuPoint && pointPath && effectiveVertexSel && (
+        {!hiddenLine && menuPoint && pointPath && effectiveVertexSel && (
           <div
             className="pointer-events-none absolute inset-0"
             ref={waypointControls}

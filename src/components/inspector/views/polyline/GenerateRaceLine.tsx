@@ -1,106 +1,216 @@
+import { useState, useRef } from "react";
 import { useTranslations } from "use-intl";
-import { Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { Sparkles, GripVertical, ArrowRightLeft, Map } from "lucide-react";
+import { Reorder, useDragControls } from "framer-motion";
 import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
-import { isNumberedObstacle } from "@/lib/track/obstacleNumbering";
-import type {
-  Shape,
-  TrackDesign,
-  PolylineShape,
-  ShapeDraft,
-} from "@/lib/types";
 import {
-  generateRaceLineDraft,
-  isGeneratedRaceLine,
-  type GeneratedRouteWarning,
-} from "@/lib/track/generated-route";
-function summarizeGeneratedRouteWarnings(
-  warnings: GeneratedRouteWarning[],
-  t: ReturnType<typeof useTranslations<"inspector">>
-): string {
-  const unsupportedCount = warnings.filter(
-    (warning) => warning.type === "unsupported-shape"
-  ).length;
-  const tooFewObstacles = warnings.some(
-    (warning) => warning.type === "too-few-obstacles"
-  );
-  const closeObstacleCount = warnings.filter(
-    (warning) => warning.type === "close-obstacles"
-  ).length;
-
-  const parts: string[] = [];
-  if (unsupportedCount > 0) {
-    parts.push(
-      t("routeNumbering.generate.warnings.unsupportedShapes", {
-        count: unsupportedCount,
-      })
-    );
-  }
-  if (tooFewObstacles) {
-    parts.push(t("routeNumbering.generate.warnings.tooFewObstacles"));
-  }
-  if (closeObstacleCount > 0) {
-    parts.push(
-      t("routeNumbering.generate.warnings.closeObstacles", {
-        count: closeObstacleCount,
-      })
-    );
-  }
-
-  return parts.join(" ");
-}
+  useRouteSuggestion,
+  useSuggestionMetrics,
+} from "@/components/editor/RouteSuggestion";
+import { isNumberedObstacle } from "@/lib/track/obstacleNumbering";
+import type { Translate } from "@/lib/track/items/registry";
+import type { Shape, PolylineShape } from "@/lib/types";
+import { InspectorScrollBody } from "../layout";
+import { getShapeDisplayName } from "../list-panel";
 
 export function GenerateRaceLine({
-  design,
   shapes,
-  addShape,
-  removeShapes,
-  setSelection,
+  target,
 }: {
-  design: TrackDesign;
   shapes: Shape[];
-  addShape: (draft: ShapeDraft<PolylineShape>) => string;
-  removeShapes: (ids: string[]) => void;
-  setSelection: (ids: string[]) => void;
+  target?: PolylineShape;
 }) {
-  const t = useTranslations("inspector");
-
-  const generatedRaceLine = shapes.find(isGeneratedRaceLine) ?? null;
-  const hasGeneratedRaceLine = Boolean(generatedRaceLine);
-  function handleGenerateRaceLine() {
-    const { draft, report: genReport } = generateRaceLineDraft(design);
-    if (!draft) {
-      toast.error(t("routeNumbering.generate.errors.noObstacles"));
-      return;
-    }
-
-    if (generatedRaceLine) {
-      removeShapes([generatedRaceLine.id]);
-    }
-
-    const newId = addShape(draft);
-    setSelection([newId]);
-
-    const warningText = summarizeGeneratedRouteWarnings(genReport.warnings, t);
-    toast.success(
-      warningText
-        ? `${t("routeNumbering.generate.success")} ${warningText}`
-        : t("routeNumbering.generate.success")
-    );
-  }
-
+  const t = useTranslations("inspector.routeNumbering.generate");
+  const controls = useRouteSuggestion();
   if (!shapes.some(isNumberedObstacle)) return null;
-
   return (
     <InspectorActionButton
-      type="button"
       className="w-full"
-      onClick={handleGenerateRaceLine}
+      disabled={target?.locked}
+      onClick={() => controls?.start(target)}
     >
       <Sparkles />
-      {hasGeneratedRaceLine
-        ? t("routeNumbering.generate.regenerateButton")
-        : t("routeNumbering.generate.button")}
+      {t("suggest")}
     </InspectorActionButton>
+  );
+}
+
+function OrderRow({
+  id,
+  index,
+  name,
+  finish,
+  move,
+}: {
+  id: string;
+  index: number;
+  name: string;
+  finish: () => void;
+  move: (direction: number) => void;
+}) {
+  const t = useTranslations("inspector.routeNumbering.generate");
+  const drag = useDragControls();
+  const controls = useRouteSuggestion()!;
+  const label = index + 1 + " " + name;
+  const flip = t("flip", { name: label });
+  return (
+    <Reorder.Item
+      value={id}
+      dragListener={false}
+      dragControls={drag}
+      onDragEnd={finish}
+      className="bg-card border-border/40 relative flex items-center gap-2 border-b py-1 text-[13px]"
+    >
+      <button
+        className="text-muted-foreground hover:text-foreground grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-md active:cursor-grabbing"
+        aria-label={t("reorder", { name: label })}
+        data-vaul-no-drag=""
+        onPointerDown={(e) => drag.start(e)}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          e.preventDefault();
+          e.stopPropagation();
+          move(e.key === "ArrowUp" ? -1 : 1);
+        }}
+      >
+        <GripVertical className="size-4" />
+      </button>
+      <span className="bg-foreground text-background grid size-5 shrink-0 place-items-center rounded-full text-xs">
+        {index + 1}
+      </span>
+      <span className="flex-1 truncate">{name}</span>
+      <InspectorActionButton
+        size="icon"
+        className="aria-pressed:bg-brand-primary/15 aria-pressed:text-brand-primary size-9"
+        aria-label={flip}
+        title={flip}
+        aria-pressed={controls.preview?.flipped.has(id)}
+        onClick={() => controls.flip(id)}
+      >
+        <ArrowRightLeft />
+      </InspectorActionButton>
+    </Reorder.Item>
+  );
+}
+
+export function SuggestedRoutePanel({ mobile }: { mobile: boolean }) {
+  const controls = useRouteSuggestion()!;
+  const preview = controls.preview!;
+  const { report, design } = preview;
+  const t = useTranslations("inspector.routeNumbering.generate");
+  const labels = useTranslations("shapes") as unknown as Translate;
+  const metrics = useSuggestionMetrics(preview);
+  const original = report.supportedObstacleIds;
+  // Only reorder the rows during a drag. Regenerate once on drop.
+  const [dragging, setDragging] = useState<string[] | null>(null);
+  const pending = useRef<string[] | null>(null);
+  const close = report.warnings.filter(
+    (w) => w.type === "close-obstacles"
+  ).length;
+  const name = (id: string) =>
+    getShapeDisplayName(design.shapeById[id], labels);
+  function finish() {
+    const ids = pending.current;
+    pending.current = null;
+    setDragging(null);
+    if (ids?.some((id, i) => original[i] !== id)) controls.reorder(ids);
+  }
+  return (
+    <div className="flex h-full min-h-0 flex-1 flex-col">
+      <div className="border-border/60 space-y-3 border-b p-4">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <Sparkles className="text-brand-primary size-4" />
+          {t("title")}
+        </h2>
+        <div className="flex flex-wrap justify-between gap-2 text-xs font-medium tabular-nums">
+          <span>
+            {metrics.length}
+            <span className="text-muted-foreground block font-normal">
+              {t("length")}
+            </span>
+          </span>
+          <span>{metrics.count}</span>
+          <span>
+            {metrics.height}
+            <span className="text-muted-foreground block font-normal">
+              {t("height")}
+            </span>
+          </span>
+        </div>
+      </div>
+      <InspectorScrollBody mobileInline={mobile}>
+        <div className="p-3 text-xs">
+          <h3 className="text-muted-foreground mb-2 font-semibold">
+            {t("order")}
+          </h3>
+          <Reorder.Group
+            axis="y"
+            values={dragging ?? original}
+            onReorder={(ids: string[]) => {
+              pending.current = ids;
+              setDragging(ids);
+            }}
+          >
+            {(dragging ?? original).map((id, i) => (
+              <OrderRow
+                key={id}
+                id={id}
+                index={i}
+                name={name(id)}
+                finish={finish}
+                move={(delta) => {
+                  const j = i + delta;
+                  if (j < 0 || j >= original.length) return;
+                  const ids = [...original];
+                  [ids[i], ids[j]] = [ids[j], ids[i]];
+                  controls.reorder(ids);
+                }}
+              />
+            ))}
+          </Reorder.Group>
+          {report.unsupportedShapeIds.length > 0 && (
+            <section className="mt-4 space-y-2">
+              <h3 className="text-muted-foreground font-semibold">
+                {t("skipped")}
+              </h3>
+              {report.unsupportedShapeIds.map((id) => (
+                <div key={id} className="flex items-start gap-2">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-amber-400 font-bold text-black">
+                    !
+                  </span>
+                  <div>
+                    {name(id)}
+                    <p className="text-muted-foreground">
+                      {t(
+                        design.shapeById[id].kind === "startfinish"
+                          ? "pads"
+                          : "unsupported"
+                      )}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+          {original.length < 2 && (
+            <p className="mt-3">{t("warnings.tooFewObstacles")}</p>
+          )}
+          {close > 0 && (
+            <p className="mt-3">
+              {t("warnings.closeObstacles", { count: close })}
+            </p>
+          )}
+        </div>
+      </InspectorScrollBody>
+      {mobile && (
+        <InspectorActionButton
+          className="m-3 shrink-0"
+          onClick={controls.showMap}
+        >
+          <Map />
+          {t("map")}
+        </InspectorActionButton>
+      )}
+    </div>
   );
 }

@@ -109,7 +109,7 @@ describe("Inspector tab switching", () => {
     );
     const button = screen.getByRole("button", { name: "Continue" });
     expect(button.nextElementSibling).toBe(
-      screen.getByRole("button", { name: "Generate race line" })
+      screen.getByRole("button", { name: "Suggest a new route" })
     );
     fireEvent.click(button);
     expect(resume).toHaveBeenCalledWith(path);

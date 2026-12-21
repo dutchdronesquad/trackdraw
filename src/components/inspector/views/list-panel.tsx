@@ -78,7 +78,7 @@ export function ListPanel({
   );
 }
 
-function getShapeDisplayName(shape: Shape, t: Translate): string {
+export function getShapeDisplayName(shape: Shape, t: Translate): string {
   if (shape.name?.trim()) return shape.name.trim();
   const catalogId = getTrackElementCatalogIdentity(shape.meta)?.elementId;
   const entry = getTrackElementCatalogEntry(catalogId);

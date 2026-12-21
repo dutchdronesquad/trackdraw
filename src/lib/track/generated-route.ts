@@ -94,7 +94,8 @@ type SupportedRouteItem = {
 };
 
 export function generateRaceLineDraft(
-  design: TrackDesign
+  design: TrackDesign,
+  flipped: ReadonlySet<string> = new Set()
 ): GeneratedRouteResult {
   const warnings: GeneratedRouteWarning[] = [];
   const unsupportedShapeIds: string[] = [];
@@ -135,6 +136,7 @@ export function generateRaceLineDraft(
   }
 
   supportedItems.forEach((item, index) => {
+    const reverse = flipped.has(item.shape.id);
     if (item.traversal === "marker") {
       // A marker (e.g. a flag) isn't flown through, so route around it
       // instead of straight over its exact position. Which side to pass on
@@ -150,7 +152,8 @@ export function generateRaceLineDraft(
         : nextAnchor
           ? getBearingDeg(item.anchor, nextAnchor)
           : item.shape.rotation;
-      const offsetHeadingDeg = item.headingDeg ?? fallbackBearingDeg;
+      const offsetHeadingDeg =
+        (item.headingDeg ?? fallbackBearingDeg) + (reverse ? 180 : 0);
       const clearance = Math.max(1, item.approachDistance ?? 1);
 
       appendPoint(
@@ -160,17 +163,23 @@ export function generateRaceLineDraft(
       return;
     }
 
-    const headingDeg = item.headingDeg ?? item.shape.rotation;
+    const headingDeg =
+      (item.headingDeg ?? item.shape.rotation) + (reverse ? 180 : 0);
     const approachDistance = Math.max(1, item.approachDistance ?? 2);
 
-    if (index === 0) {
+    // An interior gate normally contributes only its centre. Pin both sides
+    // of an explicit reversal so the curve actually traverses it backwards.
+    if (reverse || index === 0) {
       appendPoint(
         points,
         pointAlongHeading(item.anchor, headingDeg, -approachDistance)
       );
     }
     appendPoint(points, item.anchor);
-    if (index === supportedItems.length - 1 && supportedItems.length > 1) {
+    if (
+      reverse ||
+      (index === supportedItems.length - 1 && supportedItems.length > 1)
+    ) {
       appendPoint(
         points,
         pointAlongHeading(item.anchor, headingDeg, approachDistance)
