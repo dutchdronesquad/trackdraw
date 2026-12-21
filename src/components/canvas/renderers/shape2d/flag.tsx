@@ -47,13 +47,13 @@ export function renderFlag(shape: FlagShape, selected: boolean, ppm: number) {
           ctx.fillStrokeShape(shapeNode);
         }}
         fill={color}
-        opacity={0.8}
+        opacity={shape.meta?.notOnRoute === true ? 0.42 : 0.8}
       />
       <Circle radius={mastRadius} fill={color} />
       <Circle
         radius={Math.max(1.5, mastRadius * 0.38)}
         fill="#ffffff"
-        opacity={0.78}
+        opacity={shape.meta?.notOnRoute === true ? 0.45 : 0.78}
       />
     </>
   );

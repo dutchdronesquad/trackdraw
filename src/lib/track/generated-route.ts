@@ -103,7 +103,11 @@ export function generateRaceLineDraft(
   const supportedItems: SupportedRouteItem[] = [];
 
   for (const shape of orderedShapes) {
-    if (shape.kind === "polyline") continue;
+    if (
+      shape.kind === "polyline" ||
+      (shape.kind === "flag" && shape.meta?.notOnRoute === true)
+    )
+      continue;
 
     const profile = getGeneratedRouteProfile(shape);
     if (

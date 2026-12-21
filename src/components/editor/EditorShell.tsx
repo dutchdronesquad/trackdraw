@@ -1,3 +1,4 @@
+import { TrackCheckProvider } from "./TrackCheck";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
@@ -674,7 +675,14 @@ export default function EditorShell({
   );
 
   return (
-    <>
+    <TrackCheckProvider
+      enabled={!readOnly}
+      draw={drawInspectorLine}
+      mobile={isMobile}
+      canvas={canvasRef}
+      preview={preview3DRef}
+      setSheet={setMobileInspectorOpen}
+    >
       {!readOnly && (
         <CatalogDialog
           open={catalogOpen}
@@ -1222,6 +1230,6 @@ export default function EditorShell({
 
         {developerModeEnabled ? <PerformanceHud /> : null}
       </div>
-    </>
+    </TrackCheckProvider>
   );
 }

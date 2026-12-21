@@ -1,3 +1,5 @@
+import { useTrackCheck } from "@/components/editor/TrackCheck";
+import { CheckStrip } from "@/components/inspector/TrackCheckPanel";
 import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { useCallback, useEffect, useState } from "react";
@@ -482,8 +484,10 @@ export function EditorMobilePanels({
     }
     onSelectTool("select");
   };
+  const check = useTrackCheck();
+  const count = check?.report?.issues.length ?? 0;
   const showQuickAdjustOverlayVisible =
-    showQuickAdjustOverlay && singleSelectionCanQuickAdjust;
+    !check?.current && showQuickAdjustOverlay && singleSelectionCanQuickAdjust;
   return (
     <>
       {!readOnly && !mobileFlyModeActive && (
@@ -538,7 +542,14 @@ export function EditorMobilePanels({
               onClick={openInspectorDrawer}
               className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white landscape:gap-0.5 landscape:px-1.5 landscape:py-1.5"
             >
-              <SlidersHorizontal className="size-3.5" />
+              <span className="relative">
+                <SlidersHorizontal className="size-3.5" />
+                {count > 0 && (
+                  <span className="absolute -top-1 left-3 rounded-full bg-amber-400 px-1 text-[10px] leading-4 text-slate-950">
+                    {count}
+                  </span>
+                )}
+              </span>
               <span className="max-w-full truncate">{t("nav.inspect")}</span>
             </button>
             <button
@@ -595,6 +606,11 @@ export function EditorMobilePanels({
         </div>
       )}
 
+      {check?.current && !mobileInspectorOpen && !mobileFlyModeActive && (
+        <div className="bg-card fixed inset-x-3 bottom-[calc(5.15rem+env(safe-area-inset-bottom))] z-30 rounded-xl shadow-lg lg:hidden">
+          <CheckStrip />
+        </div>
+      )}
       {showQuickAdjustOverlayVisible && (
         <div
           className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
