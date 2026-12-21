@@ -42,7 +42,8 @@ export function getFpvCameraPose(
   previousBankAngle = 0,
   delta = 1 / 60,
   options?: Partial<FpvSettings>,
-  sampleUp?: (t: number) => THREE.Vector3
+  sampleUp?: (t: number) => THREE.Vector3,
+  airborne = 1
 ) {
   const settings = normalizeFpvSettings(options);
   const pos = samplePoint(t);
@@ -83,10 +84,15 @@ export function getFpvCameraPose(
   );
   const tangentOffset =
     tangent.lengthSq() > 1e-6
-      ? tangent.normalize().multiplyScalar(FPV_CAMERA_SETTINGS.cameraBackOffset)
+      ? tangent
+          .normalize()
+          .multiplyScalar(FPV_CAMERA_SETTINGS.cameraBackOffset * airborne)
       : new THREE.Vector3();
   const position = pos.sub(tangentOffset);
   position.y += FPV_CAMERA_SETTINGS.cameraHeightAbovePath;
+  // Start just above the 8 cm pads, then blend into the normal chase pose.
+  if (airborne < 1)
+    position.y = THREE.MathUtils.lerp(0.16, position.y, airborne);
   lookTarget.y += FPV_CAMERA_SETTINGS.lookTargetHeightAbovePath;
 
   // Transported up avoids the world-up singularity in vertical maneuvers.
@@ -197,5 +203,42 @@ export function createFpvFlightPath(path: PolylineShape) {
       .lerp(ups[index + 1], u - index)
       .normalize();
   };
-  return { ...derived, curve, lap, length, closed, samplePoint, sampleUp };
+  // Accelerate from rest over the first few metres. The extra time is
+  // shared by playback, scrubbing and video without stretching the lap.
+  const ramp = branch ? Math.min(3.5, branch.distanceToGate * 0.45) : 0;
+  const playbackLength = length + ramp;
+  const poseAt = (
+    progress: number,
+    bank: number,
+    delta: number,
+    settings: FpvSettings
+  ) => {
+    const elapsed = progress * playbackLength;
+    const distance =
+      elapsed < 2 * ramp && ramp > 0
+        ? (elapsed * elapsed) / (4 * ramp)
+        : elapsed - ramp;
+    const lift =
+      ramp > 0 ? THREE.MathUtils.smoothstep(elapsed, 0, 2 * ramp) : 1;
+    return getFpvCameraPose(
+      samplePoint,
+      ramp ? distance / length : progress,
+      bank,
+      delta,
+      settings,
+      sampleUp,
+      lift
+    );
+  };
+  return {
+    ...derived,
+    curve,
+    lap,
+    length,
+    playbackLength,
+    poseAt,
+    closed,
+    samplePoint,
+    sampleUp,
+  };
 }

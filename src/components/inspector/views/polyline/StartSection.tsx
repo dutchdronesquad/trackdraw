@@ -4,7 +4,12 @@ import { Flag, Play, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MeasurementNum } from "@/components/inspector/shared";
 import { useEditor } from "@/store/editor";
-import { getLeadIn, startGateOffer, withLeadIn } from "@/lib/track/lead-in";
+import {
+  setLeadInOffset,
+  getLeadIn,
+  startGateOffer,
+  withLeadIn,
+} from "@/lib/track/lead-in";
 import {
   formatMeasurement,
   type MeasurementUnitSystem,
@@ -122,6 +127,26 @@ export function StartSection({
       {offer && <SetStart line={line} offer={offer} />}
       {branch && !line.locked && (
         <>
+          <div className="flex items-center justify-between gap-1">
+            <span>{t("joinBeforeGate")}</span>
+            <div className="w-16">
+              <MeasurementNum
+                unitSystem={unitSystem}
+                ariaLabel={t("joinBeforeGate")}
+                valueMeters={Math.min(
+                  branch.maxOffset,
+                  line.leadIn?.joinBeforeGate ?? 0
+                )}
+                minMeters={0}
+                maxMeters={branch.maxOffset}
+                onChange={(offset) =>
+                  useEditor.getState().updateShape(line.id, {
+                    leadIn: setLeadInOffset(line, offset),
+                  })
+                }
+              />
+            </div>
+          </div>
           {branch.points.slice(1, -1).map((point, i) => (
             <div key={i} className="flex items-center gap-1">
               <span className="mr-auto">

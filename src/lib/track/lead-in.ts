@@ -115,13 +115,16 @@ function lapPoints(line: PolylineShape, { gate, pad, throughPads }: Offer) {
 
 // Walk back from the gate along the rendered lap, skipping repeated closing
 // points. The approach is shared by the dashed branch and the camera.
-function incoming(line: PolylineShape, pad: Point) {
+function incoming(
+  line: PolylineShape,
+  offset = line.leadIn?.joinBeforeGate ?? 0
+) {
   const { smoothSegmentPoints: legs, totalLength2D } =
     getPolyline2DDerived(line);
   const gate = legs[0]?.[0];
   if (!gate) return null;
-  let remaining = Math.min(2, distance2D(pad, gate) * 0.3, totalLength2D / 4);
-  if (remaining < 0.001) return null;
+  const maxOffset = totalLength2D / 4;
+  let remaining = Math.min(maxOffset, Math.max(0, offset));
   const approach = [gate];
   for (let i = legs.length - 1; i >= 0; i--) {
     const row = legs[i];
@@ -133,8 +136,9 @@ function incoming(line: PolylineShape, pad: Point) {
       if (len >= remaining)
         return {
           gate,
-          approach: approach.reverse(),
-          join: mix(a, b, remaining / len),
+          maxOffset,
+          approach: remaining === 0 ? [] : approach.reverse(),
+          join: remaining === 0 ? gate : mix(a, b, remaining / len),
           tangent: { x: (a.x - b.x) / len, y: (a.y - b.y) / len },
         };
       approach.push(b);
@@ -152,8 +156,8 @@ export function withLeadIn(
   if (!points) return null;
   const { pad, gate } = offer;
   const start = { x: pad.x, y: pad.y, z: 0 };
-  const approach = incoming({ ...line, points }, start);
-  if (!approach) return null;
+  const approach = incoming({ ...line, points }, 0);
+  if (!approach || distance2D(start, approach.gate) < 0.001) return null;
   const { join } = approach;
   return {
     points,
@@ -162,12 +166,24 @@ export function withLeadIn(
   };
 }
 
+export function setLeadInOffset(line: PolylineShape, offset: number) {
+  const approach = incoming(line, offset);
+  if (!line.leadIn || !approach) return;
+  const points = [...line.leadIn.points.slice(0, -1), approach.join];
+  return {
+    ...line.leadIn,
+    points,
+    joinBeforeGate:
+      Math.min(approach.maxOffset, Math.max(0, offset)) || undefined,
+  };
+}
+
 // Commit the derived endpoint for JSON consumers too. Live dragging only
 // needs the computed join and leaves the saved controls alone.
 export function syncLeadInJoin(line: Shape | undefined) {
   if (line?.kind !== "polyline" || !line.leadIn) return;
   const points = line.leadIn.points;
-  const approach = incoming(line, points[0]);
+  const approach = incoming(line);
   if (approach) points[points.length - 1] = approach.join;
 }
 
@@ -176,7 +192,7 @@ export function syncLeadInJoin(line: Shape | undefined) {
 export function getLeadIn(line: PolylineShape) {
   const controls = line.leadIn?.points;
   if (!line.closed || !controls || controls.length < 2) return null;
-  const approach = incoming(line, controls[0]);
+  const approach = incoming(line);
   if (!approach) return null;
   const { gate, join, tangent } = approach;
   const points = [...controls.slice(0, -1), join];
@@ -222,6 +238,7 @@ export function getLeadIn(line: PolylineShape) {
     previous = p;
   }
   return {
+    maxOffset: approach.maxOffset,
     distanceToGate,
     samples,
     midpoints,

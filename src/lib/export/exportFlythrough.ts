@@ -16,7 +16,6 @@ import type { FlythroughProgress, FlythroughTheme } from "@/lib/export/shared";
 import {
   FPV_PATH_HEIGHT_OFFSET,
   createFpvFlightPath,
-  getFpvCameraPose,
 } from "@/lib/track/fpvCamera";
 import {
   normalizeFpvSettings,
@@ -540,7 +539,7 @@ export function exportFlythrough(
       if (document.body.contains(canvas)) document.body.removeChild(canvas);
     };
 
-    const loopDurationS = curveResult.length / settings.speedMps;
+    const loopDurationS = curveResult.playbackLength / settings.speedMps;
     const totalFrames = Math.max(1, Math.ceil(loopDurationS * FPS));
     const reportProgress = (encodedFrames: number) => {
       onProgress?.({
@@ -552,23 +551,16 @@ export function exportFlythrough(
     };
 
     let bankAngle = 0;
-    const { samplePoint, sampleUp } = curveResult;
+
     const tickCamera = (time: number, delta: number) => {
       const progress = advanceFpvProgress(
         0,
         time,
-        curveResult.length,
+        curveResult.playbackLength,
         settings.speedMps,
         closed
       );
-      const pose = getFpvCameraPose(
-        samplePoint,
-        progress,
-        bankAngle,
-        delta,
-        settings,
-        sampleUp
-      );
+      const pose = curveResult.poseAt(progress, bankAngle, delta, settings);
       bankAngle = pose.bankAngle;
       camera.position.copy(pose.position);
       if (!outdoor) skySphere.position.copy(pose.position);

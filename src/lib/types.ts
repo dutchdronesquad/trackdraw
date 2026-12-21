@@ -136,7 +136,7 @@ export interface PolylinePoint {
 
 export interface PolylineShape extends BaseShape {
   startFinishId?: UUID;
-  leadIn?: { points: PolylinePoint[]; padsId?: UUID };
+  leadIn?: { points: PolylinePoint[]; padsId?: UUID; joinBeforeGate?: number };
   kind: "polyline";
   points: PolylinePoint[];
   closed?: boolean;

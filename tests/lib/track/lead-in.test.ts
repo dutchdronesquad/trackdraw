@@ -1,5 +1,11 @@
 import { afterEach, it, expect, vi } from "vitest";
-import { getLeadIn, startGateOffer, withLeadIn } from "@/lib/track/lead-in";
+import { DEFAULT_FPV_SETTINGS } from "@/lib/track/fpv-settings";
+import {
+  setLeadInOffset,
+  getLeadIn,
+  startGateOffer,
+  withLeadIn,
+} from "@/lib/track/lead-in";
 import { getRaceLineProfile } from "@/lib/track/race-line-profile";
 import {
   createDefaultDesign,
@@ -57,7 +63,8 @@ function setup(legacy = false) {
 
 it("joins the lap tangentially with eased heights and keeps lap distance and numbering independent", () => {
   const { design, line, linked } = setup();
-  const b = getLeadIn(linked)!;
+  expect(getLeadIn(linked)!.join).toEqual(getLeadIn(linked)!.gate);
+  const b = getLeadIn({ ...linked, leadIn: setLeadInOffset(linked, 2) })!;
   expect(b.points[0]).toEqual({ x: 1, y: 5, z: 0 });
   expect(b.samples[1].z).toBeLessThan(0.01);
   expect(b.distanceToGate - b.length).toBeCloseTo(2);
@@ -99,7 +106,10 @@ it("flies from the pads through the gate and then one full lap, stopping at that
   expect(
     fpv.curve.points.slice(gateIndex, gateIndex + lap.curve.points.length)
   ).toEqual(lap.curve.points);
-  expect(fpv.length).toBeGreaterThan(lap.length + getLeadIn(linked)!.length);
+  // The FPV spline and the rendered line use different sampling densities.
+  expect(
+    Math.abs(fpv.length - lap.length - getLeadIn(linked)!.distanceToGate)
+  ).toBeLessThan(0.15);
 });
 it("keeps legacy layouts unchanged until conversion and separates the pads from the lap", () => {
   const { design, line, linked, offer, pad } = setup(true);
@@ -116,6 +126,7 @@ it("keeps legacy layouts unchanged until conversion and separates the pads from 
 });
 it("round-trips an edited lead-in for files and shares, ignoring malformed references", () => {
   const { design, linked } = setup();
+  linked.leadIn = setLeadInOffset(linked, 1.5);
   linked.leadIn!.points[1].z = 1.6;
   design.shapeById.lap = linked;
   for (const serialize of [serializeDesign, serializeDesignForShare]) {
@@ -170,10 +181,30 @@ it("retains the gate when reversing and updates the join without changing manual
   design.shapeById.lap = linked;
   const editor = resetEditorStore();
   editor.replaceDesign(design);
+  editor.updateShape("lap", { leadIn: setLeadInOffset(linked, 2) });
   editor.reversePolylinePoints("lap");
   const line = useEditor.getState().track.design.shapeById.lap as PolylineShape;
   expect(line.points[0]).toEqual(linked.points[0]);
   expect(line.leadIn!.points[1]).toEqual(linked.leadIn!.points[1]);
   expect(line.leadIn!.points.at(-1)).not.toEqual(linked.leadIn!.points.at(-1));
   expect(line.leadIn!.points.at(-1)).toEqual(getLeadIn(line)!.join);
+});
+
+it("takes off from rest on a flat route and rejoins the normal camera height before the gate", () => {
+  const { linked } = setup();
+  linked.points = linked.points.map((p) => ({ ...p, z: 0 }));
+  linked.leadIn!.points[1].z = 0;
+  const fpv = createFpvFlightPath(linked)!;
+  const at = (seconds: number) =>
+    fpv.poseAt(
+      (seconds * 7) / fpv.playbackLength,
+      0,
+      1 / 60,
+      DEFAULT_FPV_SETTINGS
+    ).position;
+  expect(at(0).toArray()).toEqual([1, 0.16, 5]);
+  expect(at(0.5).y).toBeCloseTo(0.605);
+  expect(at(1).y).toBeCloseTo(1.05);
+  expect(at(0.25).distanceTo(at(0))).toBeLessThan(at(1).distanceTo(at(0.75)));
+  expect(fpv.playbackLength - fpv.length).toBeCloseTo(3.5);
 });

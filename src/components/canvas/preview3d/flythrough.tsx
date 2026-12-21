@@ -7,7 +7,7 @@ import {
   useRef,
 } from "react";
 import * as THREE from "three";
-import { createFpvFlightPath, getFpvCameraPose } from "@/lib/track/fpvCamera";
+import { createFpvFlightPath } from "@/lib/track/fpvCamera";
 import { advanceFpvProgress, type FpvSettings } from "@/lib/track/fpv-settings";
 import type { PolylineShape, Shape } from "@/lib/types";
 import { useFlythroughPlayback } from "@/store/flythrough-playback";
@@ -72,13 +72,11 @@ export function DroneCamera({
   const applyPose = useCallback(
     (delta: number) => {
       if (!flightPath) return;
-      const pose = getFpvCameraPose(
-        flightPath.samplePoint,
+      const pose = flightPath.poseAt(
         progress.current,
         bank.current,
         delta,
-        settings,
-        flightPath.sampleUp
+        settings
       );
       bank.current = pose.bankAngle;
       camera.position.copy(pose.position);
@@ -91,7 +89,7 @@ export function DroneCamera({
 
   const durationSeconds =
     flightPath && settings.speedMps > 0
-      ? flightPath.length / settings.speedMps
+      ? flightPath.playbackLength / settings.speedMps
       : null;
   const publish = useCallback(() => {
     sincePublish.current = 0;
@@ -139,7 +137,7 @@ export function DroneCamera({
     progress.current = advanceFpvProgress(
       progress.current,
       delta,
-      flightPath.length,
+      flightPath.playbackLength,
       settings.speedMps,
       flightPath.closed
     );

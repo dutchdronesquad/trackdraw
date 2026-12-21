@@ -148,6 +148,7 @@
     "start": "Start",
     "startPads": "Start pads",
     "lap": "Lap",
+    "joinBeforeGate": "Join before gate",
     "approachHeight": "Lead-in height {index}",
     "addApproachPoint": "Add lead-in point",
     "removeApproachPoint": "Remove lead-in point {index}",
