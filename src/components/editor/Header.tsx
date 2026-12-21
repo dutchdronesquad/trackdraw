@@ -255,7 +255,7 @@ export default function Header({
           {!readOnly && <DesktopProjectTitle {...projectTitleProps} />}
           {/* Undo/Redo — hidden on mobile */}
           {!readOnly && (
-            <div className="hidden items-center gap-1 sm:flex">
+            <div className="hidden shrink-0 items-center gap-1 sm:flex lg:ml-auto">
               <Tooltip>
                 <TooltipTrigger
                   className={cn(
@@ -296,6 +296,10 @@ export default function Header({
                   </span>
                 </TooltipContent>
               </Tooltip>
+              <span
+                aria-hidden="true"
+                className="bg-border ml-1 hidden h-4 w-px lg:block"
+              />
             </div>
           )}
         </div>
@@ -329,7 +333,7 @@ export default function Header({
           )}
         </div>
 
-        <div className="ml-auto flex h-full shrink-0 items-center gap-1 lg:flex-1 lg:justify-end">
+        <div className="ml-auto flex h-full shrink-0 items-center gap-1">
           {readOnly && (
             <>
               <span className="hidden shrink-0 items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[11px] font-medium text-sky-400 sm:flex">
