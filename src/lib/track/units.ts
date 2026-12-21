@@ -131,3 +131,11 @@ export function parseMeasurementInput(
 
   return fallbackUnitSystem === "imperial" ? feetToMeters(amount) : amount;
 }
+
+export function formatHandleElevation(
+  meters: number,
+  unitSystem: MeasurementUnitSystem
+) {
+  const value = formatMeasurementInputValue(meters, unitSystem);
+  return `${value.includes(".") ? value : value + ".0"} ${unitSystem === "metric" ? "m" : "ft"}`;
+}

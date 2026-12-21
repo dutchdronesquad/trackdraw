@@ -1,4 +1,7 @@
 {
+  "rotationHandle": {
+    "shiftKey": "Shift"
+  },
   "raceLinePoint": {
     "changes": "{count, plural, one {# route warning} other {# route warnings}}",
     "mixed": "Route warnings",

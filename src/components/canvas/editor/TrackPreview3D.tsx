@@ -56,11 +56,7 @@ import {
 } from "@/lib/track/elements/catalog";
 import { px2m } from "@/lib/track/units";
 import { has3dRotateHandle } from "@/lib/track/items/registry";
-import {
-  getDiveGateVisualSpec,
-  getTowerElevationMax,
-  getTowerElevationMin,
-} from "@/lib/track/elements/visual";
+import { getDiveGateVisualSpec } from "@/lib/track/elements/visual";
 import { useEditor } from "@/store/editor";
 import {
   useSessionActions,
@@ -74,12 +70,10 @@ import {
   useCatalogTextureWarmup,
 } from "@/components/canvas/preview3d/shared-scene";
 import {
-  DiveGateElevationHandle3D,
+  ObstacleElevationHandle3D,
   DiveGateTiltHandle3D,
   GateRotateHandle3D,
-  LadderElevationHandle3D,
   PolylineElevationHandles3D,
-  TowerElevationHandle3D,
 } from "@/components/canvas/editor/edit-scene-content";
 import {
   CameraFramingOverlay,
@@ -490,7 +484,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       ladderElevationDragValueRef,
       previewPolyline,
       rotationDrag,
-      rotationDragValueRef,
       tiltDrag,
       tiltDragValueRef,
       towerElevationDrag,
@@ -737,7 +730,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                 return null;
               }
               return (
-                <LadderElevationHandle3D
+                <ObstacleElevationHandle3D
                   key={`ladder-elevation-${shape.id}`}
                   shape={shape}
                   onDragStart={(event) =>
@@ -749,7 +742,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={ladderElevationDrag?.shapeId === shape.id}
                   isMobile={isMobile}
-                  elevationOverrideRef={ladderElevationDragValueRef}
+                  dark={theme === "dark"}
+                  hideLabel={mobileLayout}
                 />
               );
             })}
@@ -774,7 +768,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                 return null;
               }
               return (
-                <TowerElevationHandle3D
+                <ObstacleElevationHandle3D
                   key={`tower-elevation-${shape.id}`}
                   shape={shape}
                   onDragStart={(event) =>
@@ -786,9 +780,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={towerElevationDrag?.shapeId === shape.id}
                   isMobile={isMobile}
-                  elevationOverrideRef={towerElevationDragValueRef}
-                  elevationMin={getTowerElevationMin(shape)}
-                  elevationMax={getTowerElevationMax(shape)}
+                  dark={theme === "dark"}
+                  hideLabel={mobileLayout}
                 />
               );
             })}
@@ -809,7 +802,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   ? visual.variant
                   : "generic";
               return (
-                <DiveGateElevationHandle3D
+                <ObstacleElevationHandle3D
                   key={`divegate-elevation-${shape.id}`}
                   shape={shape}
                   onDragStart={(event) =>
@@ -824,7 +817,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={diveGateElevationDrag?.shapeId === shape.id}
                   isMobile={isMobile}
-                  elevationOverrideRef={diveGateElevationDragValueRef}
+                  dark={theme === "dark"}
+                  hideLabel={mobileLayout}
                 />
               );
             })}
@@ -852,7 +846,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={rotationDrag?.shapeId === shape.id}
                   isMobile={isMobile}
-                  rotationOverrideRef={rotationDragValueRef}
+                  dark={theme === "dark"}
+                  hideLabel={mobileLayout}
                 />
               );
             })}
@@ -876,7 +871,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                   }
                   isDragging={tiltDrag?.shapeId === shape.id}
                   isMobile={isMobile}
-                  tiltOverrideRef={tiltDragValueRef}
+                  dark={theme === "dark"}
+                  hideLabel={mobileLayout}
                 />
               );
             })}

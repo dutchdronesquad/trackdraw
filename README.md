@@ -49,6 +49,7 @@
 TrackDraw keeps the full race-planning workflow in one design:
 
 - **Design on the real venue.** Work at real-world scale in Metric or Imperial units, place MultiGP-style or custom obstacles, and align the layout with a satellite map when needed.
+- **Adjust obstacles in 3D.** Drag the compass in 15° steps or hold Shift for fine rotation. Use the purple height control and orange tilt arc where available. On phones, the bottom bar shows the value while you drag.
 - **Edit and preview side by side.** On wide workspaces, edit in 2D and 3D side by side. Rotations appear in both views during the drag, and the 3D view follows track items as you move them in 2D. Drag the divider or choose a preset from the layout menu. Double-click the divider to center it.
 - **Frame the course in 3D.** Studio and shared previews open on the course. Use **Fit course** to return to the overview, or select an item and use **Focus item** for a closer look.
 - **Present your track outdoors.** Open **View** in the 3D view and switch from the design grid to a daylight field, in Studio or a shared link. Opaque 3D images and fly-throughs can use the same surroundings.

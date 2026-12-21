@@ -152,10 +152,9 @@ vi.mock("@/components/canvas/preview3d/shared-scene", () => ({
 }));
 
 vi.mock("@/components/canvas/editor/edit-scene-content", () => ({
-  DiveGateElevationHandle3D: () => null,
+  ObstacleElevationHandle3D: () => null,
   DiveGateTiltHandle3D: () => null,
-  GateRotateHandle3D: () => null,
-  LadderElevationHandle3D: () => null,
+  GateRotateHandle3D: () => <div data-testid="compass" />,
   PolylineElevationHandles3D: ({ path }: { path: PolylineShape }) => (
     <div data-path-id={path.id} data-testid="polyline-elevation-handles" />
   ),
@@ -232,6 +231,18 @@ describe("TrackPreview3D editor interactions", () => {
     useEditor.getState().newProject();
     useEditor.getState().clearHistory();
   });
+
+  it.each([true, false])(
+    "shows the compass only on editable gates (locked=%s)",
+    (locked) => {
+      const state = useEditor.getState();
+      state.replaceDesign(createPreviewDesign(false));
+      state.updateShape("gate-1", { locked });
+      state.setSelection(["gate-1"]);
+      render(<TrackPreview3D />);
+      expect(Boolean(screen.queryByTestId("compass"))).toBe(!locked);
+    }
+  );
 
   it("keeps a locked selected route selected without waypoint elevation controls", () => {
     const state = useEditor.getState();

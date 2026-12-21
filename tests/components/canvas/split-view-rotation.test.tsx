@@ -5,6 +5,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { useTrackPreview3DInteractions } from "@/components/canvas/editor/useTrackPreview3DInteractions";
+import { useHandleReading } from "@/store/handle-reading";
 import { useEditor } from "@/store/editor";
 import {
   expectPastStatesCount,
@@ -18,9 +19,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it.each(["mouseup", "blur"] as const)(
-  "shares the 3D rotation before release and clears it on %s",
-  (endEvent) => {
+it.each([
+  ["mouseup", false, 50, -90],
+  ["blur", false, 50, -90],
+  ["mouseup", false, 54, -75],
+  ["mouseup", true, 54, -81],
+] as const)(
+  "shares the 3D rotation before release and clears it on %s (Shift %s, y %i)",
+  (endEvent, shiftKey, clientY, expected) => {
     const editor = resetEditorStore();
     const id = editor.addShape(gateDraft({ x: 0, y: 0 }));
     editor.clearHistory();
@@ -65,13 +71,36 @@ it.each(["mouseup", "blur"] as const)(
       .mockReturnValue(1);
     act(() => {
       window.dispatchEvent(
-        new MouseEvent("mousemove", { clientX: 75, clientY: 50 })
+        new MouseEvent("mousemove", { clientX: 75, clientY, shiftKey })
       );
       expect(requestFrame).toHaveBeenCalledOnce();
       requestFrame.mock.calls[0][0](0);
     });
 
-    expect(useEditor.getState().ui.liveShapePatches[id]?.rotation).toBe(-90);
+    expect(useEditor.getState().ui.liveShapePatches[id]?.rotation).toBe(
+      expected
+    );
+    expect(useHandleReading.getState()?.value).toBe(expected);
+    if (!shiftKey && clientY === 54) {
+      // Switch precision while the pointer stays at the same position.
+      act(() => {
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Shift", shiftKey: true })
+        );
+      });
+      expect(useHandleReading.getState()).toMatchObject({
+        fine: true,
+        value: -81,
+      });
+      expect(useEditor.getState().ui.liveShapePatches[id]?.rotation).toBe(-81);
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+      });
+      expect(useHandleReading.getState()).toMatchObject({
+        fine: false,
+        value: expected,
+      });
+    }
     expect(useEditor.getState().track.design).toBe(design);
     expectPastStatesCount(0);
 
@@ -80,10 +109,11 @@ it.each(["mouseup", "blur"] as const)(
     });
 
     const state = useEditor.getState();
+    expect(useHandleReading.getState()).toBeNull();
     expect(state.ui.liveShapePatches[id]).toBeUndefined();
     expect(state.session.interactionSessionDepth).toBe(0);
     expect(state.track.design.shapeById[id]?.rotation).toBe(
-      endEvent === "mouseup" ? -90 : 0
+      endEvent === "mouseup" ? expected : 0
     );
     expectPastStatesCount(endEvent === "mouseup" ? 1 : 0);
   }
