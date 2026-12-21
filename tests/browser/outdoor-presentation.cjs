@@ -107,7 +107,7 @@ async function sample() {
 const screenshot = () => canvasNode().toDataURL("image/png");
 async function png(quality) {
   const design = createPresentationCourse();
-  return renderTrack3dPng(design, "dark", camera, false, quality, usePresentationStore.getState().outdoorGrid);
+  return renderTrack3dPng(design, "dark", camera, false, {quality, outdoorGrid:usePresentationStore.getState().outdoorGrid,hall:false});
 }
 function movie(quality) {
   const design = createPresentationCourse();
@@ -116,7 +116,7 @@ function movie(quality) {
   design.shapeById["race-line"].points = [
     {x:23,y:44,z:0.65},{x:23,y:33,z:0.65},{x:26,y:26,z:1.25},
   ];
-  return exportFlythrough(design, "outdoor-preview.webm", "dark", undefined, undefined, quality, usePresentationStore.getState().outdoorGrid);
+  return exportFlythrough(design, "outdoor-preview.webm", "dark", undefined, undefined, {quality, outdoorGrid:usePresentationStore.getState().outdoorGrid,hall:false});
 }
 function snapshotId() {
   return toViewerDesignSnapshot(useEditor.getState().track.design).snapshotId;

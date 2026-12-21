@@ -1,3 +1,4 @@
+import { attachScenery, type SceneryOptions } from "@/lib/track/scenery";
 import { getLeadIn } from "@/lib/track/lead-in";
 import { createLeadIn3D } from "@/lib/track/lead-in-3d";
 import { colorRaceLineTube } from "@/lib/track/race-line-color-3d";
@@ -19,10 +20,7 @@ import {
   normalizeFpvSettings,
   type FpvSettings,
 } from "@/lib/track/fpv-settings";
-import {
-  createOutdoorPresentation,
-  type OutdoorQuality,
-} from "@/lib/track/outdoor-presentation";
+
 import type { PolylineShape, Shape, TrackDesign } from "@/lib/types";
 
 const BITRATE = 8_000_000;
@@ -390,10 +388,14 @@ export function exportFlythrough(
   themeName: FlythroughTheme,
   onProgress?: (progress: FlythroughProgress) => void,
   options?: Partial<FpvSettings>,
-  outdoorQuality: OutdoorQuality | null = null,
-  outdoorGrid = false,
+  scenery?: SceneryOptions,
   seamless = false
 ): Promise<void> {
+  const {
+    quality: sceneryQuality = null,
+    hall = false,
+    outdoorGrid = false,
+  } = scenery ?? {};
   return new Promise((resolve, reject) => {
     const shapes = getOrderedShapes(design);
     const polyline = shapes.find(
@@ -455,12 +457,14 @@ export function exportFlythrough(
       })
     );
     skySphere.renderOrder = -1;
-    let outdoor: ReturnType<typeof createOutdoorPresentation> | undefined;
-    if (outdoorQuality) {
+    let scenery: ReturnType<typeof attachScenery> | undefined;
+    if (sceneryQuality) {
       try {
-        outdoor = createOutdoorPresentation(
+        scenery = attachScenery(
+          scene,
           design.field,
-          outdoorQuality,
+          sceneryQuality,
+          hall,
           outdoorGrid
         );
       } catch {
@@ -471,16 +475,14 @@ export function exportFlythrough(
       settings.fov,
       WIDTH / HEIGHT,
       0.1,
-      Math.max(500, outdoor ? outdoor.fog.far + 1 : 0)
+      Math.max(500, scenery ? scenery.fog.far + 1 : 0)
     );
     const ownedTextures = new Set<THREE.Texture>();
-    if (outdoor) {
-      scene.fog = outdoor.fog;
-      scene.add(outdoor.group);
+    if (scenery) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.shadowMap.enabled = outdoorQuality === "full";
+      renderer.shadowMap.enabled = sceneryQuality === "full";
       renderer.shadowMap.type = THREE.PCFShadowMap;
-      // The course and daylight stay fixed for every frame of the recording.
+      // The course and lighting stay fixed for every frame of the recording.
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = true;
       skySphere.geometry.dispose();
@@ -530,7 +532,7 @@ export function exportFlythrough(
         scene.remove(flag.group);
         flag.dispose();
       }
-      outdoor?.dispose();
+      scenery?.dispose();
       disposeFlythroughSceneResources(scene, ownedTextures);
       renderer.dispose();
       if (document.body.contains(canvas)) document.body.removeChild(canvas);
@@ -553,7 +555,7 @@ export function exportFlythrough(
 
     const tickCamera = (pose: ReturnType<typeof sample>) => {
       camera.position.copy(pose.position);
-      if (!outdoor) skySphere.position.copy(pose.position);
+      if (!scenery) skySphere.position.copy(pose.position);
       camera.up.copy(pose.up);
       camera.lookAt(pose.lookTarget);
       camera.rotateZ(pose.bankAngle);
@@ -572,7 +574,7 @@ export function exportFlythrough(
       try {
         await addFlythroughShapes(scene, shapes, flags);
 
-        const wmTex = outdoor ? null : await loadWatermarkTexture(isDark);
+        const wmTex = scenery ? null : await loadWatermarkTexture(isDark);
         if (wmTex) {
           ownedTextures.add(wmTex);
           const aspect = wmTex.image.width / wmTex.image.height;

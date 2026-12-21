@@ -1,0 +1,103 @@
+// @vitest-environment happy-dom
+import * as THREE from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createSportsHall } from "@/lib/track/sports-hall";
+import { attachScenery } from "@/lib/track/scenery";
+
+afterEach(() => vi.restoreAllMocks());
+
+function mockFloor() {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    scale: vi.fn(),
+    fillRect: vi.fn(),
+    translate: vi.fn(),
+    strokeRect: vi.fn(),
+    createRadialGradient: () => ({ addColorStop: vi.fn() }),
+    save: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    stroke: vi.fn(),
+    arc: vi.fn(),
+    rotate: vi.fn(),
+    restore: vi.fn(),
+  } as unknown as CanvasRenderingContext2D);
+}
+
+describe("Sports hall", () => {
+  it.each([
+    { width: 6, height: 4, ceilingHeight: 1.5 },
+    { width: 12, height: 8, ceilingHeight: 3 },
+    { width: 60, height: 40, ceilingHeight: 9 },
+  ])(
+    "keeps structures outside the $width m course and cuts away only obstructing sides",
+    (field) => {
+      mockFloor();
+      const hall = createSportsHall(Object.freeze(field), "full");
+      const { width, height, ceilingHeight } = field;
+      hall.group.updateMatrixWorld();
+      const structures = hall.group.children.filter(
+        (o) => o instanceof THREE.InstancedMesh
+      );
+      const [roof, near, left, far, right] = structures;
+      expect(structures).toHaveLength(5);
+      const inside = new THREE.Box3(
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(width, ceilingHeight - 0.001, height)
+      );
+      for (const mesh of structures)
+        expect(new THREE.Box3().setFromObject(mesh).intersectsBox(inside)).toBe(
+          false
+        );
+      const camera = new THREE.Vector3(width / 2, ceilingHeight, height / 2);
+      hall.updateCamera(camera);
+      expect(roof.visible).toBe(false);
+      camera.y -= Math.min(1, ceilingHeight / 4) / 2;
+      hall.updateCamera(camera);
+      expect(roof.material.opacity).toBeCloseTo(0.5);
+      hall.updateCamera(camera.set(-4, 1, -6));
+      expect([roof, near, left, far, right].map((o) => o.visible)).toEqual([
+        false,
+        false,
+        false,
+        true,
+        true,
+      ]);
+      hall.updateCamera(camera.set(width / 2, 1, height / 2));
+      expect(
+        structures.every((o) => o.visible && o.material.opacity === 1)
+      ).toBe(true);
+      hall.dispose();
+    }
+  );
+
+  it("skips mobile shadows and releases the floor, instances and scene hooks", () => {
+    mockFloor();
+    const scene = new THREE.Scene();
+    const before = scene.onBeforeRender;
+    const scenery = attachScenery(
+      scene,
+      { width: 12, height: 8 },
+      "low",
+      true,
+      true
+    );
+    const group = scene.children[0];
+    const roof = group.getObjectByName("Trusses") as THREE.InstancedMesh;
+    const floor = group.children.find(
+      (o) =>
+        o instanceof THREE.Mesh && o.geometry instanceof THREE.PlaneGeometry
+    ) as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>;
+    expect(group.children.some((o) => o.castShadow)).toBe(false);
+    expect(floor.receiveShadow).toBe(false);
+    const mapDispose = vi.spyOn(floor.material.map!, "dispose");
+    const instanceDispose = vi.spyOn(roof, "dispose");
+    scenery.dispose();
+    expect(mapDispose).toHaveBeenCalledOnce();
+    expect(instanceDispose).toHaveBeenCalledOnce();
+    expect(scene.children).toHaveLength(0);
+    expect(scene.onBeforeRender).toBe(before);
+    expect(scene.background).toBeNull();
+    expect(scene.fog).toBeNull();
+  });
+});

@@ -2,12 +2,14 @@ import { createOutdoorPlanningGrid } from "@/lib/track/outdoor-planning-grid";
 import { Component, useLayoutEffect, type ReactNode } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import {
-  createOutdoorPresentation,
   outdoorGroundExtent,
   type OutdoorQuality,
 } from "@/lib/track/outdoor-presentation";
 
+import { attachScenery } from "@/lib/track/scenery";
 type Props = {
+  hall?: boolean;
+  ceilingHeight?: number;
   width: number;
   height: number;
   quality: OutdoorQuality;
@@ -16,7 +18,9 @@ type Props = {
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 };
 
-function Landscape({
+function Surroundings({
+  hall = false,
+  ceilingHeight,
   width,
   height,
   quality,
@@ -29,22 +33,23 @@ function Landscape({
   const host = useThree((state) => state.gl);
   // Only allocate after commit. Strict Mode and aborted renders must not retain resources.
   useLayoutEffect(() => {
-    const outdoor = createOutdoorPresentation({ width, height }, quality);
-    const previousFog = scene.fog;
-    Object.assign(scene, { fog: outdoor.fog });
-    scene.add(outdoor.group);
+    const scenery = attachScenery(
+      scene,
+      { width, height, ceilingHeight },
+      quality,
+      hall
+    );
     invalidate();
     return () => {
-      if (scene.fog === outdoor.fog) Object.assign(scene, { fog: previousFog });
-      outdoor.dispose();
+      scenery.dispose();
       Object.assign(host.shadowMap, { needsUpdate: true });
       invalidate();
     };
-  }, [width, height, quality, scene, invalidate, host]);
+  }, [hall, ceilingHeight, width, height, quality, scene, invalidate, host]);
 
   // Keep the landscape, shadow map and grass texture alive across grid changes.
   useLayoutEffect(() => {
-    if (!showGrid) return;
+    if (hall || !showGrid) return;
     const grid = createOutdoorPlanningGrid(width, height, gridStep);
     scene.add(grid);
     invalidate();
@@ -54,7 +59,7 @@ function Landscape({
       grid.material.dispose();
       invalidate();
     };
-  }, [width, height, gridStep, showGrid, scene, invalidate]);
+  }, [hall, width, height, gridStep, showGrid, scene, invalidate]);
 
   const extent = outdoorGroundExtent(width, height);
   return onGroundClick ? (
@@ -85,16 +90,16 @@ class FallbackBoundary extends Component<
   }
 }
 
-export function OutdoorScene({
+export function Scenery({
   fallback,
   ...props
 }: Props & { fallback: ReactNode }) {
   return (
     <FallbackBoundary
-      key={`${props.quality}:${props.width}:${props.height}`}
+      key={`${props.hall}:${props.quality}:${props.width}:${props.height}`}
       fallback={fallback}
     >
-      <Landscape {...props} />
+      <Surroundings {...props} />
     </FallbackBoundary>
   );
 }

@@ -263,8 +263,7 @@ describe("ExportDialog mobile workflow", () => {
         "dark",
         undefined,
         true,
-        null,
-        false
+        { quality: null, outdoorGrid: false, hall: false }
       )
     );
     expect(onRequest3DView).not.toHaveBeenCalled();
@@ -310,51 +309,56 @@ describe("ExportDialog mobile workflow", () => {
         "dark",
         camera,
         true,
-        null,
-        false
+        { quality: null, outdoorGrid: false, hall: false }
       )
     );
   });
 
-  it("exports the active outdoor quality in an opaque overview from 2D without switching views", async () => {
-    usePresentationStore.getState().setMode("outdoor");
-    usePresentationStore.getState().setOutdoorGrid(true);
-    const user = userEvent.setup();
-    const onRequest3DView = vi.fn();
-    mocks.renderTrack3dPng.mockResolvedValue("data:image/png;base64,opaque");
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    render(
-      <ExportDialog
-        activeTab="2d"
-        canvasRef={React.createRef()}
-        onOpenChange={vi.fn()}
-        onRequest3DView={onRequest3DView}
-        open
-      />
-    );
-    await user.click(screen.getByRole("button", { name: /3D Render/ }));
-    await user.click(
-      screen.getByRole("switch", { name: "Transparent background" })
-    );
-    expect(
-      screen
-        .getByRole("radio", { name: "Entire track" })
-        .getAttribute("aria-describedby")
-    ).toBeTruthy();
-    expect(screen.getByText("PNG · 3200 px longest edge")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Export 3D Render" }));
-    await waitFor(() =>
-      expect(mocks.renderTrack3dPng).toHaveBeenCalledWith(
-        useEditor.getState().track.design,
-        "dark",
-        undefined,
-        false,
-        "low",
-        true
-      )
-    );
-    expect(onRequest3DView).not.toHaveBeenCalled();
-  });
+  it.each(["outdoor", "hall"] as const)(
+    "exports the active %s quality in an opaque overview from 2D without switching views",
+    async (mode) => {
+      usePresentationStore.getState().setMode(mode);
+      usePresentationStore.getState().setOutdoorGrid(true);
+      const user = userEvent.setup();
+      const onRequest3DView = vi.fn();
+      mocks.renderTrack3dPng.mockResolvedValue("data:image/png;base64,opaque");
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+        () => {}
+      );
+      render(
+        <ExportDialog
+          activeTab="2d"
+          canvasRef={React.createRef()}
+          onOpenChange={vi.fn()}
+          onRequest3DView={onRequest3DView}
+          open
+        />
+      );
+      await user.click(screen.getByRole("button", { name: /3D Render/ }));
+      await user.click(
+        screen.getByRole("switch", { name: "Transparent background" })
+      );
+      expect(
+        screen
+          .getByRole("radio", { name: "Entire track" })
+          .getAttribute("aria-describedby")
+      ).toBeTruthy();
+      expect(screen.getByText("PNG · 3200 px longest edge")).toBeTruthy();
+      await user.click(
+        screen.getByRole("button", { name: "Export 3D Render" })
+      );
+      await waitFor(() =>
+        expect(mocks.renderTrack3dPng).toHaveBeenCalledWith(
+          useEditor.getState().track.design,
+          "dark",
+          undefined,
+          false,
+          { quality: "low", outdoorGrid: true, hall: mode === "hall" }
+        )
+      );
+      expect(onRequest3DView).not.toHaveBeenCalled();
+    }
+  );
 
   it("offers camera adjustment without starting an export", async () => {
     const user = userEvent.setup();
@@ -426,8 +430,7 @@ describe("ExportDialog mobile workflow", () => {
         "dark",
         camera,
         true,
-        null,
-        false
+        { quality: null, outdoorGrid: false, hall: false }
       )
     );
     expect(handle.screenshot).not.toHaveBeenCalled();
@@ -881,7 +884,8 @@ describe("ExportDialog mobile workflow", () => {
     localStorage.removeItem(key);
   });
 
-  it("includes the selected theme in default WebM filenames", async () => {
+  it("passes the hall to video export and includes the selected theme in default WebM filenames", async () => {
+    usePresentationStore.getState().setMode("hall");
     const user = userEvent.setup();
     addRaceLine();
 
@@ -914,8 +918,7 @@ describe("ExportDialog mobile workflow", () => {
           speedMps: 7,
           bankingEnabled: true,
         }),
-        null,
-        false,
+        { quality: "low", outdoorGrid: false, hall: true },
         false
       );
     });

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 
-export type PresentationMode = "design" | "outdoor";
+export type PresentationMode = "design" | "outdoor" | "hall";
 export type GroundMarkerMode = "off" | "auto";
 
 type GroundMarkerRouteChoice = { designId: string; routeId: string };
@@ -49,7 +49,8 @@ export const usePresentationStore = create<{
         // Low detail is chosen automatically now; keep the daylight choice.
         const daylight =
           state?.mode === "outdoor" || state?.mode === "outdoor-low";
-        const mode: PresentationMode = daylight ? "outdoor" : "design";
+        const mode: PresentationMode =
+          state?.mode === "hall" ? "hall" : daylight ? "outdoor" : "design";
         return {
           ...current,
           mode,
@@ -61,7 +62,7 @@ export const usePresentationStore = create<{
   )
 );
 
-export function useOutdoorQuality(
+export function useSceneryQuality(
   isTouch: boolean,
   shapeCount: number,
   field: { width: number; height: number }

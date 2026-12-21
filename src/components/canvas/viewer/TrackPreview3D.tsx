@@ -27,7 +27,7 @@ import {
   type FrameTrack,
 } from "@/components/canvas/preview3d/OrbitCamera";
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
-import { useOutdoorQuality } from "@/store/presentation";
+import { useSceneryQuality } from "@/store/presentation";
 import { PreviewViewControl } from "@/components/canvas/preview3d/presentation-control";
 import { GroundMarkers3D } from "@/components/canvas/preview3d/GroundMarkers3D";
 import { useGroundMarkerPreview } from "@/components/canvas/preview3d/ground-marker-controls";
@@ -80,7 +80,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const theme = useTheme();
     const isMobile = useIsTouchDevice();
     const mobileLayout = useIsMobileLayout();
-    const outdoorQuality = useOutdoorQuality(isMobile, shapes.length, field);
+    const sceneryQuality = useSceneryQuality(isMobile, shapes.length, field);
     const t = SCENE_3D_THEME[theme];
 
     const [flyMode, setFlyMode] = useState(false);
@@ -175,7 +175,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         <Canvas
           onPointerMissed={() => setPickedItemId(undefined)}
           shadows="percentage"
-          dpr={outdoorQuality === "low" ? 1 : [1, 2]}
+          dpr={sceneryQuality === "low" ? 1 : [1, 2]}
           camera={PREVIEW_CAMERA}
           gl={{ antialias: true, preserveDrawingBuffer: true }}
         >
@@ -190,7 +190,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           <PreviewEnvironment
             field={field}
             theme={t}
-            outdoorQuality={outdoorQuality}
+            sceneryQuality={sceneryQuality}
             onGroundClick={clearPickedItem}
           />
 
@@ -202,7 +202,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             <GroundMarkers3D markers={groundMarkers.preview.markers} />
           )}
 
-          {!outdoorQuality && (
+          {!sceneryQuality && (
             <FieldWatermark
               fw={field.width}
               fh={field.height}

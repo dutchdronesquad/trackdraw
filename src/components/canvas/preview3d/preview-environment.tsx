@@ -1,21 +1,27 @@
 import { usePresentationStore } from "@/store/presentation";
 import type { ThreeEvent } from "@react-three/fiber";
 import { GradientSky, TrackSurface3D } from "./shared-scene";
-import { OutdoorScene } from "./outdoor-scene";
+import { Scenery } from "./scenery";
 import type { Scene3DTheme } from "./theme";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 
 export function PreviewEnvironment({
   field,
   theme: t,
-  outdoorQuality,
+  sceneryQuality,
   onGroundClick,
 }: {
-  field: { width: number; height: number; gridStep: number };
+  field: {
+    width: number;
+    height: number;
+    gridStep: number;
+    ceilingHeight?: number;
+  };
   theme: Scene3DTheme;
-  outdoorQuality: OutdoorQuality | null;
+  sceneryQuality: OutdoorQuality | null;
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 }) {
+  const hall = usePresentationStore((state) => state.mode === "hall");
   const outdoorGrid = usePresentationStore((state) => state.outdoorGrid);
   const { width, height } = field;
   const cx = width / 2;
@@ -61,13 +67,15 @@ export function PreviewEnvironment({
       <TrackSurface3D field={field} theme={t} onGroundClick={onGroundClick} />
     </>
   );
-  return outdoorQuality ? (
-    <OutdoorScene
+  return sceneryQuality ? (
+    <Scenery
+      hall={hall}
+      ceilingHeight={field.ceilingHeight}
       width={width}
       height={height}
       gridStep={field.gridStep}
       showGrid={outdoorGrid}
-      quality={outdoorQuality}
+      quality={sceneryQuality}
       onGroundClick={onGroundClick}
       fallback={designScene}
     />

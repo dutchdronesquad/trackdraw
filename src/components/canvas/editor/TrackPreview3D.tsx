@@ -27,7 +27,7 @@ import {
   type FrameTrack,
 } from "@/components/canvas/preview3d/OrbitCamera";
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
-import { useOutdoorQuality } from "@/store/presentation";
+import { useSceneryQuality } from "@/store/presentation";
 import { ObstacleNumbersVisible } from "@/components/canvas/preview3d/items/RaceLineElevation";
 import { ObstacleNumbers3D } from "./ObstacleNumbers3D";
 import { PreviewViewControl } from "@/components/canvas/preview3d/presentation-control";
@@ -439,7 +439,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const theme = useTheme();
     const isMobile = useIsTouchDevice();
     const mobileLayout = useIsMobileLayout();
-    const outdoorQuality = useOutdoorQuality(isMobile, shapes.length, field);
+    const sceneryQuality = useSceneryQuality(isMobile, shapes.length, field);
     const { enabled: devMode } = useDeveloperMode();
     const t = SCENE_3D_THEME[theme];
 
@@ -620,7 +620,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           resize={syncSplitView ? { debounce: 0 } : undefined}
           shadows="percentage"
           frameloop={mobileLayout && !active ? "never" : "always"}
-          dpr={outdoorQuality === "low" ? 1 : [1, mobileSplit ? 1.5 : 2]}
+          dpr={sceneryQuality === "low" ? 1 : [1, mobileSplit ? 1.5 : 2]}
           camera={PREVIEW_CAMERA}
           gl={{ antialias: true, preserveDrawingBuffer: true }}
         >
@@ -636,7 +636,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           <PreviewEnvironment
             field={field}
             theme={t}
-            outdoorQuality={outdoorQuality}
+            sceneryQuality={sceneryQuality}
             onGroundClick={(event) => {
               event.stopPropagation();
               if (event.delta > 3) return;
@@ -882,7 +882,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               );
             })}
 
-          {!outdoorQuality && (
+          {!sceneryQuality && (
             <FieldWatermark
               fw={field.width}
               fh={field.height}

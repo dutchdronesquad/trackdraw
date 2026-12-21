@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { OutdoorScene } from "@/components/canvas/preview3d/outdoor-scene";
+import { Scenery } from "@/components/canvas/preview3d/scenery";
 
 const mocks = vi.hoisted(() => {
   const scene = { fog: null, add: vi.fn() };
@@ -38,7 +38,7 @@ describe("outdoor presentation fallback", () => {
     try {
       const course = (quality: "full" | "low") => (
         <>
-          <OutdoorScene
+          <Scenery
             width={80}
             height={65}
             quality={quality}

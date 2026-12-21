@@ -18,6 +18,22 @@ afterEach(() => {
 });
 
 describe("3D environment controls", () => {
+  it.each(["menu", "drawer", "overlay"] as const)(
+    "remembers Sports hall from the %s without enabling the daylight grid",
+    async (variant) => {
+      render(<PreviewEnvironmentSwitch variant={variant} />);
+      fireEvent.click(screen.getByRole("button", { name: "Sports hall" }));
+      expect(screen.getByText(/roof is illustrative/)).toBeTruthy();
+      expect(screen.queryByText("Planning grid")).toBeNull();
+      const saved = window.localStorage.getItem("trackdraw.presentation")!;
+      cleanup();
+      usePresentationStore.getState().setMode("design");
+      window.localStorage.setItem("trackdraw.presentation", saved);
+      await usePresentationStore.persist.rehydrate();
+      expect(usePresentationStore.getState().mode).toBe("hall");
+    }
+  );
+
   it("keeps the daylight grid independent of environment and remembers it after reload", async () => {
     render(<PreviewEnvironmentSwitch variant="drawer" />);
     expect(screen.queryByRole("button", { name: "Planning grid" })).toBeNull();
