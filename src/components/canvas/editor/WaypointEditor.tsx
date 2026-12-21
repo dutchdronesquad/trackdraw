@@ -23,6 +23,7 @@ import {
   waypointValue,
   type WaypointField,
 } from "@/lib/track/waypoint-edit";
+import { waypointInputClass } from "./waypoint-input";
 import { WaypointGrip } from "./WaypointGrip";
 
 type Props = {
@@ -167,7 +168,7 @@ function ValueField({
           type="text"
           inputMode="decimal"
           disabled={!!reason}
-          className="bg-muted h-9 w-[3.4rem] px-0.5 text-center text-base tabular-nums md:text-sm"
+          className={`${waypointInputClass} w-[3.4rem]`}
           value={draft ?? text}
           onFocus={(e) => {
             cancel.current = false;

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
+import { waypointInputClass } from "./waypoint-input";
 import { MeasurementNum } from "@/components/inspector/shared";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { formatMeasurement } from "@/lib/track/units";
@@ -107,6 +108,7 @@ export function RaceLinePointMenu({ path, idx, mobile, previous }: Props) {
           <div className="w-14">
             <MeasurementNum
               key={idx}
+              className={waypointInputClass}
               valueMeters={z}
               unitSystem={unitSystem}
               ariaLabel={t("height")}
