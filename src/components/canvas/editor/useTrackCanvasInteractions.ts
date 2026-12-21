@@ -1,3 +1,4 @@
+import { attachPassage, passageTarget } from "@/lib/track/passages";
 import { alignDraftPoint, draftRadius } from "@/lib/canvas/race-line-drawing";
 import type { Node as KonvaNode } from "konva/lib/Node";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
@@ -183,7 +184,11 @@ export function useTrackCanvasInteractions({
   const wheelTargetScaleRef = useRef<number | null>(null);
   const wheelPointerRef = useRef<{ x: number; y: number } | null>(null);
   const wheelAnimFrameRef = useRef<number | null>(null);
-  const snapCellSize = Math.max(snapRadiusMeters * 2, designField.gridStep * 4);
+  const snapCellSize = Math.max(
+    6,
+    snapRadiusMeters * 2,
+    designField.gridStep * 4
+  );
   const snapIndex = useMemo(
     () => buildSnapIndex(designShapes, snapCellSize),
     [designShapes, snapCellSize]
@@ -252,8 +257,11 @@ export function useTrackCanvasInteractions({
 
   const findSnapTarget = useCallback(
     (meters: { x: number; y: number }) => {
+      const candidates = getNearbySnapCandidates(meters);
+      const obstacle = passageTarget(meters, candidates);
+      if (obstacle) return { id: obstacle.id, x: obstacle.x, y: obstacle.y };
       return findNearestSnapTargetWithRoutes({
-        candidates: getNearbySnapCandidates(meters),
+        candidates,
         pos: meters,
         routeCandidates: routeSnapCandidates,
         snapRadiusMeters,
@@ -326,6 +334,15 @@ export function useTrackCanvasInteractions({
     (pointer: Vector2d, snap: boolean) => {
       const raw = pointerToMeters(pointer, false);
       if (!raw) return null;
+      if (snap && snapEnabled) {
+        const obstacle = passageTarget(raw, getNearbySnapCandidates(raw));
+        if (obstacle)
+          return attachPassage(
+            { ...raw, z: draftPath.at(-1)?.z ?? 0 },
+            obstacle,
+            draftPath.at(-1)
+          );
+      }
       const target = snap && snapEnabled ? findSnapTarget(raw) : null;
       const snapped = target ?? pointerToMeters(pointer, snap, true) ?? raw;
       return alignDraftPoint(
@@ -339,6 +356,7 @@ export function useTrackCanvasInteractions({
     [
       designField.ppm,
       draftPath,
+      getNearbySnapCandidates,
       findSnapTarget,
       pointerToMeters,
       snapEnabled,
@@ -362,6 +380,7 @@ export function useTrackCanvasInteractions({
           x: pos.x,
           y: pos.y,
           z: pos.z ?? 0,
+          ...(pos.passage ? { passage: pos.passage } : {}),
           ...(pos.turnRadius ? { turnRadius: pos.turnRadius } : {}),
         },
       ]);
@@ -380,7 +399,7 @@ export function useTrackCanvasInteractions({
   );
   const startPress = useCallback(
     (point: DraftPoint, client: MouseEvent | Touch, touch: boolean) => {
-      if (!draftPath.length) return;
+      if (!draftPath.length || point.passage) return;
       press.current = {
         point,
         start: { x: client.clientX, y: client.clientY },

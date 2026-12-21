@@ -106,6 +106,7 @@ function arePolylinePointsEqual(a: PolylinePoint[], b: PolylinePoint[]) {
       point.turnRadius === other.turnRadius &&
       point.flowGrip === other.flowGrip &&
       point.flow === other.flow &&
+      point.passage === other.passage &&
       (point.z ?? 0) === (other.z ?? 0)
     );
   });
@@ -311,6 +312,7 @@ export function duplicateShapes(design: TrackDesign, ids: string[]) {
           : {}),
         points: shape.points.map((point) => ({
           ...point,
+          ...(point.passage ? { passage: undefined } : {}),
           x: point.x + 1,
           y: point.y + 1,
         })),

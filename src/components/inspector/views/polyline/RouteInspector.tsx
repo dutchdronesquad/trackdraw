@@ -1,3 +1,4 @@
+import { passageNumbers } from "@/lib/track/passages";
 import { StartSection } from "./StartSection";
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
 import { deriveTurns, isTurn } from "@/lib/track/turns";
@@ -60,8 +61,15 @@ export function RouteInspector({
     () => deriveTurns(shape.points, shape.closed),
     [shape.points, shape.closed]
   );
+  const passageT = useTranslations("editor.passage");
+  const numbers = passageNumbers(shape.points);
+  const linked = new Set(
+    shape.points.flatMap((p) => (p.passage ? [p.passage.obstacleId] : []))
+  );
   const rows = [
-    ...profile.passages.map((p) => ({ d: p.d, passage: p })),
+    ...profile.passages
+      .filter((p) => !linked.has(p.shape.id))
+      .map((p) => ({ d: p.d, passage: p })),
     ...profile.handles.map((h, index) => ({ d: h.d, index })),
   ].sort((a, b) => a.d - b.d);
   const next = shape.points[idx + 1] ?? (shape.closed ? shape.points[0] : null);
@@ -113,16 +121,18 @@ export function RouteInspector({
         {point && !shape.locked && (
           <div className="mt-2 flex items-center gap-1 text-xs">
             <span className="mr-auto">{t("point", { index: idx + 1 })}</span>
-            <div className="w-16">
-              <MeasurementNum
-                key={idx}
-                ariaLabel={t("height", { index: idx + 1 })}
-                unitSystem={unitSystem}
-                valueMeters={point.z ?? 0}
-                minMeters={0}
-                onChange={(z) => updatePolylinePoint(shape.id, idx, { z })}
-              />
-            </div>
+            {!point.passage && (
+              <div className="w-16">
+                <MeasurementNum
+                  key={idx}
+                  ariaLabel={t("height", { index: idx + 1 })}
+                  unitSystem={unitSystem}
+                  valueMeters={point.z ?? 0}
+                  minMeters={0}
+                  onChange={(z) => updatePolylinePoint(shape.id, idx, { z })}
+                />
+              </div>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -175,6 +185,31 @@ export function RouteInspector({
               turn = turns[index],
               wp = shape.points[index],
               Icon = isTurn(wp) ? Diamond : Circle;
+            const link = wp.passage,
+              obstacle = link && design.shapeById[link.obstacleId];
+            if (link && obstacle)
+              return (
+                <Button
+                  key={"waypoint-" + index}
+                  variant="ghost"
+                  className="h-auto min-h-9 w-full justify-start gap-2 rounded-none border-t px-0 text-xs aria-pressed:bg-blue-500/15"
+                  aria-pressed={idx === index}
+                  onClick={() => select({ shapeId: shape.id, idx: index })}
+                >
+                  <span className="bg-foreground text-background grid size-5 shrink-0 place-items-center rounded-full text-[10px]">
+                    {numbers[index]}
+                  </span>
+                  <span className="truncate">
+                    {obstacle.name || getShapeKindLabel(obstacle.kind, labels)}
+                  </span>
+                  <span className="ml-auto">
+                    {link.mode === "opening"
+                      ? passageT("level", { number: link.level + 1 })
+                      : passageT(link.mode)}{" "}
+                    · {measure(wp.z ?? 0)}
+                  </span>
+                </Button>
+              );
             return (
               <Button
                 key={"waypoint-" + index}

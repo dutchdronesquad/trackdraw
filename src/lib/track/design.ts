@@ -1,3 +1,4 @@
+import { resolveLine } from "./passages";
 import { normalizeFrameGateDimensions } from "@trackdraw/schema/geometry/frame-gate";
 import { normalizeTunnelDimensions } from "@trackdraw/schema/geometry/tunnel";
 import { nanoid } from "nanoid";
@@ -144,6 +145,8 @@ function normalizeShapes(shapes: Shape[]) {
     normalizedShapes.map((shape) => [shape.id, shape] as const)
   );
   for (const shape of normalizedShapes) {
+    if (shape.kind === "polyline")
+      shape.points = resolveLine(shape, (id) => shapeById[id]).points;
     if (shape.kind !== "polyline" || (!shape.leadIn && !shape.startFinishId))
       continue;
     const branch = shape.leadIn;

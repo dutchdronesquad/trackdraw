@@ -1,4 +1,24 @@
 {
+  "passage": {
+    "attach": "Link to {name}",
+    "detach": "Detach",
+    "release": "Release to pass {name}",
+    "place": "Pass {name}",
+    "through": "Through",
+    "over": "Over",
+    "bottom": "Bottom",
+    "top": "Top",
+    "level": "Opening {number}",
+    "left": "Around left",
+    "right": "Around right",
+    "height": "Height",
+    "aboveSill": "Above lower edge",
+    "clearance": "Clearance",
+    "radius": "Radius",
+    "increase": "Increase {label}",
+    "decrease": "Decrease {label}",
+    "reverse": "Reverse direction"
+  },
   "raceLinePoint": {
     "changes": "{count} route warnings",
     "passages": "{count, plural, one {# passage} other {# passages}}",

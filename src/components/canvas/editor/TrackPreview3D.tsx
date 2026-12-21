@@ -1,3 +1,4 @@
+import { previewPassages } from "@/lib/track/passages";
 import { deriveTurns } from "@/lib/track/turns";
 import { LineInsertion3D } from "./LineInsertion3D";
 import { RaceLinePointMenu, positionPointMenu } from "./RaceLinePointMenu";
@@ -397,6 +398,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const { setPolylinePoints, updateShape } = useTrackActions();
     const { setLiveShapePatch, clearLiveShapePatch } = useUiActions();
     const designShapes = useEditor(selectDesignShapes);
+    const shapeById = useEditor(selectShapeRecordMap);
     const rotationSession = useEditor((state) =>
       syncSplitView ? state.ui.rotationSession : null
     );
@@ -433,10 +435,15 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           }
           return patch?.kind === "polyline" && (patch.points || patch.leadIn)
             ? { ...shape, ...patch }
-            : shape;
+            : previewPassages(
+                shape,
+                shapeById,
+                liveShapePatches,
+                rotationSession
+              );
         }
-        const x = inDraggedGroup ? shape.x + dx : (patch?.x ?? shape.x);
-        const y = inDraggedGroup ? shape.y + dy : (patch?.y ?? shape.y);
+        const x = inDraggedGroup ? shape.x + dx : (preview?.x ?? shape.x);
+        const y = inDraggedGroup ? shape.y + dy : (preview?.y ?? shape.y);
         const rotation =
           rotationSession?.shapeId === shape.id
             ? rotationSession.previewRotation
@@ -447,6 +454,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       });
     }, [
       designShapes,
+      shapeById,
       field.ppm,
       groupDragPreview,
       liveShapePatches,
@@ -457,7 +465,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const groundMarkers = useGroundMarkerPreview(designShapes, field);
     useCatalogTextureWarmup(designShapes);
     const hasPath = useEditor(selectHasPath);
-    const shapeById = useEditor(selectShapeRecordMap);
+
     const selectedPolyline = useEditor(selectSelectedPolyline);
     const vertex = useEditor((state) => state.ui.vertexSelection);
     const railRef = useRef<HTMLDivElement>(null);

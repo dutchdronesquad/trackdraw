@@ -290,13 +290,14 @@ export function useTrackPreview3DInteractions({
               point.y
             )
           : null;
-      if (!startSession()) return;
+      if (!point.passage && !startSession()) return;
       setSelection([selectedPolyline.id]);
       useEditor
         .getState()
         .setVertexSelection(
           approach ? null : { shapeId: selectedPolyline.id, idx: index }
         );
+      if (point.passage) return;
       pendingElevationClientRef.current = null;
       elevationPreviewPointsRef.current = points;
       setElevationPreviewPoints(points);

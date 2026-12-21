@@ -1,3 +1,9 @@
+import { passageBadges } from "@/lib/canvas/passage-badges";
+import {
+  attachPassage,
+  isPassageTarget,
+  previewPassages,
+} from "@/lib/track/passages";
 import { toast } from "sonner";
 import {
   alignDraftPoint,
@@ -169,6 +175,7 @@ const TrackCanvas = memo(
   ) {
     usePerfMetric("render:TrackCanvas");
     const t = useTranslations("shapes") as unknown as Translate;
+    const tPass = useTranslations("editor.passage");
     const tDraw = useTranslations("editor.drawingBar");
     const tCanvas = useTranslations("editor.canvasOverlay");
     const { unitSystem } = useMeasurementUnitSystem();
@@ -238,6 +245,19 @@ const TrackCanvas = memo(
           (preview.points || preview.leadIn)
         )
           return { ...shape, ...preview };
+        if (shape.kind === "polyline")
+          return previewPassages(
+            shape,
+            shapeById,
+            liveShapePatches,
+            rotationSession
+          );
+        if (
+          preview?.kind === shape.kind &&
+          preview.x !== undefined &&
+          preview.y !== undefined
+        )
+          return { ...shape, x: preview.x, y: preview.y };
         const patch = syncSplitView ? preview : undefined;
         const rotation =
           rotationSession?.shapeId === shape.id
@@ -261,7 +281,7 @@ const TrackCanvas = memo(
         };
       },
       // Keep the committed shape available separately for gesture calculations.
-      [liveShapePatches, rotationSession, syncSplitView]
+      [liveShapePatches, rotationSession, syncSplitView, shapeById]
     );
     const groupDragPreview = useEditor((state) => state.ui.groupDragPreview);
     const {
@@ -983,6 +1003,21 @@ const TrackCanvas = memo(
         const path = current.track.design.shapeById[selectedPathIds[0]];
         if (path?.kind === "polyline" && vertex?.shapeId === path.id) {
           const point = path.points[vertex.idx];
+          if (point?.passage) {
+            const badge = passageBadges(path.points, true).get(vertex.idx);
+            if (
+              badge &&
+              Math.hypot(
+                (point.x * design.field.ppm - pointer.x) *
+                  stageTransform.scale +
+                  badge.dx,
+                (point.y * design.field.ppm - pointer.y) *
+                  stageTransform.scale +
+                  badge.dy
+              ) <= 22
+            )
+              return false;
+          }
           if (
             point &&
             Math.hypot(
@@ -1544,8 +1579,26 @@ const TrackCanvas = memo(
       ]);
     }, [design.field.ppm, draftPath]);
 
-    const candidate =
-      drawing && cursor && !radiusPreview
+    const snapObstacle =
+      drawing &&
+      cursor &&
+      snapEnabled &&
+      !bypass &&
+      !radiusPreview &&
+      snapTarget
+        ? shapeById[snapTarget.id]
+        : undefined;
+    const pass =
+      isPassageTarget(snapObstacle) && cursor
+        ? attachPassage(
+            { ...cursor.rawMeters, z: draftPath.at(-1)?.z ?? 0 },
+            snapObstacle,
+            draftPath.at(-1)
+          )
+        : null;
+    const candidate = pass
+      ? { ...pass, alignX: false, alignY: false }
+      : drawing && cursor && !radiusPreview
         ? alignDraftPoint(
             cursor.rawMeters,
             bypass ? cursor.rawMeters : (snapTarget ?? cursor.snappedMeters),
@@ -1582,7 +1635,8 @@ const TrackCanvas = memo(
       ppm,
       !!draftCloseTarget,
       previewEnd?.x,
-      previewEnd?.y
+      previewEnd?.y,
+      pass
     );
     const ghost = radiusPreview
       ? {
@@ -1609,7 +1663,11 @@ const TrackCanvas = memo(
               ? tDraw("close")
               : atLast
                 ? tDraw("finish")
-                : measureLeg(segmentLength),
+                : pass && snapObstacle
+                  ? tPass("place", {
+                      name: getShapeDisplayLabel(snapObstacle, t),
+                    })
+                  : measureLeg(segmentLength),
             heightLabel:
               draftCloseTarget || atLast
                 ? undefined
@@ -1884,6 +1942,19 @@ const TrackCanvas = memo(
     // Memoize the shape nodes so that high-frequency local state changes
     // (cursor position, snap target, panning) do not trigger O(n)
     // JSX re-creation and React reconciliation for every shape on every frame.
+    const linkedIds = useMemo(
+      () =>
+        new Set(
+          designShapes.flatMap((s) =>
+            s.kind === "polyline"
+              ? s.points.flatMap((p) =>
+                  p.passage ? [p.passage.obstacleId] : []
+                )
+              : []
+          )
+        ),
+      [designShapes]
+    );
     const shapeNodes = useMemo(
       () => {
         // Render polylines first so obstacles (gates, flags, etc.) are drawn on
@@ -1941,7 +2012,7 @@ const TrackCanvas = memo(
               setSegmentSelection={setSegmentSel}
               setVertexSel={setVertexSel}
               shape={getDisplayShape(shape)}
-              syncSplitView={syncSplitView}
+              syncSplitView={syncSplitView || linkedIds.has(shape.id)}
               shapeRef={(node) => {
                 shapeRefs.current[shape.id] = node;
               }}
@@ -1981,6 +2052,7 @@ const TrackCanvas = memo(
         snapEnabled,
         syncSplitView,
         shapeNodeViewportScale,
+        linkedIds,
         segmentSel,
         selectOnlyShape,
         selection.length,
@@ -2709,7 +2781,8 @@ function useDraftPreview(
   ppm: number,
   closing: boolean,
   x: number | undefined,
-  y: number | undefined
+  y: number | undefined,
+  pass: PolylinePoint | null
 ) {
   const prepareLeg = useMemo(
     () =>
@@ -2721,6 +2794,6 @@ function useDraftPreview(
   return useMemo(() => {
     if (!prepareLeg || x === undefined || y === undefined) return null;
     if (closing) return previewLoop(points, ppm, source);
-    return prepareLeg({ x, y, z: points.at(-1)?.z });
-  }, [prepareLeg, x, y, closing, points, ppm, source]);
+    return prepareLeg(pass ?? { x, y, z: points.at(-1)?.z });
+  }, [prepareLeg, x, y, closing, points, ppm, source, pass]);
 }

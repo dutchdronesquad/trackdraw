@@ -216,6 +216,7 @@ export function useTrackCanvasShortcuts({
               ? {
                   points: shape.points.map((point) => ({
                     ...point,
+                    ...(point.passage ? { passage: undefined } : {}),
                     x: point.x + 1,
                     y: point.y + 1,
                   })),
@@ -266,6 +267,16 @@ export function useTrackCanvasShortcuts({
           const editor = useEditor.getState();
           const path = editor.track.design.shapeById[waypoint.shapeId];
           const point = path?.kind === "polyline" && path.points[waypoint.idx];
+          if (point && point.passage) {
+            const obstacle =
+              editor.track.design.shapeById[point.passage.obstacleId];
+            if (obstacle && !obstacle.locked)
+              editor.updateShape(obstacle.id, {
+                x: obstacle.x + dx,
+                y: obstacle.y + dy,
+              });
+            return;
+          }
           if (point)
             editor.updatePolylinePoint(waypoint.shapeId, waypoint.idx, {
               x: point.x + dx,

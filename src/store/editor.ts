@@ -1,3 +1,4 @@
+import { syncPassages } from "@/lib/track/passages";
 import { getShapeTimingMarker } from "@/lib/track/timing";
 import { connectStartPads } from "@/lib/track/lead-in";
 import { create } from "zustand";
@@ -152,7 +153,9 @@ function removeShapeRecord(design: TrackDesign, id: string) {
   design.shapeOrder = design.shapeOrder.filter((shapeId) => shapeId !== id);
 }
 
-function syncStartPads(design: TrackDesign, ids: string[]) {
+function syncRoutes(design: TrackDesign, ids: string[]) {
+  const affected = syncPassages(design, ids);
+  if (affected.length) ids = [...ids, ...affected];
   if (
     ids.some((id) => {
       const shape = design.shapeById[id];
@@ -227,7 +230,7 @@ export const useEditor = create<EditorState>()(
         set((draft) => {
           const nextShape: Shape = { ...s, id };
           addShapeRecord(draft.track.design, nextShape);
-          syncStartPads(draft.track.design, [id]);
+          syncRoutes(draft.track.design, [id]);
           touchTrackDesign(draft);
         });
         trackProductEvent("editor.element_placed", {
@@ -249,7 +252,7 @@ export const useEditor = create<EditorState>()(
           nextShapes.forEach((shape) =>
             addShapeRecord(draft.track.design, shape)
           );
-          syncStartPads(draft.track.design, ids);
+          syncRoutes(draft.track.design, ids);
           touchTrackDesign(draft);
         });
         const countsByKind = new Map<Shape["kind"], number>();
@@ -283,8 +286,7 @@ export const useEditor = create<EditorState>()(
           ) {
             detachStartLine(draft.track.design, id);
             connectStartPads(draft.track.design, [id]);
-          } else if (!("leadIn" in patch))
-            syncStartPads(draft.track.design, [id]);
+          } else if (!("leadIn" in patch)) syncRoutes(draft.track.design, [id]);
           if (
             shape.kind === "polyline" &&
             "points" in patch &&
@@ -312,7 +314,7 @@ export const useEditor = create<EditorState>()(
 
           if (changed) {
             touchTrackDesign(draft);
-            syncStartPads(draft.track.design, ids);
+            syncRoutes(draft.track.design, ids);
             committed = true;
           }
         });
@@ -334,6 +336,7 @@ export const useEditor = create<EditorState>()(
           }
 
           if (changed) {
+            syncRoutes(draft.track.design, ids);
             touchTrackDesign(draft);
           }
         }),
@@ -361,7 +364,7 @@ export const useEditor = create<EditorState>()(
           if (shape?.locked || !setPolylinePoints(shape, points)) {
             return;
           }
-          syncStartPads(draft.track.design, [id]);
+          syncRoutes(draft.track.design, [id]);
           touchTrackDesign(draft);
           changed = true;
         });
@@ -374,7 +377,7 @@ export const useEditor = create<EditorState>()(
           if (shape?.locked || !updatePolylinePoint(shape, index, patch)) {
             return;
           }
-          syncStartPads(draft.track.design, [id]);
+          syncRoutes(draft.track.design, [id]);
           touchTrackDesign(draft);
         }),
 
@@ -385,7 +388,7 @@ export const useEditor = create<EditorState>()(
             return;
           }
           clearPolylineEditSelections(draft, [id]);
-          syncStartPads(draft.track.design, [id]);
+          syncRoutes(draft.track.design, [id]);
           touchTrackDesign(draft);
         }),
 
@@ -396,7 +399,7 @@ export const useEditor = create<EditorState>()(
             return;
           }
           clearPolylineEditSelections(draft, [id]);
-          syncStartPads(draft.track.design, [id]);
+          syncRoutes(draft.track.design, [id]);
           touchTrackDesign(draft);
         }),
 
@@ -407,7 +410,7 @@ export const useEditor = create<EditorState>()(
             return;
           }
           clearPolylineEditSelections(draft, [id]);
-          syncStartPads(draft.track.design, [id]);
+          syncRoutes(draft.track.design, [id]);
           touchTrackDesign(draft);
         }),
 
@@ -416,7 +419,7 @@ export const useEditor = create<EditorState>()(
           const shape = draft.track.design.shapeById[id];
           if (shape?.locked || !reversePolylinePoints(shape)) return;
           clearPolylineEditSelections(draft, [id]);
-          syncStartPads(draft.track.design, [id]);
+          syncRoutes(draft.track.design, [id]);
           touchTrackDesign(draft);
         }),
 
@@ -428,6 +431,7 @@ export const useEditor = create<EditorState>()(
             delta
           );
           if (changed) {
+            syncRoutes(draft.track.design, ids);
             touchTrackDesign(draft);
           }
         }),
@@ -448,6 +452,7 @@ export const useEditor = create<EditorState>()(
           }
 
           if (removedIds.size === 0) return;
+          syncPassages(draft.track.design, ids);
           if (
             targetShapes.some(
               (s) =>
@@ -469,7 +474,7 @@ export const useEditor = create<EditorState>()(
       nudgeShapes: (ids, dx, dy) =>
         set((draft) => {
           if (!nudgeShapes(draft.track.design.shapeById, ids, dx, dy)) return;
-          syncStartPads(draft.track.design, ids);
+          syncRoutes(draft.track.design, ids);
           touchTrackDesign(draft);
         }),
 
@@ -477,7 +482,7 @@ export const useEditor = create<EditorState>()(
         let changed = false;
         set((draft) => {
           if (!arrangeShapes(draft.track.design.shapeById, ids, mode)) return;
-          syncStartPads(draft.track.design, ids);
+          syncRoutes(draft.track.design, ids);
           touchTrackDesign(draft);
           changed = true;
         });
@@ -492,7 +497,7 @@ export const useEditor = create<EditorState>()(
             addShapeRecord(draft.track.design, shape)
           );
           draft.session.selection = newShapes.map((s) => s.id);
-          syncStartPads(draft.track.design, draft.session.selection);
+          syncRoutes(draft.track.design, draft.session.selection);
           touchTrackDesign(draft);
         }),
 
@@ -634,7 +639,7 @@ export const useEditor = create<EditorState>()(
         set((draft) => {
           const shape = getDesignShapeById(draft.track.design, id);
           if (shape?.locked || !closePolyline(shape ?? undefined)) return;
-          syncStartPads(draft.track.design, [id]);
+          syncRoutes(draft.track.design, [id]);
           draft.session.selection = [id];
           clearPolylineEditSelections(draft, [id]);
           touchTrackDesign(draft);

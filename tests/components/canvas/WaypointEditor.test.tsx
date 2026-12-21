@@ -16,7 +16,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(idx = 1, mobile = false) {
+function setup(idx = 1, mobile = false, withLadder = false) {
   const editor = resetEditorStore();
   const id = editor.addShape(
     polylineDraft({
@@ -27,6 +27,16 @@ function setup(idx = 1, mobile = false) {
       ],
     })
   );
+  if (withLadder)
+    editor.addShape({
+      kind: "ladder",
+      x: 5,
+      y: 0,
+      width: 1.5,
+      height: 4.5,
+      rungs: 3,
+      rotation: 0,
+    });
   editor.setSelection([id]);
   editor.setVertexSelection({ shapeId: id, idx });
   editor.clearHistory();
@@ -173,3 +183,25 @@ it("rolls back a curve grip when a second finger takes over", () => {
   expect(point().flowGrip).toBeUndefined();
   expectPastStatesCount(0);
 });
+
+it.each([false, true])(
+  "links an existing point and adjusts its height from the ladder sill (mobile %s)",
+  (mobile) => {
+    const point = setup(1, mobile, true);
+    fireEvent.click(screen.getByRole("button", { name: "Link to Ladder" }));
+    expect(point().passage).toMatchObject({
+      mode: "opening",
+      aboveSill: 0.3,
+      level: 1,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Top" }));
+    expect(point().z).toBeCloseTo(3);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Increase Above lower edge" })
+    );
+    expect(point().z).toBeCloseTo(3.1);
+    fireEvent.click(screen.getByRole("button", { name: "Detach" }));
+    expect(point().passage).toBeUndefined();
+    expect(point().z).toBeCloseTo(3.1);
+  }
+);
