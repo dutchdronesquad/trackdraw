@@ -1,4 +1,3 @@
-import { DiveDirection } from "./DiveDirection";
 import { useMemo } from "react";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -73,25 +72,25 @@ export function RaceLinePointMenu({ path, idx, mobile, previous }: Props) {
           : undefined
       }
     >
-      <div className="bg-popover text-popover-foreground pointer-events-auto mx-auto grid max-w-sm grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 rounded-xl border p-1.5 shadow-lg @min-[43rem]:flex @min-[43rem]:w-fit @min-[43rem]:max-w-full @min-[43rem]:gap-3">
+      <div className="bg-popover text-popover-foreground pointer-events-auto mx-auto grid max-w-sm grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 rounded-xl border p-1.5 shadow-lg @min-[31rem]:flex @min-[31rem]:w-fit @min-[31rem]:max-w-full @min-[31rem]:gap-3">
         <div className="flex min-w-0 items-center gap-2 pl-1.5">
           <span
             className="size-2.5 shrink-0 rounded-full"
             style={{ background: color }}
           />
-          <div className="min-w-0 @min-[43rem]:max-w-40">
+          <div className="min-w-0 @min-[31rem]:max-w-40">
             <div className="truncate text-xs font-semibold" title={heading}>
               {heading}
             </div>
             {previous !== undefined && Math.abs(previous - z) > 0.005 && (
-              <div className="text-muted-foreground hidden truncate text-[11px] tabular-nums @min-[43rem]:block">
+              <div className="text-muted-foreground hidden truncate text-[11px] tabular-nums @min-[31rem]:block">
                 {t("previous", { height: measure(previous) })}
               </div>
             )}
           </div>
         </div>
         <div className="flex items-center gap-0.5">
-          <span className="text-muted-foreground hidden min-w-0 flex-1 truncate pr-1 text-xs @min-[43rem]:block">
+          <span className="text-muted-foreground hidden min-w-0 flex-1 truncate pr-1 text-xs @min-[31rem]:block">
             {t("heightLabel")}
           </span>
           <Button
@@ -129,7 +128,6 @@ export function RaceLinePointMenu({ path, idx, mobile, previous }: Props) {
           </Button>
         </div>
 
-        <DiveDirection path={path} idx={idx} inline />
         <div className="flex items-center border-l pl-0.5">
           <Button
             size="icon"

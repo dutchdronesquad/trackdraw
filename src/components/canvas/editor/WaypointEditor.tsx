@@ -1,4 +1,3 @@
-import { DiveDirection } from "./DiveDirection";
 import { WaypointTouchValue, useCancelOnPinch } from "./WaypointTouchValue";
 import { fitRaceLine } from "@/lib/track/flow-fit";
 import { FlowGrip } from "./FlowGrip";
@@ -339,11 +338,6 @@ export function WaypointEditor({
             : undefined
         }
       >
-        {!live && (
-          <div className="absolute bottom-full mb-1 flex w-full justify-center">
-            <DiveDirection path={path} idx={idx} />
-          </div>
-        )}
         {limited && (
           <div
             role="status"

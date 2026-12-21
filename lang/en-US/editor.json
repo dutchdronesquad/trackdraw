@@ -1,7 +1,5 @@
 {
   "raceLinePoint": {
-    "diveDown": "Dive down",
-    "climbUp": "Climb through",
     "changes": "{count} route warnings",
     "passages": "{count, plural, one {# passage} other {# passages}}",
     "passageHint": "Gate and ladder crossings and flag sides are compared with the line at selection in top view.",

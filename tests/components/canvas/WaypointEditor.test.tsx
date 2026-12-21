@@ -196,18 +196,13 @@ it("rolls back a curve grip when a second finger takes over", () => {
 });
 
 it.each([true, false])(
-  "switches one dive to a climb without moving the waypoint (mobile %s)",
+  "keeps the existing dive direction when selecting its waypoint (mobile %s)",
   (mobile) => {
     const point = setup(1, mobile, true);
-    const start = point();
-    fireEvent.click(screen.getByRole("button", { name: "Climb through" }));
-    expect(point()).toMatchObject({
-      x: start.x,
-      y: start.y,
-      z: start.z,
-      passage: { reverse: false },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Dive down" }));
+    expect(
+      screen.queryByRole("button", { name: /Climb through|Dive down/ })
+    ).toBeNull();
     expect(point().passage?.reverse).toBe(true);
+    expectPastStatesCount(0);
   }
 );
