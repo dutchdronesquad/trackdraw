@@ -17,7 +17,7 @@ The top row shows the original generator and the bottom row shows the refined su
 | Compact race start                 | 3 → 1                             | 52.7 → 54.2   | 170° → 19°                | 0° → 0.3°                  |
 | Technical ladder                   | 2 → 1                             | 41.1 → 46.1   | 80° → 23°                 | 31° → 4°                   |
 | Open practice                      | 1 → 0                             | 28.8 → 32.7   | 19° → 15°                 | 0° → 0.6°                  |
-| Local closed lap, 15 linked visits | 0 → 0                             | 219.0 → 219.4 | 28.6° → 26.2°             | 28.6° → 23.2°              |
+| Local closed lap, 15 linked visits | 0 → 0                             | 219.0 → 219.1 | 28.6° → 24.2°             | 28.6° → 19.2°              |
 
 For reproduction, compare `generateRaceLineDraft` and `refineGeneratedRoute` on each starter with `reviewCurve`, using the same visit order and sampled XYZ segments. Counts represent distinct visits flagged for inspection against the proposed directions. Angle changes are sampling-dependent continuity indicators. Length is measured along the 3D curve. Studio's plan view reports horizontal distance.
 

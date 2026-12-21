@@ -254,13 +254,18 @@ export function refineGeneratedRoute(
         continue;
       const d = distance2D(p, neighbor);
       if (d < 2) continue;
-      const amount = Math.min(2.4 / d, 0.65);
+      // Keep most of the inbound chord for the climb. Crest closer to the
+      // opening without moving the preceding waypoint or changing the exit.
+      const divingIn = side < 0 && dz > 0;
+      const amount = divingIn
+        ? Math.min(1.6 / d, 0.38)
+        : Math.min(2.4 / d, 0.65);
       const slot = visit.slot + (side === 1 ? 1 : 0);
       if (guides.has(slot)) return "conflict";
       guides.set(slot, {
         x: p.x + (neighbor.x - p.x) * amount,
         y: p.y + (neighbor.y - p.y) * amount,
-        z: Math.max(0.15, (p.z ?? 0) + dz * 1.8),
+        z: Math.max(0.15, (p.z ?? 0) + dz * (divingIn ? 1.7 : 1.8)),
       });
     }
   }

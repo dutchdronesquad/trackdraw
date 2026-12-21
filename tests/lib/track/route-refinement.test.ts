@@ -195,6 +195,28 @@ describe("constrained route suggestions", () => {
       expect(Math.sign(pts[slot + 1].z! - pts[slot - 1].z!)).toBe(
         flip ? 1 : -1
       );
+      if (!flip) {
+        // A short run from a low manual waypoint used to leave only 1.6 m
+        // for the climb. Keep the crest in the last 40% of the approach.
+        const approach = { x: 6, y: 10, z: 2 };
+        const target = line([
+          pts[slot - 2],
+          approach,
+          pts[slot],
+          pts[slot + 2],
+        ]);
+        const updated = refine(d, target);
+        const opening = updated.visits[1].slot;
+        const [start, crest, gate, exit] = updated.path.points.slice(
+          opening - 2,
+          opening + 2
+        );
+        expect(start).toMatchObject(approach);
+        expect(crest.x - start.x).toBeGreaterThan(0.6 * (gate.x - start.x));
+        expect(crest.z).toBeGreaterThan(gate.z! + 1);
+        expect(exit.z).toBeLessThan(gate.z!);
+        expect(updated.quality.issues.has(updated.visits[1].key)).toBe(false);
+      }
       expect(result.quality.minHeight).toBeGreaterThan(0.1);
       expect(refine(d, result.path).path.points.length).toBe(pts.length);
     }
