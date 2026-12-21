@@ -1,5 +1,5 @@
 import { snapOpeningHeight } from "@/lib/track/race-line-points";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import { useTranslations } from "use-intl";
 import { useEditor } from "@/store/editor";
 import { raceLineHeightColor } from "@/lib/track/race-line-color";
@@ -51,7 +51,24 @@ export function ProfileChart({
   const top = Math.max(2, Math.ceil(max + 0.2));
   const x = (d: number) => (100 * d) / (length || 1);
   const y = (z: number) => 90 - (80 * z) / top;
-  const line = samples.map(({ d, z }) => x(d) + "," + y(z)).join(" ");
+  // Moving the selection only changes the active handle. Reuse the plotted line.
+  const line = useMemo(
+    () =>
+      samples
+        .map(
+          ({ d, z }) => (100 * d) / (length || 1) + "," + (90 - (80 * z) / top)
+        )
+        .join(" "),
+    [samples, length, top]
+  );
+  // Keep the passage ticks, but omit overlapping numbers on crowded profiles.
+  const crowded = useMemo(
+    () =>
+      passages.some(
+        ({ d }, i) => i > 0 && d - passages[i - 1].d < length * 0.08
+      ),
+    [length, passages]
+  );
   function finish(pointer: number, commit: boolean) {
     const active = drag.current;
     if (!active || active.pointer !== pointer) return;
@@ -128,9 +145,11 @@ export function ProfileChart({
             className="border-muted-foreground/50 pointer-events-none absolute top-2 bottom-3 border-l border-dashed"
             style={{ left: x(d) + "%" }}
           >
-            <span className="bg-foreground text-background absolute bottom-0 grid size-4 -translate-x-1/2 translate-y-1/2 place-items-center rounded-full text-[10px]">
-              {number}
-            </span>
+            {!crowded && (
+              <span className="bg-foreground text-background absolute bottom-0 grid size-4 -translate-x-1/2 translate-y-1/2 place-items-center rounded-full text-[10px]">
+                {number}
+              </span>
+            )}
           </div>
         ))}
         {handles.map(({ d, z }, idx) => (

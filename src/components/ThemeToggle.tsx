@@ -66,9 +66,32 @@ const icons: Record<ThemePreference, React.ReactNode> = {
   system: <Monitor className="size-4" />,
 };
 
-export function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({
+  className,
+  segmented = false,
+}: {
+  className?: string;
+  segmented?: boolean;
+}) {
   const t = useTranslations("common");
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  if (segmented)
+    return (
+      <div className="bg-muted flex gap-0.5 rounded-md p-0.5">
+        {(["light", "dark", "system"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={value === theme}
+            className="text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-sm text-xs aria-pressed:shadow-xs [&_svg]:size-3"
+            onClick={() => applyTheme(value)}
+          >
+            {icons[value]}
+            <span className="truncate">{t(`themeToggle.labels.${value}`)}</span>
+          </button>
+        ))}
+      </div>
+    );
   const currentThemeLabel = t(`themeToggle.labels.${theme}`);
   const nextThemeLabel = t(`themeToggle.labels.${NEXT[theme]}`);
 

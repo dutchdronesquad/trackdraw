@@ -1,8 +1,13 @@
 import { getShapeGroupId } from "@/lib/track/shape-groups";
 import type { PolylineShape } from "@/lib/types";
 import { ArrowLeft, PencilLine, Route } from "lucide-react";
+import { InspectorRail, type InspectorPanel } from "./InspectorRail";
 import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
-import { InspectorScrollBody, InspectorPosition } from "./views/layout";
+import {
+  InspectorScrollBody,
+  InspectorPosition,
+  useIsDesktopInspector,
+} from "./views/layout";
 import { GenerateRaceLine } from "./views/polyline/GenerateRaceLine";
 import type { ItemFilters } from "./views/list-panel";
 import {
@@ -38,14 +43,13 @@ import { useTranslations } from "use-intl";
 
 export interface InspectorProps {
   collapsed?: boolean;
+  onToggleInspector?: () => void;
   onDrawLine?: () => void;
   showNumbers?: boolean;
   onShowNumbers?: (value: boolean) => void;
   onResumeSelectedPath?: (shapeId: string) => void;
   mobileInline?: boolean;
 }
-
-type InspectorPanel = "project" | "layout" | "race";
 
 function Inspector(props: InspectorProps) {
   const designId = useEditor((state) => state.track.design.id);
@@ -54,7 +58,11 @@ function Inspector(props: InspectorProps) {
 
 // Keep only navigation state while collapsed. The canvas can update without
 // a hidden inspector subscribing to shape edits or calculating a profile.
-function InspectorNavigation({ collapsed, ...props }: InspectorProps) {
+function InspectorNavigation({
+  collapsed = false,
+  onToggleInspector,
+  ...props
+}: InspectorProps) {
   const selection = useEditor((state) => state.session.selection);
   const drawing = useEditor((state) => state.ui.activeTool === "polyline");
   const selectedLineId = useEditor((state) => {
@@ -90,23 +98,66 @@ function InspectorNavigation({ collapsed, ...props }: InspectorProps) {
     viewFilter: "all",
   });
   const [positions] = useState(() => new Map<string, number>());
-  if (collapsed) return null;
+  const [sections] = useState(() => new Map<string, boolean>());
+  const desktop = useIsDesktopInspector();
+  const content =
+    collapsed || (onToggleInspector && !desktop) ? null : (
+      <InspectorContent
+        rail={!!onToggleInspector}
+        sections={sections}
+        {...props}
+        panel={nav.panel}
+        lineId={nav.lineId}
+        onPanelChange={(panel) => setNav({ ...nav, panel })}
+        filters={filters}
+        setFilters={setFilters}
+        positions={positions}
+        selection={selection}
+        drawing={drawing}
+      />
+    );
+  if (!onToggleInspector) return content;
+  function openPanel(next: InspectorPanel) {
+    const objectSelected = selection.length > 0 && !selectedLineId;
+    if (collapsed || (next === nav.panel && !objectSelected)) {
+      onToggleInspector?.();
+      if (!collapsed) return;
+    }
+    const editor = useEditor.getState();
+    setNav({ ...nav, panel: next });
+    if (next === "race" && !drawing && !selectedLineId) {
+      const design = editor.track.design;
+      const line =
+        (nav.lineId &&
+          design.shapeById[nav.lineId]?.kind === "polyline" &&
+          nav.lineId) ||
+        design.shapeOrder.find(
+          (id) => design.shapeById[id]?.kind === "polyline"
+        );
+      if (line) {
+        editor.setActiveTool("select");
+        editor.setSelection([line]);
+        return;
+      }
+    }
+    if (objectSelected) editor.setSelection([]);
+  }
   return (
-    <InspectorContent
-      {...props}
-      panel={nav.panel}
-      lineId={nav.lineId}
-      onPanelChange={(panel) => setNav({ ...nav, panel })}
-      filters={filters}
-      setFilters={setFilters}
-      positions={positions}
-      selection={selection}
-      drawing={drawing}
-    />
+    <div className="flex h-full min-h-0">
+      {!collapsed && <div className="min-w-0 flex-1">{content}</div>}
+      <InspectorRail
+        panel={nav.panel}
+        collapsed={collapsed}
+        onOpen={openPanel}
+        onToggle={onToggleInspector}
+      />
+    </div>
   );
 }
 
 function InspectorContent({
+  rail,
+  sections,
   panel,
   lineId,
   onPanelChange,
@@ -121,6 +172,8 @@ function InspectorContent({
   onResumeSelectedPath,
   mobileInline = false,
 }: InspectorProps & {
+  rail: boolean;
+  sections: Map<string, boolean>;
   panel: InspectorPanel;
   lineId?: string;
   onPanelChange: (panel: InspectorPanel) => void;
@@ -189,8 +242,8 @@ function InspectorContent({
       ? "race-" + (selectedLine?.id ?? "list")
       : panel;
   const position = useMemo(
-    () => ({ positions, key: scrollKey }),
-    [positions, scrollKey]
+    () => ({ positions, key: scrollKey, sections }),
+    [positions, scrollKey, sections]
   );
   const selectFromInspector = useCallback(
     (ids: string[]) => {
@@ -250,7 +303,10 @@ function InspectorContent({
   ];
   useLayoutEffect(() => {
     if (!inContext && returning.current) {
-      tabRefs.current[panel]?.focus({ preventScroll: true });
+      (
+        tabRefs.current[panel] ??
+        document.getElementById("inspector-tab-" + panel)
+      )?.focus({ preventScroll: true });
       returning.current = false;
     }
   }, [inContext, panel]);
@@ -383,73 +439,81 @@ function InspectorContent({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-border/60 bg-card/96 px-4 py-3 lg:px-3 lg:py-2.5">
-        <div className="border-border/60 flex items-center justify-between gap-2 border-b">
-          {inContext ? (
-            <InspectorActionButton
-              className="mb-2 justify-start"
-              onClick={back}
-            >
-              <ArrowLeft />
-              <span className="truncate">
-                {t("tabs.back", {
-                  tab: tabItems.find((item) => item.id === panel)!.label,
-                })}
-              </span>
-            </InspectorActionButton>
-          ) : (
-            <div
-              role="tablist"
-              aria-label={t("tabs.ariaLabel")}
-              className="flex min-w-0 flex-1 items-center justify-between gap-1"
-            >
-              {tabItems.map((item) => (
-                <button
-                  key={item.id}
-                  ref={(node) => {
-                    tabRefs.current[item.id] = node;
-                  }}
-                  type="button"
-                  role="tab"
-                  aria-selected={panel === item.id}
-                  aria-controls={
-                    panel === item.id ? `inspector-panel-${item.id}` : undefined
-                  }
-                  id={`inspector-tab-${item.id}`}
-                  tabIndex={panel === item.id ? 0 : -1}
-                  onClick={() => openTab(item.id)}
-                  onKeyDown={(event) => handleTabKeyDown(event, item.id)}
-                  className={cn(
-                    "group focus-visible:ring-ring/40 relative -mb-px min-h-11 rounded-sm px-1 py-2.5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-hidden",
-                    panel === item.id
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground active:text-foreground"
-                  )}
-                >
-                  {panel === item.id ? (
-                    <motion.span
-                      layoutId={activeTabIndicatorLayoutId}
-                      className="bg-foreground absolute inset-x-0 -bottom-px h-0.5 rounded-full"
-                      transition={{
-                        type: "spring",
-                        stiffness: 420,
-                        damping: 34,
-                      }}
-                    />
-                  ) : null}
-                  {item.label}
-                  <span className="group-hover:bg-border pointer-events-none absolute inset-x-0 -bottom-px h-px bg-transparent transition-colors" />
-                </button>
-              ))}
-            </div>
-          )}
+      {(!rail || panel !== "race" || inContext) && (
+        <div className="border-border/60 bg-card/96 px-4 py-3 lg:px-3 lg:py-2.5">
+          <div className="border-border/60 flex items-center justify-between gap-2 border-b">
+            {inContext ? (
+              <InspectorActionButton
+                className="mb-2 justify-start"
+                onClick={back}
+              >
+                <ArrowLeft />
+                <span className="truncate">
+                  {t("tabs.back", {
+                    tab: tabItems.find((item) => item.id === panel)!.label,
+                  })}
+                </span>
+              </InspectorActionButton>
+            ) : rail ? (
+              <h2 className="flex h-9 items-center pb-2 text-sm font-semibold">
+                {tabItems.find((item) => item.id === panel)?.label}
+              </h2>
+            ) : (
+              <div
+                role="tablist"
+                aria-label={t("tabs.ariaLabel")}
+                className="flex min-w-0 flex-1 items-center justify-between gap-1"
+              >
+                {tabItems.map((item) => (
+                  <button
+                    key={item.id}
+                    ref={(node) => {
+                      tabRefs.current[item.id] = node;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={panel === item.id}
+                    aria-controls={
+                      panel === item.id
+                        ? `inspector-panel-${item.id}`
+                        : undefined
+                    }
+                    id={`inspector-tab-${item.id}`}
+                    tabIndex={panel === item.id ? 0 : -1}
+                    onClick={() => openTab(item.id)}
+                    onKeyDown={(event) => handleTabKeyDown(event, item.id)}
+                    className={cn(
+                      "group focus-visible:ring-ring/40 relative -mb-px min-h-11 rounded-sm px-1 py-2.5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-hidden",
+                      panel === item.id
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground active:text-foreground"
+                    )}
+                  >
+                    {panel === item.id ? (
+                      <motion.span
+                        layoutId={activeTabIndicatorLayoutId}
+                        className="bg-foreground absolute inset-x-0 -bottom-px h-0.5 rounded-full"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 34,
+                        }}
+                      />
+                    ) : null}
+                    {item.label}
+                    <span className="group-hover:bg-border pointer-events-none absolute inset-x-0 -bottom-px h-px bg-transparent transition-colors" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <InspectorPosition.Provider value={position}>
         <div
           key={scrollKey}
-          role={inContext ? "region" : "tabpanel"}
+          role={inContext || rail ? "region" : "tabpanel"}
           id={inContext ? "inspector-selection" : `inspector-panel-${panel}`}
           aria-label={inContext ? t("tabs.selection") : undefined}
           aria-labelledby={inContext ? undefined : `inspector-tab-${panel}`}

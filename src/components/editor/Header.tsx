@@ -3,6 +3,11 @@ import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { browserLazy } from "@/lib/browser-lazy";
 import { Link } from "@tanstack/react-router";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
 import { useState } from "react";
 import { useStudioDialog, useStudioDialogs } from "./StudioDialogsProvider";
 import { useTranslations } from "use-intl";
@@ -27,11 +32,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  PanelRightClose,
-  PanelRightOpen,
-  Save,
-  Hash,
-  Tag,
+  SlidersHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/useTheme";
@@ -91,8 +92,6 @@ interface HeaderProps {
   hideTabsOnMobile?: boolean;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
-  inspectorCollapsed?: boolean;
-  onToggleInspector?: () => void;
   title?: string;
   editableTitle?: string;
   onRenameTitle?: (title: string) => void;
@@ -102,8 +101,6 @@ interface HeaderProps {
   statusTone?: "default" | "pending" | "syncing" | "success" | "error";
   onRetrySync?: () => void;
   selectionLabel?: string;
-  showObstacleNumbers?: boolean;
-  onToggleObstacleNumbers?: () => void;
 }
 
 export default function Header({
@@ -121,8 +118,6 @@ export default function Header({
   readOnly = false,
   collapsed,
   onToggleCollapsed,
-  inspectorCollapsed,
-  onToggleInspector,
   title,
   editableTitle,
   onRenameTitle,
@@ -131,14 +126,10 @@ export default function Header({
   statusLabel,
   statusTone = "default",
   onRetrySync,
-  showObstacleNumbers = false,
-  onToggleObstacleNumbers,
 }: HeaderProps) {
   const t = useTranslations("editor.header");
-  const tInspector = useTranslations("editor.desktopInspectorPanel");
-  const inspectorLabel = inspectorCollapsed
-    ? tInspector("expandTooltip")
-    : tInspector("collapseTooltip");
+  const common = useTranslations("common");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const sidebarButtonClass =
     "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring hidden size-8 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden lg:flex";
   const tToolbar = useTranslations("editor.toolbar");
@@ -195,6 +186,7 @@ export default function Header({
     onRename: onRenameTitle,
     status: projectStatus,
     onSaveSnapshot,
+    lastSnapshotLabel,
     saveLabel,
     onOpenProjectManager,
   };
@@ -221,7 +213,7 @@ export default function Header({
   return (
     <>
       <header className="border-border bg-sidebar relative z-20 flex h-12 shrink-0 items-center gap-2 border-b px-3 select-none lg:h-11">
-        <div className="flex min-w-0 flex-1 shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
           {readOnly && (
             <Link
               to="/"
@@ -271,92 +263,6 @@ export default function Header({
             {mobileTabToggle}
           </div>
           {!readOnly && <DesktopProjectTitle {...projectTitleProps} />}
-        </div>
-
-        <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
-          {readOnly ? (
-            <Link
-              to="/"
-              preload={false}
-              aria-label={tToolbar("homepageLabel")}
-              className="flex items-center rounded-xs opacity-90 transition-opacity hover:opacity-100"
-            >
-              <span className="relative block h-9 w-36 sm:w-40">
-                <img
-                  src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
-                  alt="TrackDraw"
-
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "contain",
-                  }}
-                  draggable={false}
-                />
-              </span>
-            </Link>
-          ) : (
-            <MobileProjectTitle {...projectTitleProps} />
-          )}
-        </div>
-
-        <div className="ml-auto flex h-full shrink-0 items-center gap-1">
-          <div className="mr-1 hidden items-center gap-0.5 lg:flex">
-            {viewToggle}
-          </div>
-
-          <div className="bg-border/80 mx-1 hidden h-4 w-px lg:block" />
-
-          {onToggleObstacleNumbers && (
-            <Tooltip>
-              <TooltipTrigger
-                onClick={onToggleObstacleNumbers}
-                className={cn(
-                  "text-muted-foreground hidden size-7 items-center justify-center rounded-md transition-colors lg:flex",
-                  showObstacleNumbers
-                    ? "text-foreground hover:bg-muted"
-                    : "hover:text-foreground hover:bg-muted"
-                )}
-                aria-label={
-                  showObstacleNumbers
-                    ? t("hideObstacleNumbers")
-                    : t("showObstacleNumbers")
-                }
-              >
-                {showObstacleNumbers ? (
-                  <Hash className="size-3.5" />
-                ) : (
-                  <Tag className="size-3.5" />
-                )}
-              </TooltipTrigger>
-              <TooltipContent>
-                {showObstacleNumbers
-                  ? t("hideObstacleNumbers")
-                  : t("showObstacleNumbers")}
-              </TooltipContent>
-            </Tooltip>
-          )}
-
-          {readOnly && (
-            <>
-              <span className="hidden shrink-0 items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[11px] font-medium text-sky-400 sm:flex">
-                <Eye className="size-3" />
-                {t("sharedReviewBadge")}
-              </span>
-              <div className="bg-border/80 mx-1 hidden h-4 w-px sm:block" />
-              <Link<RegisteredRouter, string, string>
-                href={studioHref}
-                preload={false}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground hidden h-8 items-center gap-1.5 rounded-md px-2 text-xs transition-colors sm:inline-flex sm:h-7 sm:px-2.5"
-              >
-                {t("makeEditableCopy")}
-              </Link>
-              <div className="bg-border/80 mx-1 hidden h-4 w-px sm:block" />
-            </>
-          )}
-
           {/* Undo/Redo — hidden on mobile */}
           {!readOnly && (
             <div className="hidden items-center gap-1 sm:flex">
@@ -400,51 +306,63 @@ export default function Header({
                   </span>
                 </TooltipContent>
               </Tooltip>
-              {onSaveSnapshot && (
-                <Tooltip>
-                  <TooltipTrigger
-                    className="text-muted-foreground hover:text-foreground hover:bg-muted hidden size-7 cursor-pointer items-center justify-center rounded-md transition-colors lg:flex"
-                    onClick={onSaveSnapshot}
-                    aria-label={saveLabel ?? t("saveSnapshot")}
-                  >
-                    <Save className="size-3.5" />
-                  </TooltipTrigger>
-                  <TooltipContent className="flex flex-col gap-0.5">
-                    <span>
-                      {saveLabel ?? t("saveSnapshot")}{" "}
-                      <span className="font-mono text-[11px] opacity-65">
-                        ⌘S
-                      </span>
-                    </span>
-                    {lastSnapshotLabel && (
-                      <span className="opacity-60">{lastSnapshotLabel}</span>
-                    )}
-                  </TooltipContent>
-                </Tooltip>
-              )}
-              {onOpenShortcuts && (
-                <Tooltip>
-                  <TooltipTrigger
-                    onClick={onOpenShortcuts}
-                    className="text-muted-foreground hover:text-foreground hover:bg-muted hidden size-7 items-center justify-center rounded-md transition-colors sm:flex"
-                    aria-label={t("keyboardShortcuts")}
-                  >
-                    <Keyboard className="size-3.5" />
-                  </TooltipTrigger>
-                  <TooltipContent>{t("keyboardShortcuts")}</TooltipContent>
-                </Tooltip>
-              )}
             </div>
           )}
+        </div>
 
-          {!readOnly && (
+        <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
+          {readOnly ? (
+            <Link
+              to="/"
+              preload={false}
+              aria-label={tToolbar("homepageLabel")}
+              className="flex items-center rounded-xs opacity-90 transition-opacity hover:opacity-100"
+            >
+              <span className="relative block h-9 w-36 sm:w-40">
+                <img
+                  src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
+                  alt="TrackDraw"
+
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                  }}
+                  draggable={false}
+                />
+              </span>
+            </Link>
+          ) : (
+            <MobileProjectTitle {...projectTitleProps} />
+          )}
+        </div>
+
+        <div className="hidden shrink-0 lg:flex">{viewToggle}</div>
+        <div className="ml-auto flex h-full shrink-0 items-center gap-1 lg:flex-1 lg:justify-end">
+          {readOnly && (
             <>
+              <span className="hidden shrink-0 items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[11px] font-medium text-sky-400 sm:flex">
+                <Eye className="size-3" />
+                {t("sharedReviewBadge")}
+              </span>
+              <div className="bg-border/80 mx-1 hidden h-4 w-px sm:block" />
+              <Link<RegisteredRouter, string, string>
+                href={studioHref}
+                preload={false}
+                className="text-muted-foreground hover:bg-muted hover:text-foreground hidden h-8 items-center gap-1.5 rounded-md px-2 text-xs transition-colors sm:inline-flex sm:h-7 sm:px-2.5"
+              >
+                {t("makeEditableCopy")}
+              </Link>
               <div className="bg-border/80 mx-1 hidden h-4 w-px sm:block" />
             </>
           )}
 
           {!readOnly && onExport && (
             <button
+              aria-label={t("export")}
+              title={t("export")}
               onClick={onExport}
               className={cn(
                 buttonVariants({ variant: "ghost", size: "sm" }),
@@ -452,7 +370,7 @@ export default function Header({
               )}
             >
               <Download className="size-3.5" />
-              <span>{t("export")}</span>
+              <span className="hidden min-[1200px]:inline">{t("export")}</span>
             </button>
           )}
 
@@ -460,8 +378,8 @@ export default function Header({
             <button
               onClick={onShare}
               className={cn(
-                buttonVariants({ variant: "ghost", size: "sm" }),
-                headerActionClass
+                buttonVariants({ size: "sm" }),
+                "bg-foreground text-background hover:bg-foreground/90 hidden h-7 gap-1.5 px-2.5 text-xs lg:inline-flex"
               )}
             >
               <Share2 className="size-3.5" />
@@ -507,36 +425,43 @@ export default function Header({
             )
           ) : null}
 
-          <div className="bg-border/80 mx-1 hidden h-5 w-px lg:block lg:h-4" />
-          <div className="hidden lg:block">
-            <LanguagePicker />
-          </div>
-          <div className="bg-border/80 mx-1 hidden h-5 w-px lg:block lg:h-4" />
-          <div className="hidden lg:block">
-            <ThemeToggle />
-          </div>
-          {!readOnly && onToggleInspector && (
-            <>
-              <div className="bg-border/80 mx-1 hidden h-4 w-px lg:block" />
-              <Tooltip>
-                <TooltipTrigger
+          <Popover open={settingsOpen} onOpenChange={setSettingsOpen}>
+            <PopoverTrigger
+              aria-label={t("settings")}
+              title={t("settings")}
+              className={sidebarButtonClass}
+            >
+              <SlidersHorizontal className="size-4" />
+            </PopoverTrigger>
+            <PopoverContent
+              aria-label={t("settings")}
+              align="end"
+              className="w-64 space-y-2 p-2 text-xs"
+            >
+              <div className="px-1 pt-1 font-medium">{t("appearance")}</div>
+              <ThemeToggle segmented />
+              <div className="flex items-center justify-between gap-2 px-1">
+                {common("labels.language")}
+                <LanguagePicker
+                  variant="full"
+                  className="hover:bg-muted border-0 text-xs"
+                />
+              </div>
+              {onOpenShortcuts && (
+                <button
                   type="button"
-                  className={sidebarButtonClass}
-                  aria-controls="desktop-inspector-panel"
-                  aria-expanded={!inspectorCollapsed}
-                  aria-label={inspectorLabel}
-                  onClick={onToggleInspector}
+                  className="hover:bg-muted flex w-full items-center gap-2 rounded-md p-2"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    onOpenShortcuts();
+                  }}
                 >
-                  {inspectorCollapsed ? (
-                    <PanelRightOpen className="size-4" />
-                  ) : (
-                    <PanelRightClose className="size-4" />
-                  )}
-                </TooltipTrigger>
-                <TooltipContent>{inspectorLabel}</TooltipContent>
-              </Tooltip>
-            </>
-          )}
+                  <Keyboard className="size-4" />
+                  {t("keyboardShortcuts")}
+                </button>
+              )}
+            </PopoverContent>
+          </Popover>
         </div>
       </header>
       <AccountDialog

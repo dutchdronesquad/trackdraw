@@ -216,7 +216,7 @@ export function SingleInspectorView({
   const actions = (
     <div className="space-y-2.5">
       {!mobileInline || shape.kind === "polyline" ? (
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5 lg:[&_button]:gap-1 lg:[&_button]:px-1">
           <InspectorActionButton
             type="button"
             onClick={() => setShapesLocked([shape.id], !shape.locked)}
@@ -299,6 +299,7 @@ export function SingleInspectorView({
         <div className="space-y-5 px-4 py-4 pb-[max(env(safe-area-inset-bottom),1rem)] lg:space-y-4 lg:px-3 lg:py-3 lg:pb-3">
           {shape.kind === "polyline" ? (
             <RouteInspector
+              mobileInline={mobileInline}
               key={shape.id}
               shape={shape}
               unitSystem={unitSystem}

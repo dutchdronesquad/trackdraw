@@ -77,6 +77,7 @@ interface EditorWorkspaceProps {
   onFlyModeChange: (active: boolean) => void;
   onResumeSelectedPath: (shapeId: string) => void;
   inspectorCollapsed?: boolean;
+  onToggleInspector?: () => void;
   onDrawLine?: () => void;
   onShowNumbers?: (value: boolean) => void;
   overlay?: ReactNode;
@@ -102,6 +103,7 @@ export function EditorWorkspace({
   onFlyModeChange,
   onResumeSelectedPath,
   inspectorCollapsed,
+  onToggleInspector,
   onDrawLine,
   onShowNumbers,
   overlay,
@@ -185,6 +187,7 @@ export function EditorWorkspace({
       {!readOnly && !isMobile && (
         <DesktopInspectorPanel
           collapsed={inspectorCollapsed}
+          onToggleInspector={onToggleInspector}
           onDrawLine={onDrawLine}
           showNumbers={showObstacleNumbers}
           onShowNumbers={onShowNumbers}

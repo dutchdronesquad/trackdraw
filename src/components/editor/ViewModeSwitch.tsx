@@ -79,6 +79,9 @@ export default function ViewModeSwitch({
           : isMobile
             ? "h-8 w-[6.125rem] text-[11px]"
             : "h-7 w-[6.25rem] text-[11px]",
+        splitView &&
+          size === "desktop" &&
+          "bg-muted border-transparent shadow-none",
         splitView && "w-auto grid-cols-[3rem_3rem_auto]",
         outerRadiusClassName,
         className
@@ -133,7 +136,9 @@ export default function ViewModeSwitch({
                   : "grid-cols-[0.875rem_1.125rem] px-1.5",
               splitView &&
                 active &&
-                "border-brand-primary/60 bg-brand-primary/38 border",
+                (size === "desktop"
+                  ? "bg-background shadow-xs"
+                  : "border-brand-primary/60 bg-brand-primary/38 border"),
               unavailable && "cursor-default opacity-50",
               active
                 ? "text-foreground"

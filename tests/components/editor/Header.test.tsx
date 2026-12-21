@@ -105,30 +105,25 @@ describe("Header", () => {
     });
   });
 
-  it("keeps the inspector toggle in the header when the panel closes", async () => {
-    const toggle = vi.fn();
-    const props = {
-      tab: "2d" as const,
-      onTabChange: vi.fn(),
-      onToggleInspector: toggle,
-    };
-    const { rerender } = render(<Header {...props} />);
-    const button = screen.getByRole("button", { name: "Collapse inspector" });
-    expect(button.getAttribute("aria-controls")).toBe(
-      "desktop-inspector-panel"
+  it("saves a local snapshot through the device status and opens settings", async () => {
+    const save = vi.fn(),
+      shortcuts = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Header
+        tab="2d"
+        onTabChange={vi.fn()}
+        onSaveSnapshot={save}
+        onOpenShortcuts={shortcuts}
+      />
     );
-    expect(button.getAttribute("aria-expanded")).toBe("true");
-    await userEvent.click(button);
-    expect(toggle).toHaveBeenCalledOnce();
-    rerender(<Header {...props} inspectorCollapsed />);
-    expect(screen.getByRole("button", { name: "Expand inspector" })).toBe(
-      button
+    await user.click(screen.getByRole("button", { name: "Save snapshot" }));
+    expect(save).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("button", { name: "Studio settings" }));
+    await user.click(
+      screen.getByRole("button", { name: "Keyboard shortcuts" })
     );
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-    rerender(<Header {...props} readOnly />);
-    expect(
-      screen.queryByRole("button", { name: "Collapse inspector" })
-    ).toBeNull();
+    expect(shortcuts).toHaveBeenCalledOnce();
   });
 
   it("renders read-only review actions", () => {
@@ -251,20 +246,11 @@ describe("Header", () => {
     expect(onOpenProjectManager).not.toHaveBeenCalled();
   });
 
-  it("switches tabs and toggles obstacle numbers", async () => {
+  it("switches views and leaves obstacle numbers in Layout", async () => {
     const user = userEvent.setup();
     const onTabChange = vi.fn();
-    const onToggleObstacleNumbers = vi.fn();
 
-    render(
-      <Header
-        tab="2d"
-        onTabChange={onTabChange}
-        onShare={vi.fn()}
-        onToggleObstacleNumbers={onToggleObstacleNumbers}
-        showObstacleNumbers={false}
-      />
-    );
+    render(<Header tab="2d" onTabChange={onTabChange} onShare={vi.fn()} />);
 
     const viewModeGroups = screen.getAllByRole("group", {
       name: "View mode",
@@ -272,12 +258,10 @@ describe("Header", () => {
     await user.click(
       within(viewModeGroups[0]).getByRole("button", { name: "3D" })
     );
-    await user.click(
-      screen.getByRole("button", { name: "Show obstacle numbers" })
-    );
-
+    expect(
+      screen.queryByRole("button", { name: "Show obstacle numbers" })
+    ).toBeNull();
     expect(onTabChange).toHaveBeenCalledWith("3d");
-    expect(onToggleObstacleNumbers).toHaveBeenCalledTimes(1);
   });
 
   it("runs undo and redo actions when history is available", async () => {

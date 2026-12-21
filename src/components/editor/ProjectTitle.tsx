@@ -1,7 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
-import { ChevronDown, FolderOpen, House, Pencil, Save } from "lucide-react";
+import {
+  ChevronDown,
+  FolderOpen,
+  House,
+  HardDrive,
+  Pencil,
+  Save,
+} from "lucide-react";
 
 import {
   Tooltip,
@@ -35,6 +42,7 @@ interface ProjectTitleProps {
   status?: ProjectTitleStatus;
   onSaveSnapshot?: () => void;
   saveLabel?: string;
+  lastSnapshotLabel?: string | null;
   onOpenProjectManager?: () => void;
 }
 
@@ -111,30 +119,51 @@ function useRenameState(
   };
 }
 
-function StatusIndicator({
+function SaveStatus({
   status,
-  compact = false,
-}: {
-  status: ProjectTitleStatus;
-  compact?: boolean;
-}) {
-  const canRetry = Boolean(status.onRetry);
+  onSaveSnapshot,
+  saveLabel,
+  lastSnapshotLabel,
+}: Pick<
+  ProjectTitleProps,
+  "status" | "onSaveSnapshot" | "saveLabel" | "lastSnapshotLabel"
+>) {
+  const t = useTranslations("editor.header");
+  const save = saveLabel ?? t("saveSnapshot");
+  const action = status?.onRetry ?? onSaveSnapshot;
+  const label = status?.retryLabel ?? save;
+  if (!action && !status) return null;
   return (
     <Tooltip>
       <TooltipTrigger
-        onClick={canRetry ? status.onRetry : undefined}
-        aria-label={canRetry ? status.retryLabel : status.label}
+        aria-label={action ? label : status?.label}
+        onClick={action}
         className={cn(
-          "inline-flex shrink-0 items-center gap-1 rounded-md transition-colors",
-          compact ? "px-0.5 text-[10px] leading-3" : "px-1 py-0.5 text-[11px]",
-          canRetry && "hover:bg-destructive/10 cursor-pointer",
-          status.toneClassName
+          "hover:bg-muted flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs transition-colors",
+          status?.toneClassName ?? "text-muted-foreground"
         )}
       >
-        {status.icon}
-        <span>{status.word}</span>
+        {status?.icon ??
+          (saveLabel ? (
+            <Save className="size-3.5" />
+          ) : (
+            <HardDrive className="size-3.5" />
+          ))}
+        <span className="hidden max-w-32 truncate min-[1200px]:inline">
+          {status?.word ?? saveLabel ?? t("onDevice")}
+        </span>
+        {status?.onRetry && <span className="underline">{t("retry")}</span>}
       </TooltipTrigger>
-      <TooltipContent>{status.label}</TooltipContent>
+      <TooltipContent className="flex flex-col gap-1">
+        {status && <span>{status.label}</span>}
+        {action && (
+          <span>
+            {label}
+            {!status?.onRetry && " ⌘S"}
+          </span>
+        )}
+        {lastSnapshotLabel && <span>{lastSnapshotLabel}</span>}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -145,6 +174,10 @@ export function DesktopProjectTitle({
   editableTitle,
   onRename,
   status,
+  onSaveSnapshot,
+  saveLabel,
+  lastSnapshotLabel,
+  onOpenProjectManager,
 }: ProjectTitleProps) {
   const t = useTranslations("editor.header");
   const rename = useRenameState(editableTitle, onRename);
@@ -167,16 +200,44 @@ export function DesktopProjectTitle({
             className="group/title text-foreground hover:bg-muted flex h-7 min-w-0 cursor-text items-center gap-1.5 rounded-md px-2 text-[13px] font-medium transition-colors"
           >
             <span className="max-w-80 truncate">{title}</span>
-            <Pencil className="text-muted-foreground size-3 shrink-0 opacity-0 transition-opacity group-hover/title:opacity-100 group-focus-visible/title:opacity-100" />
           </TooltipTrigger>
-          <TooltipContent>{t("renameProject")}</TooltipContent>
+          <TooltipContent>
+            {title} · {t("renameProject")}
+          </TooltipContent>
         </Tooltip>
       ) : (
         <span className="text-foreground max-w-80 truncate px-2 text-[13px] font-medium">
           {title}
         </span>
       )}
-      {status ? <StatusIndicator status={status} /> : null}
+      {onOpenProjectManager && !rename.editing && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className="hover:bg-muted flex size-6 shrink-0 items-center justify-center rounded-md"
+            aria-label={t("projectOptions")}
+          >
+            <ChevronDown className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {onRename && (
+              <DropdownMenuItem onSelect={rename.startEditing}>
+                <Pencil />
+                {t("renameProject")}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={onOpenProjectManager}>
+              <FolderOpen />
+              {t("allProjects")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      <SaveStatus
+        status={status}
+        onSaveSnapshot={onSaveSnapshot}
+        saveLabel={saveLabel}
+        lastSnapshotLabel={lastSnapshotLabel}
+      />
     </div>
   );
 }

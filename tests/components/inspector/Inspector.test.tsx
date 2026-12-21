@@ -8,6 +8,8 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as preflight from "@/lib/track/preflight";
+import * as profile from "@/lib/track/race-line-profile";
 import Inspector from "@/components/inspector/Inspector";
 import { TooltipProvider } from "@/components/AppTooltip";
 import { useEditor } from "@/store/editor";
@@ -52,6 +54,78 @@ describe("Inspector tab switching", () => {
     vi.useRealTimers();
   });
 
+  it("keeps the rail keyboard accessible and restores the filtered desktop panel", () => {
+    vi.mocked(window.matchMedia).mockReturnValue({
+      ...window.matchMedia(""),
+      matches: true,
+    });
+    const editor = useEditor.getState();
+    const ids = Array.from({ length: 10 }, (_, i) =>
+      editor.addShape(gateDraft({ name: "North " + i }))
+    );
+    editor.setSelection([]);
+    const toggle = vi.fn();
+    const panel = (collapsed: boolean) => (
+      <TooltipProvider>
+        <Inspector collapsed={collapsed} onToggleInspector={toggle} />
+      </TooltipProvider>
+    );
+    const { rerender } = render(panel(false));
+    const project = screen.getByRole("button", { name: "Project" });
+    const layout = screen.getByRole("button", { name: "Layout" });
+    fireEvent.keyDown(project, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(layout);
+    fireEvent.click(layout);
+    fireEvent.change(screen.getByPlaceholderText("Filter items"), {
+      target: { value: "North 4" },
+    });
+    act(() => editor.setSelection([ids[4]]));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Layout" }));
+    expect(document.activeElement).toBe(layout);
+    fireEvent.click(layout);
+    expect(toggle).toHaveBeenCalledOnce();
+    rerender(panel(true));
+    expect(screen.queryByDisplayValue("North 4")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand inspector" }));
+    expect(toggle).toHaveBeenCalledTimes(2);
+    rerender(panel(false));
+    expect(screen.getByDisplayValue("North 4")).toBeTruthy();
+  });
+
+  it("does not compute a hidden profile or preflight when editing with the rail collapsed", () => {
+    vi.mocked(window.matchMedia).mockReturnValue({
+      ...window.matchMedia(""),
+      matches: true,
+    });
+    const editor = useEditor.getState();
+    const flag = editor.addShape(flagDraft());
+    const path = editor.addShape(polylineDraft());
+    editor.setSelection([path]);
+    const chart = vi.spyOn(profile, "getRaceLineProfile");
+    const report = vi.spyOn(preflight, "getTrackPreflightReport");
+    const toggle = vi.fn();
+    const panel = (collapsed: boolean) => (
+      <TooltipProvider>
+        <Inspector collapsed={collapsed} onToggleInspector={toggle} />
+      </TooltipProvider>
+    );
+    const { rerender } = render(panel(false));
+    expect(chart).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Layout" }));
+    expect(report).toHaveBeenCalledOnce();
+    rerender(panel(true));
+    chart.mockClear();
+    report.mockClear();
+    for (let i = 0; i < 20; i++)
+      act(() => {
+        editor.setLiveShapePatch(flag, { x: i });
+        editor.updateShape(flag, { y: i });
+      });
+    expect(chart).not.toHaveBeenCalled();
+    expect(report).not.toHaveBeenCalled();
+    chart.mockRestore();
+    report.mockRestore();
+  });
   it("unmounts the panel while collapsed and restores the filtered tab", () => {
     const s = useEditor.getState();
     for (let i = 0; i < 10; i++) s.addShape(gateDraft({ name: "Gate " + i }));

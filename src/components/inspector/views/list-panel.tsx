@@ -193,7 +193,7 @@ function ItemRow({
       ) : isUnmapped ? (
         <span
           title={routeStatusOff}
-          className="flex h-5 w-12 shrink-0 items-center justify-center truncate rounded-md border border-amber-500/25 bg-amber-500/10 px-1 font-mono text-[12px] font-medium text-amber-500"
+          className="block h-5 w-12 truncate rounded-md border border-amber-500/25 bg-amber-500/10 px-1 text-center text-[11px] leading-[18px] font-medium text-amber-800 dark:text-amber-300"
         >
           {routeStatusOff}
         </span>

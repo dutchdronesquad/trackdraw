@@ -73,6 +73,7 @@ export function useIsDesktopInspector() {
 export const InspectorPosition = createContext<{
   key: string;
   positions: Map<string, number>;
+  sections: Map<string, boolean>;
 } | null>(null);
 export function useInspectorScroll(desktop: boolean, suffix = "") {
   const position = useContext(InspectorPosition);

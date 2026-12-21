@@ -77,3 +77,19 @@ export function useIsMobileLandscape() {
 
   return isMobileLandscape;
 }
+
+// Keep the full-width sidebar preference intact when a laptop window narrows.
+export function useCompactStudio() {
+  const [compact, setCompact] = React.useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 1199px)").matches
+  );
+  React.useEffect(() => {
+    const query = window.matchMedia("(max-width: 1199px)");
+    const update = () => setCompact(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return compact;
+}
