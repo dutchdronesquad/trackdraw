@@ -101,9 +101,16 @@ describe("Inspector tab switching", () => {
     fireEvent.change(screen.getByPlaceholderText("Filter items"), {
       target: { value: "North 4" },
     });
+    const viewport = () =>
+      screen
+        .getByPlaceholderText("Filter items")
+        .closest<HTMLElement>("[data-radix-scroll-area-viewport]")!;
+    expect(screen.getByText("North 4").closest(".overflow-y-auto")).toBeNull();
+    viewport().scrollTop = 140;
     act(() => editor.setSelection([ids[4]]));
     fireEvent.click(screen.getByRole("button", { name: "Back to Layout" }));
     expect(document.activeElement).toBe(layout);
+    expect(viewport().scrollTop).toBe(140);
     fireEvent.click(layout);
     expect(toggle).toHaveBeenCalledOnce();
     rerender(panel(true));

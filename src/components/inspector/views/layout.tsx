@@ -75,7 +75,7 @@ export const InspectorPosition = createContext<{
   positions: Map<string, number>;
   sections: Map<string, boolean>;
 } | null>(null);
-export function useInspectorScroll(desktop: boolean, suffix = "") {
+function useInspectorScroll(desktop: boolean) {
   const position = useContext(InspectorPosition);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -85,12 +85,12 @@ export function useInspectorScroll(desktop: boolean, suffix = "") {
       ? root.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]")
       : root;
     if (!viewport) return;
-    const key = position.key + suffix;
+    const { key } = position;
     viewport.scrollTop = position.positions.get(key) ?? 0;
     return () => {
       position.positions.set(key, viewport.scrollTop);
     };
-  }, [position, desktop, suffix]);
+  }, [position, desktop]);
   return ref;
 }
 
@@ -105,7 +105,10 @@ export function InspectorScrollBody({
   const ref = useInspectorScroll(desktop);
   if (desktop)
     return (
-      <ScrollArea ref={ref} className="min-h-0 flex-1">
+      <ScrollArea
+        ref={ref}
+        className="[&>[data-orientation=vertical]>div]:bg-muted-foreground/35 [&>[data-orientation=vertical]>div]:hover:bg-muted-foreground/65 min-h-0 flex-1 [&_[data-radix-scroll-area-viewport]]:overscroll-y-contain"
+      >
         {children}
       </ScrollArea>
     );
