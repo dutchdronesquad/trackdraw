@@ -24,3 +24,7 @@ These settings are functional preferences saved under `trackdraw.fpvSettings` in
 In **Export → Video**, turn on **Loop → Seamless** to skip the takeoff and repeat one closed lap from the start/finish gate or first waypoint. The video uses evenly spaced frames without repeating the first frame at the end. The duration estimate follows the selected mode. The switch defaults to off and is remembered in this browser. Open lines always use normal playback. The switch only affects video export.
 
 The separately published `@trackdraw/viewer` package, its embeds and portable viewer archives do not receive these preferences or a new FPV API in this change. Their course snapshot contract stays unchanged. Still-image exports retain their existing composition controls.
+
+## Powerloops and dives
+
+On steep climbs and dives the camera follows the local direction of flight. It stays inverted across the top of a powerloop and blends back into the usual look-ahead on exit. Banking still controls the extra lean in ordinary turns. Turning banking off keeps the rotation through a loop. Studio, the read-only viewer and video export use the same automatic transition.
