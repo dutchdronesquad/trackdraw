@@ -1,3 +1,4 @@
+import { previewControlGroup } from "./control-styles";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import {
@@ -42,7 +43,7 @@ import { useTranslations } from "use-intl";
 
 function CanvasHintPill({
   icon,
-  position = "top-3 md:@max-[1340px]/preview:top-20 md:w-max md:max-w-[calc(100%-8rem)]",
+  position = "top-3 md:@max-[1340px]/preview:top-17 md:w-max md:max-w-[calc(100%-8rem)]",
   onClick,
   children,
 }: {
@@ -234,7 +235,7 @@ export function CameraFramingOverlay({
       <div
         role="group"
         aria-label={t("camera")}
-        className="absolute top-3 right-3 z-20 flex flex-col gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/72 p-[3px] shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none"
+        className={cn(previewControlGroup, "right-3 z-20 flex-col gap-0.5")}
       >
         <CameraFramingButton
           disabled={disabled}

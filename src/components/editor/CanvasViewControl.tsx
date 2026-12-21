@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import { previewControlGroup } from "@/components/canvas/preview3d/control-styles";
 import { memo } from "react";
 import { Eye, ChevronDown } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -29,18 +31,37 @@ export const CanvasViewControl = memo(function CanvasViewControl({
   const numbers = useTranslations(
     "editor.mobilePanels.viewControls.controls.obstacleNumbers"
   );
+  const inPreview = tab === "3d" && !splitView.active;
   return (
-    <div className="border-border bg-card absolute top-8 left-8 z-30 flex h-9 items-center gap-1 rounded-lg border px-1 shadow-sm select-none">
+    <div
+      className={cn(
+        "absolute top-3 left-3 z-30 flex items-center gap-1 select-none motion-safe:transition-[translate,background-color,border-color,box-shadow] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.25,0.8,0.25,1)]",
+        inPreview
+          ? [
+              previewControlGroup,
+              "text-sky-50 [--background:rgb(255_255_255/0.18)] [--border:rgb(255_255_255/0.20)] [--foreground:var(--color-white)] [--muted-foreground:var(--color-sky-100)] [--muted:rgb(255_255_255/0.10)]",
+            ]
+          : "border-border bg-card h-9 translate-x-5 translate-y-5 rounded-lg border px-1 shadow-sm"
+      )}
+    >
       <ViewModeSwitch
         value={tab}
         onValueChange={onTabChange}
         splitView={splitView}
         size="desktop"
-        className="hidden h-7 p-0 lg:flex"
+        className={cn(
+          "hidden p-0 lg:flex",
+          inPreview ? "h-9 bg-transparent backdrop-blur-none" : "h-7"
+        )}
       />
       <div className="bg-border hidden h-4 w-px lg:block" />
       <Popover>
-        <PopoverTrigger className="group hover:bg-muted data-[state=open]:bg-muted focus-visible:ring-ring flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2">
+        <PopoverTrigger
+          className={cn(
+            "group hover:bg-muted data-[state=open]:bg-muted focus-visible:ring-ring flex items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2",
+            inPreview ? "h-9" : "h-7"
+          )}
+        >
           <Eye className="size-3.5" />
           {t("view")}
           <ChevronDown className="size-3 group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200" />
