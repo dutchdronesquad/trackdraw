@@ -2619,6 +2619,13 @@ const TrackCanvas = memo(
           displaySingleSelectedShape?.kind === "polyline" && (
             <PassageFeedback
               key={singleSelectedShape.id}
+              top={
+                showDesktopCanvasChrome
+                  ? RULER_SIZE + 40
+                  : showRulers
+                    ? RULER_SIZE + 12
+                    : 16
+              }
               original={singleSelectedShape}
               path={displaySingleSelectedShape}
               shapes={shapeById}
