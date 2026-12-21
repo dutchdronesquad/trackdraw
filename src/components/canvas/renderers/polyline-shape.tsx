@@ -1,3 +1,7 @@
+import {
+  hasExceededTapMoveThreshold,
+  MOBILE_TAP_MOVE_THRESHOLD_PX,
+} from "@/lib/canvas/interaction-helpers";
 import { prepareFlow } from "@/lib/track/flow-edit";
 import { isTurn } from "@/lib/track/turns";
 import { useEditor } from "@/store/editor";
@@ -143,6 +147,7 @@ export function PolylineShapeContent({
   const handleScale = 1 / viewportScale;
   const [target, setTarget] = useState<Insertion | null>(null);
   const suppressLineTap = useRef(false);
+  const lineTouchStart = useRef<Vector2d | null>(null);
   const clientToStagePoint = useCallback(
     (stage: KonvaStage, client: { x: number; y: number }) => {
       const stageBox = stage.container().getBoundingClientRect();
@@ -327,6 +332,12 @@ export function PolylineShapeContent({
         stopWaypointDrag(true);
       };
 
+      const handleTouchStart = (event: TouchEvent) => {
+        if (event.touches.length > 1) {
+          suppressLineTap.current = true;
+          stopWaypointDrag(false);
+        }
+      };
       const handleTouchMove = (event: TouchEvent) => {
         const session = waypointDragSessionRef.current;
         if (!session) return;
@@ -367,6 +378,7 @@ export function PolylineShapeContent({
 
       window.addEventListener("mousemove", handleMouseMove);
       window.addEventListener("mouseup", handleMouseUp, { once: true });
+      window.addEventListener("touchstart", handleTouchStart, true);
       window.addEventListener("touchmove", handleTouchMove, { passive: false });
       window.addEventListener("touchend", handleTouchEnd);
       window.addEventListener("touchcancel", handleTouchCancel);
@@ -376,6 +388,7 @@ export function PolylineShapeContent({
         session.cleanup = () => {
           window.removeEventListener("mousemove", handleMouseMove);
           window.removeEventListener("mouseup", handleMouseUp);
+          window.removeEventListener("touchstart", handleTouchStart, true);
           window.removeEventListener("touchmove", handleTouchMove);
           window.removeEventListener("touchend", handleTouchEnd);
           window.removeEventListener("touchcancel", handleTouchCancel);
@@ -579,11 +592,26 @@ export function PolylineShapeContent({
                   handleSegmentSelection(event);
                 }
           }
-          onTouchStart={(event) => {
-            suppressLineTap.current = event.evt.touches.length !== 1;
+          onTouchStart={({ evt }) => {
+            suppressLineTap.current = evt.touches.length !== 1;
+            const touch = evt.touches[0];
+            lineTouchStart.current = touch
+              ? { x: touch.clientX, y: touch.clientY }
+              : null;
           }}
-          onTouchMove={() => {
-            suppressLineTap.current = true;
+          onTouchMove={({ evt }) => {
+            const start = lineTouchStart.current,
+              touch = evt.touches[0];
+            if (
+              !touch ||
+              evt.touches.length !== 1 ||
+              hasExceededTapMoveThreshold({
+                current: { x: touch.clientX, y: touch.clientY },
+                start,
+                thresholdPx: MOBILE_TAP_MOVE_THRESHOLD_PX,
+              })
+            )
+              suppressLineTap.current = true;
           }}
           onTap={(event) => {
             event.cancelBubble = true;
@@ -723,6 +751,8 @@ export function PolylineShapeContent({
           const handlePointerDown = (
             event: KonvaEventObject<MouseEvent | TouchEvent>
           ) => {
+            if ("touches" in event.evt && event.evt.touches.length !== 1)
+              return;
             if ("button" in event.evt && event.evt.button !== 0) return;
             event.cancelBubble = true;
             setTarget(null);

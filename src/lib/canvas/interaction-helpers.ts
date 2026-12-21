@@ -295,6 +295,8 @@ export function getPinchZoomState(options: {
   };
 }
 
+export const MOBILE_TAP_MOVE_THRESHOLD_PX = 10;
+
 export function hasExceededTapMoveThreshold(options: {
   current: { x: number; y: number };
   start: { x: number; y: number } | null;

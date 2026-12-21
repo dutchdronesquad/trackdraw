@@ -22,6 +22,7 @@ interface TrackCanvasEditorOverlaysProps {
     finish?: boolean;
     grip?: { x: number; y: number };
     radius?: number;
+    touch?: boolean;
     aligned?: boolean;
   } | null;
   viewportScale: number;
@@ -96,12 +97,13 @@ export default function TrackCanvasEditorOverlays({
         )
       )
     : 0;
+  const labelGap = ghost?.touch ? 60 : 30;
   const labelY = anchor
     ? Math.min(
         bottomEdge - 28 * scale,
-        anchor.y - 44 * scale < topEdge
-          ? anchor.y + 18 * scale
-          : anchor.y - 42 * scale
+        anchor.y - (labelGap + 14) * scale < topEdge
+          ? anchor.y + (labelGap - 12) * scale
+          : anchor.y - (labelGap + 12) * scale
       )
     : 0;
   const lineWidth = Math.max(2 * scale, m2px(0.18, designPpm));

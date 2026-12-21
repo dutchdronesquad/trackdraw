@@ -18,6 +18,7 @@ import {
   getWheelZoomTarget,
   getZoomedStagePosition,
   hasExceededTapMoveThreshold,
+  MOBILE_TAP_MOVE_THRESHOLD_PX,
   isTrackpadPanGesture,
   pointerToMeters as pointerToMetersFromCanvas,
   shouldCloseDraftLoop as shouldCloseDraftLoopForPath,
@@ -176,7 +177,6 @@ export function useTrackCanvasInteractions({
   const minWaypointGapMeters = isMobile
     ? Math.max(designField.gridStep * 0.7, 0.45)
     : 0.15;
-  const mobileTapMoveThresholdPx = 10;
   const lastCursorKeyRef = useRef("");
   const lastHorizontalScrollTimeRef = useRef(0);
   const lastSnapTargetIdRef = useRef<string | null>(null);
@@ -644,7 +644,7 @@ export function useTrackCanvasInteractions({
           hasExceededTapMoveThreshold({
             current: { x: touch.clientX, y: touch.clientY },
             start: lastTouchStartClientRef.current,
-            thresholdPx: mobileTapMoveThresholdPx,
+            thresholdPx: MOBILE_TAP_MOVE_THRESHOLD_PX,
           })
         ) {
           touchMovedRef.current = true;
@@ -671,6 +671,7 @@ export function useTrackCanvasInteractions({
       }
 
       if (event.evt.touches.length !== 2) return;
+      if (press.current) clearPress();
       event.evt.preventDefault();
       stopActiveCanvasDrags();
       touchInteractionModeRef.current = "viewportGesture";
@@ -710,6 +711,7 @@ export function useTrackCanvasInteractions({
       lastPinchCenterRef.current = center;
     },
     [
+      clearPress,
       movePress,
       contentDragActiveRef,
       disableTouchGestures,
@@ -773,6 +775,9 @@ export function useTrackCanvasInteractions({
 
   const onTap = useCallback(
     (event: { target: unknown }) => {
+      // Konva can emit a tap for each finger released. Only a fresh
+      // touchstart may hand the viewport back to a drawing or selection tool.
+      if (touchInteractionModeRef.current === "viewportGesture") return;
       if (event.target !== stageRef.current) {
         suppressTapRef.current = false;
         touchMovedRef.current = false;
@@ -780,11 +785,7 @@ export function useTrackCanvasInteractions({
         touchInteractionModeRef.current = "none";
         return;
       }
-      if (
-        suppressTapRef.current ||
-        touchMovedRef.current ||
-        touchInteractionModeRef.current === "viewportGesture"
-      ) {
+      if (suppressTapRef.current || touchMovedRef.current) {
         suppressTapRef.current = false;
         touchMovedRef.current = false;
         lastTouchStagePointRef.current = null;

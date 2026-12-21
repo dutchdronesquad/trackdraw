@@ -17,6 +17,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -59,6 +60,7 @@ import {
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import {
   buildSnapIndex,
+  MOBILE_TAP_MOVE_THRESHOLD_PX,
   getNearbySnapCandidates as getNearbySnapCandidatesFromIndex,
 } from "@/lib/canvas/interaction-helpers";
 import {
@@ -960,7 +962,11 @@ const TrackCanvas = memo(
 
         // The canvas capture handlers run before Konva's tap. Preserve a
         // waypoint or the parked insertion control picked on touchstart.
-        if (touchMovedRef.current) return false;
+        if (
+          touchMovedRef.current ||
+          touchInteractionModeRef.current === "viewportGesture"
+        )
+          return false;
         const parked = useEditor.getState().ui.segmentSelection;
         if (
           parked?.shapeId === selectedPathIds[0] &&
@@ -1068,7 +1074,7 @@ const TrackCanvas = memo(
           event.clientX - start.clientX,
           event.clientY - start.clientY
         );
-        if (movedPx > 12) return;
+        if (movedPx > MOBILE_TAP_MOVE_THRESHOLD_PX) return;
 
         const pointer = getStagePointFromClient({
           x: event.clientX,
@@ -1095,7 +1101,10 @@ const TrackCanvas = memo(
       (event: React.TouchEvent<HTMLDivElement>) => {
         mobilePathTouchRef.current = null;
         if (!isMobile || readOnly || activeTool !== "select") return;
-        if (event.touches.length !== 1) return;
+        if (event.touches.length !== 1) {
+          mobilePathPointerRef.current = null;
+          return;
+        }
         if (!isStageDomTarget(event.target)) return;
 
         const touch = event.touches[0];
@@ -1124,7 +1133,7 @@ const TrackCanvas = memo(
           touch.clientX - start.clientX,
           touch.clientY - start.clientY
         );
-        if (movedPx > 12) return;
+        if (movedPx > MOBILE_TAP_MOVE_THRESHOLD_PX) return;
 
         const pointer = getStagePointFromClient({
           x: touch.clientX,
@@ -1580,6 +1589,7 @@ const TrackCanvas = memo(
           x: radiusPreview.point.x * ppm,
           y: radiusPreview.point.y * ppm,
           radius: radiusPreview.radius * ppm,
+          touch: radiusPreview.touch,
           grip: {
             x: radiusPreview.grip.x * ppm,
             y: radiusPreview.grip.y * ppm,
@@ -1836,6 +1846,39 @@ const TrackCanvas = memo(
       pointPath && effectiveVertexSel
         ? pointPath.points[effectiveVertexSel.idx]
         : null;
+    // A grip is an HTML overlay outside the Konva stage. Forward only
+    // multi-touch events originating there so a pinch can span both layers.
+    const waypointControls = useRef<HTMLDivElement>(null);
+    const forwardGripGesture = useEffectEvent((evt: TouchEvent) => {
+      if (evt.type === "touchstart" && evt.touches.length === 2) {
+        clearMobilePathPointer();
+        onTouchStart({ evt, target: evt.target });
+      } else if (evt.type === "touchmove" && evt.touches.length === 2)
+        onTouchMove({ evt });
+      else if (
+        (evt.type === "touchend" || evt.type === "touchcancel") &&
+        touchInteractionModeRef.current === "viewportGesture"
+      )
+        onTouchEnd({ evt });
+    });
+
+    const hasWaypointControls = !!menuPoint;
+    useEffect(() => {
+      const controls = waypointControls.current;
+      if (!isMobile || !hasWaypointControls || !controls) return;
+      const forward = (event: TouchEvent) => forwardGripGesture(event);
+      const events = [
+        "touchstart",
+        "touchmove",
+        "touchend",
+        "touchcancel",
+      ] as const;
+      for (const type of events)
+        controls.addEventListener(type, forward, { passive: false });
+      return () => {
+        for (const type of events) controls.removeEventListener(type, forward);
+      };
+    }, [isMobile, hasWaypointControls]);
     const shapeNodeViewportScale = isMobile ? stageTransform.scale : 1;
 
     // Memoize the shape nodes so that high-frequency local state changes
@@ -2574,30 +2617,35 @@ const TrackCanvas = memo(
             />
           )}
         {menuPoint && pointPath && effectiveVertexSel && (
-          <WaypointEditor
-            key={pointPath.id + ":" + effectiveVertexSel.idx}
-            pixelsPerMeter={design.field.ppm * stageTransform.scale}
-            panBy={(dy) => {
-              const stage = stageRef.current;
-              if (!stage) return;
-              stage.y(stage.y() + dy);
-              setManualView(true);
-              syncTransform();
-            }}
-            path={pointPath}
-            idx={effectiveVertexSel.idx}
-            mobile={mobileLayout}
-            anchor={{
-              x:
-                stageTransform.x +
-                menuPoint.x * design.field.ppm * stageTransform.scale,
-              y:
-                stageTransform.y +
-                menuPoint.y * design.field.ppm * stageTransform.scale,
-              width: viewportSize.width,
-              height: viewportSize.height,
-            }}
-          />
+          <div
+            className="pointer-events-none absolute inset-0"
+            ref={waypointControls}
+          >
+            <WaypointEditor
+              key={pointPath.id + ":" + effectiveVertexSel.idx}
+              pixelsPerMeter={design.field.ppm * stageTransform.scale}
+              panBy={(dy) => {
+                const stage = stageRef.current;
+                if (!stage) return;
+                stage.y(stage.y() + dy);
+                setManualView(true);
+                syncTransform();
+              }}
+              path={pointPath}
+              idx={effectiveVertexSel.idx}
+              mobile={mobileLayout}
+              anchor={{
+                x:
+                  stageTransform.x +
+                  menuPoint.x * design.field.ppm * stageTransform.scale,
+                y:
+                  stageTransform.y +
+                  menuPoint.y * design.field.ppm * stageTransform.scale,
+                width: viewportSize.width,
+                height: viewportSize.height,
+              }}
+            />
+          </div>
         )}
         {drawing && (
           <div
