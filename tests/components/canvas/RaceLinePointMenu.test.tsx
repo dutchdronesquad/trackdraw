@@ -25,12 +25,7 @@ it.each([true, false])(
     const path = useEditor.getState().track.design.shapeById[id];
     if (path.kind !== "polyline") throw new Error();
     const view = render(
-      <RaceLinePointMenu
-        railRef={{ current: null }}
-        mobile={mobile}
-        path={path}
-        idx={1}
-      />
+      <RaceLinePointMenu mobile={mobile} path={path} idx={1} />
     );
     expect(
       (
@@ -48,7 +43,6 @@ it.each([true, false])(
     expectPastStatesCount(1);
     view.rerender(
       <RaceLinePointMenu
-        railRef={{ current: null }}
         mobile={mobile}
         path={{ ...path, locked: true }}
         idx={1}
@@ -58,23 +52,20 @@ it.each([true, false])(
   }
 );
 
-it("drops the projected desktop position on mobile and dismisses without deleting", () => {
+it("keeps the toolbar available on resize and dismisses without deleting", () => {
   const editor = resetEditorStore();
   const id = editor.addShape(polylineDraft());
   const path = useEditor.getState().track.design.shapeById[id];
   if (path.kind !== "polyline") throw new Error();
   editor.setSelection([id]);
   editor.setVertexSelection({ shapeId: id, idx: 1 });
-  const railRef = { current: null as HTMLDivElement | null };
   const menu = (mobile: boolean) => (
-    <RaceLinePointMenu {...{ railRef, mobile, path, idx: 1 }} />
+    <RaceLinePointMenu {...{ mobile, path, idx: 1 }} />
   );
   const view = render(menu(false));
   const desktop = screen.getByRole("group");
-  desktop.style.transform = "translate(740px, 360px)";
-  desktop.hidden = true;
   view.rerender(menu(true));
-  expect(screen.getByRole("group").style.transform).toBe("");
+  expect(screen.getByRole("group")).toBe(desktop);
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(useEditor.getState().ui.vertexSelection).toBeNull();
   expect(useEditor.getState().track.design.shapeById[id]).toEqual(path);

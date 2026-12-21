@@ -38,7 +38,7 @@ export function DiveDirection({
     <div
       className={
         inline
-          ? "bg-muted grid grid-cols-2 rounded-lg p-0.5"
+          ? "bg-muted order-last col-span-full grid grid-cols-2 rounded-lg p-0.5 @min-[43rem]:order-none"
           : "bg-popover flex rounded-lg border p-0.5 shadow-sm"
       }
     >
