@@ -356,7 +356,7 @@ export function TrackCheckPanel() {
   );
 }
 
-export function CheckStrip() {
+export function CheckStrip({ mobile = false }: { mobile?: boolean }) {
   const { check, t, describe } = useLabels();
   const drawLabel = useTranslations("inspector.tabs")("draw");
   const { undo, canUndo } = useUndoRedo(false);
@@ -393,10 +393,14 @@ export function CheckStrip() {
     check.locate(next);
   };
   const editor = useEditor.getState();
+  const mobileButton = mobile
+    ? "h-9 border-0 bg-transparent px-2 font-semibold text-inherit shadow-none hover:bg-current/5 hover:text-inherit active:bg-current/10"
+    : undefined;
   let action: ReactNode;
   if (resolved)
     action = (
       <InspectorActionButton
+        className={mobileButton}
         disabled={!canUndo || pending}
         onClick={() => {
           undo();
@@ -409,6 +413,7 @@ export function CheckStrip() {
   else if (issue?.type === "missing-route" && check.draw)
     action = (
       <InspectorActionButton
+        className={mobileButton}
         onClick={() => {
           check.leave();
           check.draw?.();
@@ -420,6 +425,7 @@ export function CheckStrip() {
   else if (item.state === "confirm")
     action = (
       <InspectorActionButton
+        className={mobileButton}
         disabled={target?.locked || pending}
         onClick={() => toggleException(item)}
       >
@@ -430,6 +436,7 @@ export function CheckStrip() {
     const inventory = normalizeInventoryProfile(currentDesign.inventory);
     action = (
       <InspectorActionButton
+        className={mobileButton}
         disabled={pending}
         onClick={() =>
           editor.updateDesignMeta({
@@ -451,6 +458,7 @@ export function CheckStrip() {
   ) {
     action = (
       <InspectorActionButton
+        className={mobileButton}
         disabled={pending || target.locked}
         onClick={() =>
           editor.updateShape(target.id, {
@@ -464,6 +472,7 @@ export function CheckStrip() {
   } else if (passage === "close" && target?.kind === "flag" && route) {
     action = (
       <InspectorActionButton
+        className={mobileButton}
         disabled={pending || route.locked}
         onClick={() => {
           const points = clearFlags(route, [target], report.margin);
@@ -498,7 +507,10 @@ export function CheckStrip() {
   return (
     <div
       className={cn(
-        "mx-3 my-2 space-y-1.5 rounded-lg p-2.5 text-xs",
+        "space-y-1.5 text-xs",
+        mobile
+          ? "rounded-[inherit] px-3.5 pt-3 pb-1"
+          : "mx-3 my-2 rounded-lg p-2.5",
         resolved ? "bg-emerald-500/15" : "bg-amber-400/15"
       )}
     >
@@ -534,14 +546,36 @@ export function CheckStrip() {
         )}
       </div>
       <p className="text-muted-foreground">{resolved ? title : detail}</p>
-      <div className="flex flex-wrap items-center gap-2 [&>button]:h-7 [&>button]:text-xs">
+      <div
+        className={cn(
+          "flex flex-wrap items-center [&>button]:text-xs",
+          mobile
+            ? [
+                "mt-2 gap-x-1 border-t border-current/20 pt-1 [&>button:not(:last-child):first-child]:-ml-1.5",
+                resolved
+                  ? "text-emerald-800 dark:text-emerald-300"
+                  : "text-amber-800 dark:text-amber-300",
+              ]
+            : "gap-2 [&>button]:h-7"
+        )}
+      >
         {action}
         {resolved && items.length > 0 && (
-          <InspectorActionButton onClick={() => move(1)}>
+          <InspectorActionButton
+            className={mobileButton}
+            onClick={() => move(1)}
+          >
             {t("next")}
           </InspectorActionButton>
         )}
-        <button ref={back} className={cn(focus, "px-1")} onClick={check.show}>
+        <button
+          ref={back}
+          className={cn(
+            focus,
+            mobile ? [mobileButton, "-mr-1.5 ml-auto font-medium"] : "px-1"
+          )}
+          onClick={check.show}
+        >
           {t("back")}
         </button>
       </div>

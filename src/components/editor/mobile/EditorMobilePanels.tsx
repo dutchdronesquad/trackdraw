@@ -608,7 +608,7 @@ export function EditorMobilePanels({
 
       {check?.current && !mobileInspectorOpen && !mobileFlyModeActive && (
         <div className="bg-card fixed inset-x-3 bottom-[calc(5.15rem+env(safe-area-inset-bottom))] z-30 rounded-xl shadow-lg lg:hidden">
-          <CheckStrip />
+          <CheckStrip mobile />
         </div>
       )}
       {showQuickAdjustOverlayVisible && (
