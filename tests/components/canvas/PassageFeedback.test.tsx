@@ -49,7 +49,8 @@ function setup(flags: number) {
     x: 0,
     y: 0,
     scale: 10,
-    top: 64,
+    top: 30,
+    inlineWithLabels: true,
   };
   const { rerender } = render(<PassageFeedback {...props} />);
   return {

@@ -21,6 +21,7 @@ import {
   SelectContent,
 } from "@/components/ui/select";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
+import { cn } from "@/lib/utils";
 import { formatMeasurement } from "@/lib/track/units";
 import { getShapeKindLabel, type Translate } from "@/lib/track/items/registry";
 import { useEditor } from "@/store/editor";
@@ -29,6 +30,7 @@ import type { PolylineShape, Shape } from "@/lib/types";
 
 export function PassageFeedback({
   top,
+  inlineWithLabels,
   original,
   path,
   shapes,
@@ -38,6 +40,7 @@ export function PassageFeedback({
   focus,
 }: {
   top: number;
+  inlineWithLabels: boolean;
   original: PolylineShape;
   path: PolylineShape;
   shapes: Record<string, Shape>;
@@ -142,17 +145,25 @@ export function PassageFeedback({
       </div>
       <div
         style={{ top }}
-        className="absolute left-1/2 z-10 max-w-[calc(100%-1rem)] -translate-x-1/2"
+        className={cn(
+          "absolute left-1/2 z-10 -translate-x-1/2",
+          inlineWithLabels ? "max-w-1/4" : "max-w-[calc(100%-1rem)]"
+        )}
       >
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
               size="sm"
-              className="border-border bg-card text-foreground data-[state=open]:bg-muted h-9 max-w-full gap-2 rounded-full px-3 shadow-sm [&[data-state=open]>svg:last-child]:rotate-180"
+              className={cn(
+                "border-border bg-card text-foreground data-[state=open]:bg-muted max-w-full rounded-full shadow-sm [&[data-state=open]>svg:last-child]:rotate-180",
+                inlineWithLabels
+                  ? "h-auto gap-1.5 px-2.5 py-1 text-[11px] leading-normal [&_svg]:size-3.5"
+                  : "h-9 gap-2 px-3"
+              )}
             >
               {first ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-amber-900 tabular-nums dark:bg-amber-400/15 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 text-amber-900 tabular-nums dark:bg-amber-400/15 dark:text-amber-300">
                   <TriangleAlert />
                   {issues.size}
                 </span>
