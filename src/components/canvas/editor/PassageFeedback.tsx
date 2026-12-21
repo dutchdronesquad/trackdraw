@@ -147,7 +147,9 @@ export function PassageFeedback({
         style={{ top }}
         className={cn(
           "absolute left-1/2 z-10 -translate-x-1/2",
-          inlineWithLabels ? "max-w-1/4" : "max-w-[calc(100%-1rem)]"
+          inlineWithLabels
+            ? "max-w-[28%] -translate-y-1"
+            : "max-w-[calc(100%-1rem)]"
         )}
       >
         <Popover open={open} onOpenChange={setOpen}>
@@ -158,12 +160,12 @@ export function PassageFeedback({
               className={cn(
                 "border-border bg-card text-foreground data-[state=open]:bg-muted max-w-full rounded-full shadow-sm [&[data-state=open]>svg:last-child]:rotate-180",
                 inlineWithLabels
-                  ? "h-auto gap-1.5 px-2.5 py-1 text-[11px] leading-normal [&_svg]:size-3.5"
+                  ? "h-[34px] gap-2 px-3 text-[13px]"
                   : "h-9 gap-2 px-3"
               )}
             >
               {first ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 text-amber-900 tabular-nums dark:bg-amber-400/15 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900 tabular-nums dark:bg-amber-400/15 dark:text-amber-300">
                   <TriangleAlert />
                   {issues.size}
                 </span>

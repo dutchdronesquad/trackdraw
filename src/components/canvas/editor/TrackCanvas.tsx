@@ -2148,7 +2148,7 @@ const TrackCanvas = memo(
                 top: canvasLabelTop,
                 maxWidth:
                   singleSelectedShape?.kind === "polyline"
-                    ? "calc(37.5% - 38px)"
+                    ? "calc(36% - 38px)"
                     : undefined,
                 left: RULER_SIZE + 6,
                 display: showDesktopCanvasChrome && !drawing ? "flex" : "none",
@@ -2172,7 +2172,7 @@ const TrackCanvas = memo(
                 top: canvasLabelTop,
                 maxWidth:
                   singleSelectedShape?.kind === "polyline"
-                    ? "calc(37.5% - 16px)"
+                    ? "calc(36% - 16px)"
                     : undefined,
                 display: showDesktopCanvasChrome ? "block" : "none",
               }}
