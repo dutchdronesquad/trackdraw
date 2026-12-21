@@ -43,7 +43,8 @@ export function getFpvCameraPose(
   delta = 1 / 60,
   options?: Partial<FpvSettings>,
   sampleUp?: (t: number) => THREE.Vector3,
-  airborne = 1
+  airborne = 1,
+  maneuver?: { direction: THREE.Vector3; weight: number }
 ) {
   const settings = normalizeFpvSettings(options);
   const pos = samplePoint(t);
@@ -76,6 +77,11 @@ export function getFpvCameraPose(
     );
   }
 
+  const weight = (maneuver?.weight ?? 0) * airborne;
+  // Horizontal projections reverse at a vertical tangent. Keep turn banking
+  // on the approaches and let the transported frame carry the maneuver.
+  bankTarget *= 1 - weight;
+
   // k ≈ 9.05 preserves the ~60fps feel: 1 - exp(-9.05/60) ≈ 0.14
   const bankAngle = THREE.MathUtils.lerp(
     previousBankAngle,
@@ -88,7 +94,8 @@ export function getFpvCameraPose(
           .normalize()
           .multiplyScalar(FPV_CAMERA_SETTINGS.cameraBackOffset * airborne)
       : new THREE.Vector3();
-  const position = pos.sub(tangentOffset);
+  const up = sampleUp?.(t) ?? new THREE.Vector3(0, 1, 0);
+  const position = (maneuver ? pos.clone() : pos).sub(tangentOffset);
   position.y += FPV_CAMERA_SETTINGS.cameraHeightAbovePath;
   // Start just above the 8 cm pads, then blend into the normal chase pose.
   if (airborne < 1)
@@ -100,7 +107,17 @@ export function getFpvCameraPose(
   if (forward.lengthSq() < 1e-10) forward.copy(ahead).sub(behind);
   if (forward.lengthSq() < 1e-10) forward.set(0, 0, -1);
   forward.normalize();
-  const up = sampleUp?.(t) ?? new THREE.Vector3(0, 1, 0);
+  if (maneuver) {
+    // The usual look-ahead scales with lap length and can look across
+    // an entire loop. Follow the local tangent and rotate the chase
+    // offset with the camera instead of staying above an inverted drone.
+    const { direction } = maneuver;
+    const chase = pos
+      .addScaledVector(direction, -FPV_CAMERA_SETTINGS.cameraBackOffset)
+      .addScaledVector(up, FPV_CAMERA_SETTINGS.cameraHeightAbovePath);
+    position.lerp(chase, weight);
+    forward.lerp(direction, weight).normalize();
+  }
   const right = forward.clone().cross(up);
   if (right.lengthSq() < 1e-10) right.set(1, 0, 0).cross(forward);
   right.normalize();
@@ -194,7 +211,9 @@ export function createFpvFlightPath(
     // The cross product fades at vertical and vanishes when inverted, so
     // a powerloop can pass through both poles without a horizon flip.
     const roll = tangents[i].dot(tiltAxis.crossVectors(up, worldUp));
-    up.applyAxisAngle(tangents[i], roll * recovery);
+    // Do not unwind an inverted frame halfway through a loop.
+    const level = THREE.MathUtils.smoothstep(up.y, 0, 0.6);
+    up.applyAxisAngle(tangents[i], roll * recovery * level);
     ups.push(up);
   }
   if (closed) {
@@ -209,6 +228,13 @@ export function createFpvFlightPath(
       ups[i].applyAxisAngle(tangents[i], correction * weight);
     }
   }
+  const maneuverAt = createManeuverSampler(
+    tangents,
+    ups,
+    length,
+    closed,
+    cameraSample
+  );
   const sampleUp = (t: number) => {
     const u =
       (closed ? ((t % 1) + 1) % 1 : THREE.MathUtils.clamp(t, 0, 1)) * count;
@@ -235,14 +261,16 @@ export function createFpvFlightPath(
         : elapsed - ramp;
     const lift =
       ramp > 0 ? THREE.MathUtils.smoothstep(elapsed, 0, 2 * ramp) : 1;
+    const t = ramp ? distance / length : progress;
     return getFpvCameraPose(
       cameraSample,
-      ramp ? distance / length : progress,
+      t,
       bank,
       delta,
       settings,
       sampleUp,
-      lift
+      lift,
+      maneuverAt?.(t)
     );
   };
   return {
@@ -255,5 +283,55 @@ export function createFpvFlightPath(
     closed,
     samplePoint,
     sampleUp,
+  };
+}
+
+// A tilted up vector also captures the inverted top, where pitch alone
+// briefly reads zero. Fade over metres, independently of lap length or fps.
+function createManeuverSampler(
+  tangents: THREE.Vector3[],
+  ups: THREE.Vector3[],
+  length: number,
+  closed: boolean,
+  samplePoint: (t: number) => THREE.Vector3
+) {
+  const count = ups.length - 1;
+  const step = length / count;
+  const threshold = Math.sin(THREE.MathUtils.degToRad(50));
+  const isVertical = (up: THREE.Vector3, i: number) =>
+    Math.abs(tangents[i].y) >= threshold || up.y < 0;
+  if (!ups.some(isVertical)) return;
+
+  // Distance to the nearest steep or inverted section. A second pass
+  // carries distances across the start/finish gate on closed laps.
+  const distances = ups.map((up, i) => (isVertical(up, i) ? 0 : Infinity));
+  for (let pass = 0; pass < (closed ? 2 : 1); pass++) {
+    if (closed)
+      distances[0] = distances[count] = Math.min(
+        distances[0],
+        distances[count]
+      );
+    for (let i = 1; i <= count; i++)
+      distances[i] = Math.min(distances[i], distances[i - 1] + step);
+    for (let i = count - 1; i >= 0; i--)
+      distances[i] = Math.min(distances[i], distances[i + 1] + step);
+  }
+  const span = Math.min(0.5 / length, 0.03);
+  return (t: number) => {
+    const u = THREE.MathUtils.clamp(t, 0, 1) * count;
+    const index = Math.min(count - 1, Math.floor(u));
+    const distance = THREE.MathUtils.lerp(
+      distances[index],
+      distances[index + 1],
+      u - index
+    );
+    if (distance >= 8) return undefined;
+    const direction = samplePoint(t + span)
+      .sub(samplePoint(t - span))
+      .normalize();
+    return {
+      direction,
+      weight: 1 - THREE.MathUtils.smoothstep(distance, 2, 8),
+    };
   };
 }
