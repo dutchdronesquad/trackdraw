@@ -355,7 +355,7 @@ export function FlyThroughControlsOverlay({
     <div
       role="toolbar"
       aria-label={t("flyThrough")}
-      className="absolute bottom-3 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/78 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none"
+      className="motion-safe:animate-in motion-safe:fade-in absolute bottom-3 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/78 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none motion-safe:duration-300"
     >
       <button
         type="button"
@@ -442,7 +442,7 @@ export function StartFlyThroughButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-sky-200/16 bg-slate-950/72 px-3.5 py-1.5 text-[11px] font-medium text-sky-50/88 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md transition-colors select-none hover:bg-slate-900/80 hover:text-sky-50 focus-visible:ring-2 focus-visible:ring-sky-200/60"
+      className="motion-safe:animate-in motion-safe:fade-in absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-sky-200/16 bg-slate-950/72 px-3.5 py-1.5 text-[11px] font-medium text-sky-50/88 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md transition-colors select-none hover:bg-slate-900/80 hover:text-sky-50 focus-visible:ring-2 focus-visible:ring-sky-200/60 motion-safe:duration-300"
     >
       <span className="flex size-5 items-center justify-center rounded-full bg-sky-300/12 text-sky-200/85">
         <Wind className="size-3" aria-hidden />

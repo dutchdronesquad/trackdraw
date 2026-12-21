@@ -26,6 +26,7 @@ import {
   OrbitCamera,
   type FrameTrack,
 } from "@/components/canvas/preview3d/OrbitCamera";
+import type { CameraTransition } from "@/components/canvas/preview3d/usePreviewTransition";
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
 import { useSceneryQuality } from "@/store/presentation";
 import { PreviewViewControl } from "@/components/canvas/preview3d/presentation-control";
@@ -98,6 +99,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       (itemId, view) => frameTrackRef.current?.(itemId, view),
       []
     );
+    const cameraTransitionRef = useRef<CameraTransition | null>(null);
     const savedOrbitFrame = useRef<CameraFrame | null>(null);
 
     useEffect(() => {
@@ -188,6 +190,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             />
           )}
           <PreviewEnvironment
+            cameraTransitionRef={cameraTransitionRef}
             field={field}
             theme={t}
             sceneryQuality={sceneryQuality}
@@ -214,6 +217,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           {flyMode ? (
             <Suspense fallback={null}>
               <DroneCamera
+                transitionRef={cameraTransitionRef}
                 shapes={shapes}
                 playing={playing}
                 settings={fpvSettings}

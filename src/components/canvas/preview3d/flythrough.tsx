@@ -5,7 +5,9 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  type RefObject,
 } from "react";
+import type { CameraTransition } from "./usePreviewTransition";
 import * as THREE from "three";
 import { createFpvFlightPath } from "@/lib/track/fpvCamera";
 import { advanceFpvProgress, type FpvSettings } from "@/lib/track/fpv-settings";
@@ -16,12 +18,14 @@ import { useFlythroughPlayback } from "@/store/flythrough-playback";
 const PUBLISH_INTERVAL_SECONDS = 0.1;
 
 export function DroneCamera({
+  transitionRef,
   shapes,
   playing,
   settings,
   onFinish,
   onUnavailable,
 }: {
+  transitionRef?: RefObject<CameraTransition | null>;
   shapes: Shape[];
   playing: boolean;
   settings: FpvSettings;
@@ -46,11 +50,14 @@ export function DroneCamera({
   // cleanup can run after controls have already consumed the FPV pose.
   useLayoutEffect(() => {
     cameraRef.current = camera;
+    const startFade = () => transitionRef?.current?.start();
+    startFade();
     const position = camera.position.clone();
     const quaternion = camera.quaternion.clone();
     const up = camera.up.clone();
     const fov = camera instanceof THREE.PerspectiveCamera ? camera.fov : null;
     return () => {
+      startFade();
       camera.position.copy(position);
       camera.quaternion.copy(quaternion);
       camera.up.copy(up);
@@ -59,9 +66,9 @@ export function DroneCamera({
         camera.updateProjectionMatrix();
       }
     };
-  }, [camera]);
+  }, [camera, transitionRef]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const perspectiveCamera = cameraRef.current;
     if (perspectiveCamera instanceof THREE.PerspectiveCamera) {
       perspectiveCamera.fov = settings.fov;
@@ -96,7 +103,7 @@ export function DroneCamera({
     useFlythroughPlayback.getState().publish(progress.current, durationSeconds);
   }, [durationSeconds]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     progress.current = 0;
     bank.current = 0;
   }, [flightPath]);
@@ -112,16 +119,17 @@ export function DroneCamera({
     () =>
       useFlythroughPlayback.subscribe((state) => {
         if (state.seekRequest === null) return;
+        transitionRef?.current?.cancel();
         progress.current = state.seekRequest;
         state.clearSeek();
         applyPose(0);
         publish();
       }),
-    [applyPose, publish]
+    [applyPose, publish, transitionRef]
   );
 
   // Settings also apply while paused. They must not restart the route.
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyPose(0);
   }, [applyPose]);
   useEffect(() => {
@@ -133,7 +141,8 @@ export function DroneCamera({
   }, [flightPath, playing, onUnavailable, publish]);
 
   useFrame((_, delta) => {
-    if (!playing || !flightPath) return;
+    // Hold the first pose until the course is visible, without consuming route time.
+    if (!playing || !flightPath || transitionRef?.current?.active()) return;
     progress.current = advanceFpvProgress(
       progress.current,
       delta,
