@@ -12,7 +12,7 @@ import {
 import type { Shape, TrackDesign } from "@/lib/types";
 import { X } from "lucide-react";
 import { fmt, Section } from "@/components/inspector/shared";
-import { MetaPill } from "./layout";
+import { MetaPill, useInspectorScroll } from "./layout";
 import {
   getTrackElementCatalogEntry,
   getTrackElementCatalogIdentity,
@@ -88,6 +88,7 @@ function getShapeDisplayName(shape: Shape, t: Translate): string {
 }
 
 type ViewFilter = "all" | "obstacles";
+export type ItemFilters = { query: string; viewFilter: ViewFilter };
 
 export function shouldShowItemFilters(
   itemCount: number,
@@ -153,11 +154,10 @@ function ItemRow({
 }) {
   const dragControls = useDragControls();
   const rowClassName =
-    "group/item hover:bg-brand-primary/8 relative grid w-full grid-cols-[minmax(0,1fr)_40px] items-stretch text-left transition-colors";
+    "group/item hover:bg-muted relative grid w-full grid-cols-[minmax(0,1fr)_40px] items-stretch text-left transition-colors";
 
   const selectionContent = (
     <>
-      <span className="bg-brand-primary absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-r-full opacity-0 transition-opacity group-hover/item:opacity-100" />
       <div className="flex min-w-0 items-center">
         <span
           className={cn(
@@ -210,7 +210,7 @@ function ItemRow({
       <button
         type="button"
         onClick={() => setSelection([shape.id])}
-        className="focus-visible:ring-brand-primary/20 grid min-w-0 grid-cols-[32px_minmax(0,1fr)_48px] items-center gap-3 px-3 py-2 text-left focus-visible:ring-2 focus-visible:outline-hidden"
+        className="focus-visible:ring-ring grid min-w-0 grid-cols-[32px_minmax(0,1fr)_48px] items-center gap-3 px-3 py-2 text-left focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset"
       >
         {selectionContent}
       </button>
@@ -220,7 +220,7 @@ function ItemRow({
           title={removeItemTitle}
           aria-label={removeItemTitle}
           disabled={shape.locked}
-          className="text-muted-foreground/55 hover:bg-brand-primary/10 hover:text-brand-primary focus-visible:ring-brand-primary/30 flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-35"
+          className="text-muted-foreground/55 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-ring flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-35"
           onClick={() => {
             if (shape.locked) return;
             removeShapes([shape.id]);
@@ -262,6 +262,8 @@ function ItemRow({
 }
 
 export function ItemOverviewList({
+  filters,
+  onFiltersChange,
   design,
   shapes,
   setSelection,
@@ -279,11 +281,18 @@ export function ItemOverviewList({
   setHoveredShapeId: (shapeId: string | null) => void;
   grow?: boolean;
   obstacleNumberingReport?: ObstacleNumberingReport;
+  filters?: ItemFilters;
+  onFiltersChange?: (value: ItemFilters) => void;
 }) {
   const t = useTranslations("inspector");
   const tShapes = useTranslations("shapes") as unknown as Translate;
-  const [query, setQuery] = useState("");
-  const [viewFilter, setViewFilter] = useState<ViewFilter>("all");
+  const listRef = useInspectorScroll(false, "-items");
+  const [localFilters, setLocalFilters] = useState<ItemFilters>({
+    query: "",
+    viewFilter: "all",
+  });
+  const { query, viewFilter } = filters ?? localFilters;
+  const setFilters = onFiltersChange ?? setLocalFilters;
   const listShapes = useMemo(() => getListableTrackItems(shapes), [shapes]);
   const [localOrderState, setLocalOrderState] = useState(() => ({
     order: listShapes,
@@ -379,7 +388,9 @@ export function ItemOverviewList({
               <Input
                 aria-label={t("listPanel.filterPlaceholder")}
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) =>
+                  setFilters({ query: event.target.value, viewFilter })
+                }
                 placeholder={t("listPanel.filterPlaceholder")}
                 className="bg-background border-border/40 focus-visible:border-border/80 focus-visible:ring-ring/20 h-8 rounded-md px-2.5 text-[13px] shadow-none focus-visible:ring-1 lg:h-9 lg:px-2"
               />
@@ -396,7 +407,7 @@ export function ItemOverviewList({
                   <button
                     key={value}
                     type="button"
-                    onClick={() => setViewFilter(value)}
+                    onClick={() => setFilters({ query, viewFilter: value })}
                     className={cn(
                       "focus-visible:ring-ring/40 flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden",
                       viewFilter === value
@@ -441,6 +452,7 @@ export function ItemOverviewList({
             <span aria-hidden="true" />
           </div>
           <div
+            ref={listRef}
             className={cn(
               grow
                 ? "min-h-0 flex-1 overflow-y-auto"

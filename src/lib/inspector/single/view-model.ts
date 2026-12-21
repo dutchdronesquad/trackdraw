@@ -3,7 +3,7 @@ import { getShapeGroupId, getShapeGroupName } from "@/lib/track/shape-groups";
 import type { Shape } from "@/lib/types";
 
 export const inspectorActionBtnClass =
-  "inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-border/45 bg-background/80 px-2 text-[13px] font-medium text-foreground/82 transition-colors hover:bg-muted/35 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-40 lg:h-9";
+  "inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-border/45 bg-background/80 px-2 text-[13px] font-medium text-foreground/82 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-40 lg:h-9";
 
 export const inspectorActionBtnPrimaryClass =
   "inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-primary/25 bg-primary/8 px-2 text-[13px] font-medium text-primary transition-colors hover:bg-primary/12 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-40 lg:h-9";

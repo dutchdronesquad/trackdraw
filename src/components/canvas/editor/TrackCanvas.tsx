@@ -411,6 +411,7 @@ const TrackCanvas = memo(
     const isMobile = useIsTouchDevice();
     const showRulers = !isNarrowViewport || mobileRulersEnabled;
     const showDesktopCanvasChrome = viewportSize.width >= 1024;
+    const canvasLabelTop = RULER_SIZE + 6;
     const selectionRef = useRef(selection);
     const selectionIdSet = useMemo(() => new Set(selection), [selection]);
     const groupDragIdSet = useMemo(
@@ -2144,7 +2145,11 @@ const TrackCanvas = memo(
             <div
               className="border-border/60 bg-card/80 text-muted-foreground pointer-events-none absolute z-20 flex max-w-[min(32rem,calc(100vw-7rem))] flex-col gap-1 rounded-md border px-2 py-1 text-[11px] backdrop-blur"
               style={{
-                top: RULER_SIZE + 6,
+                top: canvasLabelTop,
+                maxWidth:
+                  singleSelectedShape?.kind === "polyline"
+                    ? "calc(36% - 38px)"
+                    : undefined,
                 left: RULER_SIZE + 6,
                 display: showDesktopCanvasChrome && !drawing ? "flex" : "none",
               }}
@@ -2162,9 +2167,13 @@ const TrackCanvas = memo(
               )}
             </div>
             <div
-              className="border-border/60 bg-card/80 text-muted-foreground/70 pointer-events-none absolute top-10.5 right-2 z-20 rounded-md border px-2 py-1 text-[11px] backdrop-blur"
+              className="border-border/60 bg-card/80 text-muted-foreground/70 pointer-events-none absolute right-2 z-20 rounded-md border px-2 py-1 text-[11px] backdrop-blur"
               style={{
-                top: RULER_SIZE + 6,
+                top: canvasLabelTop,
+                maxWidth:
+                  singleSelectedShape?.kind === "polyline"
+                    ? "calc(36% - 16px)"
+                    : undefined,
                 display: showDesktopCanvasChrome ? "block" : "none",
               }}
             >
@@ -2619,6 +2628,8 @@ const TrackCanvas = memo(
           displaySingleSelectedShape?.kind === "polyline" && (
             <PassageFeedback
               key={singleSelectedShape.id}
+              top={showRulers ? canvasLabelTop : 16}
+              inlineWithLabels={showDesktopCanvasChrome}
               original={singleSelectedShape}
               path={displaySingleSelectedShape}
               shapes={shapeById}

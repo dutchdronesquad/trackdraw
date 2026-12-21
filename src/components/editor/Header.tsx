@@ -27,6 +27,8 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Save,
   Hash,
   Tag,
@@ -89,6 +91,8 @@ interface HeaderProps {
   hideTabsOnMobile?: boolean;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
+  inspectorCollapsed?: boolean;
+  onToggleInspector?: () => void;
   title?: string;
   editableTitle?: string;
   onRenameTitle?: (title: string) => void;
@@ -117,6 +121,8 @@ export default function Header({
   readOnly = false,
   collapsed,
   onToggleCollapsed,
+  inspectorCollapsed,
+  onToggleInspector,
   title,
   editableTitle,
   onRenameTitle,
@@ -129,6 +135,12 @@ export default function Header({
   onToggleObstacleNumbers,
 }: HeaderProps) {
   const t = useTranslations("editor.header");
+  const tInspector = useTranslations("editor.desktopInspectorPanel");
+  const inspectorLabel = inspectorCollapsed
+    ? tInspector("expandTooltip")
+    : tInspector("collapseTooltip");
+  const sidebarButtonClass =
+    "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring hidden size-8 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden lg:flex";
   const tToolbar = useTranslations("editor.toolbar");
   const resolvedTitle = title ?? t("untitledTitle");
   const { undo, redo, canUndo, canRedo } = useUndoRedo(false);
@@ -238,12 +250,16 @@ export default function Header({
             <Tooltip>
               <TooltipTrigger
                 onClick={() => onToggleCollapsed()}
-                className="text-muted-foreground hover:text-foreground hover:bg-muted hidden size-7 shrink-0 items-center justify-center rounded-md transition-colors lg:flex"
+                aria-label={
+                  collapsed ? t("expandSidebar") : t("collapseSidebar")
+                }
+                aria-expanded={!collapsed}
+                className={sidebarButtonClass}
               >
                 {collapsed ? (
-                  <PanelLeftOpen className="size-3.5" />
+                  <PanelLeftOpen className="size-4" />
                 ) : (
-                  <PanelLeftClose className="size-3.5" />
+                  <PanelLeftClose className="size-4" />
                 )}
               </TooltipTrigger>
               <TooltipContent>
@@ -499,6 +515,28 @@ export default function Header({
           <div className="hidden lg:block">
             <ThemeToggle />
           </div>
+          {!readOnly && onToggleInspector && (
+            <>
+              <div className="bg-border/80 mx-1 hidden h-4 w-px lg:block" />
+              <Tooltip>
+                <TooltipTrigger
+                  type="button"
+                  className={sidebarButtonClass}
+                  aria-controls="desktop-inspector-panel"
+                  aria-expanded={!inspectorCollapsed}
+                  aria-label={inspectorLabel}
+                  onClick={onToggleInspector}
+                >
+                  {inspectorCollapsed ? (
+                    <PanelRightOpen className="size-4" />
+                  ) : (
+                    <PanelRightClose className="size-4" />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>{inspectorLabel}</TooltipContent>
+              </Tooltip>
+            </>
+          )}
         </div>
       </header>
       <AccountDialog

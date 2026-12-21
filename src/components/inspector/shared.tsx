@@ -209,6 +209,7 @@ export function MeasurementNum({
   minMeters,
   maxMeters,
   ariaLabel,
+  className,
 }: {
   valueMeters: number;
   unitSystem: MeasurementUnitSystem;
@@ -216,6 +217,7 @@ export function MeasurementNum({
   minMeters?: number;
   maxMeters?: number;
   ariaLabel?: string;
+  className?: string;
 }) {
   const { startBatch, finishBatch } = useInspectorInputBatch();
   const rowLabel = useContext(RowLabelContext);
@@ -261,7 +263,10 @@ export function MeasurementNum({
         }
       }}
       onChange={(event) => setDraft(event.target.value)}
-      className="bg-background border-border/50 focus-visible:border-ring focus-visible:ring-ring/35 h-8 rounded-md px-2.5 font-mono text-[13px] shadow-none focus-visible:ring-2 lg:h-9 lg:px-2"
+      className={cn(
+        "bg-background border-border/50 focus-visible:border-ring focus-visible:ring-ring/35 h-8 rounded-md px-2.5 font-mono text-[13px] shadow-none focus-visible:ring-2 lg:h-9 lg:px-2",
+        className
+      )}
     />
   );
 }
@@ -288,7 +293,7 @@ export function IconBtn({
       className={`focus-visible:ring-ring/40 inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden lg:h-9 lg:px-2 ${
         danger
           ? "border-red-500/20 bg-red-500/6 text-red-500 hover:bg-red-500/12"
-          : "border-border/50 bg-background text-foreground/82 hover:bg-muted/35"
+          : "border-border/50 bg-background text-foreground/82 hover:bg-muted hover:text-foreground"
       }`}
     >
       {children}

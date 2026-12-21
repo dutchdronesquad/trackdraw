@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 import { Flag, Play, Pencil, Trash2, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
 import { getTimingMarkerMeta, getShapeTimingMarker } from "@/lib/track/timing";
 import { useEditor } from "@/store/editor";
 import { getLeadIn, startGateOffer, withLeadIn } from "@/lib/track/lead-in";
@@ -16,10 +16,9 @@ function RemoveStartLine({ line }: { line: PolylineShape }) {
   const t = useTranslations("inspector.polyline");
   if (line.locked) return null;
   return (
-    <Button
+    <InspectorActionButton
       size="icon"
-      variant="ghost"
-      className="text-muted-foreground hover:text-destructive size-9 shrink-0"
+      danger
       title={t("removeStartLine")}
       aria-label={t("removeStartLine")}
       onClick={() =>
@@ -29,7 +28,7 @@ function RemoveStartLine({ line }: { line: PolylineShape }) {
       }
     >
       <Trash2 />
-    </Button>
+    </InspectorActionButton>
   );
 }
 
@@ -45,15 +44,13 @@ function SetStart({
   if (!patch) return null;
   if (line.leadIn === null && !offer.throughPads) {
     return (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-muted-foreground w-full justify-start"
+      <InspectorActionButton
+        className="w-full"
         onClick={() => useEditor.getState().updateShape(line.id, patch)}
       >
         <RotateCcw />
         {t("restoreStartLine")}
-      </Button>
+      </InspectorActionButton>
     );
   }
   return (
@@ -63,9 +60,8 @@ function SetStart({
           number: offer.gate.number,
         })}
       </p>
-      <Button
+      <InspectorActionButton
         className="w-full"
-        size="sm"
         onClick={() => {
           const editor = useEditor.getState();
           if (offer.throughPads) editor.updateShape(line.id, patch);
@@ -81,7 +77,7 @@ function SetStart({
       >
         <Flag />
         {t("setStartFinish")}
-      </Button>
+      </InspectorActionButton>
     </div>
   );
 }
@@ -129,15 +125,13 @@ export function StartLineAction({ id }: { id: string }) {
   }
   return (
     <div className="flex items-center gap-1">
-      <Button
-        size="sm"
-        variant="outline"
+      <InspectorActionButton
         className="min-w-0 flex-1"
         onClick={() => useEditor.getState().setSelection([line.id])}
       >
         <Pencil />
         {t(line.locked ? "viewStartLine" : "editStartLine")}
-      </Button>
+      </InspectorActionButton>
       <RemoveStartLine line={line} />
     </div>
   );

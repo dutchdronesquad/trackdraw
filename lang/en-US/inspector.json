@@ -2,6 +2,10 @@
   "tabs": {
     "ariaLabel": "Inspector panels",
     "layout": "Layout",
+    "back": "Back to {tab}",
+    "draw": "Draw a Race Line",
+    "drawing": "Place waypoints on the canvas. Finish the line to edit its height and passages.",
+    "numbers": "Show obstacle numbers",
     "selection": "Selection"
   },
   "preflight": {
@@ -162,6 +166,10 @@
     "open": "Open",
     "elevation": "Elevation",
     "waypoint": "Waypoint",
+    "previousWaypoint": "Previous waypoint",
+    "nextWaypoint": "Next waypoint",
+    "chooseWaypoint": "Select a waypoint",
+    "currentWaypoint": "Waypoint {index} of {count}",
     "turnLimited": "Radius limited to {radius}",
     "route": "On this route",
     "empty": "No obstacles on this route.",

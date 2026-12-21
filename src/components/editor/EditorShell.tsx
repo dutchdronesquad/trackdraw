@@ -241,6 +241,9 @@ export default function EditorShell({
   const [sidebarCollapsed, setSidebarCollapsed] = usePersistentBoolean(
     SIDEBAR_COLLAPSED_STORAGE_KEY
   );
+  const [inspectorCollapsed, setInspectorCollapsed] = usePersistentBoolean(
+    "trackdraw.inspectorCollapsed"
+  );
   const [pendingFlyThroughStart, setPendingFlyThroughStart] = useState(false);
   const [mobileFlyModeActive, setMobileFlyModeActive] = useState(false);
 
@@ -507,11 +510,10 @@ export default function EditorShell({
 
   const shouldShowStarter = !managedProject && initialized && starterShouldShow;
 
-  // Keep the mobile inspector closed until explicitly opened from the mobile UI.
+  // Returning from an object clears selection but keeps the inspector open.
   useEffect(() => {
     if (selection.length === 0) {
-      // oxlint-disable-next-line react/set-state-in-effect -- close mobile UI after deselection
-      setMobileInspectorOpen(false);
+      // oxlint-disable-next-line react/set-state-in-effect -- leave multi-select after deselection
       setMobileMultiSelectEnabled(false);
     }
   }, [selection]);
@@ -725,6 +727,12 @@ export default function EditorShell({
               onFeedback={() => setFeedbackOpen(true)}
               readOnly={false}
               hideTabsOnMobile
+              inspectorCollapsed={inspectorCollapsed}
+              onToggleInspector={
+                isMobile
+                  ? undefined
+                  : () => setInspectorCollapsed((value) => !value)
+              }
               collapsed={sidebarCollapsed}
               onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
               title={design.title || t("shell.untitledTrack")}
@@ -760,6 +768,7 @@ export default function EditorShell({
             tab={tab}
             canvasAreaRef={canvasAreaRef}
             split={split}
+            inspectorCollapsed={inspectorCollapsed}
             readOnly={readOnly}
             isMobile={isMobile}
             canvasRef={canvasRef}
@@ -775,6 +784,12 @@ export default function EditorShell({
             onMobileMultiSelectStart={handleMobileMultiSelectStart}
             onFlyModeChange={setMobileFlyModeActive}
             onResumeSelectedPath={handleResumeSelectedPath}
+            onShowNumbers={setShowObstacleNumbers}
+            onDrawLine={() => {
+              if (tab === "3d" && !split.active) handleTabChange("2d");
+              setSelection([]);
+              setActiveTool("polyline");
+            }}
             overlay={
               <StudioWelcomeDialog
                 isMobile={isMobile}

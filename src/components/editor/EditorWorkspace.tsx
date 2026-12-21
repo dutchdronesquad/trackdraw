@@ -76,6 +76,9 @@ interface EditorWorkspaceProps {
   onMobileMultiSelectStart: (shapeId: string) => void;
   onFlyModeChange: (active: boolean) => void;
   onResumeSelectedPath: (shapeId: string) => void;
+  inspectorCollapsed?: boolean;
+  onDrawLine?: () => void;
+  onShowNumbers?: (value: boolean) => void;
   overlay?: ReactNode;
 }
 
@@ -98,6 +101,9 @@ export function EditorWorkspace({
   onMobileMultiSelectStart,
   onFlyModeChange,
   onResumeSelectedPath,
+  inspectorCollapsed,
+  onDrawLine,
+  onShowNumbers,
   overlay,
 }: EditorWorkspaceProps) {
   useEffect(() => {
@@ -177,7 +183,13 @@ export function EditorWorkspace({
 
       {/* Desktop Inspector */}
       {!readOnly && !isMobile && (
-        <DesktopInspectorPanel onResumeSelectedPath={onResumeSelectedPath} />
+        <DesktopInspectorPanel
+          collapsed={inspectorCollapsed}
+          onDrawLine={onDrawLine}
+          showNumbers={showObstacleNumbers}
+          onShowNumbers={onShowNumbers}
+          onResumeSelectedPath={onResumeSelectedPath}
+        />
       )}
     </div>
   );

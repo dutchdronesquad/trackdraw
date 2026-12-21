@@ -105,6 +105,32 @@ describe("Header", () => {
     });
   });
 
+  it("keeps the inspector toggle in the header when the panel closes", async () => {
+    const toggle = vi.fn();
+    const props = {
+      tab: "2d" as const,
+      onTabChange: vi.fn(),
+      onToggleInspector: toggle,
+    };
+    const { rerender } = render(<Header {...props} />);
+    const button = screen.getByRole("button", { name: "Collapse inspector" });
+    expect(button.getAttribute("aria-controls")).toBe(
+      "desktop-inspector-panel"
+    );
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(button);
+    expect(toggle).toHaveBeenCalledOnce();
+    rerender(<Header {...props} inspectorCollapsed />);
+    expect(screen.getByRole("button", { name: "Expand inspector" })).toBe(
+      button
+    );
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    rerender(<Header {...props} readOnly />);
+    expect(
+      screen.queryByRole("button", { name: "Collapse inspector" })
+    ).toBeNull();
+  });
+
   it("renders read-only review actions", () => {
     render(
       <Header
