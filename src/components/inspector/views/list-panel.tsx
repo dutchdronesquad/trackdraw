@@ -12,7 +12,7 @@ import {
 import type { Shape, TrackDesign } from "@/lib/types";
 import { X } from "lucide-react";
 import { fmt, Section } from "@/components/inspector/shared";
-import { MetaPill, useInspectorScroll } from "./layout";
+import { MetaPill } from "./layout";
 import {
   getTrackElementCatalogEntry,
   getTrackElementCatalogIdentity,
@@ -270,7 +270,6 @@ export function ItemOverviewList({
   removeShapes,
   reorderShapes,
   setHoveredShapeId,
-  grow = false,
   obstacleNumberingReport,
 }: {
   design: TrackDesign;
@@ -279,14 +278,12 @@ export function ItemOverviewList({
   removeShapes: (ids: string[]) => void;
   reorderShapes: (fromId: string, beforeId: string | null) => void;
   setHoveredShapeId: (shapeId: string | null) => void;
-  grow?: boolean;
   obstacleNumberingReport?: ObstacleNumberingReport;
   filters?: ItemFilters;
   onFiltersChange?: (value: ItemFilters) => void;
 }) {
   const t = useTranslations("inspector");
   const tShapes = useTranslations("shapes") as unknown as Translate;
-  const listRef = useInspectorScroll(false, "-items");
   const [localFilters, setLocalFilters] = useState<ItemFilters>({
     query: "",
     viewFilter: "all",
@@ -375,15 +372,10 @@ export function ItemOverviewList({
   }
 
   return (
-    <Section
-      title={t("listPanel.panelTitle")}
-      className={cn(grow && "flex min-h-0 flex-1 flex-col")}
-    >
-      <div
-        className={cn("space-y-2.5", grow && "flex min-h-0 flex-1 flex-col")}
-      >
+    <Section title={t("listPanel.panelTitle")}>
+      <div>
         {showFilters ? (
-          <>
+          <div className="bg-card sticky top-0 z-10 space-y-2.5 py-2">
             <div className="flex shrink-0 items-center gap-2">
               <Input
                 aria-label={t("listPanel.filterPlaceholder")}
@@ -430,15 +422,10 @@ export function ItemOverviewList({
                 );
               })}
             </div>
-          </>
+          </div>
         ) : null}
 
-        <div
-          className={cn(
-            "border-border/25 overflow-hidden border-y",
-            grow && "flex min-h-0 flex-1 flex-col"
-          )}
-        >
+        <div className="border-border/25 overflow-clip border-y [&_button]:scroll-mt-24">
           <div className="border-border/15 grid shrink-0 grid-cols-[32px_minmax(0,1fr)_48px_28px] items-center gap-3 border-b px-3 py-1.5">
             <span className="text-muted-foreground/55 text-[12px] font-medium tracking-[0.08em] uppercase">
               #
@@ -451,14 +438,7 @@ export function ItemOverviewList({
             </span>
             <span aria-hidden="true" />
           </div>
-          <div
-            ref={listRef}
-            className={cn(
-              grow
-                ? "min-h-0 flex-1 overflow-y-auto"
-                : "max-h-128 overflow-y-auto"
-            )}
-          >
+          <div>
             {filteredShapes.length ? (
               isDraggable ? (
                 <Reorder.Group
