@@ -8,7 +8,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createRef } from "react";
-import ViewModeSwitch from "@/components/editor/ViewModeSwitch";
 import { EditorWorkspace } from "@/components/editor/EditorWorkspace";
 import { useEditorSplitView } from "@/hooks/editor/useEditorSplitView";
 import type { EditorView } from "@/lib/editor/view";
@@ -43,41 +42,30 @@ function Workspace({
 }) {
   const [canvasAreaRef, split] = useEditorSplitView(mobile, mobile);
   return (
-    <>
-      {" "}
-      {mobile && (
-        <ViewModeSwitch
-          size="mobile"
-          value={tab}
-          onValueChange={vi.fn()}
-          splitView={{ ...split, onSelect: split.open }}
-        />
-      )}
-      <EditorWorkspace
-        tab={tab}
-        onTabChange={vi.fn()}
-        onOpenSplit={vi.fn()}
-        flyMode={false}
-        canvasAreaRef={canvasAreaRef}
-        split={split}
-        readOnly={!mobile}
-        isMobile={mobile}
-        canvasRef={createRef()}
-        preview3DRef={createRef()}
-        hasVisited3D={visited}
-        mobileRulersEnabled={false}
-        mobileMultiSelectEnabled={false}
-        onShowNumbers={vi.fn()}
-        showObstacleNumbers
-        cursorPos={null}
-        snapActive={false}
-        onCursorChange={vi.fn()}
-        onSnapChange={vi.fn()}
-        onMobileMultiSelectStart={vi.fn()}
-        onFlyModeChange={vi.fn()}
-        onResumeSelectedPath={vi.fn()}
-      />
-    </>
+    <EditorWorkspace
+      tab={tab}
+      onTabChange={vi.fn()}
+      onOpenSplit={split.open}
+      flyMode={false}
+      canvasAreaRef={canvasAreaRef}
+      split={split}
+      readOnly={!mobile}
+      isMobile={mobile}
+      canvasRef={createRef()}
+      preview3DRef={createRef()}
+      hasVisited3D={visited}
+      mobileRulersEnabled={false}
+      mobileMultiSelectEnabled={false}
+      onShowNumbers={vi.fn()}
+      showObstacleNumbers
+      cursorPos={null}
+      snapActive={false}
+      onCursorChange={vi.fn()}
+      onSnapChange={vi.fn()}
+      onMobileMultiSelectStart={vi.fn()}
+      onFlyModeChange={vi.fn()}
+      onResumeSelectedPath={vi.fn()}
+    />
   );
 }
 
@@ -148,3 +136,17 @@ it("stacks views on a phone, uses columns at 600px and restores the phone ratio"
     "49"
   );
 });
+
+it.each(["2d", "3d"] as const)(
+  "keeps the mobile switch over the %s canvas",
+  (tab) => {
+    render(<Workspace tab={tab} mobile />);
+    const control = screen.getByRole("group", { name: "ariaLabel" });
+    expect(control.parentElement).toBe(
+      screen.getByText("2D canvas").parentElement?.parentElement
+    );
+    expect(control.querySelector("[aria-pressed=true]")?.textContent).toBe(
+      tab === "2d" ? "canvas2dShort" : "preview3dShort"
+    );
+  }
+);

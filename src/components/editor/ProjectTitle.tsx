@@ -266,7 +266,7 @@ export function MobileProjectTitle({
         initialValue={editableTitle}
         onCommit={rename.commit}
         onCancel={rename.cancel}
-        className="h-8 w-44 text-center text-sm"
+        className="h-8 w-full max-w-lg text-center text-sm"
       />
     );
   }
@@ -275,7 +275,7 @@ export function MobileProjectTitle({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("projectMenu", { title })}
-        className="active:bg-muted flex max-w-44 min-w-0 flex-col items-center rounded-md px-2 py-0.5 outline-none"
+        className="active:bg-muted flex max-w-lg min-w-0 flex-col items-center rounded-md px-2 py-0.5 outline-none"
       >
         <span className="text-foreground flex max-w-full min-w-0 items-center gap-0.5 text-sm leading-[18px] font-semibold">
           <span className="truncate">{title}</span>

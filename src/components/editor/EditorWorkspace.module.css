@@ -33,10 +33,6 @@
   }
 }
 
-:global([data-mobile-split="rows"]) [data-layout="rows"] {
-  margin-bottom: calc(5.15rem + env(safe-area-inset-bottom));
-}
-
 :global([data-mobile-split="columns"]) {
   --plan-width: calc(50% - 3px);
   --preview-start: calc(50% + 3px);

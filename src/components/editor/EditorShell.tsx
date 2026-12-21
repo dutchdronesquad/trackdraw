@@ -749,9 +749,6 @@ export default function EditorShell({
             />
           ) : (
             <Header
-              splitView={mobileSplit}
-              tab={tab}
-              onTabChange={handleTabChange}
               onShare={managedProject ? undefined : () => setShareOpen(true)}
               onExport={() => setExportOpen(true)}
               onImport={managedProject ? undefined : () => setImportOpen(true)}

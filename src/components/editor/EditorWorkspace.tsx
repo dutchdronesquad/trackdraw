@@ -11,6 +11,7 @@ import {
 } from "react";
 import styles from "./EditorWorkspace.module.css";
 import { cn } from "@/lib/utils";
+import ViewModeSwitch from "./ViewModeSwitch";
 import { CanvasViewControl } from "./CanvasViewControl";
 import { DesktopInspectorPanel } from "./DesktopInspectorPanel";
 import { ElementPlacementControl } from "./ElementPlacementControl";
@@ -138,11 +139,12 @@ export function EditorWorkspace({
   // Cursor updates should only change the status bar, not rebuild the view menu.
   const splitView = useMemo(
     () => ({
+      layout: split.layout,
       active: split.active,
       available: split.available,
       onSelect: onOpenSplit,
     }),
-    [split.active, split.available, onOpenSplit]
+    [split.layout, split.active, split.available, onOpenSplit]
   );
   const rows = split.active && split.layout === "rows";
   const columns = split.active && split.layout === "columns";
@@ -250,6 +252,15 @@ export function EditorWorkspace({
               key={split.layout}
               canvasAreaRef={canvasAreaRef}
               split={split}
+            />
+          )}
+          {!readOnly && isMobile && !(show3D && flyMode) && (
+            <ViewModeSwitch
+              size="mobile"
+              value={tab}
+              onValueChange={onTabChange}
+              splitView={splitView}
+              className="absolute top-3 left-3 z-30 rounded-xl shadow-sm"
             />
           )}
           {!readOnly && !isMobile && !(show3D && flyMode) && (
