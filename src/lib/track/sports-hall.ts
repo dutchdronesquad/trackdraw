@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import type { FieldSpec } from "@/lib/types";
 import type { OutdoorQuality } from "./outdoor-presentation";
 
@@ -48,19 +49,19 @@ function wall(
   const { box, build } = structure(stands ? "Bleachers" : "End wall");
   // Local +Z points into the hall.
   const h = clearance;
-  box(0x263953, 0, h * 0.6, -0.1, length, h * 1.2, 0.2);
+  box(0x152338, 0, h * 0.6, -0.1, length, h * 1.2, 0.2);
   box(0xef9459, 0, h * 0.46, 0.04, length, 0.045, 0.06);
   const bays = Math.min(48, Math.max(2, Math.round(length / 5)));
   const step = length / bays;
   for (let i = 0; i < bays; i++) {
     const x = (i + 0.5) * step - length / 2;
-    box(0x86aac9, x, h * 0.75, 0.04, step * 0.91, h * 0.26, 0.06);
-    box(0x112339, x - step / 2, h * 0.6, 0.12, 0.19, h * 1.2, 0.24);
-    box(0x213856, x, h * 0.75, 0.09, step, 0.065, 0.05);
+    box(0x506887, x, h * 0.75, 0.04, step * 0.91, h * 0.26, 0.06);
+    box(0x091525, x - step / 2, h * 0.6, 0.12, 0.19, h * 1.2, 0.24);
+    box(0x0b1729, x, h * 0.75, 0.09, step, 0.065, 0.05);
     if (full)
       for (let j = -1; j <= 1; j++)
         box(
-          0x203650,
+          0x0b1729,
           x + j * step * 0.23,
           h * 0.75,
           0.1,
@@ -68,30 +69,126 @@ function wall(
           h * 0.27,
           0.06
         );
-    if (!stands) box(0x122741, x, h * 0.19, 0.07, step * 0.89, h * 0.38, 0.12);
+    if (!stands) {
+      box(0x0c182b, x, h * 0.19, 0.07, step * 0.89, h * 0.38, 0.12);
+      if (full)
+        for (let k = 0; k < 6; k++)
+          box(
+            0x45536a,
+            x,
+            h * (0.394 + k * 0.009),
+            0.13,
+            step * 0.8,
+            0.02,
+            0.025
+          );
+      if (i === 1 || i === bays - 2) {
+        const door = Math.min(2.5, h * 0.34);
+        box(0x405c6e, x, door / 2, 0.16, 2, door, 0.08);
+        box(0x091529, x, door / 2, 0.21, 0.03, door, 0.03);
+        box(0x99a9b5, x, door * 0.44, 0.22, 1.8, 0.06, 0.03);
+        box(0x89eac0, x, door * 1.1, 0.2, 0.55, 0.16, 0.03);
+      }
+    }
   }
   if (stands) {
-    const rows = full ? 8 : 4;
-    const seats = Math.min(96, Math.ceil(length / (full ? 1.25 : 2.5)));
-    const palette = [0xbb552f, 0x245084, 0x43729b, 0xe68843, 0x142a43];
+    const rows = Math.min(full ? 10 : 5, Math.max(3, Math.floor(h)));
+    const blocks = Math.min(12, Math.max(1, Math.round(length / 11)));
+    const block = length / blocks;
+    const seats = Math.min(
+      24,
+      Math.max(2, Math.floor((block - 1.4) / (full ? 0.53 : 1.15)))
+    );
+    const pitch = (block - 1.4) / seats;
+    const rise = Math.min(0.32, (h * 0.3) / rows),
+      run = 3.45 / rows;
+    const base = Math.min(0.95, h * 0.095);
+    const palette = [0x1b3552, 0x203e63, 0x304c70, 0x233d60];
+    box(0x102039, 0, base / 2, 3.98, length, base, 0.1);
+    box(0x56b1da, 0, base, 4, length, 0.035, 0.08);
     for (let j = 0; j < rows; j++) {
-      const z = 3.6 - (j * 3) / rows,
-        y = h * (0.1 + (j * 0.29) / rows);
-      box(0x13253a, 0, y / 2, z, length, y, 3.1 / rows);
-      for (let i = 0; i < seats; i++)
-        box(
-          palette[(i * 3 + j * 2 + (i % 4)) % 5],
-          length * ((i + 0.5) / seats - 0.5),
-          y + h * 0.014,
-          z,
-          (length / seats) * 0.93,
-          h * 0.028,
-          2.4 / rows
-        );
+      const z = 3.95 - (j + 0.5) * run,
+        y = base + j * rise;
+      box(0x0d1b2b, 0, y / 2, z, length, y, run);
+      for (let k = 0; k < blocks; k++) {
+        const start = k * block - length / 2;
+        box(0x637080, start + 0.7, y, z, 1.35, 0.04, run);
+        const rail = Math.min(0.85, h * 0.09);
+        if (full && j % 3 === 0)
+          box(0x92a3b6, start + 0.7, y + rail / 2, z, 0.04, rail, 0.04);
+        if (j === 0)
+          box(
+            0xb4bfcd,
+            start + 0.7,
+            y + rail + (rise * (rows - 1)) / 2,
+            3.95 - 1.725,
+            0.045,
+            0.045,
+            Math.hypot(run, rise) * rows,
+            Math.atan2(rise, run)
+          );
+        for (let i = 0; i < seats; i++) {
+          const x = start + 1.4 + (i + 0.5) * pitch;
+          const stripe =
+            j === Math.floor(rows * 0.4) ||
+            (rows >= 8 && j === Math.floor(rows * 0.3));
+          const color = stripe
+            ? 0xa44521
+            : palette[(i * 7 + j * j + k * j + i * j) % 4];
+          if (full) box(color, x, y + 0.035, z, pitch * 0.9, 0.065, run * 0.9);
+          box(
+            color,
+            x,
+            y + rise * 0.55,
+            z - run * 0.36,
+            pitch * 0.9,
+            rise,
+            0.055,
+            0.15
+          );
+        }
+      }
     }
-    box(0x56b1da, 0, h * 0.1, 4, length, 0.045, 0.08);
   }
   return build();
+}
+
+function bannerTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#091629";
+  ctx.fillRect(0, 0, 1024, 128);
+  ctx.font = "italic 900 78px Arial, sans-serif";
+  ctx.fillStyle = "#f2f5ff";
+  ctx.fillText("TRACKDRAW", 34, 92, 478);
+  ctx.fillStyle = "#ff812d";
+  ctx.fillText("FPV RACING", 557, 92, 434);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function banners(length: number, h: number, map: THREE.Texture) {
+  const count = Math.min(5, Math.max(1, Math.floor(length / 15)));
+  const width = Math.min(10, h * 0.9, (length / count) * 0.85);
+  const mesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(width, width / 8),
+    new THREE.MeshBasicMaterial({ map, toneMapped: false }),
+    count
+  );
+  for (let i = 0; i < count; i++)
+    mesh.setMatrixAt(
+      i,
+      new THREE.Matrix4().makeTranslation(
+        length * ((i + 0.5) / count - 0.5),
+        h * 0.52,
+        0.6
+      )
+    );
+  return mesh;
 }
 
 function roof(
@@ -103,8 +200,44 @@ function roof(
   full: boolean
 ) {
   const { box, build } = structure("Trusses");
-  box(0x152338, 0, h * 1.2 + 0.1, 0, width, 0.2, depth);
+  box(0x0d1828, 0, h * 1.2 + 0.1, 0, width, 0.2, depth);
   const beamScale = Math.min(1, h / 2);
+  if (full) {
+    for (let i = 0; i < Math.min(160, depth); i++)
+      box(0x33465a, 0, h * 1.19, i - depth / 2, width, 0.06 * beamScale, 0.065);
+    for (const side of [-1, 1]) {
+      const z = side * depth * 0.38;
+      const radius = Math.min(0.36, h * 0.039);
+      // A faceted duct and mounting bands share the roof draw call.
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        box(
+          [
+            0x687889, 0x556578, 0x435369, 0x304357, 0x2a3949, 0x435769,
+            0x67788b, 0x7d8c99, 0x8596a2, 0x748591, 0x6a7b86, 0x788897,
+          ][i],
+          0,
+          h * 1.05 + Math.cos(a) * radius,
+          z + Math.sin(a) * radius,
+          width,
+          0.012 * beamScale,
+          radius * 0.55,
+          a
+        );
+      }
+      const bands = Math.min(80, Math.floor(width / 3));
+      for (let i = 0; i < bands; i++)
+        box(
+          0x233345,
+          width * ((i + 0.5) / bands - 0.5),
+          h * 1.05,
+          z,
+          0.05,
+          radius * 2.15,
+          radius * 2.15
+        );
+    }
+  }
   const segments = rows * (full ? 2 : 1);
   const dz = depth / segments,
     rise = h * 0.14;
@@ -171,41 +304,90 @@ function court(
       ctx.fillStyle = glow;
       ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
     }
+  // Stagger the maple strips deterministically across exports and previews.
+  let seed = 153;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const strip = Math.max(0.15, width / 600, depth / (full ? 320 : 120));
+  for (let y = 0; y < depth; y += strip) {
+    for (let x = -random() * strip * 12; x < width;) {
+      const size = (8 + random() * 11) * strip;
+      ctx.fillStyle = random() > 0.42 ? "#f4bf8907" : "#060f210b";
+      ctx.fillRect(x, y, size, strip * 0.94);
+      x += size;
+    }
+  }
   ctx.translate(width / 2, depth / 2);
   const w = width - 4,
     d = depth - 10;
-  ctx.lineWidth = Math.max(0.045, 1 / scale);
-  ctx.strokeStyle = "#acc7d6";
+  ctx.lineWidth = Math.max(Math.min(0.075, Math.min(w, d) * 0.003), 1 / scale);
+  ctx.strokeStyle = "#58b7e9";
   ctx.strokeRect(-w / 2, -d / 2, w, d);
-  const count = Math.min(4, Math.max(1, Math.floor(w / d)));
-  const lane = w / count;
-  const r = Math.min(lane, d) * 0.13;
+  ctx.strokeStyle = "#bec9d6";
+  const length = Math.min(w * 0.88, d * 1.32);
+  const breadth = Math.min(d * 0.82, w * 0.61);
+  const r = Math.min(length * 0.15, breadth * 0.24);
+  ctx.strokeRect(-length / 2, -breadth / 2, length, breadth);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let side = 0; side < 2; side++) {
+    ctx.beginPath();
+    ctx.arc(-length / 2, 0, r * 0.66, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+    ctx.rotate(Math.PI);
+  }
+  const count = Math.min(4, Math.max(1, Math.round(length / 17)));
+  const lane = length / count;
   for (let i = 0; i < count; i++) {
     ctx.save();
     ctx.translate((i + 0.5 - count / 2) * lane, 0);
-    ctx.strokeStyle = "#c89959";
-    ctx.strokeRect(-lane * 0.42, -d * 0.44, lane * 0.84, d * 0.88);
+    ctx.strokeStyle = "#a5b6cd";
+    ctx.strokeRect(-lane * 0.47, -breadth * 0.54, lane * 0.94, breadth * 1.08);
     ctx.beginPath();
-    ctx.moveTo(-lane * 0.42, 0);
-    ctx.lineTo(lane * 0.42, 0);
+    ctx.moveTo(-lane * 0.47, 0);
+    ctx.lineTo(lane * 0.47, 0);
     ctx.stroke();
-    ctx.strokeStyle = "#8399b1";
     ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.min(lane, breadth) * 0.125, 0, Math.PI * 2);
     ctx.stroke();
-    for (let end = 0; end < 2; end++) {
-      ctx.strokeRect(-r, d * 0.44 - r * 1.4, 2 * r, r * 1.4);
-      ctx.beginPath();
-      ctx.arc(0, d * 0.44, r * 2, Math.PI, 2 * Math.PI);
-      ctx.stroke();
-      ctx.rotate(Math.PI);
-    }
+    ctx.strokeStyle = "#dca650";
+    ctx.strokeRect(-lane * 0.25, -breadth * 0.275, lane * 0.5, breadth * 0.55);
+    ctx.strokeRect(-lane * 0.25, -breadth * 0.09, lane * 0.5, breadth * 0.18);
     ctx.restore();
   }
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = full ? 4 : 1;
   return map;
+}
+
+// Render a softened fixed-size reflection only while the camera is inside.
+function createFloorReflection(geometry: THREE.PlaneGeometry) {
+  const mirror = new Reflector(geometry, {
+    textureWidth: 768,
+    textureHeight: 432,
+    multisample: 0,
+  });
+  const texture = mirror.getRenderTarget().texture;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  const shader = mirror.material as THREE.ShaderMaterial;
+  shader.transparent = true;
+  shader.depthWrite = false;
+  shader.uniforms.strength = { value: 1 };
+  shader.fragmentShader = `
+    uniform sampler2D tDiffuse;
+    uniform float strength;
+    varying vec4 vUv;
+    void main(){
+      vec2 uv=vUv.xy/vUv.w;
+      float grain=fract(sin(dot(floor(uv*vec2(3200.,1900.)),vec2(12.9898,78.233)))*43758.545);
+      vec3 image=textureLod(tDiffuse,uv+(grain-.5)*vec2(.002,.007),.85+grain*.65).rgb;
+      gl_FragColor=vec4(image,strength*.135);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`;
+  return mirror;
 }
 
 export function createSportsHall(
@@ -224,43 +406,24 @@ export function createSportsHall(
   group.position.set(width / 2, 0, height / 2);
   const top = roof(w, d, h, columns, rows, full);
   group.add(top);
+  const logo = bannerTexture();
+  const signs = [w, d, w, d].map((length) => banners(length, h, logo));
   const sides = [0, 1, 2, 3].map((i) => {
     const mesh = wall(i % 2 ? d : w, h, i % 2 === 0, full);
+    mesh.add(signs[i]);
     mesh.rotation.y = (i * Math.PI) / 2;
     mesh.translateZ(-(i % 2 ? w : d) / 2);
     group.add(mesh);
     return mesh;
   });
   const map = court(w, d, full, columns, rows);
-  const reflection = { value: 1 };
   const material = new THREE.MeshLambertMaterial({ map });
-  if (full) {
-    // Project the regular light array onto a virtual plane below the floor.
-    // No second scene render or reflection texture is needed.
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.reflectionStrength = reflection;
-      shader.uniforms.hallSize = { value: new THREE.Vector3(w, h, d) };
-      shader.uniforms.lampCount = { value: new THREE.Vector2(columns, rows) };
-      shader.fragmentShader =
-        "uniform float reflectionStrength; uniform vec3 hallSize; uniform vec2 lampCount;\n" +
-        shader.fragmentShader.replace(
-          "#include <opaque_fragment>",
-          `
-        vec3 ray = transformDirectionByInverseViewMatrix(-vViewPosition, viewMatrix);
-        vec2 lightUV = vMapUv + vec2(ray.x,-ray.z) * hallSize.y / (max(-ray.y,0.001)*hallSize.xz);
-        vec2 delta = (fract(lightUV*lampCount)-0.5)*hallSize.xz/lampCount;
-        if(all(lessThan(abs(lightUV-0.5),vec2(0.5)))) {
-          delta /= vec2(1.6,0.75);
-          outgoingLight += reflectionStrength*vec3(0.065,0.062,0.055)*exp(-dot(delta,delta)*1.6);
-        }
-        #include <opaque_fragment>`
-        );
-    };
-  }
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.018;
   floor.receiveShadow = full;
+  const mirror = full ? createFloorReflection(floor.geometry) : null;
+  if (mirror) floor.add(mirror);
   const key = new THREE.DirectionalLight(0xfff6e8, 1.65);
   const bound = Math.hypot(w, d) / 2 + h;
   key.position.set(-bound * 0.25, bound * 1.5, bound * 0.3);
@@ -299,19 +462,31 @@ export function createSportsHall(
     fog: new THREE.Fog(0x101c2c, span * 2 + 30, span * 3 + 80),
     updateCamera({ x, y, z }: THREE.Vector3) {
       fade(top, Math.min(h - y, x + 1, width + 1 - x, z + 1, height + 1 - z));
-      reflection.value = top.material.opacity;
+
       fade(sides[0], z + 0.8);
       fade(sides[1], x + 1);
       fade(sides[2], height + 0.8 - z);
       fade(sides[3], width + 1 - x);
+      signs.forEach((sign, i) => {
+        sign.material.opacity = sides[i].material.opacity;
+        sign.material.transparent = sides[i].material.transparent;
+        sign.material.depthWrite = sides[i].material.depthWrite;
+      });
+      if (mirror) {
+        mirror.visible = top.visible;
+        (mirror.material as THREE.ShaderMaterial).uniforms.strength.value =
+          top.material.opacity;
+      }
     },
     dispose() {
       group.removeFromParent();
-      for (const mesh of [top, ...sides]) {
+      for (const mesh of [top, ...sides, ...signs]) {
         mesh.dispose();
         mesh.geometry.dispose();
         mesh.material.dispose();
       }
+      logo.dispose();
+      mirror?.dispose();
       key.dispose();
       floor.geometry.dispose();
       material.dispose();

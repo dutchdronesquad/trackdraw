@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSportsHall } from "@/lib/track/sports-hall";
@@ -8,6 +9,7 @@ afterEach(() => vi.restoreAllMocks());
 
 function mockFloor() {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    fillText: vi.fn(),
     scale: vi.fn(),
     fillRect: vi.fn(),
     translate: vi.fn(),
@@ -71,6 +73,25 @@ describe("Sports hall", () => {
     }
   );
 
+  it("renders a mirror pass only inside and releases the render target", () => {
+    mockFloor();
+    const hall = createSportsHall(
+      { width: 60, height: 40, ceilingHeight: 9 },
+      "full"
+    );
+    const mirror = hall.group.getObjectByProperty(
+      "isReflector",
+      true
+    ) as Reflector;
+    const dispose = vi.spyOn(mirror.getRenderTarget(), "dispose");
+    hall.updateCamera(new THREE.Vector3(30, 14, 20));
+    expect(mirror.visible).toBe(false);
+    hall.updateCamera(new THREE.Vector3(30, 1, 20));
+    expect(mirror.visible).toBe(true);
+    hall.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
   it("skips mobile shadows and releases the floor, instances and scene hooks", () => {
     mockFloor();
     const scene = new THREE.Scene();
@@ -89,6 +110,7 @@ describe("Sports hall", () => {
         o instanceof THREE.Mesh && o.geometry instanceof THREE.PlaneGeometry
     ) as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>;
     expect(group.children.some((o) => o.castShadow)).toBe(false);
+    expect(group.getObjectByProperty("isReflector", true)).toBeUndefined();
     expect(floor.receiveShadow).toBe(false);
     const mapDispose = vi.spyOn(floor.material.map!, "dispose");
     const instanceDispose = vi.spyOn(roof, "dispose");

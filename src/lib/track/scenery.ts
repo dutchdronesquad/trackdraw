@@ -31,7 +31,8 @@ export function attachScenery(
     // After orbit/FPV updates and PNG camera fitting, before Three culls the scene.
     scene.onBeforeRender = function (...args) {
       before.apply(this, args);
-      indoor.updateCamera(args[2].position);
+      // The floor mirror renders from below the court. Keep the real camera cutaway.
+      if (args[2].position.y >= 0) indoor.updateCamera(args[2].position);
     };
   }
   scene.fog = environment.fog;
