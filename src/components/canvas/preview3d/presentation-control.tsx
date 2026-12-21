@@ -1,3 +1,9 @@
+import { Switch } from "@/components/ui/switch";
+import {
+  segmentButton,
+  segmentGroup,
+  type PreviewControlVariant,
+} from "./control-styles";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Grid3x3, Layers, Sun, Triangle } from "lucide-react";
 import { GroundMarkerSettings } from "./ground-marker-controls";
@@ -30,7 +36,7 @@ const ENVIRONMENTS: Array<{
 export function PreviewEnvironmentSwitch({
   variant,
 }: {
-  variant: "overlay" | "drawer";
+  variant: PreviewControlVariant;
 }) {
   const t = useTranslations("editor.preview3dOverlay");
   const mode = usePresentationStore((state) => state.mode);
@@ -43,12 +49,7 @@ export function PreviewEnvironmentSwitch({
       <div
         role="group"
         aria-label={t("environment")}
-        className={cn(
-          "grid grid-cols-2 gap-0.5 p-0.5",
-          overlay
-            ? "rounded-lg bg-white/8"
-            : "border-border/70 bg-sidebar/90 h-11 rounded-lg border"
-        )}
+        className={cn("grid grid-cols-2 gap-0.5 p-0.5", segmentGroup[variant])}
       >
         {ENVIRONMENTS.map(({ mode: option, labelKey, Icon }) => {
           const selected = mode === option;
@@ -60,19 +61,8 @@ export function PreviewEnvironmentSwitch({
               onClick={() => setMode(option)}
               className={cn(
                 "flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none",
-                overlay
-                  ? cn(
-                      "h-7 text-xs focus-visible:ring-2 focus-visible:ring-sky-200/60",
-                      selected
-                        ? "bg-white/16 text-white"
-                        : "text-sky-50/70 hover:text-white"
-                    )
-                  : cn(
-                      "focus-visible:ring-ring/50 border border-transparent text-xs focus-visible:ring-2",
-                      selected
-                        ? "border-brand-primary/60 bg-brand-primary/38 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
-                        : "text-muted-foreground hover:text-foreground"
-                    )
+                "text-xs focus-visible:ring-2",
+                segmentButton[variant]
               )}
             >
               <Icon className="size-3.5" aria-hidden="true" />
@@ -81,34 +71,44 @@ export function PreviewEnvironmentSwitch({
           );
         })}
       </div>
-      {mode === "outdoor" && (
-        <Button
-          type="button"
-          variant="outline"
-          aria-pressed={outdoorGrid}
-          onClick={() => setOutdoorGrid(!outdoorGrid)}
-          className={cn(
-            "w-full justify-start",
-            !overlay && "h-11",
-            overlay &&
-              "border-white/16 bg-white/5 text-sky-50 hover:bg-white/12 hover:text-white",
-            outdoorGrid &&
-              (overlay
-                ? "border-sky-200/50 bg-sky-200/15 hover:bg-sky-200/20"
-                : "border-brand-primary/60 bg-brand-primary/38 text-foreground hover:bg-brand-primary/38 hover:text-foreground")
-          )}
-        >
-          <Grid3x3 className="size-3.5" aria-hidden="true" />
-          {t("environmentPlanningGrid")}
-          <span
-            aria-hidden="true"
+      {mode === "outdoor" &&
+        (variant === "menu" ? (
+          <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">
+            {t("environmentPlanningGrid")}
+            <Switch
+              checked={outdoorGrid}
+              onCheckedChange={setOutdoorGrid}
+              aria-label={t("environmentPlanningGrid")}
+            />
+          </label>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            aria-pressed={outdoorGrid}
+            onClick={() => setOutdoorGrid(!outdoorGrid)}
             className={cn(
-              "ml-auto size-2 rounded-full",
-              outdoorGrid ? "bg-current" : "border border-current opacity-40"
+              "w-full justify-start",
+              !overlay && "h-11",
+              overlay &&
+                "border-white/16 bg-white/5 text-sky-50 hover:bg-white/12 hover:text-white",
+              outdoorGrid &&
+                (overlay
+                  ? "border-sky-200/50 bg-sky-200/15 hover:bg-sky-200/20"
+                  : "border-brand-primary/60 bg-brand-primary/38 text-foreground hover:bg-brand-primary/38 hover:text-foreground")
             )}
-          />
-        </Button>
-      )}
+          >
+            <Grid3x3 className="size-3.5" aria-hidden="true" />
+            {t("environmentPlanningGrid")}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "ml-auto size-2 rounded-full",
+                outdoorGrid ? "bg-current" : "border border-current opacity-40"
+              )}
+            />
+          </Button>
+        ))}
     </div>
   );
 }
