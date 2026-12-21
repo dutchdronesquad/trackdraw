@@ -44,6 +44,17 @@ export function reverseFlow(points: Point[], closed = false) {
       point = { ...points[j] };
     const prev = points[j - 1] ?? (closed ? points.at(-1) : undefined);
     delete point.flow;
+    const link = point.passage;
+    if (link) {
+      point.passage =
+        link.mode === "left" || link.mode === "right"
+          ? {
+              ...link,
+              mode: link.mode === "left" ? "right" : "left",
+              heading: link.heading + Math.PI,
+            }
+          : { ...link, reverse: !link.reverse };
+    }
     if (prev && hasFlow(prev)) {
       const values: number[] = [];
       for (let k = FLOW_STEPS - 2; k >= 0; k--)

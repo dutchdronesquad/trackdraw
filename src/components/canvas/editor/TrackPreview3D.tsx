@@ -1,3 +1,5 @@
+import { useRaceLineDraft } from "./useRaceLineDraft";
+import { previewPassages } from "@/lib/track/passages";
 import { deriveTurns } from "@/lib/track/turns";
 import { LineInsertion3D } from "./LineInsertion3D";
 import { RaceLinePointMenu, positionPointMenu } from "./RaceLinePointMenu";
@@ -396,7 +398,16 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     } = useSessionActions();
     const { setPolylinePoints, updateShape } = useTrackActions();
     const { setLiveShapePatch, clearLiveShapePatch } = useUiActions();
-    const designShapes = useEditor(selectDesignShapes);
+    const committed = useEditor(selectDesignShapes);
+    const draft = useRaceLineDraft(syncSplitView && !readOnly);
+    const designShapes = useMemo(
+      () =>
+        draft
+          ? [draft, ...committed.filter((shape) => shape.id !== draft.id)]
+          : committed,
+      [committed, draft]
+    );
+    const shapeById = useEditor(selectShapeRecordMap);
     const rotationSession = useEditor((state) =>
       syncSplitView ? state.ui.rotationSession : null
     );
@@ -433,10 +444,15 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           }
           return patch?.kind === "polyline" && (patch.points || patch.leadIn)
             ? { ...shape, ...patch }
-            : shape;
+            : previewPassages(
+                shape,
+                shapeById,
+                liveShapePatches,
+                rotationSession
+              );
         }
-        const x = inDraggedGroup ? shape.x + dx : (patch?.x ?? shape.x);
-        const y = inDraggedGroup ? shape.y + dy : (patch?.y ?? shape.y);
+        const x = inDraggedGroup ? shape.x + dx : (preview?.x ?? shape.x);
+        const y = inDraggedGroup ? shape.y + dy : (preview?.y ?? shape.y);
         const rotation =
           rotationSession?.shapeId === shape.id
             ? rotationSession.previewRotation
@@ -447,6 +463,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       });
     }, [
       designShapes,
+      shapeById,
       field.ppm,
       groupDragPreview,
       liveShapePatches,
@@ -454,10 +471,10 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       rotationSession,
     ]);
     // Markers follow the saved design, not the live preview during drags.
-    const groundMarkers = useGroundMarkerPreview(designShapes, field);
-    useCatalogTextureWarmup(designShapes);
-    const hasPath = useEditor(selectHasPath);
-    const shapeById = useEditor(selectShapeRecordMap);
+    const groundMarkers = useGroundMarkerPreview(committed, field);
+    useCatalogTextureWarmup(committed);
+    const hasPath = useEditor(selectHasPath) || !!draft;
+
     const selectedPolyline = useEditor(selectSelectedPolyline);
     const vertex = useEditor((state) => state.ui.vertexSelection);
     const railRef = useRef<HTMLDivElement>(null);
@@ -604,7 +621,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const handleShapeSelect = useCallback(
       (event: ThreeEvent<MouseEvent>, shapeId: string) => {
         event.stopPropagation();
-        if (event.delta > 3) return;
+        if (event.delta > 3 || !shapeId) return;
 
         if (event.ctrlKey || event.metaKey || event.shiftKey) {
           const current = new Set(selectionRef.current);

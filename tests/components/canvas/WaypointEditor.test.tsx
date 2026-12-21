@@ -16,7 +16,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(idx = 1, mobile = false) {
+function setup(idx = 1, mobile = false, dive = false) {
   const editor = resetEditorStore();
   const id = editor.addShape(
     polylineDraft({
@@ -27,6 +27,27 @@ function setup(idx = 1, mobile = false) {
       ],
     })
   );
+  if (dive) {
+    const obstacleId = editor.addShape({
+      kind: "divegate",
+      x: 5,
+      y: 0,
+      rotation: 0,
+      width: 2,
+      height: 2,
+      elevation: 3,
+    });
+    editor.updatePolylinePoint(id, idx, {
+      passage: {
+        obstacleId,
+        mode: "through",
+        reverse: true,
+        heading: 0,
+        pitch: Math.PI / 2,
+        clearance: 1,
+      },
+    });
+  }
   editor.setSelection([id]);
   editor.setVertexSelection({ shapeId: id, idx });
   editor.clearHistory();
@@ -173,3 +194,20 @@ it("rolls back a curve grip when a second finger takes over", () => {
   expect(point().flowGrip).toBeUndefined();
   expectPastStatesCount(0);
 });
+
+it.each([true, false])(
+  "switches one dive to a climb without moving the waypoint (mobile %s)",
+  (mobile) => {
+    const point = setup(1, mobile, true);
+    const start = point();
+    fireEvent.click(screen.getByRole("button", { name: "Climb through" }));
+    expect(point()).toMatchObject({
+      x: start.x,
+      y: start.y,
+      z: start.z,
+      passage: { reverse: false },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Dive down" }));
+    expect(point().passage?.reverse).toBe(true);
+  }
+);

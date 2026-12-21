@@ -1,3 +1,4 @@
+import { alignPassages, hasPassage } from "./passage-curve";
 import { flowSample, hasFlow, FLOW_STEPS } from "./flow-segment";
 import { isTurn, turnSegments } from "./turns";
 import type { PolylinePoint, PolylineShape } from "../types";
@@ -192,13 +193,13 @@ function smoothPolylinePoints(
     normalizeSmoothOptions(samplesPerSegmentOrOptions);
 
   if (points.length < 2) return points.map((point) => ({ ...point }));
-  if (points.length < 3 && !points.some(hasFlow)) {
+  if (points.length < 3 && !points.some(hasFlow) && !points.some(hasPassage)) {
     return (closed ? getClosedPolylinePoints(points) : points).map((point) => ({
       ...point,
     }));
   }
 
-  if (points.some(isTurn) || points.some(hasFlow))
+  if (points.some(isTurn) || points.some(hasFlow) || points.some(hasPassage))
     return smoothPolylinePointSegments(
       points,
       samplesPerSegmentOrOptions
@@ -243,7 +244,7 @@ export function smoothPolylinePointSegments(
     normalizeSmoothOptions(samplesPerSegmentOrOptions);
 
   if (points.length < 2) return [];
-  if (points.length < 3 && !points.some(hasFlow)) {
+  if (points.length < 3 && !points.some(hasFlow) && !points.some(hasPassage)) {
     const basePoints = closed ? getClosedPolylinePoints(points) : points;
     const segments: PolylinePoint[][] = [];
     for (let index = 1; index < basePoints.length; index += 1) {
@@ -253,7 +254,7 @@ export function smoothPolylinePointSegments(
   }
 
   const hasTurns = points.some(isTurn);
-  const shaped = points.some(hasFlow);
+  const shaped = points.some(hasFlow) || points.some(hasPassage);
   const segmentCount = getSegmentCount(points, closed);
   const segments: PolylinePoint[][] = [];
 
@@ -298,7 +299,8 @@ export function smoothPolylinePointSegments(
     segments.push(segmentPoints);
   }
 
-  return hasTurns ? turnSegments(points, closed, segments) : segments;
+  const rows = hasTurns ? turnSegments(points, closed, segments) : segments;
+  return points.some(hasPassage) ? alignPassages(points, rows) : rows;
 }
 
 function withClosedPoint<T extends { x: number; y: number }>(

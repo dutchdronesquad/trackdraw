@@ -216,6 +216,7 @@ export function useTrackCanvasShortcuts({
               ? {
                   points: shape.points.map((point) => ({
                     ...point,
+                    ...(point.passage ? { passage: undefined } : {}),
                     x: point.x + 1,
                     y: point.y + 1,
                   })),

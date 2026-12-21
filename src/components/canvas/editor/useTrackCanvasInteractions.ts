@@ -328,13 +328,16 @@ export function useTrackCanvasInteractions({
       if (!raw) return null;
       const target = snap && snapEnabled ? findSnapTarget(raw) : null;
       const snapped = target ?? pointerToMeters(pointer, snap, true) ?? raw;
-      return alignDraftPoint(
-        raw,
-        snapped,
-        draftPath.at(-1),
-        designField.ppm * (stageRef.current?.scaleX?.() ?? 1),
-        snap && snapEnabled && !target
-      );
+      return {
+        freehand: !snap || !snapEnabled,
+        ...alignDraftPoint(
+          raw,
+          snapped,
+          draftPath.at(-1),
+          designField.ppm * (stageRef.current?.scaleX?.() ?? 1),
+          snap && snapEnabled && !target
+        ),
+      };
     },
     [
       designField.ppm,
@@ -362,6 +365,7 @@ export function useTrackCanvasInteractions({
           x: pos.x,
           y: pos.y,
           z: pos.z ?? 0,
+          ...(pos.freehand ? { freehand: true } : {}),
           ...(pos.turnRadius ? { turnRadius: pos.turnRadius } : {}),
         },
       ]);

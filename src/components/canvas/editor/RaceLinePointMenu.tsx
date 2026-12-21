@@ -1,3 +1,4 @@
+import { DiveDirection } from "./DiveDirection";
 import { useMemo, type RefObject } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -112,6 +113,7 @@ export function RaceLinePointMenu({
   );
   const controls = (
     <>
+      <DiveDirection path={path} idx={idx} />
       <div className="flex items-center gap-1">
         <Button
           size="icon"

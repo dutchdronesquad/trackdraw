@@ -1,3 +1,4 @@
+import { hasPassage } from "./passage-curve";
 import { hasFlow } from "./flow-segment";
 import { deriveTurns, isTurn } from "./turns";
 import {
@@ -74,7 +75,10 @@ export function getPolyline2DDerived(
     closed: path.closed ?? false,
     samplesPerSegment: POLYLINE_2D_SAMPLES_PER_SEGMENT,
   });
-  const hasTurns = path.points.some(isTurn) || path.points.some(hasFlow);
+  const hasTurns =
+    path.points.some(isTurn) ||
+    path.points.some(hasFlow) ||
+    path.points.some(hasPassage);
   if (hasTurns && smoothSegmentPoints.length) {
     totalLength2D = 0;
     smoothSegmentPoints.forEach((segment, i) => {

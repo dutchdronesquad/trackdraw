@@ -240,6 +240,8 @@ export function PolylineShapeContent({
       (resolved.y - session.initialPointPx.y) / designPpm
     );
     const editor = useEditor.getState();
+    if (points !== path.points && points[session.idx]?.passage)
+      points[session.idx] = { ...points[session.idx], passage: undefined };
     const snap = dragSnapRef.current
       ? snapOpeningHeight(
           points[session.idx],

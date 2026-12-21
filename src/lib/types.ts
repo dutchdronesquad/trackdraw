@@ -124,7 +124,22 @@ export interface TunnelShape extends BaseShape {
 
 export type TunnelProfile = "rectangle" | "round" | "hexagon";
 
+// One visit per waypoint. Position in the points array defines flight order.
+// Heading and pitch (radians) let every renderer sample the resolved curve.
+export type RoutePassage = {
+  obstacleId: UUID;
+  heading: number;
+  pitch: number;
+  reverse: boolean;
+} & (
+  | { mode: "through" | "over"; clearance: number }
+  | { mode: "opening"; level: number; aboveSill: number }
+  | { mode: "left" | "right"; radius: number }
+);
+
 export interface PolylinePoint {
+  freehand?: boolean; // Bypass obstacle assistance while drawing.
+  passage?: RoutePassage;
   flowGrip?: number;
   flow?: number[]; // Outgoing 2D curve in chord coordinates.
   turnRadius?: number; // Requested tangent radius in metres.

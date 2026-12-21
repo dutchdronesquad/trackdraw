@@ -1,3 +1,6 @@
+import { useRaceLineDraft } from "./useRaceLineDraft";
+import { previewPassages } from "@/lib/track/passages";
+import { assistRaceLine } from "@/lib/track/assist-race-line";
 import { toast } from "sonner";
 import {
   alignDraftPoint,
@@ -7,7 +10,7 @@ import {
 } from "@/lib/canvas/race-line-drawing";
 import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
 import { PassageFeedback } from "./PassageFeedback";
-import { fitDraft } from "@/lib/track/flow-fit";
+
 import { WaypointEditor } from "./WaypointEditor";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
@@ -169,6 +172,7 @@ const TrackCanvas = memo(
   ) {
     usePerfMetric("render:TrackCanvas");
     const t = useTranslations("shapes") as unknown as Translate;
+
     const tDraw = useTranslations("editor.drawingBar");
     const tCanvas = useTranslations("editor.canvasOverlay");
     const { unitSystem } = useMeasurementUnitSystem();
@@ -238,6 +242,19 @@ const TrackCanvas = memo(
           (preview.points || preview.leadIn)
         )
           return { ...shape, ...preview };
+        if (shape.kind === "polyline")
+          return previewPassages(
+            shape,
+            shapeById,
+            liveShapePatches,
+            rotationSession
+          );
+        if (
+          preview?.kind === shape.kind &&
+          preview.x !== undefined &&
+          preview.y !== undefined
+        )
+          return { ...shape, x: preview.x, y: preview.y };
         const patch = syncSplitView ? preview : undefined;
         const rotation =
           rotationSession?.shapeId === shape.id
@@ -261,7 +278,7 @@ const TrackCanvas = memo(
         };
       },
       // Keep the committed shape available separately for gesture calculations.
-      [liveShapePatches, rotationSession, syncSplitView]
+      [liveShapePatches, rotationSession, syncSplitView, shapeById]
     );
     const groupDragPreview = useEditor((state) => state.ui.groupDragPreview);
     const {
@@ -383,25 +400,13 @@ const TrackCanvas = memo(
       [draftSourceShapeId, shapeById]
     );
 
-    const draftLine = useMemo<PolylineShape>(
-      () => ({
-        kind: "polyline",
-        id: draftSourceShapeId ?? "",
-        x: 0,
-        y: 0,
-        rotation: 0,
-        points: fitDraft(draftPath, draftForceClosed, draftSourcePath),
-        closed: draftForceClosed,
-      }),
-      [draftPath, draftForceClosed, draftSourceShapeId, draftSourcePath]
-    );
+    const draftLine = useRaceLineDraft(drawing);
+    const fittedPoints = draftLine?.points ?? draftPath;
     const obstacleNumberMap = useMemo(() => {
       if (drawing)
-        return draftPath.length >= 2
-          ? getObstacleNumberMap(design, draftLine)
-          : null;
+        return draftLine ? getObstacleNumberMap(design, draftLine) : null;
       return showObstacleNumbers ? getObstacleNumberMap(design) : null;
-    }, [design, draftLine, draftPath.length, drawing, showObstacleNumbers]);
+    }, [design, draftLine, drawing, showObstacleNumbers]);
     const isNarrowViewport = useIsMobile();
     const isMobile = useIsTouchDevice();
     const showRulers = !isNarrowViewport || mobileRulersEnabled;
@@ -983,6 +988,7 @@ const TrackCanvas = memo(
         const path = current.track.design.shapeById[selectedPathIds[0]];
         if (path?.kind === "polyline" && vertex?.shapeId === path.id) {
           const point = path.points[vertex.idx];
+
           if (
             point &&
             Math.hypot(
@@ -1289,8 +1295,13 @@ const TrackCanvas = memo(
         if (finished !== draftPath) toast.info(tDraw("endpoint"));
         const points: PolylinePoint[] = (
           nextClosed === draftForceClosed && finished === draftPath
-            ? draftLine.points
-            : fitDraft(finished, nextClosed, draftSourcePath)
+            ? fittedPoints
+            : assistRaceLine(
+                finished,
+                nextClosed,
+                designShapes,
+                draftSourcePath
+              )
         ).map((p) => ({ ...p, z: p.z ?? 0 }));
         const sourcePath = draftSourcePath;
         const id =
@@ -1323,7 +1334,8 @@ const TrackCanvas = memo(
       },
       [
         addShape,
-        draftLine.points,
+        fittedPoints,
+        designShapes,
         tDraw,
         draftForceClosed,
         draftPath,
@@ -1576,8 +1588,7 @@ const TrackCanvas = memo(
         : null;
     const preview = useDraftPreview(
       drawing,
-      draftPath,
-      draftLine.points,
+      fittedPoints,
       draftSourcePath,
       ppm,
       !!draftCloseTarget,
@@ -1618,7 +1629,7 @@ const TrackCanvas = memo(
         : null;
     const draftPreviewSmoothPx =
       preview?.prefix ??
-      (drawing ? getPolylineSmoothPointsPx(draftLine, ppm) : []);
+      (drawing && draftLine ? getPolylineSmoothPointsPx(draftLine, ppm) : []);
 
     const undoDraftPoint = useCallback(() => {
       setDraftForceClosed(false);
@@ -1884,6 +1895,19 @@ const TrackCanvas = memo(
     // Memoize the shape nodes so that high-frequency local state changes
     // (cursor position, snap target, panning) do not trigger O(n)
     // JSX re-creation and React reconciliation for every shape on every frame.
+    const linkedIds = useMemo(
+      () =>
+        new Set(
+          designShapes.flatMap((s) =>
+            s.kind === "polyline"
+              ? s.points.flatMap((p) =>
+                  p.passage ? [p.passage.obstacleId] : []
+                )
+              : []
+          )
+        ),
+      [designShapes]
+    );
     const shapeNodes = useMemo(
       () => {
         // Render polylines first so obstacles (gates, flags, etc.) are drawn on
@@ -1941,7 +1965,7 @@ const TrackCanvas = memo(
               setSegmentSelection={setSegmentSel}
               setVertexSel={setVertexSel}
               shape={getDisplayShape(shape)}
-              syncSplitView={syncSplitView}
+              syncSplitView={syncSplitView || linkedIds.has(shape.id)}
               shapeRef={(node) => {
                 shapeRefs.current[shape.id] = node;
               }}
@@ -1981,6 +2005,7 @@ const TrackCanvas = memo(
         snapEnabled,
         syncSplitView,
         shapeNodeViewportScale,
+        linkedIds,
         segmentSel,
         selectOnlyShape,
         selection.length,
@@ -2704,7 +2729,6 @@ export default TrackCanvas;
 function useDraftPreview(
   drawing: boolean,
   points: PolylinePoint[],
-  fitted: PolylinePoint[],
   source: PolylineShape | null,
   ppm: number,
   closing: boolean,
@@ -2714,9 +2738,9 @@ function useDraftPreview(
   const prepareLeg = useMemo(
     () =>
       drawing && points.length
-        ? prepareDraftPreview(points, fitted, ppm, source)
+        ? prepareDraftPreview(points, points, ppm, source)
         : null,
-    [drawing, points, fitted, ppm, source]
+    [drawing, points, ppm, source]
   );
   return useMemo(() => {
     if (!prepareLeg || x === undefined || y === undefined) return null;

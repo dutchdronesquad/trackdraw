@@ -1,3 +1,4 @@
+import { hasPassage } from "./passage-curve";
 import { hasFlow } from "./flow-segment";
 import { isTurn } from "./turns";
 import * as THREE from "three";
@@ -72,7 +73,10 @@ export function getPolylineCurve3Derived(
     (point) =>
       new THREE.Vector3(point.x, Math.max(point.z, 0) + heightOffset, point.y)
   );
-  const hasTurns = path.points.some(isTurn) || path.points.some(hasFlow);
+  const hasTurns =
+    path.points.some(isTurn) ||
+    path.points.some(hasFlow) ||
+    path.points.some(hasPassage);
   // Tangent joins may coincide when a radius consumes the whole straight.
   // Keep the arc samples as controls instead of fitting a second loose spline.
   // For a seamless lap the closed spline supplies the wrap itself.
