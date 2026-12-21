@@ -3,7 +3,9 @@ import type { RegisteredRouter } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { Play, Scan, Share2, ArrowRight, MessageCircle } from "lucide-react";
 import { useTranslations } from "use-intl";
-import ViewModeSwitch from "@/components/editor/ViewModeSwitch";
+import ViewModeSwitch, {
+  type SplitViewOption,
+} from "@/components/editor/ViewModeSwitch";
 import { PreviewEnvironmentSwitch } from "@/components/canvas/preview3d/presentation-control";
 import { GroundMarkerSettings } from "@/components/canvas/preview3d/ground-marker-controls";
 import { cn } from "@/lib/utils";
@@ -26,6 +28,7 @@ interface EditorMobileViewControlsProps {
   saveStatusLabel: string;
   showShareActions?: boolean;
   studioHref?: string;
+  splitView?: SplitViewOption;
   tab: EditorViewportTab;
   closePanel?: () => void;
   readOnly?: boolean;
@@ -93,11 +96,13 @@ export function ViewControls({
   showShareActions = true,
   snapEnabled = false,
   studioHref = "/studio",
+  splitView,
   tab,
 }: EditorMobileViewControlsProps) {
   const t = useTranslations("editor.mobilePanels.viewControls");
   const tPreview = useTranslations("editor.preview3dOverlay");
   const tMarkers = useTranslations("editor.preview3dOverlay.groundMarkers");
+  const tMode = useTranslations("editor.viewModeSwitch");
   const tCommon = useTranslations("editor.common");
   const modeDescription = !readOnly
     ? `${inspectorHint}. ${saveStatusLabel}.`
@@ -117,7 +122,11 @@ export function ViewControls({
         </p>
         <div className="border-border/50 bg-muted/18 rounded-2xl border px-3 py-3">
           <p className="text-foreground text-sm font-medium">
-            {tab === "2d" ? tCommon("canvas2d") : tCommon("preview3d")}
+            {splitView?.active
+              ? tMode(splitView.layout === "rows" ? "stacked" : "sideBySide")
+              : tab === "2d"
+                ? tCommon("canvas2d")
+                : tCommon("preview3d")}
           </p>
           <p className="text-muted-foreground pt-1 text-[11px] leading-relaxed">
             {modeDescription}
@@ -130,6 +139,15 @@ export function ViewControls({
         </p>
         <ViewModeSwitch
           value={tab}
+          splitView={
+            splitView && {
+              ...splitView,
+              onSelect: () => {
+                splitView.onSelect();
+                closePanel?.();
+              },
+            }
+          }
           onValueChange={(nextTab) => {
             onTabChange(nextTab);
             closePanel?.();
@@ -140,17 +158,19 @@ export function ViewControls({
           type="button"
           onClick={() => {
             onFitView();
-            if (tab === "3d") closePanel?.();
+            if (tab === "3d" || splitView?.active) closePanel?.();
           }}
           className="border-border/50 bg-muted/18 text-muted-foreground hover:bg-muted/28 hover:text-foreground mt-2.5 flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors"
         >
           <div className="min-w-0">
             <p className="text-[11px] font-medium">
-              {tab === "3d"
-                ? tPreview("fitCourse")
-                : t("controls.fitToField.label")}
+              {splitView?.active
+                ? tMode("fitBoth")
+                : tab === "3d"
+                  ? tPreview("fitCourse")
+                  : t("controls.fitToField.label")}
             </p>
-            {tab === "2d" && (
+            {!splitView?.active && tab === "2d" && (
               <p className="text-muted-foreground/75 pt-0.5 text-[11px] leading-snug">
                 {t("controls.fitToField.description")}
               </p>
@@ -207,7 +227,8 @@ export function ViewControls({
               onClick={() => onSetMobileRulersEnabled(!mobileRulersEnabled)}
             />
           </>
-        ) : (
+        ) : null}
+        {tab === "3d" || splitView?.active ? (
           <>
             <button
               type="button"
@@ -238,9 +259,9 @@ export function ViewControls({
               <Play className="size-4 shrink-0" />
             </button>
           </>
-        )}
+        ) : null}
       </div>
-      {tab === "3d" ? (
+      {tab === "3d" || splitView?.active ? (
         <div>
           <p className="text-muted-foreground/60 mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
             {tPreview("environment")}

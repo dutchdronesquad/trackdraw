@@ -42,7 +42,6 @@ import {
   type ProjectTitleStatus,
 } from "@/components/editor/ProjectTitle";
 import { MeasurementUnitToggle } from "@/components/MeasurementUnitToggle";
-import ViewModeSwitch from "@/components/editor/ViewModeSwitch";
 const MobileAppMenu = browserLazy(
   createClientOnlyFn(() => import("@/components/editor/MobileAppMenu")),
   {}
@@ -76,8 +75,6 @@ const LanguagePicker = browserLazy<
 );
 
 interface HeaderProps {
-  tab: "2d" | "3d";
-  onTabChange: (t: "2d" | "3d") => void;
   onShare?: () => void;
   onExport?: () => void;
   onImport?: () => void;
@@ -102,8 +99,6 @@ interface HeaderProps {
 }
 
 export default function Header({
-  tab,
-  onTabChange,
   onShare,
   onExport,
   onImport,
@@ -196,10 +191,6 @@ export default function Header({
   const headerActionClass =
     "text-muted-foreground hover:bg-muted hover:text-foreground hidden h-8 cursor-pointer gap-1.5 px-2 text-xs lg:inline-flex lg:h-7 lg:px-2.5";
 
-  const mobileTabToggle = (
-    <ViewModeSwitch value={tab} onValueChange={onTabChange} size="mobile" />
-  );
-
   return (
     <>
       <header className="border-border bg-sidebar relative z-20 flex h-12 shrink-0 items-center gap-2 border-b px-3 select-none lg:h-11">
@@ -249,9 +240,6 @@ export default function Header({
               </TooltipContent>
             </Tooltip>
           )}
-          <div className="flex items-center gap-2 lg:hidden">
-            {mobileTabToggle}
-          </div>
           {!readOnly && <DesktopProjectTitle {...projectTitleProps} />}
           {/* Undo/Redo — hidden on mobile */}
           {!readOnly && (
@@ -304,7 +292,10 @@ export default function Header({
           )}
         </div>
 
-        <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
+        <div
+          data-mobile-title=""
+          className="absolute inset-x-14 top-1/2 flex -translate-y-1/2 items-center justify-center sm:inset-x-20 lg:hidden"
+        >
           {readOnly ? (
             <Link
               to="/"

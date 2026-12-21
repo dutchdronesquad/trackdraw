@@ -2,7 +2,7 @@
 
 import { expectCleanConsole } from "../../helpers/console";
 import type React from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CanvasViewControl } from "@/components/editor/CanvasViewControl";
@@ -110,14 +110,7 @@ describe("Header", () => {
     const save = vi.fn(),
       shortcuts = vi.fn();
     const user = userEvent.setup();
-    render(
-      <Header
-        tab="2d"
-        onTabChange={vi.fn()}
-        onSaveSnapshot={save}
-        onOpenShortcuts={shortcuts}
-      />
-    );
+    render(<Header onSaveSnapshot={save} onOpenShortcuts={shortcuts} />);
     await user.click(screen.getByRole("button", { name: "Save snapshot" }));
     expect(save).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("button", { name: "Studio settings" }));
@@ -130,13 +123,7 @@ describe("Header", () => {
 
   it("renders read-only review actions", () => {
     render(
-      <Header
-        tab="2d"
-        onTabChange={vi.fn()}
-        onShare={vi.fn()}
-        readOnly
-        studioHref="/studio?fromShare=1"
-      />
+      <Header onShare={vi.fn()} readOnly studioHref="/studio?fromShare=1" />
     );
 
     expect(screen.getByText("Shared review")).toBeTruthy();
@@ -189,8 +176,6 @@ describe("Header", () => {
     const onRenameTitle = vi.fn();
     render(
       <Header
-        tab="2d"
-        onTabChange={vi.fn()}
         title="Club practice"
         editableTitle="Club practice"
         onRenameTitle={onRenameTitle}
@@ -212,8 +197,6 @@ describe("Header", () => {
     const onRenameTitle = vi.fn();
     render(
       <Header
-        tab="2d"
-        onTabChange={vi.fn()}
         title="Club practice"
         editableTitle="Club practice"
         onRenameTitle={onRenameTitle}
@@ -238,8 +221,6 @@ describe("Header", () => {
     const onOpenProjectManager = vi.fn();
     render(
       <Header
-        tab="2d"
-        onTabChange={vi.fn()}
         title="Club practice"
         editableTitle="Club practice"
         onRenameTitle={onRenameTitle}
@@ -264,23 +245,9 @@ describe("Header", () => {
     expect(onOpenProjectManager).not.toHaveBeenCalled();
   });
 
-  it("keeps only the mobile mode switch in the header", async () => {
-    const user = userEvent.setup();
-    const onTabChange = vi.fn();
-
-    render(<Header tab="2d" onTabChange={onTabChange} onShare={vi.fn()} />);
-
-    const viewModeGroups = screen.getAllByRole("group", {
-      name: "View mode",
-    });
-    expect(viewModeGroups).toHaveLength(1);
-    await user.click(
-      within(viewModeGroups[0]).getByRole("button", { name: "3D" })
-    );
-    expect(
-      screen.queryByRole("button", { name: "Show obstacle numbers" })
-    ).toBeNull();
-    expect(onTabChange).toHaveBeenCalledWith("3d");
+  it("leaves the view switch to the workspace", () => {
+    render(<Header onShare={vi.fn()} />);
+    expect(screen.queryByRole("group", { name: "View mode" })).toBeNull();
   });
 
   it("runs undo and redo actions when history is available", async () => {
@@ -293,7 +260,7 @@ describe("Header", () => {
       canRedo: true,
     });
 
-    render(<Header tab="2d" onTabChange={vi.fn()} onShare={vi.fn()} />);
+    render(<Header onShare={vi.fn()} />);
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await user.click(screen.getByRole("button", { name: "Redo" }));
@@ -308,8 +275,6 @@ describe("Header", () => {
 
     render(
       <Header
-        tab="2d"
-        onTabChange={vi.fn()}
         onShare={vi.fn()}
         statusLabel="Sync failed"
         statusTone="error"
@@ -331,8 +296,6 @@ describe("Header", () => {
     const onFeedback = vi.fn();
     render(
       <Header
-        tab="2d"
-        onTabChange={vi.fn()}
         onShare={vi.fn()}
         onImport={vi.fn()}
         onExport={vi.fn()}

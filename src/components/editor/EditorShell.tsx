@@ -228,8 +228,9 @@ export default function EditorShell({
   const canvasRef = useRef<TrackCanvasHandle>(null);
   const preview3DRef = useRef<TrackPreview3DHandle>(null);
   const [tab, setTab] = useSyncedEditorView(initialTab);
-  const [canvasAreaRef, split] = useEditorSplitView(!readOnly && !isMobile);
+  const [canvasAreaRef, split] = useEditorSplitView(!readOnly, isMobile);
   const { setRequested: setSplitRequested, open: openSplit } = split;
+  const [expandedPane, setExpandedPane] = useState(false);
   const [hasVisited3D, setHasVisited3D] = useState(initialTab === "3d");
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(
     null
@@ -439,6 +440,8 @@ export default function EditorShell({
 
   const handleTabChange = useCallback(
     (nextTab: EditorView, options?: { closeExport?: boolean }) => {
+      setExpandedPane(false);
+      if (nextTab === "2d") preview3DRef.current?.stopFlyThrough();
       setSplitRequested(false);
       if (nextTab === "3d" && tab !== "3d") {
         trackProductEvent(
@@ -472,7 +475,6 @@ export default function EditorShell({
 
   const openSplitView = useCallback(() => {
     if (tab === "3d") {
-      preview3DRef.current?.stopFlyThrough();
       handleTabChange("2d");
     } else {
       trackProductEvent(
@@ -482,9 +484,19 @@ export default function EditorShell({
       );
     }
     setHasVisited3D(true);
+    setExpandedPane(false);
     openSplit();
   }, [tab, handleTabChange, design.id, openSplit]);
 
+  const mobileSplit =
+    isMobile && !readOnly
+      ? {
+          layout: split.layout,
+          active: split.active,
+          available: split.available,
+          onSelect: openSplitView,
+        }
+      : undefined;
   const setActiveEditorTool = useCallback(
     (tool: string) => {
       setActiveTool(tool as EditorTool);
@@ -574,7 +586,7 @@ export default function EditorShell({
   );
 
   useEffect(() => {
-    if (!pendingFlyThroughStart || tab !== "3d") return;
+    if (!pendingFlyThroughStart || (tab !== "3d" && !split.active)) return;
 
     let frameId = 0;
 
@@ -589,7 +601,7 @@ export default function EditorShell({
 
     frameId = window.requestAnimationFrame(tryStart);
     return () => window.cancelAnimationFrame(frameId);
-  }, [pendingFlyThroughStart, tab]);
+  }, [pendingFlyThroughStart, tab, split.active]);
 
   const handleMobileMultiSelectStart = useCallback(
     (shapeId: string) => {
@@ -701,6 +713,7 @@ export default function EditorShell({
         />
       )}
       <div
+        data-mobile-split={isMobile && split.active ? split.layout : undefined}
         className={`bg-background text-foreground relative flex overflow-hidden ${managedProject ? "h-full min-h-0" : "h-dvh"}`}
       >
         {!readOnly && (
@@ -736,8 +749,6 @@ export default function EditorShell({
             />
           ) : (
             <Header
-              tab={tab}
-              onTabChange={handleTabChange}
               onShare={managedProject ? undefined : () => setShareOpen(true)}
               onExport={() => setExportOpen(true)}
               onImport={managedProject ? undefined : () => setImportOpen(true)}
@@ -786,6 +797,11 @@ export default function EditorShell({
             canvasAreaRef={canvasAreaRef}
             onTabChange={handleTabChange}
             onOpenSplit={openSplitView}
+            expandedPane={expandedPane}
+            onExpandPane={(view) => {
+              handleTabChange(view);
+              setExpandedPane(true);
+            }}
             flyMode={mobileFlyModeActive}
             split={split}
             inspectorCollapsed={inspectorCollapsed}
@@ -823,6 +839,7 @@ export default function EditorShell({
 
         {isMobile && !readOnly ? (
           <EditorMobilePanels
+            splitView={mobileSplit}
             activeTool={activeTool}
             activePlacementElementId={activePlacementElementId}
             activePresetLabel={activePresetLabel}
@@ -867,8 +884,9 @@ export default function EditorShell({
             tab={tab}
             onCloseInspector={closeMobileInspector}
             onFitView={() => {
-              if (tab === "3d") preview3DRef.current?.fitCourse();
-              else canvasRef.current?.fitToWindow();
+              if (tab === "3d" || split.active)
+                preview3DRef.current?.fitCourse();
+              if (tab === "2d") canvasRef.current?.fitToWindow();
             }}
             onOpenInspector={() => {
               setMobileToolsOpen(false);
@@ -974,7 +992,7 @@ export default function EditorShell({
               setGroupName(selection, name);
             }}
             onStartFlyThrough={() => {
-              handleTabChange("3d");
+              if (!split.active) handleTabChange("3d");
               setMobileViewOpen(false);
               setPendingFlyThroughStart(true);
             }}
@@ -1002,8 +1020,9 @@ export default function EditorShell({
             mobileObstacleNumbersEnabled={showObstacleNumbers}
             mobileRulersEnabled={mobileRulersEnabled}
             onFitView={() => {
-              if (tab === "3d") preview3DRef.current?.fitCourse();
-              else canvasRef.current?.fitToWindow();
+              if (tab === "3d" || split.active)
+                preview3DRef.current?.fitCourse();
+              if (tab === "2d") canvasRef.current?.fitToWindow();
             }}
             onSetMobileObstacleNumbersEnabled={setShowObstacleNumbers}
             onSetMobileRulersEnabled={setMobileRulersEnabled}
@@ -1028,7 +1047,7 @@ export default function EditorShell({
           />
         ) : null}
 
-        {isMobileLandscape && !readOnly ? (
+        {isMobileLandscape && !readOnly && !split.active && !expandedPane ? (
           <div
             role="dialog"
             aria-modal="true"
