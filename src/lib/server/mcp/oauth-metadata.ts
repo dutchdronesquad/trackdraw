@@ -45,6 +45,7 @@ const authenticatedMethods = [
   "client_secret_post",
   "private_key_jwt",
 ];
+const tokenAndRevocationMethods = ["none", ...authenticatedMethods];
 
 export function getMcpDiscoveryResponse(
   request: Request,
@@ -85,15 +86,12 @@ export function getMcpDiscoveryResponse(
         response_types_supported: ["code"],
         response_modes_supported: ["query"],
         grant_types_supported: ["authorization_code", "refresh_token"],
-        token_endpoint_auth_methods_supported: [
-          "none",
-          ...authenticatedMethods,
-        ],
+        token_endpoint_auth_methods_supported: tokenAndRevocationMethods,
         token_endpoint_auth_signing_alg_values_supported: signingAlgorithms,
         introspection_endpoint_auth_methods_supported: authenticatedMethods,
         introspection_endpoint_auth_signing_alg_values_supported:
           signingAlgorithms,
-        revocation_endpoint_auth_methods_supported: authenticatedMethods,
+        revocation_endpoint_auth_methods_supported: tokenAndRevocationMethods,
         revocation_endpoint_auth_signing_alg_values_supported:
           signingAlgorithms,
         code_challenge_methods_supported: ["S256"],

@@ -12,7 +12,7 @@ vi.mock("vaul", async () => {
 
   const Root = ({
     children,
-    handleOnly,
+    handleOnly = false,
   }: {
     children: React.ReactNode;
     handleOnly?: boolean;
@@ -65,37 +65,43 @@ vi.mock("vaul", async () => {
 describe("MobileDrawer", () => {
   afterEach(cleanup);
 
-  it("keeps drag work on the handle and contains mobile scrolling", () => {
-    render(
-      <MobileDrawer
-        open
-        onOpenChange={vi.fn()}
-        title="Inspector"
-        subtitle="Selected item"
-      >
-        Drawer body
-      </MobileDrawer>
-    );
+  it.each([false, true])(
+    "allows dragging beyond the handle and contains scrolling (nested=%s)",
+    (nested) => {
+      render(
+        <MobileDrawer
+          open
+          nested={nested}
+          onOpenChange={vi.fn()}
+          title="Inspector"
+          subtitle="Selected item"
+        >
+          Drawer body
+        </MobileDrawer>
+      );
 
-    expect(screen.getByTestId("drawer-root").dataset.handleOnly).toBe("true");
+      expect(screen.getByTestId("drawer-root").dataset.handleOnly).toBe(
+        "false"
+      );
 
-    const overlay = document.querySelector(
-      '[data-slot="mobile-drawer-overlay"]'
-    );
-    expect(overlay?.className).toContain("bg-black/20");
-    expect(overlay?.className).not.toContain("backdrop-blur");
+      const overlay = document.querySelector(
+        '[data-slot="mobile-drawer-overlay"]'
+      );
+      expect(overlay?.className).toContain("bg-black/20");
+      expect(overlay?.className).not.toContain("backdrop-blur");
 
-    const content = document.querySelector(
-      '[data-slot="mobile-drawer-content"]'
-    );
-    expect(content?.className).toContain("group/drawer-content");
-    const handle = content?.querySelector("[data-vaul-handle]");
-    expect(handle).toBeTruthy();
-    expect(handle?.className).toContain("self-center");
+      const content = document.querySelector(
+        '[data-slot="mobile-drawer-content"]'
+      );
+      expect(content?.className).toContain("group/drawer-content");
+      const handle = content?.querySelector("[data-vaul-handle]");
+      expect(handle).toBeTruthy();
+      expect(handle?.className).toContain("self-center");
 
-    const body = screen.getByText("Drawer body");
-    expect(body.className).toContain("touch-pan-y");
-    expect(body.className).toContain("overscroll-y-contain");
-    expect(body.className).toContain("overflow-y-auto");
-  });
+      const body = screen.getByText("Drawer body");
+      expect(body.className).toContain("touch-pan-y");
+      expect(body.className).toContain("overscroll-y-contain");
+      expect(body.className).toContain("overflow-y-auto");
+    }
+  );
 });

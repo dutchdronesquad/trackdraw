@@ -1,7 +1,9 @@
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
 import {
+  Drawer,
   DrawerDescription,
+  DrawerPortal,
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
@@ -19,7 +21,6 @@ interface MobileDrawerProps {
   footerContent?: React.ReactNode;
   nested?: boolean;
   repositionInputs?: boolean;
-  handleOnly?: boolean;
   bodyClassName?: string;
   contentClassName?: string;
   overlayClassName?: string;
@@ -73,13 +74,12 @@ export function MobileDrawer({
   footerContent,
   nested = false,
   repositionInputs = false,
-  handleOnly = true,
   bodyClassName,
   contentClassName,
   overlayClassName,
 }: MobileDrawerProps) {
   const content = (
-    <DrawerPrimitive.Portal>
+    <DrawerPortal>
       <DrawerPrimitive.Overlay
         data-slot="mobile-drawer-overlay"
         className={cn(
@@ -112,27 +112,17 @@ export function MobileDrawer({
         </div>
         {footerContent}
       </DrawerPrimitive.Content>
-    </DrawerPrimitive.Portal>
+    </DrawerPortal>
   );
 
   const drawerProps = {
     direction: "bottom" as const,
     modal: true,
-    handleOnly,
     onOpenChange,
     open,
     repositionInputs,
   };
 
-  if (nested) {
-    return (
-      <DrawerPrimitive.NestedRoot {...drawerProps}>
-        {content}
-      </DrawerPrimitive.NestedRoot>
-    );
-  }
-
-  return (
-    <DrawerPrimitive.Root {...drawerProps}>{content}</DrawerPrimitive.Root>
-  );
+  const Root = nested ? DrawerPrimitive.NestedRoot : Drawer;
+  return <Root {...drawerProps}>{content}</Root>;
 }
