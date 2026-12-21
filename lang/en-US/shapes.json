@@ -1,5 +1,6 @@
 {
   "raceLineStart": "Start",
+  "raceLineStartFinish": "Start/finish",
   "kindLabels": {
     "gate": "Gate",
     "tower": "Tower",

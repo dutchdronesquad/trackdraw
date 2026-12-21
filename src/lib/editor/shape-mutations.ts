@@ -81,6 +81,10 @@ export function applyShapePatch(shape: Shape, patch: Partial<Shape>) {
 
     if (!changed) return false;
     Object.assign(polyline, nextPatch);
+    if (!polyline.closed && polyline.leadIn) {
+      delete polyline.leadIn;
+      delete polyline.startFinishId;
+    }
     return true;
   }
 
@@ -175,6 +179,8 @@ export function appendPolylinePoint(
 export function reversePolylinePoints(shape: Shape | undefined) {
   if (!shape || shape.kind !== "polyline") return false;
   shape.points = reverseFlow(shape.points, shape.closed);
+  if (shape.closed && shape.leadIn && shape.points.length)
+    shape.points.unshift(shape.points.pop()!);
   return true;
 }
 
@@ -300,6 +306,9 @@ export function duplicateShapes(design: TrackDesign, ids: string[]) {
         id: nanoid(),
         x: 0,
         y: 0,
+        ...(shape.leadIn
+          ? { leadIn: undefined, startFinishId: undefined }
+          : {}),
         points: shape.points.map((point) => ({
           ...point,
           x: point.x + 1,

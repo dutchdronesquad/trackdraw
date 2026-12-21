@@ -1,3 +1,5 @@
+import { getLeadIn } from "@/lib/track/lead-in";
+import { createLeadIn3D } from "@/lib/track/lead-in-3d";
 import { colorRaceLineTube } from "@/lib/track/race-line-color-3d";
 import * as THREE from "three";
 import {
@@ -14,7 +16,6 @@ import type { FlythroughProgress, FlythroughTheme } from "@/lib/export/shared";
 import {
   FPV_PATH_HEIGHT_OFFSET,
   createFpvFlightPath,
-  getFpvCameraPose,
 } from "@/lib/track/fpvCamera";
 import {
   normalizeFpvSettings,
@@ -412,8 +413,7 @@ export function exportFlythrough(
       return reject(new Error("Could not compute flight path"));
     }
 
-    const { curve } = curveResult;
-    const closed = Boolean(polyline.closed);
+    const { lap, closed } = curveResult;
     const { width: fw, height: fh } = design.field;
     const cx = fw / 2;
     const cz = fh / 2;
@@ -510,11 +510,11 @@ export function exportFlythrough(
 
     const tubeSegments = Math.min(curveResult.segmentCount * 3, 800);
     const geometry = new THREE.TubeGeometry(
-      curve,
+      lap,
       tubeSegments,
       0.06,
       6,
-      closed
+      Boolean(polyline.closed)
     );
     colorRaceLineTube(geometry, polyline, FPV_PATH_HEIGHT_OFFSET);
     const tube = new THREE.Mesh(
@@ -522,6 +522,8 @@ export function exportFlythrough(
       new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
     );
     scene.add(tube);
+    const entry = getLeadIn(polyline);
+    if (entry) scene.add(createLeadIn3D(entry, FPV_PATH_HEIGHT_OFFSET));
 
     let cleanedUp = false;
     const cleanup = () => {
@@ -537,7 +539,7 @@ export function exportFlythrough(
       if (document.body.contains(canvas)) document.body.removeChild(canvas);
     };
 
-    const loopDurationS = curveResult.length / settings.speedMps;
+    const loopDurationS = curveResult.playbackLength / settings.speedMps;
     const totalFrames = Math.max(1, Math.ceil(loopDurationS * FPS));
     const reportProgress = (encodedFrames: number) => {
       onProgress?.({
@@ -549,23 +551,16 @@ export function exportFlythrough(
     };
 
     let bankAngle = 0;
-    const { samplePoint, sampleUp } = curveResult;
+
     const tickCamera = (time: number, delta: number) => {
       const progress = advanceFpvProgress(
         0,
         time,
-        curveResult.length,
+        curveResult.playbackLength,
         settings.speedMps,
         closed
       );
-      const pose = getFpvCameraPose(
-        samplePoint,
-        progress,
-        bankAngle,
-        delta,
-        settings,
-        sampleUp
-      );
+      const pose = curveResult.poseAt(progress, bankAngle, delta, settings);
       bankAngle = pose.bankAngle;
       camera.position.copy(pose.position);
       if (!outdoor) skySphere.position.copy(pose.position);

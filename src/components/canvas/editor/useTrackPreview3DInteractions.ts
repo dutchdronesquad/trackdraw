@@ -119,6 +119,7 @@ export function useTrackPreview3DInteractions({
   updateShape,
 }: UseTrackPreview3DInteractionsParams) {
   const [elevationDrag, setElevationDrag] = useState<{
+    leadIn?: PolylineShape["leadIn"];
     anchorX: number;
     anchorZ: number;
     shapeId: string;
@@ -244,9 +245,13 @@ export function useTrackPreview3DInteractions({
     if (!selectedPolyline || !elevationPreviewPoints) return selectedPolyline;
     return {
       ...selectedPolyline,
-      points: elevationPreviewPoints,
+      ...(elevationDrag?.leadIn
+        ? {
+            leadIn: { ...elevationDrag.leadIn, points: elevationPreviewPoints },
+          }
+        : { points: elevationPreviewPoints }),
     };
-  }, [elevationPreviewPoints, selectedPolyline]);
+  }, [elevationDrag, elevationPreviewPoints, selectedPolyline]);
 
   const handleCameraCapture = useCallback((cam: THREE.Camera) => {
     cameraRef.current = cam;
@@ -264,10 +269,13 @@ export function useTrackPreview3DInteractions({
   );
 
   const handleElevationDragStart = useCallback(
-    (event: ThreeEvent<PointerEvent>, index: number) => {
+    (event: ThreeEvent<PointerEvent>, index: number, approach = false) => {
       event.stopPropagation();
-      const point = selectedPolyline?.points[index];
-      if (!selectedPolyline || selectedPolyline.locked || !point) return;
+      const leadIn = approach ? selectedPolyline?.leadIn : undefined;
+      const points = approach ? leadIn?.points : selectedPolyline?.points;
+      const point = points?.[index];
+      if (!selectedPolyline || selectedPolyline.locked || !points || !point)
+        return;
       const camera = cameraRef.current;
       const container = containerRef.current;
       const rect = container?.getBoundingClientRect();
@@ -286,11 +294,14 @@ export function useTrackPreview3DInteractions({
       setSelection([selectedPolyline.id]);
       useEditor
         .getState()
-        .setVertexSelection({ shapeId: selectedPolyline.id, idx: index });
+        .setVertexSelection(
+          approach ? null : { shapeId: selectedPolyline.id, idx: index }
+        );
       pendingElevationClientRef.current = null;
-      elevationPreviewPointsRef.current = selectedPolyline.points;
-      setElevationPreviewPoints(selectedPolyline.points);
+      elevationPreviewPointsRef.current = points;
+      setElevationPreviewPoints(points);
       setElevationDrag({
+        leadIn,
         anchorX: point.x,
         anchorZ: point.y,
         shapeId: selectedPolyline.id,
@@ -342,7 +353,12 @@ export function useTrackPreview3DInteractions({
         index === drag.idx ? { ...point, z: nextZ } : point
       );
       elevationPreviewPointsRef.current = nextPoints;
-      setLiveShapePatch(shape.id, { kind: "polyline", points: nextPoints });
+      setLiveShapePatch(shape.id, {
+        kind: "polyline",
+        ...(drag.leadIn
+          ? { leadIn: { ...drag.leadIn, points: nextPoints } }
+          : { points: nextPoints }),
+      });
       setElevationPreviewPoints(nextPoints);
     },
     [shapeById, setLiveShapePatch]
@@ -383,7 +399,11 @@ export function useTrackPreview3DInteractions({
           (finalPoints[drag.idx]?.z ?? 0) === drag.startZ
         )
           return;
-        setPolylinePoints(drag.shapeId, finalPoints);
+        if (drag.leadIn)
+          updateShape(drag.shapeId, {
+            leadIn: { ...drag.leadIn, points: finalPoints },
+          });
+        else setPolylinePoints(drag.shapeId, finalPoints);
       });
       setElevationPreviewPoints(null);
       setElevationDrag(null);
@@ -459,6 +479,7 @@ export function useTrackPreview3DInteractions({
     elevationDrag,
     finishSession,
     setPolylinePoints,
+    updateShape,
   ]);
 
   const applyRotationDrag = useCallback(

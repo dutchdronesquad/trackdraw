@@ -140,10 +140,44 @@ export function normalizeShape(shape: Shape): Shape {
 
 function normalizeShapes(shapes: Shape[]) {
   const normalizedShapes = shapes.map(normalizeShape);
+  const shapeById = Object.fromEntries(
+    normalizedShapes.map((shape) => [shape.id, shape] as const)
+  );
+  for (const shape of normalizedShapes) {
+    if (shape.kind !== "polyline" || (!shape.leadIn && !shape.startFinishId))
+      continue;
+    const branch = shape.leadIn;
+    const pads = branch?.padsId
+      ? shapeById[branch.padsId]
+      : normalizedShapes.find((s) => s.kind === "startfinish");
+    if (
+      !shape.closed ||
+      !shape.startFinishId ||
+      shapeById[shape.startFinishId]?.kind !== "gate" ||
+      pads?.kind !== "startfinish" ||
+      !Array.isArray(branch?.points) ||
+      branch.points.length < 2 ||
+      !branch.points.every(
+        (p) =>
+          p &&
+          Number.isFinite(p.x) &&
+          Number.isFinite(p.y) &&
+          Number.isFinite(p.z ?? 0)
+      )
+    ) {
+      delete shape.leadIn;
+      delete shape.startFinishId;
+      continue;
+    }
+    shape.leadIn = {
+      padsId: pads.id,
+      points: branch.points.map((p, i) =>
+        i ? { x: p.x, y: p.y, z: p.z ?? 0 } : { x: pads.x, y: pads.y, z: 0 }
+      ),
+    };
+  }
   return {
-    shapeById: Object.fromEntries(
-      normalizedShapes.map((shape) => [shape.id, shape] as const)
-    ),
+    shapeById,
     shapeOrder: normalizedShapes.map((shape) => shape.id),
   };
 }

@@ -235,9 +235,9 @@ const TrackCanvas = memo(
         if (
           shape.kind === "polyline" &&
           preview?.kind === "polyline" &&
-          preview.points
+          (preview.points || preview.leadIn)
         )
-          return { ...shape, points: preview.points };
+          return { ...shape, ...preview };
         const patch = syncSplitView ? preview : undefined;
         const rotation =
           rotationSession?.shapeId === shape.id

@@ -432,7 +432,11 @@ export function PolylineElevationHandles3D({
   isMobile: boolean;
   path: PolylineShape;
   activeIndex: number | null;
-  onDragStart: (event: ThreeEvent<PointerEvent>, index: number) => void;
+  onDragStart: (
+    event: ThreeEvent<PointerEvent>,
+    index: number,
+    approach?: boolean
+  ) => void;
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const palette = raceLinePalette(path);
@@ -487,6 +491,28 @@ export function PolylineElevationHandles3D({
           )}
         </>
       )}
+      {path.leadIn?.points.slice(1, -1).map((point, i) => (
+        <group
+          key={"lead-" + i}
+          position={[
+            point.x,
+            (point.z ?? 0) + POLYLINE_3D_HEIGHT_OFFSET,
+            point.y,
+          ]}
+        >
+          <mesh
+            onPointerDown={(event) => onDragStart(event, i + 1, true)}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <sphereGeometry args={[isMobile ? 0.38 : 0.23, 12, 8]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+          <mesh raycast={() => null}>
+            <sphereGeometry args={[0.14, 12, 8]} />
+            <meshBasicMaterial color="#64748b" />
+          </mesh>
+        </group>
+      ))}
       {path.points.map((point, index) => {
         const pointHeight = Math.max(point.z ?? 0, 0);
         const tint = palette(pointHeight);

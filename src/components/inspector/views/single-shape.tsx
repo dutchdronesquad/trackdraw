@@ -1,3 +1,4 @@
+import { StartLineAction } from "./polyline/StartSection";
 import { AppearanceSection } from "@/components/inspector/sections/AppearanceSection";
 import { CatalogTypeSection } from "@/components/inspector/catalog/CatalogTypeSection";
 import { BarrierDimensionFields } from "@/components/inspector/sections/BarrierSection";
@@ -348,6 +349,8 @@ export function SingleInspectorView({
                 ]}
               />
               {actions}
+              {(shape.kind === "gate" || shape.kind === "startfinish") &&
+                !shape.locked && <StartLineAction id={shape.id} />}
             </>
           )}{" "}
           {groupId && (

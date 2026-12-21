@@ -1,3 +1,4 @@
+import { getLeadIn } from "./lead-in";
 import * as THREE from "three";
 import { getPolylineCurve3Derived } from "./polyline-derived-3d";
 import type { PolylineShape } from "@/lib/types";
@@ -41,7 +42,8 @@ export function getFpvCameraPose(
   previousBankAngle = 0,
   delta = 1 / 60,
   options?: Partial<FpvSettings>,
-  sampleUp?: (t: number) => THREE.Vector3
+  sampleUp?: (t: number) => THREE.Vector3,
+  airborne = 1
 ) {
   const settings = normalizeFpvSettings(options);
   const pos = samplePoint(t);
@@ -82,10 +84,15 @@ export function getFpvCameraPose(
   );
   const tangentOffset =
     tangent.lengthSq() > 1e-6
-      ? tangent.normalize().multiplyScalar(FPV_CAMERA_SETTINGS.cameraBackOffset)
+      ? tangent
+          .normalize()
+          .multiplyScalar(FPV_CAMERA_SETTINGS.cameraBackOffset * airborne)
       : new THREE.Vector3();
   const position = pos.sub(tangentOffset);
   position.y += FPV_CAMERA_SETTINGS.cameraHeightAbovePath;
+  // Start just above the 8 cm pads, then blend into the normal chase pose.
+  if (airborne < 1)
+    position.y = THREE.MathUtils.lerp(0.16, position.y, airborne);
   lookTarget.y += FPV_CAMERA_SETTINGS.lookTargetHeightAbovePath;
 
   // Transported up avoids the world-up singularity in vertical maneuvers.
@@ -126,11 +133,40 @@ export function createFpvFlightPath(path: PolylineShape) {
     density: 12,
   });
   if (!derived) return null;
-  const { curve } = derived;
+  const branch = getLeadIn(path);
+  const lap = derived.curve;
+  let curve = lap;
+  if (branch) {
+    const entry = branch.samples.map(
+      (p) =>
+        new THREE.Vector3(
+          p.x,
+          Math.max(0, p.z ?? 0) + FPV_PATH_HEIGHT_OFFSET,
+          p.y
+        )
+    );
+    // Join the incoming straight before gate 1, then make one complete
+    // circuit. Keep the lap geometry separate for drawing and measurement.
+    const controls = [...entry, ...lap.points, lap.points[0]].filter(
+      (p, i, all) => !i || p.distanceToSquared(all[i - 1]) > 1e-12
+    );
+    curve = new THREE.CatmullRomCurve3(controls, false, "centripetal");
+    curve.arcLengthDivisions = lap.arcLengthDivisions + entry.length * 3;
+  }
   const length = curve.getLength();
   if (!Number.isFinite(length) || length < 1e-6) return null;
-  const closed = Boolean(path.closed);
+  const closed = Boolean(path.closed) && !branch;
   const samplePoint = createCurveSampler(curve, closed, "pointAt");
+  // The flight stops at the timing gate, but the camera still looks
+  // through it. Continue only the look-ahead along the lap, in metres.
+  const lapLength = branch ? lap.getLength() : 0;
+  const cameraSample =
+    lapLength > 0
+      ? (t: number) =>
+          t > 1
+            ? lap.getPointAt((((t - 1) * length) / lapLength) % 1)
+            : samplePoint(t)
+      : samplePoint;
   // Bounded parallel transport: evaluate once per changed route, never per frame.
   const count = Math.min(2048, Math.max(256, derived.segmentCount));
   const tangents = Array.from({ length: count + 1 }, (_, i) =>
@@ -177,5 +213,42 @@ export function createFpvFlightPath(path: PolylineShape) {
       .lerp(ups[index + 1], u - index)
       .normalize();
   };
-  return { ...derived, length, closed, samplePoint, sampleUp };
+  // Accelerate from rest over the first few metres. The extra time is
+  // shared by playback, scrubbing and video without stretching the lap.
+  const ramp = branch ? Math.min(3.5, branch.length * 0.45) : 0;
+  const playbackLength = length + ramp;
+  const poseAt = (
+    progress: number,
+    bank: number,
+    delta: number,
+    settings: FpvSettings
+  ) => {
+    const elapsed = progress * playbackLength;
+    const distance =
+      elapsed < 2 * ramp && ramp > 0
+        ? (elapsed * elapsed) / (4 * ramp)
+        : elapsed - ramp;
+    const lift =
+      ramp > 0 ? THREE.MathUtils.smoothstep(elapsed, 0, 2 * ramp) : 1;
+    return getFpvCameraPose(
+      cameraSample,
+      ramp ? distance / length : progress,
+      bank,
+      delta,
+      settings,
+      sampleUp,
+      lift
+    );
+  };
+  return {
+    ...derived,
+    curve,
+    lap,
+    length,
+    playbackLength,
+    poseAt,
+    closed,
+    samplePoint,
+    sampleUp,
+  };
 }

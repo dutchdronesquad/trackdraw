@@ -2,6 +2,7 @@ import {
   hasExceededTapMoveThreshold,
   MOBILE_TAP_MOVE_THRESHOLD_PX,
 } from "@/lib/canvas/interaction-helpers";
+import { getLeadIn } from "@/lib/track/lead-in";
 import { prepareFlow } from "@/lib/track/flow-edit";
 import { isTurn } from "@/lib/track/turns";
 import { useEditor } from "@/store/editor";
@@ -114,7 +115,8 @@ export function PolylineShapeContent({
     latestClient: { x: number; y: number } | null;
     offset: Vector2d;
     pull: boolean;
-    flow: ReturnType<typeof prepareFlow>;
+    flow: ReturnType<typeof prepareFlow> | null;
+    leadIn?: PolylineShape["leadIn"];
     stage: KonvaStage;
     touchIdentifier: number | null;
   } | null>(null);
@@ -173,7 +175,7 @@ export function PolylineShapeContent({
     const hasPhysicallyMoved =
       Math.abs(session.latestClient.x - session.initialClient.x) > 3 ||
       Math.abs(session.latestClient.y - session.initialClient.y) > 3;
-    if (session.pull) {
+    if (session.pull && session.flow) {
       if (
         !session.hasMoved &&
         Math.hypot(
@@ -220,6 +222,19 @@ export function PolylineShapeContent({
       Math.abs(rawPosition.x - resolved.x) > 0.5 ||
       Math.abs(rawPosition.y - resolved.y) > 0.5;
     setDragSnapPreview(isSnapping ? resolved : null);
+    if (session.leadIn) {
+      const points = session.leadIn.points.map((p, i) =>
+        i === session.idx
+          ? { ...p, x: resolved.x / designPpm, y: resolved.y / designPpm }
+          : p
+      );
+      useEditor.getState().setLiveShapePatch(path.id, {
+        kind: "polyline",
+        leadIn: { ...session.leadIn, points },
+      });
+      return;
+    }
+    if (!session.flow) return;
     const points = session.flow.apply(
       (resolved.x - session.initialPointPx.x) / designPpm,
       (resolved.y - session.initialPointPx.y) / designPpm
@@ -261,6 +276,8 @@ export function PolylineShapeContent({
       const editor = useEditor.getState();
       const patch = editor.ui.liveShapePatches[path.id];
       editor.clearLiveShapePatch(path.id);
+      if (commit && patch?.kind === "polyline" && patch.leadIn)
+        editor.updateShape(path.id, { leadIn: patch.leadIn });
       if (commit && patch?.kind === "polyline" && patch.points)
         setPolylinePoints(path.id, patch.points);
     },
@@ -276,7 +293,9 @@ export function PolylineShapeContent({
       stage,
       touchIdentifier,
       hit,
+      leadIn,
     }: {
+      leadIn?: PolylineShape["leadIn"];
       hit?: Insertion;
       client: { x: number; y: number };
       index: number;
@@ -301,7 +320,10 @@ export function PolylineShapeContent({
           y: pointPx.y - pointer.y,
         },
         pull: !!hit,
-        flow: prepareFlow(path, index, hit ? "line" : "point", hit?.point),
+        leadIn,
+        flow: leadIn
+          ? null
+          : prepareFlow(path, index, hit ? "line" : "point", hit?.point),
         stage,
         touchIdentifier,
       };
@@ -530,14 +552,77 @@ export function PolylineShapeContent({
     original?.kind === "polyline" && original.points !== path.points
       ? getPolylineSmoothSegmentPointsPx(original, designPpm)
       : null;
-  if (!pointsPxMemo.length) return null;
 
   const palette = raceLinePalette(path);
   const canSelectPath = allowInteraction && !path.locked;
+  const handlePointerDown =
+    (point: PolylinePoint, index: number, leadIn?: PolylineShape["leadIn"]) =>
+    (event: KonvaEventObject<MouseEvent | TouchEvent>) => {
+      if ("touches" in event.evt && event.evt.touches.length !== 1) return;
+      if ("button" in event.evt && event.evt.button !== 0) return;
+      event.cancelBubble = true;
+      setTarget(null);
+      setSelection([path.id]);
+      setVertexSel(leadIn ? null : { shapeId: path.id, idx: index });
+      if (leadIn) setSegmentSelection(null);
+      const stage = event.target.getStage();
+      if (!stage) return;
+      const nativeEvent = event.evt;
+      const isTouchStart = isTouchLikeEvent(nativeEvent);
+      const client = isTouchStart
+        ? {
+            x: nativeEvent.touches[0]?.clientX ?? 0,
+            y: nativeEvent.touches[0]?.clientY ?? 0,
+          }
+        : {
+            x: nativeEvent.clientX,
+            y: nativeEvent.clientY,
+          };
+      startWaypointDrag({
+        client,
+        index,
+        leadIn,
+        pointPx: { x: point.x * designPpm, y: point.y * designPpm },
+        snapEnabled:
+          snapEnabled &&
+          !(nativeEvent.altKey || nativeEvent.metaKey || nativeEvent.shiftKey),
+        stage,
+        touchIdentifier: isTouchStart
+          ? (nativeEvent.touches[0]?.identifier ?? null)
+          : null,
+      });
+    };
+
+  const startHit = useMemo(
+    () =>
+      canSelectPath && !isSelected && path.leadIn
+        ? getLeadIn(path)?.samples.flatMap((p) => [
+            p.x * designPpm,
+            p.y * designPpm,
+          ])
+        : null,
+    [canSelectPath, isSelected, path, designPpm]
+  );
+  if (!pointsPxMemo.length) return null;
   const displayPts = smoothPx.length >= 4 ? smoothPx : pointsPxMemo;
 
   return (
     <>
+      {startHit && (
+        <Line
+          points={startHit}
+          stroke="transparent"
+          hitStrokeWidth={(isMobile ? 32 : 16) / Math.max(viewportScale, 0.1)}
+          onMouseDown={
+            isMobile
+              ? undefined
+              : (e) => {
+                  if (e.evt.button === 0) handlePathSelect(e);
+                }
+          }
+          onTap={handlePathSelect}
+        />
+      )}
       {canSelectPath && (
         <Line
           points={displayPts}
@@ -658,6 +743,34 @@ export function PolylineShapeContent({
         ppm={designPpm}
         viewportScale={viewportScale}
       />
+      {canSelectPath &&
+        isSelected &&
+        path.leadIn?.points.slice(1, -1).map((point, i) => {
+          const downOnLead = handlePointerDown(point, i + 1, path.leadIn);
+          return (
+            <Group
+              key={"lead-" + i}
+              x={point.x * designPpm}
+              y={point.y * designPpm}
+              scaleX={handleScale}
+              scaleY={handleScale}
+              onMouseDown={downOnLead}
+              onTouchStart={downOnLead}
+              onTap={(e) => {
+                e.cancelBubble = true;
+              }}
+            >
+              <Circle radius={isMobile ? 22 : 10} fill="transparent" />
+              <Circle
+                radius={5}
+                fill="white"
+                stroke="#475569"
+                strokeWidth={2}
+                listening={false}
+              />
+            </Group>
+          );
+        })}
       {canSelectPath && !isMobile && target && (
         <Group
           listening={false}
@@ -748,47 +861,7 @@ export function PolylineShapeContent({
             hoveredWaypoint?.shapeId === path.id &&
             hoveredWaypoint.idx === index;
 
-          const handlePointerDown = (
-            event: KonvaEventObject<MouseEvent | TouchEvent>
-          ) => {
-            if ("touches" in event.evt && event.evt.touches.length !== 1)
-              return;
-            if ("button" in event.evt && event.evt.button !== 0) return;
-            event.cancelBubble = true;
-            setTarget(null);
-            setSelection([path.id]);
-            setVertexSel({ shapeId: path.id, idx: index });
-            const stage = event.target.getStage();
-            if (!stage) return;
-            const nativeEvent = event.evt;
-            const isTouchStart = isTouchLikeEvent(nativeEvent);
-            const client = isTouchStart
-              ? {
-                  x: nativeEvent.touches[0]?.clientX ?? 0,
-                  y: nativeEvent.touches[0]?.clientY ?? 0,
-                }
-              : {
-                  x: nativeEvent.clientX,
-                  y: nativeEvent.clientY,
-                };
-            startWaypointDrag({
-              client,
-              index,
-              pointPx: { x, y },
-              snapEnabled:
-                snapEnabled &&
-                !(
-                  nativeEvent.altKey ||
-                  nativeEvent.metaKey ||
-                  nativeEvent.shiftKey
-                ),
-              stage,
-              touchIdentifier: isTouchStart
-                ? (nativeEvent.touches[0]?.identifier ?? null)
-                : null,
-            });
-          };
-
+          const downOnPoint = handlePointerDown(point, index);
           return (
             <Group
               key={`${path.id}-vh-${index}`}
@@ -796,8 +869,8 @@ export function PolylineShapeContent({
               y={y}
               scaleX={handleScale}
               scaleY={handleScale}
-              onMouseDown={handlePointerDown}
-              onTouchStart={handlePointerDown}
+              onMouseDown={downOnPoint}
+              onTouchStart={downOnPoint}
               onTap={(event) => {
                 event.cancelBubble = true;
               }}

@@ -144,6 +144,17 @@
     }
   },
   "polyline": {
+    "setStartFinish": "Set as start/finish",
+    "start": "Start line",
+    "removeStartLine": "Remove dotted start line",
+    "restoreStartLine": "Restore dotted start line",
+    "editStartLine": "Edit dotted start line",
+    "viewStartLine": "View dotted start line",
+    "addStartHelp": "Set gate {number} as start/finish to connect the pads automatically.",
+    "convertStartHelp": "Exclude the pads from the lap and draw a dotted start line to gate {number}.",
+    "startRequiresLap": "The pads connect automatically when a closed Race Line passes a start/finish gate.",
+    "startPads": "Start pads",
+    "lap": "Lap",
     "sectionTitle": "Race Line",
     "length": "Length",
     "points": "Points",

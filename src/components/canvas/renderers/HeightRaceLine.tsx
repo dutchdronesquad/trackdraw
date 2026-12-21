@@ -1,6 +1,7 @@
+import { getLeadIn } from "@/lib/track/lead-in";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
 import { memo, useMemo } from "react";
-import { Group, Line, Shape, Text, Rect } from "react-konva";
+import { Group, Line, Shape, Text, Rect, Circle } from "react-konva";
 import { useTranslations } from "use-intl";
 import { useTheme } from "@/hooks/useTheme";
 import { raceLineStrokes } from "@/lib/track/race-line-color";
@@ -23,7 +24,11 @@ export const HeightRaceLine = memo(function HeightRaceLine({
   const first = getPolyline2DDerived(path).smoothPoints[0];
   const width = ppm * (path.strokeWidth ?? DEFAULT_POLYLINE_STROKE_WIDTH);
   const size = Math.max(6, width * 1.6);
-  const start = t("raceLineStart");
+  const branch = useMemo(() => getLeadIn(path), [path]);
+  const start = branch ? "⚑ " + t("raceLineStartFinish") : t("raceLineStart");
+  const leadLabel = t("raceLineStart");
+  const pad = branch?.points[0];
+  const labelWidthForStart = 20 + leadLabel.length * 7;
   const labelWidth = 20 + start.length * 7;
   const scale = 1 / Math.max(0.1, viewportScale);
   const left = (first?.x ?? 0) * ppm - (labelWidth + 10) * scale;
@@ -80,12 +85,56 @@ export const HeightRaceLine = memo(function HeightRaceLine({
           lineCap="round"
         />
       ))}
+      {branch && pad && (
+        <>
+          <Line
+            points={branch.samples.flatMap((p) => [p.x * ppm, p.y * ppm])}
+            stroke={dark ? "#cbd5e1" : "#475569"}
+            strokeWidth={2.5 * scale}
+            dash={[0.5 * scale, 7.5 * scale]}
+            lineCap="round"
+          />
+          <Circle
+            x={branch.join.x * ppm}
+            y={branch.join.y * ppm}
+            radius={4 * scale}
+            fill="#64748b"
+            stroke="white"
+            strokeWidth={1.5 * scale}
+          />
+          <Group
+            x={pad.x * ppm}
+            y={pad.y * ppm - 1.6 * ppm - 26 * scale}
+            scaleX={scale}
+            scaleY={scale}
+          >
+            <Rect
+              width={labelWidthForStart}
+              x={-labelWidthForStart / 2}
+              height={20}
+              cornerRadius={10}
+              fill={foreground}
+            />
+            <Text
+              x={-labelWidthForStart / 2}
+              width={labelWidthForStart}
+              height={20}
+              text={leadLabel}
+              fontSize={12}
+              fontStyle="bold"
+              align="center"
+              verticalAlign="middle"
+              fill={dark ? "#0f172a" : "#fff"}
+            />
+          </Group>
+        </>
+      )}
       {path.closed && first && (
         <Group
           scaleX={scale}
           scaleY={scale}
           x={left >= 0 ? left : first.x * ppm + 10 * scale}
-          y={first.y * ppm - 10 * scale}
+          y={first.y * ppm - (branch ? 30 : 10) * scale}
         >
           <Rect
             width={labelWidth}
