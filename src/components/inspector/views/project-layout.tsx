@@ -175,7 +175,6 @@ function MapReferenceSection({
 export interface ProjectLayoutInspectorViewProps {
   design: TrackDesign;
   shapes: Shape[];
-  integratedCheck?: boolean;
   panel?: "project" | "layout";
   setSelection: (ids: string[]) => void;
   updateField: (patch: Partial<FieldSpec>) => void;
@@ -198,7 +197,6 @@ export interface ProjectLayoutInspectorViewProps {
 export function ProjectLayoutInspectorView({
   design,
   shapes,
-  integratedCheck,
   panel = "project",
   setSelection,
   updateField,
@@ -229,11 +227,8 @@ export function ProjectLayoutInspectorView({
     [design, panel]
   );
   const preflightReport = useMemo(
-    () =>
-      !integratedCheck && panel === "layout"
-        ? getTrackPreflightReport(design)
-        : null,
-    [design, panel, integratedCheck]
+    () => (panel === "layout" ? getTrackPreflightReport(design) : null),
+    [design, panel]
   );
   const trackItemShapes = useMemo(
     () => (panel === "layout" ? getListableTrackItems(shapes) : []),
@@ -333,15 +328,13 @@ export function ProjectLayoutInspectorView({
     </>
   );
 
-  const layoutContent = (
+  const layoutContent = preflightReport && (
     <>
-      {preflightReport && (
-        <PreflightSummary
-          report={preflightReport}
-          shapes={shapes}
-          setSelection={setSelection}
-        />
-      )}
+      <PreflightSummary
+        report={preflightReport}
+        shapes={shapes}
+        setSelection={setSelection}
+      />
       <div className="space-y-4">
         {onShowNumbers && (
           <InspectorActionButton

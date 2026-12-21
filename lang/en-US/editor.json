@@ -235,7 +235,6 @@
     "typeLabel": "{tool} type"
   },
   "header": {
-    "settings": "Studio settings",
     "untitledTitle": "Untitled",
     "statusFailed": "Failed",
     "statusPending": "Pending",

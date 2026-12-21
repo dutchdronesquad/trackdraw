@@ -8,12 +8,6 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  TrackCheckProvider,
-  TrackCheckButton,
-} from "@/components/editor/TrackCheck";
-import * as preflight from "@/lib/track/preflight";
-import * as passages from "@/lib/track/route-passages";
 import Inspector from "@/components/inspector/Inspector";
 import { TooltipProvider } from "@/components/AppTooltip";
 import { useEditor } from "@/store/editor";
@@ -58,91 +52,6 @@ describe("Inspector tab switching", () => {
     vi.useRealTimers();
   });
 
-  it("keeps the desktop rail available and returns to Track Check after inspecting an item", () => {
-    vi.mocked(window.matchMedia).mockReturnValue({
-      ...window.matchMedia(""),
-      matches: true,
-    });
-    const editor = useEditor.getState();
-    editor.addShape(polylineDraft());
-    editor.addShape(flagDraft({ x: 2, y: 0.2 }));
-    const outside = editor.addShape(flagDraft({ x: 30, y: 28 }));
-    editor.setSelection([]);
-    const toggle = vi.fn(),
-      focus = vi.fn();
-    const renderPanel = (collapsed: boolean) => (
-      <TooltipProvider>
-        <TrackCheckProvider
-          enabled
-          collapsed={collapsed}
-          toggle={toggle}
-          focus={focus}
-        >
-          <TrackCheckButton />
-          <Inspector collapsed={collapsed} />
-        </TrackCheckProvider>
-      </TooltipProvider>
-    );
-    const { rerender } = render(renderPanel(true));
-    fireEvent.click(screen.getByRole("button", { name: "Expand inspector" }));
-    expect(toggle).toHaveBeenCalledOnce();
-    rerender(renderPanel(false));
-    fireEvent.click(screen.getByRole("button", { name: /Track Check [0-9]/ }));
-    fireEvent.click(screen.getByText(/Flag 2 is outside/));
-    expect(focus).toHaveBeenCalledWith(30, 28);
-    expect(useEditor.getState().session.selection).toEqual([outside]);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Back to Track Check" })
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: /Mark as intentional/ })
-    );
-    expect(screen.queryByText(/Flag 2 is outside/)).toBeNull();
-    fireEvent.click(
-      screen.getByRole("button", { name: /Restore intentional/ })
-    );
-    expect(screen.getByText(/Flag 2 is outside/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Layout" }));
-    expect(screen.queryByText("Preflight")).toBeNull();
-  });
-
-  it("skips geometry checks during drag previews and batches committed changes", () => {
-    vi.useFakeTimers();
-    vi.mocked(window.matchMedia).mockReturnValue({
-      ...window.matchMedia(""),
-      matches: true,
-    });
-    const editor = useEditor.getState();
-    editor.addShape(polylineDraft());
-    const id = editor.addShape(flagDraft());
-    editor.setSelection([]);
-    const audit = vi.spyOn(preflight, "getTrackPreflightReport");
-    const crossings = vi.spyOn(passages, "checkPassages");
-    render(
-      <TrackCheckProvider
-        enabled
-        collapsed={false}
-        toggle={vi.fn()}
-        focus={vi.fn()}
-      >
-        <TrackCheckButton />
-      </TrackCheckProvider>
-    );
-    expect(audit).toHaveBeenCalledOnce();
-    expect(crossings).toHaveBeenCalledOnce();
-    for (let i = 0; i < 20; i++)
-      act(() => editor.setLiveShapePatch(id, { x: i }));
-    act(() => vi.advanceTimersByTime(200));
-    expect(audit).toHaveBeenCalledOnce();
-    expect(crossings).toHaveBeenCalledOnce();
-    for (let i = 0; i < 5; i++) act(() => editor.updateShape(id, { x: i }));
-    expect(audit).toHaveBeenCalledOnce();
-    act(() => vi.advanceTimersByTime(200));
-    expect(audit).toHaveBeenCalledTimes(2);
-    expect(crossings).toHaveBeenCalledTimes(2);
-    audit.mockRestore();
-    crossings.mockRestore();
-  });
   it("unmounts the panel while collapsed and restores the filtered tab", () => {
     const s = useEditor.getState();
     for (let i = 0; i < 10; i++) s.addShape(gateDraft({ name: "Gate " + i }));

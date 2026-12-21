@@ -8,15 +8,6 @@
     "numbers": "Show obstacle numbers",
     "selection": "Selection"
   },
-  "trackCheck": {
-    "title": "Track Check",
-    "all": "All",
-    "close": "Close Track Check",
-    "clear": "No issues",
-    "intentional": "Mark as intentional for this session",
-    "restore": "Restore intentional items ({count})",
-    "offRoute": "{name} {number} is outside the numbered route."
-  },
   "preflight": {
     "title": "Preflight",
     "status": {
