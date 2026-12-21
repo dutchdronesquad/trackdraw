@@ -25,8 +25,16 @@ The screens use a sample 50 × 30 m track with gates, flags, a ladder, a dive ga
 
 - Left: sidebar toggle, project name with its menu, save status, Undo, Redo.
 - The save status replaces the separate save button: Saved, Saving…, On this device, Not saved with Retry. Clicking it saves now.
-- Centre: 2D, 3D, Split. Right: Export, Share, Settings.
-- Settings is a dropdown with Theme, Language and Keyboard shortcuts. Units stay a project setting. Obstacle numbers move to Layout only.
+- Right: Export, Share, Settings. The centre stays empty, so the bar reads as document actions only.
+- Settings holds app preferences only: Theme (Light, Dark, System as preview tiles), Language, Units (Metric, Imperial) and Keyboard shortcuts.
+
+## Canvas view control
+
+- 2D, 3D and Split move from the top bar to the top left of the canvas, next to a View menu. What you see belongs to the canvas, not to the document. The 2D size chip goes; the status bar already shows the field size and grid.
+- The View menu holds what the canvas shows: Obstacle numbers for both views, and for 3D the Environment (Grid, Daylight), Ground markers and Planning grid. It replaces the separate View button in the 3D preview.
+- Obstacle numbers leave the Layout panel; the list keeps showing the numbers.
+- At 1024 px the inactive modes show only their icon.
+- On the phone the 2D and 3D switch stays in the header and the View options stay under View in the dock.
 - Below 1200 px the name truncates, the status keeps only its icon and Export becomes an icon button.
 
 ## Inspector
