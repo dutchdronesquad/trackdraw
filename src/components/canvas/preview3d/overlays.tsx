@@ -238,7 +238,10 @@ function FlyThroughProgress({ compact }: { compact: boolean }) {
     return (
       <span className="px-2 font-mono text-xs whitespace-nowrap text-sky-50/80 tabular-nums">
         {elapsed}
-        <span className="text-sky-50/45"> / {total}</span>
+        <span className="text-sky-50/45 @max-[330px]/preview:hidden">
+          {" "}
+          / {total}
+        </span>
       </span>
     );
   return (
@@ -273,11 +276,13 @@ function FlyBarDivider() {
 }
 
 export function FlyThroughControlsOverlay({
+  compactPane = false,
   flyMode,
   playing,
   setFlyMode,
   setPlaying,
 }: {
+  compactPane?: boolean;
   flyMode: boolean;
   playing: boolean;
   setFlyMode: (value: boolean) => void;
@@ -286,7 +291,7 @@ export function FlyThroughControlsOverlay({
   const t = useTranslations("editor.preview3dOverlay");
   const settings = useFpvSettings((state) => state.settings);
   const { unitSystem } = useMeasurementUnitSystem();
-  const compact = useIsMobile();
+  const compact = useIsMobile() || compactPane;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsAnchorRef = useRef<HTMLSpanElement>(null);
 

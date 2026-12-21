@@ -13,12 +13,13 @@ export function EditorViewDivider({
   split: ReturnType<typeof useEditorSplitView>[1];
 }) {
   const t = useTranslations("editor.viewModeSwitch");
+  const rows = split.layout === "rows";
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{
     pointerId: number;
     offset: number;
-    left: number;
-    width: number;
+    origin: number;
+    length: number;
     startRatio: number;
     ratio: number;
   } | null>(null);
@@ -37,17 +38,17 @@ export function EditorViewDivider({
     []
   );
 
-  const getPointerRatio = (clientX: number) => {
+  const getPointerRatio = (coordinate: number) => {
     const currentDrag = drag.current;
     if (!currentDrag) return split.ratio;
-    const x = clientX - currentDrag.left - currentDrag.offset;
-    return Math.abs(x - currentDrag.width / 2) <= CENTER_SNAP_PX
+    const position = coordinate - currentDrag.origin - currentDrag.offset;
+    return Math.abs(position - currentDrag.length / 2) <= CENTER_SNAP_PX
       ? 50
-      : (x / currentDrag.width) * 100;
+      : (position / currentDrag.length) * 100;
   };
 
   const hintId = useId();
-  const resizeHint = t("splitResizeHint");
+  const resizeHint = t(rows ? "stackResizeHint" : "splitResizeHint");
 
   // A keyboard-resizable window splitter is an interactive separator (WAI-ARIA APG).
   /* oxlint-disable jsx-a11y/no-noninteractive-tabindex */
@@ -56,7 +57,7 @@ export function EditorViewDivider({
       role="separator"
       tabIndex={0}
       aria-label={t("splitDivider")}
-      aria-orientation="vertical"
+      aria-orientation={rows ? "horizontal" : "vertical"}
       aria-controls="editor-canvas-2d"
       aria-describedby={hintId}
       aria-valuemin={split.minRatio}
@@ -64,8 +65,16 @@ export function EditorViewDivider({
       aria-valuenow={split.ratio}
       aria-valuetext={t("splitRatio", { ratio: split.ratio })}
       data-dragging={dragging}
-      className="group absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center outline-none select-none"
-      style={{ left: "var(--editor-split-ratio, 50%)" }}
+      className={
+        rows
+          ? "group absolute inset-x-0 z-20 flex h-8 -translate-y-1/2 cursor-row-resize touch-none items-center justify-center outline-none select-none"
+          : "group absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center outline-none select-none"
+      }
+      style={
+        rows
+          ? { top: "var(--divider-preview,var(--editor-split-ratio,45%))" }
+          : { left: "var(--editor-split-ratio, 50%)" }
+      }
       onPointerDown={(event) => {
         if (event.button !== 0 || drag.current) return;
         const canvas = canvasAreaRef.current;
@@ -75,9 +84,11 @@ export function EditorViewDivider({
         const canvasBounds = canvas.getBoundingClientRect();
         drag.current = {
           pointerId: event.pointerId,
-          offset: event.clientX - (bounds.left + bounds.width / 2),
-          left: canvasBounds.left,
-          width: canvasBounds.width,
+          offset: rows
+            ? event.clientY - (bounds.top + bounds.height / 2)
+            : event.clientX - (bounds.left + bounds.width / 2),
+          origin: rows ? canvasBounds.top : canvasBounds.left,
+          length: rows ? canvasBounds.height : canvasBounds.width,
           startRatio: split.ratio,
           ratio: split.ratio,
         };
@@ -88,7 +99,9 @@ export function EditorViewDivider({
       onPointerMove={(event) => {
         const currentDrag = drag.current;
         if (currentDrag?.pointerId !== event.pointerId) return;
-        currentDrag.ratio = getPointerRatio(event.clientX);
+        currentDrag.ratio = getPointerRatio(
+          rows ? event.clientY : event.clientX
+        );
         if (frame.current !== null) return;
         frame.current = window.requestAnimationFrame(() => {
           frame.current = null;
@@ -128,10 +141,10 @@ export function EditorViewDivider({
         const step = event.shiftKey ? 5 : 1;
         let next: number;
         switch (event.key) {
-          case "ArrowLeft":
+          case rows ? "ArrowUp" : "ArrowLeft":
             next = split.ratio - step;
             break;
-          case "ArrowRight":
+          case rows ? "ArrowDown" : "ArrowRight":
             next = split.ratio + step;
             break;
           case "Home":
@@ -156,16 +169,27 @@ export function EditorViewDivider({
       <span id={hintId} hidden>
         {resizeHint}
       </span>
-      <span
-        aria-hidden="true"
-        className="bg-border group-hover:bg-brand-primary group-focus-visible:bg-brand-primary group-data-[dragging=true]:bg-brand-primary pointer-events-none absolute inset-y-0 w-0.5"
-      />
-      <span
-        aria-hidden="true"
-        className="border-border bg-sidebar text-muted-foreground group-hover:border-brand-primary group-hover:text-foreground group-focus-visible:border-brand-primary group-focus-visible:ring-ring group-data-[dragging=true]:border-brand-primary group-data-[dragging=true]:text-foreground pointer-events-none relative flex h-9 w-5 items-center justify-center rounded-md border shadow-sm group-focus-visible:ring-2"
-      >
-        <GripVertical className="size-4" />
-      </span>
+      {rows ? (
+        <span
+          aria-hidden="true"
+          className="bg-sidebar border-border flex h-3 w-full items-center justify-center border-y group-focus-visible:ring-2 group-data-[dragging=true]:shadow-md"
+        >
+          <span className="bg-muted-foreground/65 group-data-[dragging=true]:bg-brand-primary h-1 w-9 rounded-full" />
+        </span>
+      ) : (
+        <>
+          <span
+            aria-hidden="true"
+            className="bg-border group-hover:bg-brand-primary group-focus-visible:bg-brand-primary group-data-[dragging=true]:bg-brand-primary pointer-events-none absolute inset-y-0 w-0.5"
+          />
+          <span
+            aria-hidden="true"
+            className="border-border bg-sidebar text-muted-foreground group-hover:border-brand-primary group-hover:text-foreground group-focus-visible:border-brand-primary group-focus-visible:ring-ring group-data-[dragging=true]:border-brand-primary group-data-[dragging=true]:text-foreground pointer-events-none relative flex h-9 w-5 items-center justify-center rounded-md border shadow-sm group-focus-visible:ring-2"
+          >
+            <GripVertical className="size-4" />
+          </span>
+        </>
+      )}
     </div>
   );
 }

@@ -323,6 +323,8 @@ export interface TrackPreview3DProps {
   active?: boolean;
   onFlyModeChange?: (active: boolean) => void;
   readOnly?: boolean;
+  expandedPane?: boolean;
+  mobileSplit?: "rows" | "columns";
   syncSplitView?: boolean;
   showObstacleNumbers?: boolean;
 }
@@ -333,6 +335,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       active = true,
       onFlyModeChange,
       readOnly = false,
+      expandedPane,
+      mobileSplit,
       syncSplitView = false,
       showObstacleNumbers = false,
     }: TrackPreview3DProps,
@@ -615,7 +619,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           // react-use-measure also applies the scroll debounce to its resize observer.
           resize={syncSplitView ? { debounce: 0 } : undefined}
           shadows="percentage"
-          dpr={outdoorQuality === "low" ? 1 : [1, 2]}
+          frameloop={mobileLayout && !active ? "never" : "always"}
+          dpr={outdoorQuality === "low" ? 1 : [1, mobileSplit ? 1.5 : 2]}
           camera={PREVIEW_CAMERA}
           gl={{ antialias: true, preserveDrawingBuffer: true }}
         >
@@ -904,7 +909,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             field={field}
             frameRef={frameTrackRef}
             isTouchDevice={isMobile}
-            mobileLayout={mobileLayout}
+            mobileLayout={mobileLayout && !mobileSplit}
             orbitControlsRef={orbitControlsRef}
             savedFrame={savedOrbitFrame}
             shapes={shapes}
@@ -925,7 +930,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           />
         )}
 
-        {!flyMode && (
+        {!flyMode && !mobileSplit && !expandedPane && (
           <CameraFramingOverlay
             active={active}
             disabled={isManipulating}
@@ -936,15 +941,18 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         {!flyMode && readOnly && <PreviewViewControl />}
 
         <FlyThroughControlsOverlay
+          compactPane={!!mobileSplit}
           flyMode={flyMode}
           playing={playing}
           setFlyMode={setFlyMode}
           setPlaying={setPlaying}
         />
 
-        {hasPath && !flyMode && !isMobile && (
-          <StartFlyThroughButton onClick={startFlyThrough} />
-        )}
+        {hasPath &&
+          !flyMode &&
+          (mobileSplit === "columns" || (!mobileSplit && !isMobile)) && (
+            <StartFlyThroughButton onClick={startFlyThrough} />
+          )}
 
         {devMode && selectedDebugCatalogId && (
           <TextureDebugPopup catalogId={selectedDebugCatalogId} />

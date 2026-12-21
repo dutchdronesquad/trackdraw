@@ -75,6 +75,7 @@ it("coalesces pointer moves into one frame and commits the release position", ()
     <EditorViewDivider
       canvasAreaRef={{ current: canvas }}
       split={{
+        layout: "desktop",
         active: true,
         available: true,
         minRatio: 34,

@@ -32,6 +32,7 @@ import { useTranslations } from "use-intl";
 import Inspector from "@/components/inspector/Inspector";
 import { MultiSelectOverlay } from "@/components/editor/mobile/MultiSelectOverlay";
 import { ToolsControls } from "@/components/editor/mobile/ToolsControls";
+import type { SplitViewOption } from "../ViewModeSwitch";
 import { ViewControls } from "@/components/editor/mobile/ViewControls";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import type { EditorTool, Translate } from "@/lib/editor/tool-registry";
@@ -70,6 +71,7 @@ interface EditorMobilePanelsProps {
   selectedCount: number;
   selectedGroupName?: string | null;
   saveStatusLabel: string;
+  splitView?: SplitViewOption;
   tab: EditorViewportTab;
   onCloseInspector: () => void;
   onFitView: () => void;
@@ -348,6 +350,7 @@ function MobileQuickActionsOverlay({
 }
 
 export function EditorMobilePanels({
+  splitView,
   activeTool,
   activePlacementElementId,
   activePresetLabel,
@@ -501,6 +504,7 @@ export function EditorMobilePanels({
       {!readOnly && !mobileFlyModeActive && (
         <div
           className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
+          data-plan-tools=""
           style={{
             bottom: isLandscapeMobile
               ? "calc(0.35rem + env(safe-area-inset-bottom))"
@@ -573,6 +577,7 @@ export function EditorMobilePanels({
       {readOnly && !mobileFlyModeActive && (
         <div
           className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
+          data-plan-tools=""
           style={{
             bottom: isLandscapeMobile
               ? "calc(0.35rem + env(safe-area-inset-bottom))"
@@ -616,13 +621,17 @@ export function EditorMobilePanels({
         check?.current &&
         !mobileInspectorOpen &&
         !mobileFlyModeActive && (
-          <div className="bg-card fixed inset-x-3 bottom-[calc(5.15rem+env(safe-area-inset-bottom))] z-30 rounded-xl shadow-lg lg:hidden">
+          <div
+            data-plan-tools=""
+            className="bg-card fixed inset-x-3 bottom-[calc(5.15rem+env(safe-area-inset-bottom))] z-30 rounded-xl shadow-lg lg:hidden"
+          >
             <CheckStrip mobile />
           </div>
         )}
       {showQuickAdjustOverlayVisible && (
         <div
           className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
+          data-plan-tools=""
           style={{
             bottom: isLandscapeMobile
               ? "calc(4.7rem + env(safe-area-inset-bottom))"
@@ -656,6 +665,7 @@ export function EditorMobilePanels({
       {!readOnly && tab === "2d" && mobileMultiSelectEnabled && (
         <div
           className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
+          data-plan-tools=""
           style={{
             bottom: isLandscapeMobile
               ? "calc(4.7rem + env(safe-area-inset-bottom))"
@@ -737,6 +747,7 @@ export function EditorMobilePanels({
           bodyClassName="space-y-5 pt-3 pb-4"
         >
           <ViewControls
+            splitView={splitView}
             hasPath={hasPath}
             inspectorHint={inspectorHint}
             mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}
@@ -766,6 +777,7 @@ export function EditorMobilePanels({
           bodyClassName="space-y-5 pt-3 pb-4"
         >
           <ViewControls
+            splitView={splitView}
             hasPath={hasPath}
             inspectorHint=""
             mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}

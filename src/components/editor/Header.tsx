@@ -42,7 +42,9 @@ import {
   type ProjectTitleStatus,
 } from "@/components/editor/ProjectTitle";
 import { MeasurementUnitToggle } from "@/components/MeasurementUnitToggle";
-import ViewModeSwitch from "@/components/editor/ViewModeSwitch";
+import ViewModeSwitch, {
+  type SplitViewOption,
+} from "@/components/editor/ViewModeSwitch";
 const MobileAppMenu = browserLazy(
   createClientOnlyFn(() => import("@/components/editor/MobileAppMenu")),
   {}
@@ -76,6 +78,7 @@ const LanguagePicker = browserLazy<
 );
 
 interface HeaderProps {
+  splitView?: SplitViewOption;
   tab: "2d" | "3d";
   onTabChange: (t: "2d" | "3d") => void;
   onShare?: () => void;
@@ -103,6 +106,7 @@ interface HeaderProps {
 
 export default function Header({
   tab,
+  splitView,
   onTabChange,
   onShare,
   onExport,
@@ -197,7 +201,12 @@ export default function Header({
     "text-muted-foreground hover:bg-muted hover:text-foreground hidden h-8 cursor-pointer gap-1.5 px-2 text-xs lg:inline-flex lg:h-7 lg:px-2.5";
 
   const mobileTabToggle = (
-    <ViewModeSwitch value={tab} onValueChange={onTabChange} size="mobile" />
+    <ViewModeSwitch
+      value={tab}
+      splitView={splitView}
+      onValueChange={onTabChange}
+      size="mobile"
+    />
   );
 
   return (
@@ -304,7 +313,15 @@ export default function Header({
           )}
         </div>
 
-        <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
+        <div
+          data-mobile-title=""
+          className={cn(
+            "absolute top-1/2 flex -translate-y-1/2 items-center justify-center lg:hidden",
+            splitView
+              ? "right-14 left-[10rem] min-[540px]:right-auto min-[540px]:left-1/2 min-[540px]:-translate-x-1/2 [&_input]:max-w-full"
+              : "left-1/2 -translate-x-1/2"
+          )}
+        >
           {readOnly ? (
             <Link
               to="/"

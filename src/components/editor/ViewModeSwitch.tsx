@@ -1,4 +1,4 @@
-import { Box, Columns2, Square } from "lucide-react";
+import { Box, Columns2, Rows2, Square } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { useId } from "react";
 import { cn } from "@/lib/utils";
@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 type ViewMode = "2d" | "3d";
 
 export interface SplitViewOption {
+  layout?: "desktop" | "columns" | "rows";
   active: boolean;
   available: boolean;
   onSelect: () => void;
@@ -48,11 +49,11 @@ export default function ViewModeSwitch({
     },
   ];
   if (splitView) {
-    options.push({
+    options.splice(size === "desktop" ? 2 : 1, 0, {
       value: "split",
-      label: t("sideBySide"),
+      label: t(splitView.layout === "rows" ? "stacked" : "sideBySide"),
       drawerLabel: t("sideBySide"),
-      Icon: Columns2,
+      Icon: splitView.layout === "rows" ? Rows2 : Columns2,
     });
   }
   const isMobile = size === "mobile";
@@ -82,7 +83,11 @@ export default function ViewModeSwitch({
         splitView &&
           size === "desktop" &&
           "bg-muted/75 border-transparent shadow-none",
-        splitView && "w-auto grid-cols-[3rem_3rem_auto]",
+        splitView && size === "desktop" && "w-auto grid-cols-[3rem_3rem_auto]",
+        splitView &&
+          isMobile &&
+          "h-9 w-[9.125rem] grid-cols-[1fr_2rem_1fr] rounded-xl",
+        splitView && isDrawer && "grid-cols-[1fr_3rem_1fr]",
         outerRadiusClassName,
         className
       )}
@@ -141,11 +146,13 @@ export default function ViewModeSwitch({
             className={cn(
               "focus-visible:ring-ring/30 relative z-10 grid h-full cursor-pointer items-center justify-center gap-0.5 leading-none font-semibold transition-colors outline-none focus-visible:ring-2",
               innerRadiusClassName,
-              optionValue === "split"
-                ? "grid-cols-[0.875rem_auto] gap-1 px-2 whitespace-nowrap"
-                : isDrawer
-                  ? "grid-cols-[1rem_auto] px-3.5"
-                  : "grid-cols-[0.875rem_1.125rem] px-1.5",
+              optionValue === "split" && size !== "desktop"
+                ? "flex rounded-md px-0"
+                : optionValue === "split"
+                  ? "grid-cols-[0.875rem_auto] gap-1 px-2 whitespace-nowrap"
+                  : isDrawer
+                    ? "grid-cols-[1rem_auto] px-3.5"
+                    : "grid-cols-[0.875rem_1.125rem] px-1.5",
               splitView &&
                 size === "desktop" &&
                 optionValue !== "split" &&
@@ -155,6 +162,7 @@ export default function ViewModeSwitch({
                 size !== "desktop" &&
                 "border-brand-primary/60 bg-brand-primary/38 border",
               splitView &&
+                size === "desktop" &&
                 optionValue === "split" &&
                 !active &&
                 "max-[1199px]:flex max-[1199px]:w-7 max-[1199px]:px-0",
@@ -171,6 +179,7 @@ export default function ViewModeSwitch({
                   optionValue !== "split" &&
                   "motion-safe:transition-transform motion-safe:duration-200",
                 splitView &&
+                  size === "desktop" &&
                   optionValue !== "split" &&
                   !active &&
                   "max-[1199px]:translate-x-[0.625rem]"
@@ -186,14 +195,16 @@ export default function ViewModeSwitch({
                 "block text-center tabular-nums",
                 splitView &&
                   "motion-safe:transition-opacity motion-safe:duration-150",
+                optionValue === "split" && size !== "desktop" && "sr-only",
                 splitView &&
+                  size === "desktop" &&
                   !active &&
                   (optionValue === "split"
                     ? "max-[1199px]:hidden"
                     : "max-[1199px]:opacity-0")
               )}
             >
-              {isDrawer ? option.drawerLabel : option.label}
+              {isDrawer && !splitView ? option.drawerLabel : option.label}
             </span>
           </button>
         );

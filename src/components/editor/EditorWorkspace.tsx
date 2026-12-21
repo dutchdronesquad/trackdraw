@@ -28,6 +28,8 @@ import type {
 import type { EditorView } from "@/lib/editor/view";
 import type { RefObject } from "react";
 import { useEditor } from "@/store/editor";
+import { Maximize2, Minimize2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 const TrackCanvas = browserLazy<TrackCanvasProps>(
@@ -65,6 +67,8 @@ interface EditorWorkspaceProps {
   tab: EditorView;
   onTabChange: (value: EditorView) => void;
   onOpenSplit: () => void;
+  expandedPane?: boolean;
+  onExpandPane?: (view: EditorView) => void;
   flyMode: boolean;
   canvasAreaRef: RefObject<HTMLDivElement | null>;
   split: ReturnType<typeof useEditorSplitView>[1];
@@ -94,6 +98,8 @@ export function EditorWorkspace({
   tab,
   onTabChange,
   onOpenSplit,
+  expandedPane,
+  onExpandPane,
   flyMode,
   canvasAreaRef,
   split,
@@ -138,6 +144,18 @@ export function EditorWorkspace({
     }),
     [split.active, split.available, onOpenSplit]
   );
+  const rows = split.active && split.layout === "rows";
+  const columns = split.active && split.layout === "columns";
+  const expand = (view: EditorView) =>
+    isMobile && (split.active || (expandedPane && tab === view)) && !flyMode ? (
+      <ExpandPane
+        view={view}
+        restore={expandedPane}
+        onClick={
+          expandedPane ? onOpenSplit : () => (onExpandPane ?? onTabChange)(view)
+        }
+      />
+    ) : null;
   const animateViews = !readOnly && !isMobile;
   const show2D = split.active || tab === "2d";
   const show3D = split.active || tab === "3d";
@@ -148,6 +166,7 @@ export function EditorWorkspace({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div
           ref={canvasAreaRef}
+          data-layout={split.active ? split.layout : undefined}
           className="bg-canvas relative min-h-0 flex-1 overflow-hidden"
         >
           {/* 2D: always mounted so export always works; hidden visually when not active */}
@@ -159,13 +178,18 @@ export function EditorWorkspace({
               "absolute inset-0 overflow-hidden",
               animateViews && styles.plan,
               animateViews && "bg-canvas isolate",
-              split.active && styles.split,
+              animateViews && split.active && styles.split,
               split.active && "[--pane-offset:-8px]"
             )}
             style={{
-              right: split.active
-                ? "calc(100% - var(--editor-split-ratio, 50%))"
+              bottom: rows
+                ? "calc(100% - var(--editor-split-ratio,45%) + 6px)"
                 : undefined,
+              right: columns
+                ? "calc(100% - var(--plan-width))"
+                : split.active && !rows
+                  ? "calc(100% - var(--editor-split-ratio, 50%))"
+                  : undefined,
               visibility: show2D ? "visible" : "hidden",
               pointerEvents: show2D ? "auto" : "none",
             }}
@@ -181,6 +205,7 @@ export function EditorWorkspace({
               syncSplitView={split.active}
               showObstacleNumbers={showObstacleNumbers}
             />
+            {expand("2d")}
             {show2D && !readOnly ? <ElementPlacementControl /> : null}
           </div>
           {hasVisited3D || show3D ? (
@@ -191,13 +216,18 @@ export function EditorWorkspace({
                 "absolute inset-0 overflow-hidden",
                 animateViews && styles.preview,
                 animateViews && "isolate",
-                split.active && styles.split,
+                animateViews && split.active && styles.split,
                 split.active && "[--pane-offset:8px]"
               )}
               style={{
-                left: split.active
-                  ? "var(--editor-split-ratio, 50%)"
+                top: rows
+                  ? "calc(var(--editor-split-ratio,45%) + 6px)"
                   : undefined,
+                left: columns
+                  ? "var(--preview-start)"
+                  : split.active && !rows
+                    ? "var(--editor-split-ratio, 50%)"
+                    : undefined,
                 display: show3D ? "block" : "none",
               }}
             >
@@ -205,15 +235,22 @@ export function EditorWorkspace({
                 key={designLoadVersion}
                 ref={preview3DRef}
                 active={show3D}
+                expandedPane={isMobile && expandedPane}
+                mobileSplit={rows ? "rows" : columns ? "columns" : undefined}
                 showObstacleNumbers={showObstacleNumbers}
                 onFlyModeChange={onFlyModeChange}
                 readOnly={readOnly}
                 syncSplitView={split.active}
               />
+              {expand("3d")}
             </div>
           ) : null}
-          {split.active && (
-            <EditorViewDivider canvasAreaRef={canvasAreaRef} split={split} />
+          {split.active && !columns && (
+            <EditorViewDivider
+              key={split.layout}
+              canvasAreaRef={canvasAreaRef}
+              split={split}
+            />
           )}
           {!readOnly && !isMobile && !(show3D && flyMode) && (
             <CanvasViewControl
@@ -239,5 +276,35 @@ export function EditorWorkspace({
         />
       )}
     </div>
+  );
+}
+
+function ExpandPane({
+  restore,
+  view,
+  onClick,
+}: {
+  restore?: boolean;
+  view: EditorView;
+  onClick: () => void;
+}) {
+  const t = useTranslations("editor.viewModeSwitch");
+  return (
+    <Button
+      type="button"
+      size="icon"
+      variant="outline"
+      aria-label={t(
+        restore ? "restoreSplit" : view === "2d" ? "expand2d" : "expand3d"
+      )}
+      onClick={onClick}
+      className="bg-background/90 absolute top-3 right-3 z-20 size-9 rounded-xl shadow-sm backdrop-blur"
+    >
+      {restore ? (
+        <Minimize2 className="size-4" />
+      ) : (
+        <Maximize2 className="size-4" />
+      )}
+    </Button>
   );
 }

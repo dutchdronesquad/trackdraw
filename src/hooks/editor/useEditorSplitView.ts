@@ -5,17 +5,28 @@ const DEFAULT_RATIO = 50;
 const MIN_WORKSPACE_WIDTH = 1000;
 const MIN_PANE_WIDTH = 400;
 
-export function useEditorSplitView(enabled: boolean) {
+export function useEditorSplitView(enabled: boolean, mobile = false) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [requested, setRequested] = useState(false);
   const [preferredRatio, setPreferredRatio] = useState(DEFAULT_RATIO);
-  const available = enabled && width >= MIN_WORKSPACE_WIDTH;
-  const minRatio = available ? Math.ceil((MIN_PANE_WIDTH / width) * 100) : 40;
+  const layout = !mobile ? "desktop" : width >= 600 ? "columns" : "rows";
+  const [phoneRatio, setPhoneRatio] = useState(45);
+  const available = enabled && (mobile || width >= MIN_WORKSPACE_WIDTH);
+  const minRatio = mobile
+    ? 32
+    : available
+      ? Math.ceil((MIN_PANE_WIDTH / width) * 100)
+      : 40;
   const maxRatio = 100 - minRatio;
   const clamp = (value: number) =>
     Math.min(maxRatio, Math.max(minRatio, value));
-  const ratio = clamp(preferredRatio);
+  const ratio =
+    layout === "rows"
+      ? phoneRatio
+      : layout === "columns"
+        ? 50
+        : clamp(preferredRatio);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -30,9 +41,14 @@ export function useEditorSplitView(enabled: boolean) {
 
   useEffect(() => {
     canvasRef.current?.style.setProperty("--editor-split-ratio", `${ratio}%`);
-  }, [ratio]);
+    canvasRef.current?.style.removeProperty("--divider-preview");
+  }, [ratio, layout]);
 
   const open = useCallback(() => {
+    if (mobile) {
+      setRequested(true);
+      return;
+    }
     try {
       const saved = Number(window.localStorage.getItem(STORAGE_KEY));
       if (Number.isFinite(saved) && saved > 0 && saved < 100) {
@@ -42,11 +58,16 @@ export function useEditorSplitView(enabled: boolean) {
       // The layout still works if browser storage is restricted.
     }
     setRequested(true);
-  }, []);
+  }, [mobile]);
 
   function commit(value: number) {
     const next = clamp(value);
     canvasRef.current?.style.setProperty("--editor-split-ratio", `${next}%`);
+    if (mobile) {
+      canvasRef.current?.style.removeProperty("--divider-preview");
+      setPhoneRatio(next);
+      return;
+    }
     setPreferredRatio(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, String(next));
@@ -58,6 +79,7 @@ export function useEditorSplitView(enabled: boolean) {
   return [
     canvasRef,
     {
+      layout,
       active: available && requested,
       available,
       open,
@@ -67,15 +89,15 @@ export function useEditorSplitView(enabled: boolean) {
       setRequested,
       resize(value: number) {
         const next = clamp(value);
-        // Preview layout directly. Committing on release updates React and storage.
+        // On phones preview only the grip, so both canvases resize once on release.
         canvasRef.current?.style.setProperty(
-          "--editor-split-ratio",
+          mobile ? "--divider-preview" : "--editor-split-ratio",
           `${next}%`
         );
         return next;
       },
       commit,
-      reset: () => commit(DEFAULT_RATIO),
+      reset: () => commit(mobile ? 45 : DEFAULT_RATIO),
     },
   ] as const;
 }
