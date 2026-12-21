@@ -2,7 +2,11 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, it, expect } from "vitest";
-import { StartLineAction } from "@/components/inspector/views/polyline/StartSection";
+import { getRaceLineProfile } from "@/lib/track/race-line-profile";
+import {
+  StartLineAction,
+  StartSection,
+} from "@/components/inspector/views/polyline/StartSection";
 import { useEditor } from "@/store/editor";
 import { createDefaultDesign } from "@/lib/track/design";
 import { gateDraft, polylineDraft } from "../../helpers/editor-store";
@@ -54,4 +58,19 @@ it("creates the dotted line from the pads and reopens it from either endpoint", 
     );
     expect(useEditor.getState().session.selection).toEqual(["lap"]);
   }
+
+  const design = useEditor.getState().track.design;
+  const line = design.shapeById.lap;
+  if (line.kind !== "polyline") throw new Error("Missing Race Line");
+  view.rerender(
+    <StartSection
+      design={design}
+      line={line}
+      profile={getRaceLineProfile(design, line)}
+      unitSystem="metric"
+    />
+  );
+  expect(screen.getAllByRole("textbox")).toEqual([
+    screen.getByRole("textbox", { name: "Join before gate" }),
+  ]);
 });

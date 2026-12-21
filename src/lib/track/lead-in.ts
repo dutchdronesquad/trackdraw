@@ -196,7 +196,6 @@ export function getLeadIn(line: PolylineShape) {
   if (!approach) return null;
   const { gate, join, tangent } = approach;
   const points = [...controls.slice(0, -1), join];
-  const midpoints: Point[] = [];
   const samples: Point[] = [points[0]];
   const slopes = points.map((p, i) => {
     const a = points[i - 1] ?? p,
@@ -222,7 +221,6 @@ export function getLeadIn(line: PolylineShape) {
           ((1 - t) * slopes[i - 1][axis] - t * slopes[i][axis]);
       const prev = samples.at(-1)!;
       length += Math.hypot(p.x - prev.x, p.y - prev.y, p.z - (prev.z ?? 0));
-      if (t === 0.5) midpoints.push(p);
       samples.push(p);
     }
   }
@@ -241,7 +239,6 @@ export function getLeadIn(line: PolylineShape) {
     maxOffset: approach.maxOffset,
     distanceToGate,
     samples,
-    midpoints,
     length,
     points,
     gate,

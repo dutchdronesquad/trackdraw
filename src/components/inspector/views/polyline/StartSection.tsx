@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
-import { Flag, Play, Plus, Trash2, Pencil } from "lucide-react";
+import { Flag, Play, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MeasurementNum } from "@/components/inspector/shared";
 import { useEditor } from "@/store/editor";
@@ -122,15 +122,6 @@ export function StartSection({
     offer?.gate.shape ??
     (line.startFinishId ? design.shapeById[line.startFinishId] : null);
   if (!gate || (!branch && !offer)) return null;
-  const update = (points?: PolylineShape["points"]) =>
-    useEditor
-      .getState()
-      .updateShape(
-        line.id,
-        points
-          ? { leadIn: { ...line.leadIn, points } }
-          : { startFinishId: undefined, leadIn: undefined }
-      );
   return (
     <section className="space-y-2 border-t pt-3 text-xs">
       <div className="flex items-center justify-between">
@@ -144,7 +135,12 @@ export function StartSection({
             size="sm"
             aria-label={t("removeLeadIn")}
             title={t("removeLeadIn")}
-            onClick={() => update()}
+            onClick={() =>
+              useEditor.getState().updateShape(line.id, {
+                startFinishId: undefined,
+                leadIn: undefined,
+              })
+            }
           >
             {t("removeLeadIn")}
           </Button>
@@ -172,95 +168,32 @@ export function StartSection({
       </div>
       {offer && <SetStart line={line} offer={offer} />}
       {branch && !line.locked && (
-        <>
-          <p className="text-muted-foreground leading-relaxed">
-            {t("editStartHelp")}
-          </p>
-          <div className="flex items-center gap-1">
-            <div className="mr-auto">
-              {t("joinBeforeGate")}
-              <div className="text-muted-foreground text-[11px]">
-                {t("atGateHint", { unit })}
-              </div>
+        <div className="flex items-center gap-1">
+          <div className="mr-auto">
+            {t("joinBeforeGate")}
+            <div className="text-muted-foreground text-[11px]">
+              {t("atGateHint", { unit })}
             </div>
-            <div className="w-16">
-              <MeasurementNum
-                unitSystem={unitSystem}
-                ariaLabel={t("joinBeforeGate")}
-                valueMeters={Math.min(
-                  branch.maxOffset,
-                  line.leadIn?.joinBeforeGate ?? 0
-                )}
-                minMeters={0}
-                maxMeters={branch.maxOffset}
-                onChange={(offset) =>
-                  useEditor.getState().updateShape(line.id, {
-                    leadIn: setLeadInOffset(line, offset),
-                  })
-                }
-              />
-            </div>
-            <span
-              className={
-                branch.points.length > 3
-                  ? "text-muted-foreground w-[68px]"
-                  : "text-muted-foreground w-8"
-              }
-            >
-              {unit}
-            </span>
           </div>
-          {branch.points.slice(1, -1).map((point, i) => (
-            <div key={i} className="flex items-center gap-1">
-              <span className="mr-auto">
-                {t("approachHeight", { index: i + 1 })} ({unit})
-              </span>
-              <div className="w-16">
-                <MeasurementNum
-                  unitSystem={unitSystem}
-                  ariaLabel={t("approachHeight", { index: i + 1 })}
-                  valueMeters={point.z ?? 0}
-                  minMeters={0}
-                  maxMeters={100}
-                  onChange={(z) =>
-                    update(
-                      branch.points.map((p, j) =>
-                        j === i + 1 ? { ...p, z } : p
-                      )
-                    )
-                  }
-                />
-              </div>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="size-8"
-                aria-label={t("addApproachPoint")}
-                title={t("addApproachPoint")}
-                onClick={() => {
-                  const points = branch.points.slice();
-                  points.splice(i + 2, 0, branch.midpoints[i + 1]);
-                  update(points);
-                }}
-              >
-                <Plus />
-              </Button>
-              {branch.points.length > 3 && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-8"
-                  aria-label={t("removeApproachPoint", { index: i + 1 })}
-                  onClick={() =>
-                    update(branch.points.filter((_, j) => j !== i + 1))
-                  }
-                >
-                  <Trash2 />
-                </Button>
+          <div className="w-16">
+            <MeasurementNum
+              unitSystem={unitSystem}
+              ariaLabel={t("joinBeforeGate")}
+              valueMeters={Math.min(
+                branch.maxOffset,
+                line.leadIn?.joinBeforeGate ?? 0
               )}
-            </div>
-          ))}
-        </>
+              minMeters={0}
+              maxMeters={branch.maxOffset}
+              onChange={(offset) =>
+                useEditor.getState().updateShape(line.id, {
+                  leadIn: setLeadInOffset(line, offset),
+                })
+              }
+            />
+          </div>
+          <span className="text-muted-foreground">{unit}</span>
+        </div>
       )}
     </section>
   );
