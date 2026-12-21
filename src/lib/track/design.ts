@@ -287,6 +287,14 @@ function migrateV1ShapeRotations(
 export function normalizeDesign(
   design: TrackDesign | SerializedTrackDesign
 ): TrackDesign {
+  let field = design.field;
+  if (
+    field?.ceilingHeight !== undefined &&
+    (!Number.isFinite(field.ceilingHeight) || field.ceilingHeight <= 0)
+  ) {
+    field = { ...field };
+    delete field.ceilingHeight;
+  }
   const inputVersion = (design as { version?: number }).version;
   const { shapeById, shapeOrder } = normalizeShapes(getRawDesignShapes(design));
   const migratedShapeById =
@@ -295,6 +303,7 @@ export function normalizeDesign(
       : shapeById;
   return {
     ...design,
+    field,
     version: 2,
     inventory: normalizeInventoryProfile(
       (design as Partial<TrackDesign>).inventory

@@ -58,6 +58,9 @@ export function publicTeamSnapshot(
       height: design.field.height,
       origin: design.field.origin,
       gridStep: design.field.gridStep,
+      ...(design.field.ceilingHeight !== undefined && {
+        ceilingHeight: design.field.ceilingHeight,
+      }),
       ppm: design.field.ppm,
     },
     mapReference: null,

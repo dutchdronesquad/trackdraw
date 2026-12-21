@@ -180,6 +180,7 @@ export type ShapeDraft<T extends Shape = Shape> = T extends Shape
   : never;
 
 export interface FieldSpec {
+  ceilingHeight?: number; // m above the field, omitted outdoors
   width: number; // m
   height: number; // m
   origin: "tl" | "bl";

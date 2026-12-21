@@ -1,3 +1,4 @@
+import { HallReadout } from "@/components/inspector/HallReadout";
 import { StartSection } from "./StartSection";
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
 import { deriveTurns, isTurn } from "@/lib/track/turns";
@@ -102,6 +103,13 @@ export function RouteInspector({
         </div>
         {children}
       </div>
+      {design.field.ceilingHeight !== undefined && (
+        <HallReadout
+          line={shape}
+          ceiling={design.field.ceilingHeight}
+          unitSystem={unitSystem}
+        />
+      )}
       <StartSection
         design={design}
         line={shape}

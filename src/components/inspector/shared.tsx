@@ -47,6 +47,7 @@ export function useInspectorInputBatch() {
   return {
     startBatch,
     finishBatch,
+    commitBatch: finishSession,
   };
 }
 
@@ -214,6 +215,8 @@ export function Num({
 
 export function MeasurementNum({
   valueMeters,
+  onClear,
+  placeholder,
   unitSystem,
   onChange,
   minMeters,
@@ -221,7 +224,9 @@ export function MeasurementNum({
   ariaLabel,
   className,
 }: {
-  valueMeters: number;
+  valueMeters: number | undefined;
+  onClear?: () => void;
+  placeholder?: string;
   unitSystem: MeasurementUnitSystem;
   onChange: (valueMeters: number) => void;
   minMeters?: number;
@@ -229,15 +234,30 @@ export function MeasurementNum({
   ariaLabel?: string;
   className?: string;
 }) {
-  const { startBatch, finishBatch } = useInspectorInputBatch();
+  const { startBatch, commitBatch } = useInspectorInputBatch();
   const rowLabel = useContext(RowLabelContext);
   const [draft, setDraft] = useState<string | null>(null);
   const displayValue =
-    draft ?? formatMeasurementInputValue(valueMeters, unitSystem);
+    draft ??
+    (valueMeters === undefined
+      ? ""
+      : formatMeasurementInputValue(valueMeters, unitSystem));
 
   const commit = () => {
     if (draft === null) return;
+    if (
+      valueMeters !== undefined &&
+      draft === formatMeasurementInputValue(valueMeters, unitSystem)
+    ) {
+      setDraft(null);
+      return;
+    }
 
+    if (onClear && !draft.trim()) {
+      if (valueMeters !== undefined) onClear();
+      setDraft(null);
+      return;
+    }
     const parsed = parseMeasurementInput(draft, unitSystem);
     if (parsed === null) {
       setDraft(null);
@@ -259,13 +279,14 @@ export function MeasurementNum({
       inputMode="decimal"
       aria-label={ariaLabel ?? rowLabel}
       value={displayValue}
+      placeholder={placeholder}
       onFocus={() => {
         setDraft(displayValue);
         startBatch();
       }}
       onBlur={() => {
-        commit();
-        finishBatch();
+        // The text draft is local. Resume history before writing the single edit.
+        commitBatch(commit);
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {

@@ -1,3 +1,4 @@
+import { CeilingOutline } from "@/components/canvas/preview3d/CeilingOutline";
 import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
 import { LineInsertion3D } from "./LineInsertion3D";
@@ -626,6 +627,14 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           gl={{ antialias: true, preserveDrawingBuffer: true }}
         >
           {syncSplitView && <SyncSplitCanvasSize />}
+          {!flyMode && field.ceilingHeight !== undefined && (
+            <CeilingOutline
+              dark={theme === "dark"}
+              width={field.width}
+              depth={field.height}
+              height={field.ceilingHeight}
+            />
+          )}
           <PreviewEnvironment
             field={field}
             theme={t}

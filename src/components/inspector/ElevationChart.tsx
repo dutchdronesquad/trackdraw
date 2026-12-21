@@ -1,3 +1,4 @@
+import { HallReadout } from "@/components/inspector/HallReadout";
 import {
   useCallback,
   useId,
@@ -1173,6 +1174,13 @@ function ElevationDetails({
         </div>
         <ElevationSvg {...chartProps} height={isMobile ? 180 : 220} />
       </section>
+      {design.field.ceilingHeight !== undefined && (
+        <HallReadout
+          line={path}
+          ceiling={design.field.ceilingHeight}
+          unitSystem={unitSystem}
+        />
+      )}
       <RouteColorKey kinds={warningKinds} />
       <RouteMarkerKey
         routeMarkers={routeMarkers}

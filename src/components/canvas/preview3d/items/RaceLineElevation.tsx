@@ -1,3 +1,4 @@
+import { SceneLabel } from "../SceneLabel";
 import { getLeadIn } from "@/lib/track/lead-in";
 import { createLeadIn3D } from "@/lib/track/lead-in-3d";
 import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
@@ -20,46 +21,13 @@ function StartPill({
   const t = useTranslations("shapes");
   const numbered = useContext(ObstacleNumbersVisible);
   const start = finish ? "⚑ " + t("raceLineStartFinish") : t("raceLineStart");
-  const w = finish ? 492 : 256;
-  const texture = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = 96;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.roundRect(0, 0, w, 96, 48);
-    ctx.fill();
-    ctx.font = "bold 54px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#fff";
-    ctx.fillText(start, w / 2, 50, w - 28);
-    const map = new THREE.CanvasTexture(canvas);
-    map.colorSpace = THREE.SRGBColorSpace;
-    return map;
-  }, [start, w]);
-  useEffect(() => () => texture.dispose(), [texture]);
-  // These screen-sized labels must stay legible over the transparent
-  // grids and over gate posts intersecting the text.
   return (
-    <sprite
-      renderOrder={3}
-      // Lift the route label above the screen-sized obstacle number.
-      center={numbered && !pad ? [0.5, -1.75] : [0.5, 0.5]}
+    <SceneLabel
+      label={start}
       position={[point.x, point.y + 0.85, point.z]}
-      scale={[finish ? 0.127 : 0.066, 0.02475, 1]}
-      raycast={() => null}
-    >
-      <spriteMaterial
-        map={texture}
-        sizeAttenuation={false}
-        transparent
-        depthTest={false}
-        depthWrite={false}
-        toneMapped={false}
-      />
-    </sprite>
+      width={finish ? 492 : 256}
+      lift={numbered && !pad}
+    />
   );
 }
 
