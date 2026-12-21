@@ -137,7 +137,7 @@ export function createFpvFlightPath(path: PolylineShape) {
   const lap = derived.curve;
   let curve = lap;
   if (branch) {
-    const entry = [...branch.samples, ...branch.approach.slice(0, -1)].map(
+    const entry = branch.samples.map(
       (p) =>
         new THREE.Vector3(
           p.x,
@@ -215,7 +215,7 @@ export function createFpvFlightPath(path: PolylineShape) {
   };
   // Accelerate from rest over the first few metres. The extra time is
   // shared by playback, scrubbing and video without stretching the lap.
-  const ramp = branch ? Math.min(3.5, branch.distanceToGate * 0.45) : 0;
+  const ramp = branch ? Math.min(3.5, branch.length * 0.45) : 0;
   const playbackLength = length + ramp;
   const poseAt = (
     progress: number,

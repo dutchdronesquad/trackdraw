@@ -1,7 +1,6 @@
 import type {
   PolylinePoint as Point,
   PolylineShape,
-  Shape,
   StartFinishShape,
   TrackDesign,
 } from "../types";
@@ -9,7 +8,10 @@ import { distance2D } from "./geometry";
 import { getPolyline2DDerived } from "./polyline-derived";
 import { getShapeTimingMarker } from "./timing";
 import { getRaceLineProfile } from "./race-line-profile";
-import { projectPointOntoSegment } from "./obstacleNumbering";
+import {
+  getObstaclePathTolerance,
+  projectPointOntoSegment,
+} from "./obstacleNumbering";
 import { splitFlow } from "./flow-segment";
 
 function mix(a: Point, b: Point, t: number) {
@@ -37,9 +39,10 @@ export function startGateOffer(
   if (!gates.length || !length) return null;
   // Old routes may run through the pads. Otherwise prefer the timing gate,
   // falling back to the first gate on the authored lap.
-  let gate =
-    gates.find((p) => getShapeTimingMarker(p.shape)?.role === "start_finish") ??
-    gates[0];
+  const timed = gates.find(
+    (p) => getShapeTimingMarker(p.shape)?.role === "start_finish"
+  );
+  let gate = timed ?? gates[0];
   let pad = pads.reduce((a, b) =>
     distance2D(a, gate.shape) <= distance2D(b, gate.shape) ? a : b
   );
@@ -54,7 +57,7 @@ export function startGateOffer(
       nearest = distance;
       pad = p;
       const d = a.d + progress * (b.d - a.d);
-      gate = gates.find((g) => g.d > d) ?? gates[0];
+      gate = timed ?? gates.find((g) => g.d > d) ?? gates[0];
     }
   }
   return { pad, gate, throughPads: Number.isFinite(nearest) };
@@ -113,36 +116,23 @@ function lapPoints(line: PolylineShape, { gate, pad, throughPads }: Offer) {
   });
 }
 
-// Walk back from the gate along the rendered lap, skipping repeated closing
-// points. The approach is shared by the dashed branch and the camera.
-function incoming(
-  line: PolylineShape,
-  offset = line.leadIn?.joinBeforeGate ?? 0
-) {
-  const { smoothSegmentPoints: legs, totalLength2D } =
-    getPolyline2DDerived(line);
-  const gate = legs[0]?.[0];
-  if (!gate) return null;
-  const maxOffset = totalLength2D / 4;
-  let remaining = Math.min(maxOffset, Math.max(0, offset));
-  const approach = [gate];
+// Use the last nonzero leg for the tangent, even with repeated closing points.
+function incoming(line: PolylineShape) {
+  const legs = getPolyline2DDerived(line).smoothSegmentPoints;
+  const first = legs[0]?.[0];
+  if (!first) return null;
+  const gate = { x: first.x, y: first.y, z: first.z ?? 0 };
   for (let i = legs.length - 1; i >= 0; i--) {
     const row = legs[i];
     for (let j = row.length - 1; j > 0; j--) {
       const a = row[j],
         b = row[j - 1],
         len = distance2D(a, b);
-      if (len < 1e-7) continue;
-      if (len >= remaining)
+      if (len > 1e-7)
         return {
           gate,
-          maxOffset,
-          approach: remaining === 0 ? [] : approach.reverse(),
-          join: remaining === 0 ? gate : mix(a, b, remaining / len),
           tangent: { x: (a.x - b.x) / len, y: (a.y - b.y) / len },
         };
-      approach.push(b);
-      remaining -= len;
     }
   }
   return null;
@@ -156,9 +146,9 @@ export function withLeadIn(
   if (!points) return null;
   const { pad, gate } = offer;
   const start = { x: pad.x, y: pad.y, z: 0 };
-  const approach = incoming({ ...line, points }, 0);
+  const approach = incoming({ ...line, points });
   if (!approach || distance2D(start, approach.gate) < 0.001) return null;
-  const { join } = approach;
+  const join = approach.gate;
   return {
     points,
     startFinishId: gate.shape.id,
@@ -166,25 +156,68 @@ export function withLeadIn(
   };
 }
 
-export function setLeadInOffset(line: PolylineShape, offset: number) {
-  const approach = incoming(line, offset);
-  if (!line.leadIn || !approach) return;
-  const points = [...line.leadIn.points.slice(0, -1), approach.join];
-  return {
-    ...line.leadIn,
-    points,
-    joinBeforeGate:
-      Math.min(approach.maxOffset, Math.max(0, offset)) || undefined,
-  };
-}
-
-// Commit the derived endpoint for JSON consumers too. Live dragging only
-// needs the computed join and leaves the saved controls alone.
-export function syncLeadInJoin(line: Shape | undefined) {
-  if (line?.kind !== "polyline" || !line.leadIn) return;
-  const points = line.leadIn.points;
-  const approach = incoming(line);
-  if (approach) points[points.length - 1] = approach.join;
+// Called on load or committed changes only, never on a pointer move.
+// Keep legacy routes through the pads intact until the designer converts them.
+export function connectStartPads(design: TrackDesign, changed?: string[]) {
+  const shapes = design.shapeOrder.map((id) => design.shapeById[id]);
+  if (!shapes.some((shape) => shape.kind === "startfinish")) return;
+  const timed = shapes.filter(
+    (shape) =>
+      shape.kind === "gate" &&
+      getShapeTimingMarker(shape)?.role === "start_finish"
+  );
+  for (const line of shapes) {
+    if (line.kind !== "polyline" || !line.closed || line.locked) continue;
+    if (line.leadIn && line.startFinishId) {
+      const gate = design.shapeById[line.startFinishId];
+      const pad = design.shapeById[line.leadIn.padsId ?? ""];
+      const points = line.leadIn.points;
+      const first = line.points[0];
+      if (
+        gate?.kind === "gate" &&
+        pad?.kind === "startfinish" &&
+        first &&
+        (timed.length === 0 || timed.includes(gate)) &&
+        distance2D(first, gate) <= getObstaclePathTolerance(gate)
+      ) {
+        // Keep the generated middle handle centred until someone drags it.
+        const end = points.at(-1)!;
+        const join =
+          !changed || changed.includes(line.id)
+            ? (incoming(line)?.gate ?? end)
+            : end;
+        if (
+          distance2D(points[0], pad) > 0 ||
+          distance2D(end, join) > 0 ||
+          end.z !== join.z
+        ) {
+          const auto =
+            points.length === 3 &&
+            distance2D(points[1], mix(points[0], end, 0.5)) < 1e-6;
+          points[0] = { x: pad.x, y: pad.y, z: 0 };
+          points[points.length - 1] = join;
+          if (auto) {
+            const height = points[1].z;
+            points[1] = mix(points[0], join, 0.5);
+            if (height !== (end.z ?? 0) / 2) points[1].z = height;
+          }
+        }
+        continue;
+      }
+      delete line.leadIn;
+      delete line.startFinishId;
+    }
+    if (!timed.length) continue;
+    const offer = startGateOffer(design, line);
+    if (
+      !offer ||
+      offer.throughPads ||
+      !timed.some((g) => g.id === offer.gate.shape.id)
+    )
+      continue;
+    const patch = withLeadIn(line, offer);
+    if (patch) Object.assign(line, patch);
+  }
 }
 
 // Cubic Hermite legs with a shared tangent at each handle. A smoothstep
@@ -194,7 +227,8 @@ export function getLeadIn(line: PolylineShape) {
   if (!line.closed || !controls || controls.length < 2) return null;
   const approach = incoming(line);
   if (!approach) return null;
-  const { gate, join, tangent } = approach;
+  const { gate, tangent } = approach;
+  const join = gate;
   const points = [...controls.slice(0, -1), join];
   const samples: Point[] = [points[0]];
   const slopes = points.map((p, i) => {
@@ -224,25 +258,5 @@ export function getLeadIn(line: PolylineShape) {
       samples.push(p);
     }
   }
-  // The trip to gate one includes the shared stretch after the join.
-  let distanceToGate = length;
-  let previous: Point = join;
-  for (const p of approach.approach) {
-    distanceToGate += Math.hypot(
-      p.x - previous.x,
-      p.y - previous.y,
-      (p.z ?? 0) - (previous.z ?? 0)
-    );
-    previous = p;
-  }
-  return {
-    maxOffset: approach.maxOffset,
-    distanceToGate,
-    samples,
-    length,
-    points,
-    gate,
-    join,
-    approach: approach.approach,
-  };
+  return { samples, length, points, gate, join };
 }

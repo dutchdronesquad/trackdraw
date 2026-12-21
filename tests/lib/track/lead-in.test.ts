@@ -1,11 +1,6 @@
 import { afterEach, it, expect, vi } from "vitest";
 import { DEFAULT_FPV_SETTINGS } from "@/lib/track/fpv-settings";
-import {
-  setLeadInOffset,
-  getLeadIn,
-  startGateOffer,
-  withLeadIn,
-} from "@/lib/track/lead-in";
+import { getLeadIn, startGateOffer, withLeadIn } from "@/lib/track/lead-in";
 import { getRaceLineProfile } from "@/lib/track/race-line-profile";
 import {
   createDefaultDesign,
@@ -64,13 +59,13 @@ function setup(legacy = false) {
 it("joins the lap tangentially with eased heights and keeps lap distance and numbering independent", () => {
   const { design, line, linked } = setup();
   expect(getLeadIn(linked)!.join).toEqual(getLeadIn(linked)!.gate);
-  const b = getLeadIn({ ...linked, leadIn: setLeadInOffset(linked, 2) })!;
+  const b = getLeadIn(linked)!;
   expect(b.points[0]).toEqual({ x: 1, y: 5, z: 0 });
   expect(b.samples[1].z).toBeLessThan(0.01);
-  expect(b.distanceToGate - b.length).toBeCloseTo(2);
+
   expect(b.join.z).toBeCloseTo(2);
   const a = b.samples.at(-2)!,
-    c = b.approach[0];
+    c = line.points[1];
   const angle = (x: number, y: number) => Math.atan2(y, x);
   expect(
     Math.abs(
@@ -108,7 +103,7 @@ it("flies from the pads through the gate and then one full lap, stopping at that
   ).toEqual(lap.curve.points);
   // The FPV spline and the rendered line use different sampling densities.
   expect(
-    Math.abs(fpv.length - lap.length - getLeadIn(linked)!.distanceToGate)
+    Math.abs(fpv.length - lap.length - getLeadIn(linked)!.length)
   ).toBeLessThan(0.15);
 });
 it("keeps legacy layouts unchanged until conversion and separates the pads from the lap", () => {
@@ -126,7 +121,7 @@ it("keeps legacy layouts unchanged until conversion and separates the pads from 
 });
 it("round-trips an edited lead-in for files and shares, ignoring malformed references", () => {
   const { design, linked } = setup();
-  linked.leadIn = setLeadInOffset(linked, 1.5);
+
   linked.leadIn!.points[1].z = 1.6;
   design.shapeById.lap = linked;
   for (const serialize of [serializeDesign, serializeDesignForShare]) {
@@ -181,12 +176,12 @@ it("retains the gate when reversing and updates the join without changing manual
   design.shapeById.lap = linked;
   const editor = resetEditorStore();
   editor.replaceDesign(design);
-  editor.updateShape("lap", { leadIn: setLeadInOffset(linked, 2) });
+
   editor.reversePolylinePoints("lap");
   const line = useEditor.getState().track.design.shapeById.lap as PolylineShape;
   expect(line.points[0]).toEqual(linked.points[0]);
   expect(line.leadIn!.points[1]).toEqual(linked.leadIn!.points[1]);
-  expect(line.leadIn!.points.at(-1)).not.toEqual(linked.leadIn!.points.at(-1));
+  expect(line.leadIn!.points.at(-1)).toEqual(linked.leadIn!.points.at(-1));
   expect(line.leadIn!.points.at(-1)).toEqual(getLeadIn(line)!.join);
 });
 
@@ -228,4 +223,66 @@ it("looks through the finish gate without extending the flight or pitching down"
     expect(direction.x).toBeGreaterThan(0.9);
     expect(direction.y).toBeGreaterThan(-0.45);
   }
+});
+
+it("connects when a lap closes or pads are placed, and drops the link when the timing role is cleared", () => {
+  const { design, line, gate, pad } = setup();
+  const editor = resetEditorStore();
+  const current = () =>
+    useEditor.getState().track.design.shapeById.lap as PolylineShape;
+  design.shapeById.gate = {
+    ...gate,
+    meta: { timing: { role: "start_finish" } },
+  };
+  design.shapeById.lap = { ...line, closed: false };
+  editor.replaceDesign(design);
+  expect(current().leadIn).toBeUndefined();
+  editor.closePolyline("lap");
+  expect(current().startFinishId).toBe("gate");
+  editor.removeShapes(["pads"]);
+  expect(current().leadIn).toBeUndefined();
+  const id = editor.addShape({
+    kind: "startfinish",
+    width: pad.width,
+    x: pad.x,
+    y: pad.y,
+    rotation: 0,
+  });
+  expect(current().leadIn?.padsId).toBe(id);
+  editor.updateShape("gate", { meta: undefined });
+  expect(current().leadIn).toBeUndefined();
+});
+
+it("waits for confirmation before removing old waypoints on the pads", () => {
+  const { design, gate, line } = setup(true);
+  design.shapeById.gate = {
+    ...gate,
+    meta: { timing: { role: "start_finish" } },
+  };
+  resetEditorStore().replaceDesign(design);
+  const current = useEditor.getState().track.design.shapeById
+    .lap as PolylineShape;
+  expect(current.points).toEqual(line.points);
+  expect(current.leadIn).toBeUndefined();
+});
+
+it("links on load, follows the pads and waits for a gate on the lap", () => {
+  const { design, gate, line } = setup();
+  design.shapeById.gate = {
+    ...gate,
+    meta: { timing: { role: "start_finish" } },
+  };
+  const editor = resetEditorStore();
+  editor.replaceDesign(design);
+  const current = () =>
+    useEditor.getState().track.design.shapeById.lap as PolylineShape;
+  expect(current().startFinishId).toBe(gate.id);
+  expect(current().points).toEqual(line.points);
+  editor.nudgeShapes(["pads"], 2, 0);
+  expect(current().leadIn!.points[0].x).toBe(3);
+  expect(current().leadIn!.points[1].x).toBeCloseTo(6.5);
+  editor.updateShape(gate.id, { x: 40 });
+  expect(current().leadIn).toBeUndefined();
+  editor.updateShape(gate.id, { x: 10 });
+  expect(current().startFinishId).toBe(gate.id);
 });

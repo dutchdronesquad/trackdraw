@@ -171,11 +171,6 @@ function normalizeShapes(shapes: Shape[]) {
     }
     shape.leadIn = {
       padsId: pads.id,
-      ...(typeof branch.joinBeforeGate === "number" &&
-      Number.isFinite(branch.joinBeforeGate) &&
-      branch.joinBeforeGate > 0
-        ? { joinBeforeGate: branch.joinBeforeGate }
-        : {}),
       points: branch.points.map((p, i) =>
         i ? { x: p.x, y: p.y, z: p.z ?? 0 } : { x: pads.x, y: pads.y, z: 0 }
       ),

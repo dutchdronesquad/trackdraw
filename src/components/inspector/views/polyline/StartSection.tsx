@@ -2,14 +2,9 @@ import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 import { Flag, Play, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MeasurementNum } from "@/components/inspector/shared";
+import { getTimingMarkerMeta, getShapeTimingMarker } from "@/lib/track/timing";
 import { useEditor } from "@/store/editor";
-import {
-  setLeadInOffset,
-  getLeadIn,
-  startGateOffer,
-  withLeadIn,
-} from "@/lib/track/lead-in";
+import { getLeadIn, startGateOffer, withLeadIn } from "@/lib/track/lead-in";
 import {
   formatMeasurement,
   type MeasurementUnitSystem,
@@ -20,10 +15,8 @@ import type { PolylineShape, TrackDesign } from "@/lib/types";
 function SetStart({
   line,
   offer,
-  fromGate = false,
 }: {
   line: PolylineShape;
-  fromGate?: boolean;
   offer: NonNullable<ReturnType<typeof startGateOffer>>;
 }) {
   const t = useTranslations("inspector.polyline");
@@ -41,12 +34,19 @@ function SetStart({
         size="sm"
         onClick={() => {
           const editor = useEditor.getState();
-          editor.updateShape(line.id, patch);
+          if (offer.throughPads) editor.updateShape(line.id, patch);
+          else
+            editor.updateShape(offer.gate.shape.id, {
+              meta: getTimingMarkerMeta(offer.gate.shape.meta, {
+                role: "start_finish",
+              }),
+            });
+
           editor.setSelection([line.id]);
         }}
       >
         <Flag />
-        {t(fromGate ? "setStartFinish" : "addStartLine")}
+        {t("setStartFinish")}
       </Button>
     </div>
   );
@@ -78,14 +78,20 @@ export function StartLineAction({ id }: { id: string }) {
       </p>
     ) : null;
   const { line, offer } = target;
-  if (offer)
-    return (
-      <SetStart
-        line={line}
-        offer={offer}
-        fromGate={offer.gate.shape.id === id}
-      />
-    );
+  if (offer) {
+    if (
+      offer.gate.shape.locked ||
+      (!offer.throughPads &&
+        (getShapeTimingMarker(offer.gate.shape) ||
+          design.shapeOrder.some(
+            (key) =>
+              getShapeTimingMarker(design.shapeById[key])?.role ===
+              "start_finish"
+          )))
+    )
+      return null;
+    return <SetStart line={line} offer={offer} />;
+  }
   return (
     <Button
       size="sm"
@@ -111,41 +117,17 @@ export function StartSection({
   unitSystem: MeasurementUnitSystem;
 }) {
   const t = useTranslations("inspector.polyline");
-  const unit = unitSystem === "imperial" ? "ft" : "m";
   const gateName = useTranslations("shapes")("kindLabels.gate");
   const offer = useMemo(
     () => startGateOffer(design, line, profile),
     [design, line, profile]
   );
   const branch = useMemo(() => getLeadIn(line), [line]);
-  const gate =
-    offer?.gate.shape ??
-    (line.startFinishId ? design.shapeById[line.startFinishId] : null);
-  if (!gate || (!branch && !offer)) return null;
+  if (offer?.throughPads) return <SetStart line={line} offer={offer} />;
+  const gate = line.startFinishId ? design.shapeById[line.startFinishId] : null;
+  if (!gate || !branch) return null;
   return (
-    <section className="space-y-2 border-t pt-3 text-xs">
-      <div className="flex items-center justify-between">
-        <h4 className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
-          {t("start")}
-        </h4>
-        {branch && !line.locked && (
-          <Button
-            variant="ghost"
-            className="text-muted-foreground h-7 px-2 text-xs"
-            size="sm"
-            aria-label={t("removeLeadIn")}
-            title={t("removeLeadIn")}
-            onClick={() =>
-              useEditor.getState().updateShape(line.id, {
-                startFinishId: undefined,
-                leadIn: undefined,
-              })
-            }
-          >
-            {t("removeLeadIn")}
-          </Button>
-        )}
-      </div>
+    <section className="border-t pt-3 text-xs" aria-label={t("start")}>
       <div className="flex items-center gap-1.5">
         <Play className="size-3 shrink-0" />
         {t("startPads")}
@@ -158,43 +140,10 @@ export function StartSection({
           {gate.name?.trim() || gateName}{" "}
           {profile.passages.find((p) => p.shape.id === gate.id)?.number ?? 1}
         </span>
-        {branch && (
-          <span className="ml-auto shrink-0 font-mono">
-            {formatMeasurement(branch.distanceToGate, unitSystem, {
-              precision: 1,
-            })}
-          </span>
-        )}
+        <span className="ml-auto shrink-0 font-mono">
+          {formatMeasurement(branch.length, unitSystem, { precision: 1 })}
+        </span>
       </div>
-      {offer && <SetStart line={line} offer={offer} />}
-      {branch && !line.locked && (
-        <div className="flex items-center gap-1">
-          <div className="mr-auto">
-            {t("joinBeforeGate")}
-            <div className="text-muted-foreground text-[11px]">
-              {t("atGateHint", { unit })}
-            </div>
-          </div>
-          <div className="w-16">
-            <MeasurementNum
-              unitSystem={unitSystem}
-              ariaLabel={t("joinBeforeGate")}
-              valueMeters={Math.min(
-                branch.maxOffset,
-                line.leadIn?.joinBeforeGate ?? 0
-              )}
-              minMeters={0}
-              maxMeters={branch.maxOffset}
-              onChange={(offset) =>
-                useEditor.getState().updateShape(line.id, {
-                  leadIn: setLeadInOffset(line, offset),
-                })
-              }
-            />
-          </div>
-          <span className="text-muted-foreground">{unit}</span>
-        </div>
-      )}
     </section>
   );
 }
