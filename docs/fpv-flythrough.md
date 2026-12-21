@@ -19,4 +19,8 @@ Changing settings also updates a paused preview without restarting it. Open rout
 
 These settings are functional preferences saved under `trackdraw.fpvSettings` in the current browser. Reset restores all four defaults. Storage failure leaves the controls usable for the current session. Settings are never written into project JSON, cloud projects or published snapshots. A read-only visitor changes only their own browser preferences. WebM export captures the settings when rendering starts and produces one traversal at 60 fps, with a shorter final frame if needed to preserve the intended duration.
 
+## Seamless WebM loops
+
+In **Export → Video**, turn on **Loop → Seamless** to skip the takeoff and repeat one closed lap from the start/finish gate or first waypoint. The video uses evenly spaced frames without repeating the first frame at the end. The duration estimate follows the selected mode. The switch defaults to off and is remembered in this browser. Open lines always use normal playback. The switch only affects video export.
+
 The separately published `@trackdraw/viewer` package, its embeds and portable viewer archives do not receive these preferences or a new FPV API in this change. Their course snapshot contract stays unchanged. Still-image exports retain their existing composition controls.

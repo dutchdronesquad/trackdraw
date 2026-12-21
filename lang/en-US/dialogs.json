@@ -327,6 +327,10 @@
       "experimentalSimulator": "Some TrackDraw items may import differently in Velocidrone."
     },
     "webm": {
+      "loop": "Loop",
+      "seamless": "Seamless",
+      "loopHint": "Skip takeoff and repeat one lap from the start/finish gate.",
+      "loopDisabled": "Close the Race Line to enable looping.",
       "renderingBackground": "Cinematic FPV is rendering in the background…",
       "renderingProgress": "Rendering cinematic FPV… {status}",
       "ready": "Cinematic FPV export ready",

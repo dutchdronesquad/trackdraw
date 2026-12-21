@@ -30,16 +30,16 @@ function get3DCache(
   return cached;
 }
 
-function get3DCacheKey(
-  path: PolylineShape,
-  options?: {
-    heightOffset?: number;
-    samplesPerSegment?: number;
-    density?: number;
-  }
-) {
+type CurveOptions = {
+  heightOffset?: number;
+  samplesPerSegment?: number;
+  density?: number;
+  seamless?: boolean;
+};
+function get3DCacheKey(path: PolylineShape, options?: CurveOptions) {
   return [
     path.closed ? 1 : 0,
+    options?.seamless ? 1 : 0,
     options?.heightOffset ?? 0,
     options?.samplesPerSegment ?? 18,
     options?.density ?? 12,
@@ -48,11 +48,7 @@ function get3DCacheKey(
 
 export function getPolylineCurve3Derived(
   path: PolylineShape,
-  options?: {
-    heightOffset?: number;
-    samplesPerSegment?: number;
-    density?: number;
-  }
+  options?: CurveOptions
 ): PolylineCurve3Data | null {
   const cache = get3DCache(path.points);
   const cacheKey = get3DCacheKey(path, options);
@@ -79,13 +75,16 @@ export function getPolylineCurve3Derived(
   const hasTurns = path.points.some(isTurn) || path.points.some(hasFlow);
   // Tangent joins may coincide when a radius consumes the whole straight.
   // Keep the arc samples as controls instead of fitting a second loose spline.
-  const controls = hasTurns
+  // For a seamless lap the closed spline supplies the wrap itself.
+  // getSpacedPoints would repeat the first control and stall at the seam.
+  const useSamples = hasTurns || (closed && options?.seamless);
+  const controls = useSamples
     ? baseVectors.filter(
         (v, i) => !i || v.distanceToSquared(baseVectors[i - 1]) > 1e-14
       )
     : baseVectors;
   if (
-    hasTurns &&
+    useSamples &&
     closed &&
     controls.length > 1 &&
     controls[0].distanceToSquared(controls.at(-1)!) < 1e-14
@@ -101,14 +100,18 @@ export function getPolylineCurve3Derived(
     2400,
     Math.max(240, segmentCount * 4)
   );
-  const curve = hasTurns
+  const curve = useSamples
     ? baseCurve
     : new THREE.CatmullRomCurve3(
         baseCurve.getSpacedPoints(segmentCount),
         closed,
         "centripetal"
       );
-  curve.arcLengthDivisions = Math.max(240, segmentCount * 3);
+  // Dense laps can have adjacent controls just centimetres apart. Sample
+  // each leg evenly when building the cached distance table for export.
+  curve.arcLengthDivisions = options?.seamless
+    ? Math.max(240, Math.min(16000, controls.length * 10))
+    : Math.max(240, segmentCount * 3);
 
   const next = {
     curveData: { curve, segmentCount },

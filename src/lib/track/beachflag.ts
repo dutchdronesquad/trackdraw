@@ -191,7 +191,7 @@ export function createBeachflag({
   group: THREE.Group;
   setSelected: (selected: boolean) => void;
   setTextures: (textures: FlagTextures | null) => void;
-  setTime: (seconds: number | null) => void;
+  setTime: (seconds: number | null, loopDuration?: number) => void;
   dispose: () => void;
 } {
   const group = new THREE.Group();
@@ -306,11 +306,15 @@ export function createBeachflag({
         }
       }
     },
-    setTime(seconds: number | null) {
+    setTime(seconds: number | null, loopDuration?: number) {
+      // Fit both wind frequencies to whole cycles for a looping video.
+      const cycle = loopDuration ? (2 * Math.PI) / loopDuration : 0;
+      const wind = cycle ? Math.round(2.1 / cycle) * cycle : 2.1;
+      const gust = cycle ? Math.round(0.84 / cycle) * cycle : 0.84;
       const angle =
         seconds === null
           ? 0
-          : seconds * 2.1 + phase + 0.28 * Math.sin(seconds * 0.84 + phase);
+          : seconds * wind + phase + 0.28 * Math.sin(seconds * gust + phase);
       const cosine = seconds === null ? 0 : Math.cos(angle);
       const sine = seconds === null ? 0 : Math.sin(angle);
       for (const mesh of cloth) {
