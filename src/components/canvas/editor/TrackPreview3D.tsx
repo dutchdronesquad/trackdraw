@@ -84,7 +84,7 @@ import {
   CameraFramingOverlay,
   FieldWatermark,
   FlyThroughControlsOverlay,
-  TrackPreview3DHintOverlays,
+  StartFlyThroughButton,
 } from "@/components/canvas/preview3d/overlays";
 import {
   EDGES,
@@ -509,27 +509,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       updateShape,
     });
 
-    const hasSelectedRotatable = useMemo(
-      () =>
-        shapes.some(
-          (shape) =>
-            selectedIdSet.has(shape.id) &&
-            !shape.locked &&
-            has3dRotateHandle(shape)
-        ),
-      [selectedIdSet, shapes]
-    );
-    const hasSelectedTiltableDiveGate = useMemo(
-      () =>
-        shapes.some(
-          (shape) =>
-            selectedIdSet.has(shape.id) &&
-            shape.kind === "divegate" &&
-            !shape.locked &&
-            !getDiveGateVisualSpec(shape)
-        ),
-      [selectedIdSet, shapes]
-    );
     const isManipulating = Boolean(
       elevationDrag ||
       rotationDrag ||
@@ -958,16 +937,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           setPlaying={setPlaying}
         />
 
-        <TrackPreview3DHintOverlays
-          flyMode={flyMode}
-          hasPath={hasPath}
-          hasSelectedDiveGate={hasSelectedTiltableDiveGate}
-          hasSelectedRotatable={hasSelectedRotatable}
-          isMobile={isMobile}
-          readOnly={readOnly}
-          selectedPolyline={editableSelectedPolyline}
-          onStartFlyThrough={startFlyThrough}
-        />
+        {hasPath && !flyMode && !isMobile && (
+          <StartFlyThroughButton onClick={startFlyThrough} />
+        )}
 
         {devMode && selectedDebugCatalogId && (
           <TextureDebugPopup catalogId={selectedDebugCatalogId} />

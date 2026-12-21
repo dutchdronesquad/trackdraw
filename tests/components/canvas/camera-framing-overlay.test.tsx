@@ -2,11 +2,21 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CameraFramingOverlay } from "@/components/canvas/preview3d/overlays";
+import {
+  CameraFramingOverlay,
+  StartFlyThroughButton,
+} from "@/components/canvas/preview3d/overlays";
 
 afterEach(cleanup);
 
 describe("3D camera framing controls", () => {
+  it("starts a fly-through from the dedicated button", () => {
+    const start = vi.fn();
+    render(<StartFlyThroughButton onClick={start} />);
+    fireEvent.click(screen.getByRole("button", { name: "Fly-Through" }));
+    expect(start).toHaveBeenCalledOnce();
+  });
+
   it("fits the course and focuses the selected item from buttons and shortcuts", () => {
     const onFrame = vi.fn();
     render(

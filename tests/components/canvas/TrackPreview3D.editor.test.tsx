@@ -165,21 +165,8 @@ vi.mock("@/components/canvas/preview3d/overlays", () => ({
   CameraFramingOverlay: () => <div data-testid="camera-framing" />,
   FieldWatermark: () => <div data-testid="field-watermark" />,
   FlyThroughControlsOverlay: () => <div data-testid="fly-controls" />,
-  TrackPreview3DHintOverlays: ({
-    isMobile,
-    readOnly,
-    selectedPolyline,
-  }: {
-    isMobile: boolean;
-    readOnly: boolean;
-    selectedPolyline: PolylineShape | null;
-  }) => (
-    <div
-      data-is-mobile={String(isMobile)}
-      data-read-only={String(readOnly)}
-      data-selected-polyline-id={selectedPolyline?.id ?? ""}
-      data-testid="preview-hints"
-    />
+  StartFlyThroughButton: () => (
+    <button data-testid="start-fly-through">Fly-Through</button>
   ),
 }));
 
@@ -257,11 +244,7 @@ describe("TrackPreview3D editor interactions", () => {
       screen.getByTestId("shape-3d-route-1").getAttribute("data-selected")
     ).toBe("true");
     expect(screen.queryByTestId("polyline-elevation-handles")).toBeNull();
-    expect(
-      screen
-        .getByTestId("preview-hints")
-        .getAttribute("data-selected-polyline-id")
-    ).toBe("");
+    expect(screen.getByTestId("start-fly-through")).toBeTruthy();
   });
 
   it("selects a locked route when clicking it in 3D", () => {
@@ -290,11 +273,7 @@ describe("TrackPreview3D editor interactions", () => {
         .getByTestId("polyline-elevation-handles")
         .getAttribute("data-path-id")
     ).toBe("route-1");
-    expect(
-      screen
-        .getByTestId("preview-hints")
-        .getAttribute("data-selected-polyline-id")
-    ).toBe("route-1");
+    expect(screen.getByTestId("start-fly-through")).toBeTruthy();
   });
 
   it("keeps the shared surface wiring and read-only mobile assumptions intact", () => {
@@ -314,12 +293,7 @@ describe("TrackPreview3D editor interactions", () => {
       SCENE_3D_THEME.dark.gridSection
     );
     expect(surface.getAttribute("data-has-ground-click")).toBe("true");
-    expect(
-      screen.getByTestId("preview-hints").getAttribute("data-is-mobile")
-    ).toBe("true");
-    expect(
-      screen.getByTestId("preview-hints").getAttribute("data-read-only")
-    ).toBe("true");
+    expect(screen.queryByTestId("start-fly-through")).toBeNull();
 
     fireEvent.click(surface);
     expect(useEditor.getState().session.selection).toEqual([]);

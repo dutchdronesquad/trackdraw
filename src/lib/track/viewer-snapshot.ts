@@ -4,6 +4,7 @@ import {
   appearanceKey,
 } from "@trackdraw/schema/appearance/registry";
 import { getViewerSnapshotId } from "@trackdraw/schema/snapshot/identity";
+import { smoothPolyline3D } from "./geometry";
 import { getDesignShapes } from "@/lib/track/design";
 import { getTrackElementCatalogIdentity } from "@/lib/track/elements/catalog";
 import type { Shape, TrackDesign } from "@/lib/types";
@@ -28,6 +29,25 @@ import {
  */
 function toViewerShape(shape: Shape): ViewerShape {
   const { meta, ...rest } = shape;
+  // The portable snapshot only understands XYZ. Bake the accepted flow
+  // at export time, never when rendering, editing or autosaving the design.
+  if (rest.kind === "polyline" && meta?.refinedRoute === true) {
+    const samples = smoothPolyline3D(rest.points, {
+      closed: rest.closed,
+      samplesPerSegment: 18,
+    });
+    if (rest.closed && samples.length > 1) samples.pop();
+    const limit = 10000;
+    rest.points =
+      samples.length <= limit
+        ? samples
+        : Array.from(
+            { length: limit },
+            (_, i) =>
+              samples[Math.round((i * (samples.length - 1)) / (limit - 1))]
+          );
+    rest.smooth = false;
+  }
   const catalog = getTrackElementCatalogIdentity(meta);
   return viewerShapeSchema.parse({
     ...rest,

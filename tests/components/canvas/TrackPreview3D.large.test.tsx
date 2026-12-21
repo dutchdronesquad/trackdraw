@@ -130,18 +130,8 @@ vi.mock("@/components/canvas/preview3d/overlays", () => ({
   CameraFramingOverlay: () => <div data-testid="camera-framing" />,
   FieldWatermark: () => <div data-testid="field-watermark" />,
   FlyThroughControlsOverlay: () => <div data-testid="fly-controls" />,
-  TrackPreview3DHintOverlays: ({
-    isMobile,
-    readOnly,
-  }: {
-    isMobile: boolean;
-    readOnly: boolean;
-  }) => (
-    <div
-      data-is-mobile={String(isMobile)}
-      data-read-only={String(readOnly)}
-      data-testid="preview-hints"
-    />
+  StartFlyThroughButton: () => (
+    <button data-testid="start-fly-through">Fly-Through</button>
   ),
 }));
 
@@ -308,11 +298,6 @@ describe("TrackPreview3D large layouts", () => {
       )
     ).toBeLessThan(Math.PI / 2);
     expect(screen.getByTestId("camera-framing")).toBeTruthy();
-    expect(
-      screen.getByTestId("preview-hints").getAttribute("data-is-mobile")
-    ).toBe("true");
-    expect(
-      screen.getByTestId("preview-hints").getAttribute("data-read-only")
-    ).toBe("true");
+    expect(screen.queryByTestId("start-fly-through")).toBeNull();
   });
 });

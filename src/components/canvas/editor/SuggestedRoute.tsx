@@ -126,10 +126,18 @@ function Overlay({
           if (!badge) return null;
           return (
             <g
-              key={badge.id}
+              key={preview.order[i]}
               transform={`translate(${x + badge.x} ${y + badge.y})`}
             >
-              <circle r="10" fill="#101828" stroke="white" />
+              <circle
+                r="10"
+                fill={
+                  preview.quality.issues.has(preview.order[i])
+                    ? "#b45309"
+                    : "#101828"
+                }
+                stroke="white"
+              />
               <text
                 textAnchor="middle"
                 y="3.5"
@@ -171,7 +179,15 @@ function Overlay({
         >
           <Sparkles className="size-4 shrink-0 text-blue-300" />
           <span className="min-w-0">
-            <strong className="block truncate">{t("title")}</strong>
+            <strong className="block truncate">
+              {preview.quality.issues.size ? (
+                <span className="text-amber-300">
+                  {t("reviewCount", { count: preview.quality.issues.size })}
+                </span>
+              ) : (
+                t("title")
+              )}
+            </strong>
             <span className="block truncate text-slate-300">
               {count} · {length}
             </span>

@@ -1,6 +1,43 @@
 # Generated Flightpath Assistance Research
 
-## Short Version
+## Route refinement evaluation (#1063)
+
+Studio now uses the linked waypoint sequence when a line has passages. Each visit has an independent direction, opening and review status. Unlinked guides stay in the line. Without linked passages, review the item order, suggested flag sides and approach directions before accepting. A proposal remains local until **Use route**. A conflicting opening, overlapping points or exhausted budget leaves the design untouched.
+
+### Frozen comparisons
+
+The fixtures in `tests/lib/track/route-refinement.test.ts` use the three shipped starter layouts in their original item order. The repeated ladder, overpass, return gate, direction and dive cases use fixed geometry in the same test. The original generator takes item order and facing only. It cannot represent repeated visits or explicit levels, so the linked lap was compared against the authored curve using the same linked inputs separately.
+
+![Original and refined plan views with height profiles](assets/route-refinement.png)
+
+The top row shows the original generator and the bottom row shows the refined suggestions. Black bars mark gates, green bars ladders and orange dots flags. The small plot below each route shows height by sample index. Each column uses the same scale before and after.
+
+| Layout                             | Passages to review before → after | 3D metres     | Peak turn between samples | Peak change in slope angle |
+| ---------------------------------- | --------------------------------- | ------------- | ------------------------- | -------------------------- |
+| Compact race start                 | 3 → 1                             | 52.7 → 54.2   | 170° → 19°                | 0° → 0.3°                  |
+| Technical ladder                   | 2 → 1                             | 41.1 → 46.1   | 80° → 23°                 | 31° → 4°                   |
+| Open practice                      | 1 → 0                             | 28.8 → 32.7   | 19° → 15°                 | 0° → 0.6°                  |
+| Local closed lap, 15 linked visits | 0 → 0                             | 219.0 → 219.1 | 28.6° → 24.2°             | 28.6° → 19.2°              |
+
+For reproduction, compare `generateRaceLineDraft` and `refineGeneratedRoute` on each starter with `reviewCurve`, using the same visit order and sampled XYZ segments. Counts represent distinct visits flagged for inspection against the proposed directions. Angle changes are sampling-dependent continuity indicators. Length is measured along the 3D curve. Studio's plan view reports horizontal distance.
+
+Visual review showed a wider return around the compact layout's last flags and a steadier height through the ladder. Both still have a potential extra frame crossing to inspect. On the local lap two guides shape the dive while preserving both ladder levels. A pilot still needs to judge the flow. The private lap is excluded from the repository.
+
+### Cost and limits
+
+Warm Chrome development measurements include generation and deriving the 2D preview, excluding UI painting. Median and p95 use 20 runs after four warmups. The 390 px run used 4× CPU throttling in desktop Chrome. Physical phone performance remains unverified.
+
+| Input     | Previous median, desktop / throttled | Refined median, desktop / throttled | Refined p95, desktop / throttled |
+| --------- | ------------------------------------ | ----------------------------------- | -------------------------------- |
+| Local lap | 0.2 / 0.5 ms                         | 2.3 / 9.7 ms                        | 3.5 / 10.8 ms                    |
+| 80 gates  | 0.5 / 2.2 ms                         | 6.1 / 24.5 ms                       | 6.5 / 26.2 ms                    |
+| 150 gates | 1.0 / 4.0 ms                         | 5.9 / 22.1 ms                       | 6.3 / 23.5 ms                    |
+
+The 150-gate case took 45.1 ms median under throttling with four candidate profiles. Above 96 visits the search compares two profiles, bringing that median down to 22.1 ms. The gate benchmark spaces gates 6 m apart along X with Y varying by 4 m times the sine of the index. Generation only runs on request, flip or drop. The search caps fresh proposals at 160 visits, total waypoints at 192 and input shapes at 1,024. Cooperative time checks reserve part of a 100 ms budget for final validation.
+
+Final checks use centreline samples and segment intersections against nominal opening planes. The review margin is 10 cm around frames and ground and 45 cm outside a flag's footprint. Unsupported shapes, exact mesh clearance and drone dimensions need separate review (#1185). Portable Viewer snapshots carry sampled XYZ coordinates because their schema omits passage and flow controls. Studio, JSON and native sharing keep the editable points.
+
+## Original research
 
 Generated flightpath should create an editable first-pass Race Line from the user's intended obstacle order. It should not try to infer the perfect racing line, simulate a drone, or replace manual route authoring.
 
