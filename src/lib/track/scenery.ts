@@ -1,5 +1,5 @@
 import { createOutdoorPlanningGrid } from "./outdoor-planning-grid";
-import type * as THREE from "three";
+import * as THREE from "three";
 import type { FieldSpec } from "@/lib/types";
 import {
   createOutdoorPresentation,
@@ -31,15 +31,24 @@ export function attachScenery(
     grid.material.dispose();
     grid = undefined;
   }
-  function setGrid(visible: boolean, step = 1) {
-    removeGrid();
-    indoor?.setCourtMarkings(!visible);
-    if (visible) {
+  let gridStep: number;
+  function setGridProgress(progress: number, step = 1) {
+    // In the hall the first half clears the court, the second reveals the grid.
+    indoor?.setCourtMarkings(1 - THREE.MathUtils.smoothstep(progress, 0, 0.5));
+    if (progress === 0 || step !== gridStep) removeGrid();
+    if (progress === 0) return;
+    if (!grid) {
+      gridStep = step;
       grid = createOutdoorPlanningGrid(field.width, field.height, step);
       scene.add(grid);
     }
+    grid.material.uniforms.opacity.value = THREE.MathUtils.smoothstep(
+      progress,
+      indoor ? 0.5 : 0,
+      1
+    );
   }
-  setGrid(showGrid, field.gridStep);
+  setGridProgress(showGrid ? 1 : 0, field.gridStep);
   const previousFog = scene.fog;
   const before = scene.onBeforeRender;
   const background = scene.background;
@@ -56,7 +65,7 @@ export function attachScenery(
   scene.add(environment.group);
   return {
     fog: environment.fog,
-    setGrid,
+    setGridProgress,
     dispose() {
       if (scene.fog === environment.fog) scene.fog = previousFog;
       if (indoor) {

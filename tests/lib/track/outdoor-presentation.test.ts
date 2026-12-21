@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { attachScenery } from "@/lib/track/scenery";
 import * as THREE from "three";
 import { createOutdoorPresentation } from "@/lib/track/outdoor-presentation";
 
@@ -6,6 +7,26 @@ import { createOutdoorPresentation } from "@/lib/track/outdoor-presentation";
 const field = { width: 83, height: 67, gridStep: 2 };
 
 describe("daylight planning grid", () => {
+  it("fades across the full interval and updates spacing without resetting opacity", () => {
+    const scene = new THREE.Scene();
+    const scenery = attachScenery(scene, field, "low", false);
+    const uniforms = () =>
+      (
+        scene.getObjectByName("outdoor-planning-grid") as THREE.Mesh<
+          THREE.PlaneGeometry,
+          THREE.ShaderMaterial
+        >
+      ).material.uniforms;
+    scenery.setGridProgress(0.5, 2);
+    expect(uniforms().opacity.value).toBeCloseTo(0.5);
+    scenery.setGridProgress(0.5, 3);
+    expect(uniforms().opacity.value).toBeCloseTo(0.5);
+    expect(uniforms().cellSize.value).toBe(3);
+    scenery.setGridProgress(1, 3);
+    expect(uniforms().opacity.value).toBe(1);
+    scenery.dispose();
+  });
+
   it.each(["full", "low"] as const)(
     "keeps %s detail grids inside the measured field and releases their resources",
     (quality) => {

@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("@react-three/fiber", () => ({
+  useFrame: vi.fn(),
   useThree: (select: (state: typeof mocks.state) => unknown) =>
     select(mocks.state),
 }));

@@ -238,9 +238,8 @@ function roof(
   return build();
 }
 
-function paintCourt(
+function paintFloor(
   canvas: HTMLCanvasElement,
-  markings: boolean,
   width: number,
   depth: number,
   full: boolean,
@@ -279,7 +278,17 @@ function paintCourt(
       x += size;
     }
   }
-  if (!markings) return;
+  return scale;
+}
+
+function paintCourtLines(
+  canvas: HTMLCanvasElement,
+  width: number,
+  depth: number,
+  scale: number
+) {
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(scale, scale);
   ctx.translate(width / 2, depth / 2);
   const w = width - 4,
     d = depth - 10;
@@ -377,19 +386,34 @@ export function createSportsHall(
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = full ? 4 : 1;
-  let marked: boolean | undefined;
-  function setCourtMarkings(visible: boolean) {
-    if (marked === visible) return;
-    paintCourt(canvas, visible, w, d, full, columns, rows);
-    map.needsUpdate = true;
-    marked = visible;
-  }
-  setCourtMarkings(true);
+  const scale = paintFloor(canvas, w, d, full, columns, rows);
   const material = new THREE.MeshLambertMaterial({ map });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.018;
   floor.receiveShadow = full;
+  // Keep the wood and lighting static while the painted lines fade independently.
+  const lines = document.createElement("canvas");
+  lines.width = canvas.width;
+  lines.height = canvas.height;
+  paintCourtLines(lines, w, d, scale);
+  const lineMap = new THREE.CanvasTexture(lines);
+  lineMap.colorSpace = map.colorSpace;
+  lineMap.anisotropy = map.anisotropy;
+  const markings = new THREE.Mesh(
+    floor.geometry,
+    new THREE.MeshLambertMaterial({
+      map: lineMap,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+  );
+  markings.name = "court-markings";
+  markings.receiveShadow = full;
+  floor.add(markings);
   const mirror = full ? createFloorReflection(floor.geometry) : null;
   if (mirror) floor.add(mirror);
   const key = new THREE.DirectionalLight(0xfff6e8, 1.65);
@@ -428,7 +452,10 @@ export function createSportsHall(
   return {
     group,
     fog: new THREE.Fog(0x101c2c, span * 2 + 30, span * 3 + 80),
-    setCourtMarkings,
+    setCourtMarkings(opacity: number) {
+      markings.material.opacity = opacity;
+      markings.visible = opacity > 0;
+    },
     updateCamera({ x, y, z }: THREE.Vector3) {
       fade(top, Math.min(h - y, x + 1, width + 1 - x, z + 1, height + 1 - z));
 
@@ -454,6 +481,8 @@ export function createSportsHall(
       floor.geometry.dispose();
       material.dispose();
       map.dispose();
+      markings.material.dispose();
+      lineMap.dispose();
     },
   };
 }

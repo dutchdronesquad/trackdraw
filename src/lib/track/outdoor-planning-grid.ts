@@ -19,7 +19,7 @@ export function createOutdoorPlanningGrid(
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
-      uniforms: { cellSize: { value: step } },
+      uniforms: { cellSize: { value: step }, opacity: { value: 1 } },
       vertexShader: `
         varying vec2 fieldPosition;
         void main() {
@@ -29,6 +29,7 @@ export function createOutdoorPlanningGrid(
       `,
       fragmentShader: `
         uniform float cellSize;
+        uniform float opacity;
         varying vec2 fieldPosition;
         float line(float spacing) {
           vec2 p = fieldPosition / spacing;
@@ -47,7 +48,7 @@ export function createOutdoorPlanningGrid(
           float alpha = max(minor * 0.15, major * 0.36);
           alpha = max(alpha, broad * 0.30 * smoothstep(0.22, 0.65, density));
           // Near-white lines stay visible over the grass without changing route colours.
-          gl_FragColor = vec4(vec3(0.90, 0.96, 0.83), alpha);
+          gl_FragColor = vec4(vec3(0.90, 0.96, 0.83), alpha * opacity);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }

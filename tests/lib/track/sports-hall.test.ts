@@ -86,17 +86,36 @@ describe("Sports hall", () => {
         true
       );
       const roof = scene.getObjectByName("Trusses");
-      const count = strokes.mock.calls.length;
-      expect(count).toBeGreaterThan(0);
+      const lines = scene.getObjectByName("court-markings") as THREE.Mesh<
+        THREE.PlaneGeometry,
+        THREE.MeshLambertMaterial
+      >;
+      const dispose = vi.spyOn(lines.material.map!, "dispose");
+      expect(strokes).toHaveBeenCalled();
       strokes.mockClear();
-      hall.setGrid(true, 0.5);
-      expect(scene.getObjectByName("outdoor-planning-grid")).toBeTruthy();
+      hall.setGridProgress(0.25, 0.5);
+      const grid = scene.getObjectByName("outdoor-planning-grid") as THREE.Mesh<
+        THREE.PlaneGeometry,
+        THREE.ShaderMaterial
+      >;
+      expect(lines.material.opacity).toBeCloseTo(0.5);
+      expect(grid.material.uniforms.opacity.value).toBe(0);
+      for (const progress of [0.5, 0.75, 1, 0.75, 0.5]) {
+        hall.setGridProgress(progress, 0.5);
+        expect(lines.visible).toBe(false);
+        expect(grid.material.uniforms.opacity.value).toBeCloseTo(
+          2 * progress - 1
+        );
+        expect(scene.getObjectByName("outdoor-planning-grid")).toBe(grid);
+      }
+      hall.setGridProgress(0);
+      expect(lines.visible).toBe(true);
+      expect(lines.material.opacity).toBe(1);
       expect(strokes).not.toHaveBeenCalled();
-      hall.setGrid(false);
-      expect(strokes).toHaveBeenCalledTimes(count);
       expect(scene.getObjectByName("outdoor-planning-grid")).toBeUndefined();
       expect(scene.getObjectByName("Trusses")).toBe(roof);
       hall.dispose();
+      expect(dispose).toHaveBeenCalledOnce();
     }
   );
 

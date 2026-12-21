@@ -318,7 +318,7 @@ async function savePng(page, name, method = "screenshot", quality) {
           snapshotId
         );
         await page.evaluate(() => window.setGrid(false));
-        await page.evaluate(() => window.waitFrames(3));
+        await page.waitForFunction(() => !window.gridVisible());
         assert.equal(await page.evaluate(() => window.gridVisible()), false);
         if (!large && device === "desktop") {
           await page.evaluate(() => window.setCamera("low", false));
