@@ -110,7 +110,6 @@
     "dragDiveGateMobile": "Drag ring to rotate · orange puck to tilt",
     "dragDiveGateDesktop": "Drag ring to rotate · drag orange puck to tilt",
     "dragRing": "Drag ring to rotate",
-    "showHint": "Show 3D controls tip",
     "orbitHint": "Orbit to inspect, scroll to zoom, middle-drag to pan",
     "drawRoute": "Draw the route in 2D to enable fly-through",
     "cameraSettings": "FPV camera",

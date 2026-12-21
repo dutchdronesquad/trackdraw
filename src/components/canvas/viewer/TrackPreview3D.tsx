@@ -42,7 +42,7 @@ import {
   CameraFramingOverlay,
   FieldWatermark,
   FlyThroughControlsOverlay,
-  TrackPreview3DHintOverlays,
+  StartFlyThroughButton,
 } from "@/components/canvas/preview3d/overlays";
 import type {
   TrackPreview3DHandle,
@@ -243,16 +243,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           setPlaying={setPlaying}
         />
 
-        <TrackPreview3DHintOverlays
-          flyMode={flyMode}
-          hasPath={hasPath}
-          hasSelectedDiveGate={false}
-          hasSelectedRotatable={false}
-          isMobile={isMobile}
-          readOnly
-          selectedPolyline={null}
-          onStartFlyThrough={startFlyThrough}
-        />
+        {hasPath && !flyMode && !isMobile && (
+          <StartFlyThroughButton onClick={startFlyThrough} />
+        )}
       </div>
     );
   }

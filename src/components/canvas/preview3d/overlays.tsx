@@ -3,14 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import {
   Focus,
-  Info,
   Grid2x2,
-  Move3D,
-  MoveVertical,
   Play,
   Pause,
-  Route,
-  RotateCcw,
   Scan,
   Wind,
   SlidersHorizontal,
@@ -20,7 +15,6 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 import {
   Popover,
   PopoverAnchor,
-  PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
@@ -42,47 +36,6 @@ import { FpvSettingsControls, formatFpvSpeed } from "./fpv-settings-controls";
 import { useFpvSettings } from "@/store/fpv-settings";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { useTranslations } from "use-intl";
-
-function CanvasHintPill({
-  icon,
-  compact = false,
-  position = "top-3 md:@max-[1340px]/preview:top-17 md:w-max md:max-w-[calc(100%-8rem)]",
-  onClick,
-  children,
-}: {
-  icon?: ReactNode;
-  compact?: boolean;
-  position?: string;
-  onClick?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onClick={onClick}
-      onKeyDown={
-        onClick
-          ? (event) => {
-              if (event.key === "Enter" || event.key === " ") onClick();
-            }
-          : undefined
-      }
-      className={`absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-sky-200/16 bg-slate-950/72 px-3.5 py-1.5 text-[11px] font-medium text-sky-50/88 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none ${
-        onClick
-          ? "cursor-pointer transition-colors hover:bg-slate-900/80 hover:text-sky-50"
-          : "pointer-events-none"
-      } ${position} ${compact ? "@max-[800px]/preview:hidden" : ""}`}
-    >
-      {icon ? (
-        <span className="flex size-5 items-center justify-center rounded-full bg-sky-300/12 text-sky-200/85">
-          {icon}
-        </span>
-      ) : null}
-      <span className="min-w-0">{children}</span>
-    </div>
-  );
-}
 
 export function FieldWatermark({
   fw,
@@ -193,16 +146,9 @@ function CameraFramingButton({
   );
 }
 
-type CameraFramingProps = {
-  active: boolean;
-  disabled: boolean;
-  focusItemId?: string;
-  onFrame: FrameTrack;
-};
-
 /**
- * Camera actions sit as one group in the top-right corner, in the same glass
- * as the 3D hints. Home fits the course, top view looks straight down like the
+ * Camera actions sit as one group in the top-right corner.
+ * Home fits the course, top view looks straight down like the
  * 2D plan, and "." focuses the selected item.
  */
 export function CameraFramingOverlay({
@@ -210,8 +156,12 @@ export function CameraFramingOverlay({
   disabled,
   focusItemId,
   onFrame,
-  hint,
-}: CameraFramingProps & { hint?: string }) {
+}: {
+  active: boolean;
+  disabled: boolean;
+  focusItemId?: string;
+  onFrame: FrameTrack;
+}) {
   const t = useTranslations("editor.preview3dOverlay");
 
   useEffect(() => {
@@ -266,29 +216,6 @@ export function CameraFramingOverlay({
             onClick={() => onFrame(focusItemId)}
           />
         ) : null}
-        {hint && active && (
-          <Popover key={hint}>
-            <PopoverTrigger
-              aria-label={t("showHint")}
-              disabled={disabled}
-              className={cn(
-                cameraButton,
-                "data-[state=open]:bg-white/15 @min-[800px]/preview:hidden"
-              )}
-            >
-              <Info className="size-4" aria-hidden />
-            </PopoverTrigger>
-            <PopoverContent
-              side="left"
-              align="end"
-              sideOffset={8}
-              aria-label={t("showHint")}
-              className="w-fit max-w-64 rounded-xl border-sky-200/16 bg-slate-950/85 px-3 py-2 text-xs text-sky-50 shadow-lg backdrop-blur-md"
-            >
-              {hint}
-            </PopoverContent>
-          </Popover>
-        )}
       </div>
     </TooltipProvider>
   );
@@ -504,77 +431,18 @@ export function FlyThroughControlsOverlay({
   );
 }
 
-export function TrackPreview3DHintOverlays({
-  camera,
-  compactHints = false,
-  flyMode,
-  hasPath,
-  hasSelectedDiveGate,
-  hasSelectedRotatable,
-  isMobile,
-  readOnly,
-  selectedPolyline,
-  onStartFlyThrough,
-}: {
-  camera?: CameraFramingProps;
-  compactHints?: boolean;
-  flyMode: boolean;
-  hasPath: boolean;
-  hasSelectedDiveGate: boolean;
-  hasSelectedRotatable: boolean;
-  isMobile: boolean;
-  readOnly: boolean;
-  selectedPolyline: unknown;
-  onStartFlyThrough: () => void;
-}) {
+export function StartFlyThroughButton({ onClick }: { onClick: () => void }) {
   const t = useTranslations("editor.preview3dOverlay");
-  const hint = selectedPolyline
-    ? {
-        Icon: MoveVertical,
-        text: isMobile ? t("dragWaypointMobile") : t("dragWaypointDesktop"),
-      }
-    : hasSelectedDiveGate && !readOnly
-      ? {
-          Icon: RotateCcw,
-          text: isMobile ? t("dragDiveGateMobile") : t("dragDiveGateDesktop"),
-        }
-      : hasSelectedRotatable && !readOnly
-        ? { Icon: RotateCcw, text: t("dragRing") }
-        : !isMobile && !hasSelectedRotatable
-          ? { Icon: Move3D, text: t("orbitHint") }
-          : null;
-  const compact = compactHints && !!camera;
   return (
-    <>
-      {!flyMode && camera && (
-        <CameraFramingOverlay
-          {...camera}
-          hint={compact ? hint?.text : undefined}
-        />
-      )}
-      {!flyMode && hint && (
-        <CanvasHintPill
-          compact={compact}
-          icon={<hint.Icon className="size-3" />}
-        >
-          <span className="text-center text-balance">{hint.text}</span>
-        </CanvasHintPill>
-      )}
-      {hasPath && !flyMode && !isMobile ? (
-        <CanvasHintPill
-          icon={<Wind className="size-3" />}
-          position="bottom-3 z-30"
-          onClick={onStartFlyThrough}
-        >
-          {t("flyThrough")}
-        </CanvasHintPill>
-      ) : null}
-
-      {!hasPath && !readOnly && !isMobile ? (
-        <CanvasHintPill icon={<Route className="size-3" />} position="bottom-4">
-          {t("drawRoute")}
-        </CanvasHintPill>
-      ) : null}
-    </>
+    <button
+      type="button"
+      onClick={onClick}
+      className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-sky-200/16 bg-slate-950/72 px-3.5 py-1.5 text-[11px] font-medium text-sky-50/88 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md transition-colors select-none hover:bg-slate-900/80 hover:text-sky-50 focus-visible:ring-2 focus-visible:ring-sky-200/60"
+    >
+      <span className="flex size-5 items-center justify-center rounded-full bg-sky-300/12 text-sky-200/85">
+        <Wind className="size-3" aria-hidden />
+      </span>
+      {t("flyThrough")}
+    </button>
   );
 }
