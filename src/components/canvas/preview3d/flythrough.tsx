@@ -15,6 +15,16 @@ import { useFlythroughPlayback } from "@/store/flythrough-playback";
 /** Progress updates for the controls; the camera itself still moves every frame. */
 const PUBLISH_INTERVAL_SECONDS = 0.1;
 
+// Integral of smoothstep. The route clock accelerates from rest to real time
+// across the overlap, independent of where individual frames land.
+function routeTime(elapsed: number, duration: number, overlap: number) {
+  const remaining = duration - elapsed;
+  if (remaining <= 0) return overlap / 2 - remaining;
+  if (remaining >= overlap) return 0;
+  const t = 1 - remaining / overlap;
+  return overlap * t * t * t * (1 - 0.5 * t);
+}
+
 function cameraPose(camera: THREE.Camera) {
   return {
     position: camera.position.clone(),
@@ -80,6 +90,7 @@ export function DroneCamera({
     to: Pose;
     elapsed: number;
     duration: number;
+    overlap: number;
   } | null>(null);
   const progress = useRef(0);
   const bank = useRef(0);
@@ -167,7 +178,7 @@ export function DroneCamera({
       bank.current = 0;
     }
     const from = cameraPose(camera);
-    motion.current = { from, to: saved, elapsed: 0, duration: 0 };
+    motion.current = { from, to: saved, elapsed: 0, duration: 0, overlap: 0 };
   }, [camera, returning]);
 
   // Retarget an approach when FPV settings change, including while paused.
@@ -192,14 +203,30 @@ export function DroneCamera({
         if (returning) onReturned?.();
         return;
       }
-      move.duration = THREE.MathUtils.clamp(
+      const duration = THREE.MathUtils.clamp(
         0.65 + Math.sqrt(distance) * 0.08,
         0.65,
         1.4
       );
+      move.duration = returning ? duration : duration * 1.4;
+      if (!returning && durationSeconds) {
+        // Keep the first gates in view even on short tracks or at high speed.
+        move.overlap = Math.min(
+          move.duration * 0.22,
+          2.4 / settings.speedMps,
+          durationSeconds * 0.2
+        );
+      }
     }
     blendCamera(camera, move.from, move.to, move.elapsed / move.duration);
-  }, [applyPose, camera, returning, onReturned]);
+  }, [
+    applyPose,
+    camera,
+    returning,
+    onReturned,
+    durationSeconds,
+    settings.speedMps,
+  ]);
 
   useEffect(() => {
     if (!flightPath) onUnavailable();
@@ -209,20 +236,8 @@ export function DroneCamera({
     }
   }, [flightPath, playing, onUnavailable, publish]);
 
-  useFrame((_, delta) => {
-    const move = motion.current;
-    if (move) {
-      move.elapsed += Math.min(delta, 0.08);
-      if (move.elapsed >= move.duration) {
-        motion.current = null;
-        restore(camera, move.to);
-        if (returning) onReturned?.();
-      } else {
-        blendCamera(camera, move.from, move.to, move.elapsed / move.duration);
-      }
-      return;
-    }
-    if (returning || !playing || !flightPath) return;
+  function advanceFlight(delta: number) {
+    if (!playing || !flightPath || delta <= 0) return;
     progress.current = advanceFpvProgress(
       progress.current,
       delta,
@@ -235,6 +250,37 @@ export function DroneCamera({
     const finished = !flightPath.closed && progress.current >= 1;
     if (finished || sincePublish.current >= PUBLISH_INTERVAL_SECONDS) publish();
     if (finished) onFinish();
+  }
+
+  useFrame((_, delta) => {
+    const move = motion.current;
+    if (!move) {
+      if (!returning) advanceFlight(delta);
+      return;
+    }
+    const { duration, overlap, elapsed } = move;
+    move.elapsed += Math.min(delta, 0.08);
+    if (
+      !returning &&
+      playing &&
+      flightPath &&
+      move.elapsed > duration - overlap
+    ) {
+      // Blend towards the moving FPV camera, including the part of the last
+      // frame that falls past the end of the approach.
+      advanceFlight(
+        routeTime(move.elapsed, duration, overlap) -
+          routeTime(elapsed, duration, overlap)
+      );
+      move.to = cameraPose(camera);
+    }
+    if (move.elapsed >= duration) {
+      motion.current = null;
+      restore(camera, move.to);
+      if (returning) onReturned?.();
+    } else {
+      blendCamera(camera, move.from, move.to, move.elapsed / duration);
+    }
   });
   return null;
 }

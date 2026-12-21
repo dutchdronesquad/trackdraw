@@ -122,6 +122,42 @@ describe("live FPV camera lifecycle", () => {
     await renderer.unmount();
   });
 
+  it.each([30, 60])(
+    "joins the moving route without a stationary frame at %i fps",
+    async (fps) => {
+      vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+      expectedConsole.warn(
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+      );
+      const camera = new THREE.PerspectiveCamera(46);
+      camera.position.set(-20.28, 35, 20);
+      const renderer = await create(
+        <DroneCamera
+          shapes={[route]}
+          playing
+          settings={DEFAULT_FPV_SETTINGS}
+          onFinish={vi.fn()}
+          onUnavailable={vi.fn()}
+        />,
+        { camera }
+      );
+      await renderer.advanceFrames(fps, 1 / fps);
+      expect(camera.fov).toBeLessThan(DEFAULT_FPV_SETTINGS.fov);
+      expect(useFlythroughPlayback.getState().progress).toBe(0);
+      const speeds = [];
+      for (let i = 0; i < fps; i++) {
+        const before = camera.position.clone();
+        await renderer.advanceFrames(1, 1 / fps);
+        speeds.push(camera.position.distanceTo(before) * fps);
+      }
+      expect(Math.min(...speeds)).toBeGreaterThan(3);
+      expect(speeds.at(-1)).toBeCloseTo(DEFAULT_FPV_SETTINGS.speedMps);
+      expect(camera.fov).toBe(DEFAULT_FPV_SETTINGS.fov);
+      expect(useFlythroughPlayback.getState().progress).toBeGreaterThan(0);
+      await renderer.unmount();
+    }
+  );
+
   it.each(["approach", "paused", "seek"])(
     "flies back from %s without losing the original lens or position",
     async (scenario) => {
@@ -154,7 +190,7 @@ describe("live FPV camera lifecycle", () => {
       expect(useFlythroughPlayback.getState().progress).toBe(0);
       if (scenario === "paused") {
         await renderer.update(element(false, false));
-        await renderer.advanceFrames(75, 1 / 60);
+        await renderer.advanceFrames(105, 1 / 60);
         expect(camera.fov).toBe(DEFAULT_FPV_SETTINGS.fov);
         expect(camera.position.x).toBeCloseTo(-0.28);
         expect(useFlythroughPlayback.getState().progress).toBe(0);
