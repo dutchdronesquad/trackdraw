@@ -534,9 +534,9 @@ export function useTrackPreview3DInteractions({
         drag.startRotation - (deltaRad * 180) / Math.PI,
         free
       );
+      showReading(drag.shapeId, "rotation", rotation, free);
       if (rotationDragValueRef.current === rotation) return;
       rotationDragValueRef.current = rotation;
-      showReading(drag.shapeId, "rotation", rotation);
       if (syncSplitView) setLiveShapePatch(drag.shapeId, { rotation });
       if (dragRotationGroupRef.current) {
         dragRotationGroupRef.current.rotation.y = getLiveRotationYawRadians(
@@ -573,7 +573,13 @@ export function useTrackPreview3DInteractions({
         if (angle !== null) startAngle = angle;
       }
       if (!startSession()) return;
-      showReading(shapeId, "rotation", currentRotation);
+      pendingRotationClientRef.current = null;
+      showReading(
+        shapeId,
+        "rotation",
+        currentRotation,
+        event.nativeEvent.shiftKey
+      );
       setRotationDrag({ shapeId, startAngle, startRotation: currentRotation });
     },
     [shapeById, startSession]
@@ -584,6 +590,8 @@ export function useTrackPreview3DInteractions({
 
     let finished = false;
     const cleanupListeners = () => {
+      window.removeEventListener("keydown", handleShift);
+      window.removeEventListener("keyup", handleShift);
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", stopDrag);
       window.removeEventListener("touchmove", handleTouchMove);
@@ -625,12 +633,25 @@ export function useTrackPreview3DInteractions({
       setRotationDrag(null);
     };
 
-    const handleMouseMove = (event: MouseEvent) => {
-      pendingRotationClientRef.current = {
-        free: event.shiftKey,
-        x: event.clientX,
-        y: event.clientY,
-      };
+    const handleShift = (event: KeyboardEvent) => {
+      if (event.key !== "Shift" || event.repeat) return;
+      const point = pendingRotationClientRef.current;
+      if (!point) {
+        showReading(
+          rotationDrag.shapeId,
+          "rotation",
+          rotationDrag.startRotation,
+          event.shiftKey
+        );
+        return;
+      }
+      point.free = event.shiftKey;
+      if (rotationDragAnimationFrameRef.current === null)
+        applyRotationDrag(point.x, point.y, point.free);
+    };
+
+    const scheduleRotation = (x: number, y: number, free: boolean) => {
+      pendingRotationClientRef.current = { x, y, free };
       if (rotationDragAnimationFrameRef.current !== null) return;
       rotationDragAnimationFrameRef.current = window.requestAnimationFrame(
         () => {
@@ -641,21 +662,15 @@ export function useTrackPreview3DInteractions({
       );
     };
 
+    const handleMouseMove = (event: MouseEvent) =>
+      scheduleRotation(event.clientX, event.clientY, event.shiftKey);
     const handleTouchMove = (event: TouchEvent) => {
       if (!event.touches.length) return;
       event.preventDefault();
-      pendingRotationClientRef.current = {
-        free: event.shiftKey,
-        x: event.touches[0].clientX,
-        y: event.touches[0].clientY,
-      };
-      if (rotationDragAnimationFrameRef.current !== null) return;
-      rotationDragAnimationFrameRef.current = window.requestAnimationFrame(
-        () => {
-          rotationDragAnimationFrameRef.current = null;
-          const point = pendingRotationClientRef.current;
-          if (point) applyRotationDrag(point.x, point.y, point.free);
-        }
+      scheduleRotation(
+        event.touches[0].clientX,
+        event.touches[0].clientY,
+        event.shiftKey
       );
     };
 
@@ -687,6 +702,8 @@ export function useTrackPreview3DInteractions({
       cancelDrag();
     };
 
+    window.addEventListener("keydown", handleShift);
+    window.addEventListener("keyup", handleShift);
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", stopDrag);
     window.addEventListener("touchmove", handleTouchMove, { passive: false });

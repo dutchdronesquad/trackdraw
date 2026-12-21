@@ -1,4 +1,3 @@
-import { useHandleReading } from "@/store/handle-reading";
 // @vitest-environment happy-dom
 
 import { act, cleanup, renderHook } from "@testing-library/react";
@@ -6,6 +5,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { useTrackPreview3DInteractions } from "@/components/canvas/editor/useTrackPreview3DInteractions";
+import { useHandleReading } from "@/store/handle-reading";
 import { useEditor } from "@/store/editor";
 import {
   expectPastStatesCount,
@@ -81,6 +81,26 @@ it.each([
       expected
     );
     expect(useHandleReading.getState()?.value).toBe(expected);
+    if (!shiftKey && clientY === 54) {
+      // Switch precision while the pointer stays at the same position.
+      act(() => {
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Shift", shiftKey: true })
+        );
+      });
+      expect(useHandleReading.getState()).toMatchObject({
+        fine: true,
+        value: -81,
+      });
+      expect(useEditor.getState().ui.liveShapePatches[id]?.rotation).toBe(-81);
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+      });
+      expect(useHandleReading.getState()).toMatchObject({
+        fine: false,
+        value: expected,
+      });
+    }
     expect(useEditor.getState().track.design).toBe(design);
     expectPastStatesCount(0);
 

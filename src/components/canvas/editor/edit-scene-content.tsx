@@ -1,3 +1,4 @@
+import { useTranslations } from "use-intl";
 import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import { Line as DreiLine } from "@react-three/drei";
@@ -11,7 +12,7 @@ import {
 } from "@/lib/track/constants";
 import { getDiveGateVisualSpec } from "@/lib/track/elements/visual";
 import { resolveDiveGateElevation } from "@/lib/track/render3d-layout";
-import { useHandleValue } from "@/store/handle-reading";
+import { useHandleReading, useHandleValue } from "@/store/handle-reading";
 import { formatHandleElevation } from "@/lib/track/units";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { SceneLabel } from "../preview3d/SceneLabel";
@@ -266,11 +267,13 @@ function Knob({
   color,
   label,
   labelSide = "right",
+  shortcut,
   onDragStart,
   isMobile,
 }: {
   color: string;
   label?: string;
+  shortcut?: { key: string; active: boolean };
   labelSide?: "left" | "right";
   onDragStart: HandleProps<GateShape>["onDragStart"];
   isMobile: boolean;
@@ -296,6 +299,7 @@ function Knob({
       </mesh>
       {label && (
         <SceneLabel
+          shortcut={shortcut}
           handle={labelSide}
           position={[0, 0.18, 0]}
           width={label.includes("  ") ? 384 : labelSide === "left" ? 256 : 192}
@@ -405,6 +409,10 @@ export function GateRotateHandle3D({
 }: HandleProps<
   GateShape | LadderShape | TowerShape | DiveGateShape | FlagShape
 >) {
+  const t = useTranslations("editor.rotationHandle");
+  const [hovered, setHovered] = useState(false);
+  const fine = useHandleReading((r) => r?.id === shape.id && r.fine);
+  const hint = !hideLabel && (hovered || (isDragging && !isMobile));
   const radius = Math.max(
     1.7,
     shape.kind === "flag"
@@ -434,6 +442,8 @@ export function GateRotateHandle3D({
     (isDragging && delta ? "  " + (delta > 0 ? "+" : "") + delta + "°" : "");
   return (
     <group
+      onPointerOver={(e) => setHovered(e.pointerType === "mouse")}
+      onPointerOut={() => setHovered(false)}
       position={[shape.x, 0.075, shape.y]}
       rotation={[0, -offset * rad, 0]}
     >
@@ -472,6 +482,7 @@ export function GateRotateHandle3D({
             isMobile={isMobile}
             color={color}
             onDragStart={onDragStart}
+            shortcut={hint ? { key: t("shiftKey"), active: !!fine } : undefined}
             label={hideLabel ? undefined : label}
           />
         </group>

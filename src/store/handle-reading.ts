@@ -5,10 +5,24 @@ type Reading = {
   id: string;
   kind: "rotation" | "tilt" | "elevation";
   value: number;
+  fine?: boolean;
 };
 export const useHandleReading = create<Reading | null>(() => null);
-export function showReading(id: string, kind: Reading["kind"], value: number) {
-  useHandleReading.setState({ id, kind, value }, true);
+export function showReading(
+  id: string,
+  kind: Reading["kind"],
+  value: number,
+  fine = false
+) {
+  const last = useHandleReading.getState();
+  if (
+    last?.id === id &&
+    last.kind === kind &&
+    last.value === value &&
+    last.fine === fine
+  )
+    return;
+  useHandleReading.setState({ id, kind, value, fine }, true);
 }
 export function clearReading() {
   useHandleReading.setState(null, true);
