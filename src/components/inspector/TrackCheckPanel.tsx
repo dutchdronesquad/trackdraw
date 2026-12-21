@@ -356,7 +356,7 @@ export function TrackCheckPanel() {
   );
 }
 
-export function CheckStrip() {
+export function CheckStrip({ className }: { className?: string }) {
   const { check, t, describe } = useLabels();
   const drawLabel = useTranslations("inspector.tabs")("draw");
   const { undo, canUndo } = useUndoRedo(false);
@@ -499,7 +499,8 @@ export function CheckStrip() {
     <div
       className={cn(
         "mx-3 my-2 space-y-1.5 rounded-lg p-2.5 text-xs",
-        resolved ? "bg-emerald-500/15" : "bg-amber-400/15"
+        resolved ? "bg-emerald-500/15" : "bg-amber-400/15",
+        className
       )}
     >
       <div className="flex items-center gap-1">
