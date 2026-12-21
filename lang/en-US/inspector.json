@@ -2,6 +2,10 @@
   "tabs": {
     "ariaLabel": "Inspector panels",
     "layout": "Layout",
+    "back": "Back to {tab}",
+    "draw": "Draw a Race Line",
+    "drawing": "Place waypoints on the canvas. Finish the line to edit its height and passages.",
+    "numbers": "Show obstacle numbers",
     "selection": "Selection"
   },
   "preflight": {

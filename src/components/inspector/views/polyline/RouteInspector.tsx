@@ -6,7 +6,7 @@ import { useTranslations } from "use-intl";
 import { Circle, Diamond, Plus, Trash2 } from "lucide-react";
 import { useEditor } from "@/store/editor";
 import { Button } from "@/components/ui/button";
-import { MeasurementNum } from "@/components/inspector/shared";
+import { MeasurementNum, Section } from "@/components/inspector/shared";
 import {
   getInsertedWaypointMidpoint,
   getNextAppendedWaypoint,
@@ -60,10 +60,6 @@ export function RouteInspector({
     () => deriveTurns(shape.points, shape.closed),
     [shape.points, shape.closed]
   );
-  const rows = [
-    ...profile.passages.map((p) => ({ d: p.d, passage: p })),
-    ...profile.handles.map((h, index) => ({ d: h.d, index })),
-  ].sort((a, b) => a.d - b.d);
   const next = shape.points[idx + 1] ?? (shape.closed ? shape.points[0] : null);
   const measure = (value: number) =>
     formatMeasurement(value, unitSystem, { precision: 1 });
@@ -166,42 +162,11 @@ export function RouteInspector({
         <h4 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
           {t(shape.leadIn ? "lap" : "route")}
         </h4>
-        {rows.length === 0 && (
+        {profile.passages.length === 0 && (
           <p className="text-muted-foreground text-xs">{t("empty")}</p>
         )}
-        {rows.map((row, i) => {
-          if ("index" in row) {
-            const index = row.index,
-              turn = turns[index],
-              wp = shape.points[index],
-              Icon = isTurn(wp) ? Diamond : Circle;
-            return (
-              <Button
-                key={"waypoint-" + index}
-                variant="ghost"
-                className="h-auto min-h-9 w-full justify-start gap-2 rounded-none border-t px-0 text-xs aria-pressed:bg-blue-500/15"
-                aria-pressed={idx === index}
-                onClick={() => select({ shapeId: shape.id, idx: index })}
-              >
-                <Icon className="size-4 text-[#2465f5]" />
-                {t("waypoint")} {index + 1}
-                <span className="ml-auto text-right font-mono">
-                  {isTurn(wp) && (
-                    <span className="mr-3 text-blue-600 dark:text-blue-400">
-                      R {measure(wp.turnRadius!)}
-                    </span>
-                  )}{" "}
-                  {measure(wp.z ?? 0)}
-                  {turn?.clamped && (
-                    <span className="block font-sans text-amber-600 dark:text-amber-400">
-                      {t("turnLimited", { radius: measure(turn.radius) })}
-                    </span>
-                  )}
-                </span>
-              </Button>
-            );
-          }
-          const { shape: obstacle, number, z } = row.passage;
+        {profile.passages.map((passage, i) => {
+          const { shape: obstacle, number, z } = passage;
           return (
             <Button
               key={i}
@@ -227,6 +192,41 @@ export function RouteInspector({
           );
         })}
       </div>
+      <Section
+        title={t("waypointsTitle")}
+        defaultOpen={false}
+        summary={profile.count}
+      >
+        {shape.points.map((wp, index) => {
+          const turn = turns[index],
+            Icon = isTurn(wp) ? Diamond : Circle;
+          return (
+            <Button
+              key={"waypoint-" + index}
+              variant="ghost"
+              className="h-auto min-h-9 w-full justify-start gap-2 rounded-none border-t px-0 text-xs aria-pressed:bg-blue-500/15"
+              aria-pressed={idx === index}
+              onClick={() => select({ shapeId: shape.id, idx: index })}
+            >
+              <Icon className="size-4 text-[#2465f5]" />
+              {t("waypoint")} {index + 1}
+              <span className="ml-auto text-right font-mono">
+                {isTurn(wp) && (
+                  <span className="mr-3 text-blue-600 dark:text-blue-400">
+                    R {measure(wp.turnRadius!)}
+                  </span>
+                )}{" "}
+                {measure(wp.z ?? 0)}
+                {turn?.clamped && (
+                  <span className="block font-sans text-amber-600 dark:text-amber-400">
+                    {t("turnLimited", { radius: measure(turn.radius) })}
+                  </span>
+                )}
+              </span>
+            </Button>
+          );
+        })}
+      </Section>
     </>
   );
 }

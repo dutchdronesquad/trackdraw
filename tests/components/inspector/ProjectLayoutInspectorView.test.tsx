@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { TooltipProvider } from "@/components/AppTooltip";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProjectLayoutInspectorView } from "@/components/inspector/views/project-layout";
@@ -30,24 +31,25 @@ function withMapReference(): TrackDesign {
 
 function renderProjectLayoutInspector(design = withMapReference()) {
   render(
-    <ProjectLayoutInspectorView
-      addShape={vi.fn()}
-      clearMapReference={vi.fn()}
-      design={design}
-      mobileInline
-      panel="layout"
-      removeShapes={vi.fn()}
-      reorderShapes={vi.fn()}
-      setHoveredShapeId={vi.fn()}
-      setMapReference={vi.fn()}
-      setMapReferenceOpacity={vi.fn()}
-      setMapReferenceRotation={vi.fn()}
-      setMapReferenceVisibility={vi.fn()}
-      setSelection={vi.fn()}
-      shapes={[]}
-      updateDesignMeta={vi.fn()}
-      updateField={vi.fn()}
-    />
+    <TooltipProvider>
+      <ProjectLayoutInspectorView
+        clearMapReference={vi.fn()}
+        design={design}
+        mobileInline
+        panel="project"
+        removeShapes={vi.fn()}
+        reorderShapes={vi.fn()}
+        setHoveredShapeId={vi.fn()}
+        setMapReference={vi.fn()}
+        setMapReferenceOpacity={vi.fn()}
+        setMapReferenceRotation={vi.fn()}
+        setMapReferenceVisibility={vi.fn()}
+        setSelection={vi.fn()}
+        shapes={[]}
+        updateDesignMeta={vi.fn()}
+        updateField={vi.fn()}
+      />
+    </TooltipProvider>
   );
 }
 

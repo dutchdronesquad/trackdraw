@@ -52,47 +52,95 @@ describe("Inspector tab switching", () => {
     vi.useRealTimers();
   });
 
-  it("returns to the selection tab when a selected track item is clicked again", () => {
-    const gateId = useEditor.getState().addShape(gateDraft());
-    act(() => {
-      useEditor.getState().setSelection([gateId]);
-    });
-
+  it("replaces the tabs for objects and restores Layout including its search", () => {
+    const s = useEditor.getState();
+    const ids = Array.from({ length: 10 }, (_, i) =>
+      s.addShape(gateDraft({ name: "North " + i }))
+    );
+    s.setSelection([]);
     renderInspector();
-
     fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
-    expect(
-      screen.getByRole("tab", { name: "Layout" }).getAttribute("aria-selected")
-    ).toBe("true");
-
-    act(() => {
-      useEditor.getState().setSelection([gateId]);
+    fireEvent.change(screen.getByPlaceholderText("Filter items"), {
+      target: { value: "North 4" },
     });
+    act(() => s.setSelection([ids[4]]));
+    expect(screen.queryByRole("tablist")).toBeNull();
+    act(() => s.setSelection([ids[2]]));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Layout" }));
+    expect(screen.getByDisplayValue("North 4")).toBeTruthy();
+    expect(useEditor.getState().session.selection).toEqual([]);
+    expect(document.activeElement).toBe(
+      screen.getByRole("tab", { name: "Layout" })
+    );
+  });
 
+  it("returns to the selected secondary line and keeps keyboard navigation available", () => {
+    const s = useEditor.getState();
+    const gateId = s.addShape(gateDraft());
+    s.addShape(polylineDraft());
+    const id = s.addShape(polylineDraft({ name: "Alternate" }));
+    s.setSelection([]);
+    renderInspector();
+    const layout = screen.getByRole("tab", { name: "Layout" });
+    fireEvent.keyDown(layout, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(
+      screen.getByRole("tab", { name: "Race Line" })
+    );
+    act(() => s.setSelection([id]));
+    act(() => s.setSelection([gateId]));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Race Line" }));
+    expect(useEditor.getState().session.selection).toEqual([id]);
     expect(
       screen
-        .getByRole("tab", { name: "Selection" })
+        .getByRole("tab", { name: "Race Line" })
         .getAttribute("aria-selected")
     ).toBe("true");
   });
 
-  it("moves between available tabs with arrow keys", () => {
-    const gateId = useEditor.getState().addShape(gateDraft());
-    act(() => {
-      useEditor.getState().setSelection([gateId]);
-    });
+  it("opens the correct waypoint when a line visits an obstacle twice", () => {
+    const s = useEditor.getState();
+    const obstacleId = s.addShape(gateDraft());
+    const passage = {
+      obstacleId,
+      mode: "through" as const,
+      heading: 0,
+      pitch: 0,
+      reverse: false,
+      clearance: 1,
+    };
+    const shapeId = s.addShape(
+      polylineDraft({
+        points: [
+          { x: 0, y: 0, z: 1, passage },
+          { x: 4, y: 4, z: 1 },
+          { x: 0, y: 0, z: 1, passage },
+        ],
+      })
+    );
+    s.setSelection([obstacleId]);
     renderInspector();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Race Line · Waypoint 3/ })
+    );
+    expect(useEditor.getState().session.selection).toEqual([shapeId]);
+    expect(useEditor.getState().ui.vertexSelection).toEqual({
+      shapeId,
+      idx: 2,
+    });
+  });
 
-    const layoutTab = screen.getByRole("tab", { name: "Layout" });
-    const selectionTab = screen.getByRole("tab", { name: "Selection" });
-
-    selectionTab.focus();
-    fireEvent.keyDown(selectionTab, { key: "ArrowLeft" });
-
-    expect(layoutTab.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(layoutTab);
-    expect(layoutTab.tabIndex).toBe(0);
-    expect(selectionTab.tabIndex).toBe(-1);
+  it("shows a Race Line tab on an empty design and leaves a draft intact", () => {
+    const s = useEditor.getState();
+    renderInspector();
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    act(() => {
+      s.setActiveTool("polyline");
+      s.setDraftPath([{ x: 1, y: 2 }]);
+    });
+    expect(screen.getByText(/Place waypoints/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Project" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Race Line" }));
+    expect(useEditor.getState().ui.draftPath).toHaveLength(1);
   });
 
   it("exposes arrange actions for compatible multi-selections", () => {

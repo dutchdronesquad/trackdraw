@@ -1,4 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export function MetaPill({ children }: { children: ReactNode }) {
@@ -42,7 +50,11 @@ export function InspectorLead({
 }
 
 export function useIsDesktopInspector() {
-  const [isDesktop, setIsDesktop] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(min-width: 1024px)").matches
+  );
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(min-width: 1024px)");
@@ -56,6 +68,31 @@ export function useIsDesktopInspector() {
   return isDesktop;
 }
 
+// A contextual editor replaces the active panel. Remember only its scroll
+// offset, so hidden panels never keep calculating profiles or preflight.
+export const InspectorPosition = createContext<{
+  key: string;
+  positions: Map<string, number>;
+} | null>(null);
+export function useInspectorScroll(desktop: boolean, suffix = "") {
+  const position = useContext(InspectorPosition);
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!position || !root || position.key === "selection") return;
+    const viewport = desktop
+      ? root.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]")
+      : root;
+    if (!viewport) return;
+    const key = position.key + suffix;
+    viewport.scrollTop = position.positions.get(key) ?? 0;
+    return () => {
+      position.positions.set(key, viewport.scrollTop);
+    };
+  }, [position, desktop, suffix]);
+  return ref;
+}
+
 export function InspectorScrollBody({
   children,
   mobileInline = false,
@@ -63,18 +100,19 @@ export function InspectorScrollBody({
   children: ReactNode;
   mobileInline?: boolean;
 }) {
-  const isDesktop = useIsDesktopInspector();
-
-  if (mobileInline && !isDesktop) {
-    return <div>{children}</div>;
-  }
-
-  if (isDesktop) {
-    return <ScrollArea className="min-h-0 flex-1">{children}</ScrollArea>;
-  }
-
+  const desktop = useIsDesktopInspector() && !mobileInline;
+  const ref = useInspectorScroll(desktop);
+  if (desktop)
+    return (
+      <ScrollArea ref={ref} className="min-h-0 flex-1">
+        {children}
+      </ScrollArea>
+    );
   return (
-    <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]">
+    <div
+      ref={ref}
+      className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
+    >
       {children}
     </div>
   );

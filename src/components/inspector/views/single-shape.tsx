@@ -125,6 +125,8 @@ export interface SingleInspectorViewProps {
   setHoveredWaypoint: (
     waypoint: { shapeId: string; idx: number } | null
   ) => void;
+  linkedPoints?: React.ReactNode;
+  routeActions?: React.ReactNode;
   onResumeSelectedPath?: (shapeId: string) => void;
   mobileInline?: boolean;
 }
@@ -145,6 +147,8 @@ export function SingleInspectorView({
   setSelection,
   ungroupSelection,
   setHoveredWaypoint,
+  linkedPoints,
+  routeActions,
   onResumeSelectedPath,
   mobileInline = false,
 }: SingleInspectorViewProps) {
@@ -320,6 +324,7 @@ export function SingleInspectorView({
               setHoveredWaypoint={setHoveredWaypoint}
             >
               {actions}
+              {routeActions}
             </RouteInspector>
           ) : (
             <>
@@ -349,6 +354,7 @@ export function SingleInspectorView({
                 ]}
               />
               {actions}
+              {linkedPoints}
               {(shape.kind === "gate" || shape.kind === "startfinish") &&
                 !shape.locked && <StartLineAction id={shape.id} />}
             </>

@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GenerateRaceLine } from "@/components/inspector/views/polyline/GenerateRaceLine";
 import { ProjectLayoutInspectorView } from "@/components/inspector/views/project-layout";
 import { createDefaultDesign } from "@/lib/track/design";
 import type {
@@ -54,24 +55,32 @@ function renderProjectLayoutInspector(
   } = {}
 ) {
   render(
-    <ProjectLayoutInspectorView
-      addShape={overrides.addShape ?? vi.fn()}
-      clearMapReference={vi.fn()}
-      design={design}
-      mobileInline
-      panel="layout"
-      removeShapes={overrides.removeShapes ?? vi.fn()}
-      reorderShapes={vi.fn()}
-      setHoveredShapeId={vi.fn()}
-      setMapReference={vi.fn()}
-      setMapReferenceOpacity={vi.fn()}
-      setMapReferenceRotation={vi.fn()}
-      setMapReferenceVisibility={vi.fn()}
-      setSelection={overrides.setSelection ?? vi.fn()}
-      shapes={shapes}
-      updateDesignMeta={vi.fn()}
-      updateField={vi.fn()}
-    />
+    <>
+      <GenerateRaceLine
+        design={design}
+        shapes={shapes}
+        addShape={overrides.addShape ?? vi.fn()}
+        removeShapes={overrides.removeShapes ?? vi.fn()}
+        setSelection={overrides.setSelection ?? vi.fn()}
+      />
+      <ProjectLayoutInspectorView
+        clearMapReference={vi.fn()}
+        design={design}
+        mobileInline
+        panel="layout"
+        removeShapes={overrides.removeShapes ?? vi.fn()}
+        reorderShapes={vi.fn()}
+        setHoveredShapeId={vi.fn()}
+        setMapReference={vi.fn()}
+        setMapReferenceOpacity={vi.fn()}
+        setMapReferenceRotation={vi.fn()}
+        setMapReferenceVisibility={vi.fn()}
+        setSelection={overrides.setSelection ?? vi.fn()}
+        shapes={shapes}
+        updateDesignMeta={vi.fn()}
+        updateField={vi.fn()}
+      />
+    </>
   );
 }
 

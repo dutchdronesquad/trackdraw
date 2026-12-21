@@ -14,11 +14,7 @@ const Inspector = browserLazy<InspectorProps>(
 
 const INSPECTOR_COLLAPSED_STORAGE_KEY = "trackdraw.inspectorCollapsed";
 
-export function DesktopInspectorPanel({
-  onResumeSelectedPath,
-}: {
-  onResumeSelectedPath?: (shapeId: string) => void;
-}) {
+export function DesktopInspectorPanel(props: InspectorProps) {
   const t = useTranslations("editor.desktopInspectorPanel");
   const [collapsed, setCollapsed] = usePersistentBoolean(
     INSPECTOR_COLLAPSED_STORAGE_KEY
@@ -70,7 +66,7 @@ export function DesktopInspectorPanel({
                 <PanelRightClose className="size-4" />
               </button>
             }
-            onResumeSelectedPath={onResumeSelectedPath}
+            {...props}
           />
         </div>
       )}

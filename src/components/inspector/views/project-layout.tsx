@@ -1,30 +1,18 @@
 import { useMemo, useState } from "react";
-import { Eye, EyeOff, MapPinned, Sparkles, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { Eye, EyeOff, MapPinned, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import ElevationChart from "@/components/inspector/ElevationChart";
 import { PreflightSummary } from "@/components/inspector/PreflightSummary";
 import { InventorySection } from "@/components/inspector/sections/InventorySection";
 import { MeasurementUnitToggle } from "@/components/MeasurementUnitToggle";
 import { MapReferenceDialog } from "@/components/map-reference/MapReferenceDialog";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+
 import { MIN_GRID_STEP_METERS } from "@/lib/canvas/snap";
 import type { Translate } from "@/lib/track/items/registry";
 import { getObstacleNumberingReport } from "@/lib/track/obstacleNumbering";
 import { getTrackPreflightReport } from "@/lib/track/preflight";
-import {
-  generateRaceLineDraft,
-  isGeneratedRaceLine,
-  type GeneratedRouteWarning,
-} from "@/lib/track/generated-route";
-import type {
-  FieldSpec,
-  MapReference,
-  PolylineShape,
-  Shape,
-  ShapeDraft,
-  TrackDesign,
-} from "@/lib/types";
+import type { FieldSpec, MapReference, Shape, TrackDesign } from "@/lib/types";
 import {
   MeasurementNum,
   Num,
@@ -43,6 +31,7 @@ import {
   getListableTrackItems,
   type DesignMetaPatch,
   ItemOverviewList,
+  type ItemFilters,
 } from "./list-panel";
 import { useTranslations } from "use-intl";
 
@@ -191,116 +180,6 @@ function MapReferenceSection({
   );
 }
 
-function summarizeGeneratedRouteWarnings(
-  warnings: GeneratedRouteWarning[],
-  t: ReturnType<typeof useTranslations<"inspector">>
-): string {
-  const unsupportedCount = warnings.filter(
-    (warning) => warning.type === "unsupported-shape"
-  ).length;
-  const tooFewObstacles = warnings.some(
-    (warning) => warning.type === "too-few-obstacles"
-  );
-  const closeObstacleCount = warnings.filter(
-    (warning) => warning.type === "close-obstacles"
-  ).length;
-
-  const parts: string[] = [];
-  if (unsupportedCount > 0) {
-    parts.push(
-      t("routeNumbering.generate.warnings.unsupportedShapes", {
-        count: unsupportedCount,
-      })
-    );
-  }
-  if (tooFewObstacles) {
-    parts.push(t("routeNumbering.generate.warnings.tooFewObstacles"));
-  }
-  if (closeObstacleCount > 0) {
-    parts.push(
-      t("routeNumbering.generate.warnings.closeObstacles", {
-        count: closeObstacleCount,
-      })
-    );
-  }
-
-  return parts.join(" ");
-}
-
-function RouteNumberingOverview({
-  design,
-  shapes,
-  addShape,
-  removeShapes,
-  setSelection,
-}: {
-  design: TrackDesign;
-  shapes: Shape[];
-  addShape: (draft: ShapeDraft<PolylineShape>) => string;
-  removeShapes: (ids: string[]) => void;
-  setSelection: (ids: string[]) => void;
-}) {
-  const t = useTranslations("inspector");
-  const report = useMemo(() => getObstacleNumberingReport(design), [design]);
-  const generatedRaceLine = shapes.find(isGeneratedRaceLine) ?? null;
-  const hasGeneratedRaceLine = Boolean(generatedRaceLine);
-  const hasWarnings =
-    report.status === "partial" ||
-    report.status === "no-route-matches" ||
-    report.status === "missing-route";
-  const canGenerate =
-    report.status === "missing-route" ||
-    report.status === "ready" ||
-    report.status === "partial" ||
-    report.status === "no-route-matches";
-
-  function handleGenerateRaceLine() {
-    const { draft, report: genReport } = generateRaceLineDraft(design);
-    if (!draft) {
-      toast.error(t("routeNumbering.generate.errors.noObstacles"));
-      return;
-    }
-
-    if (generatedRaceLine) {
-      removeShapes([generatedRaceLine.id]);
-    }
-
-    const newId = addShape(draft);
-    setSelection([newId]);
-
-    const warningText = summarizeGeneratedRouteWarnings(genReport.warnings, t);
-    toast.success(
-      warningText
-        ? `${t("routeNumbering.generate.success")}. ${warningText}`
-        : t("routeNumbering.generate.success")
-    );
-  }
-
-  if (!canGenerate) return null;
-
-  return (
-    <Section title={t("layout.sections.routeNumbering")}>
-      <button
-        type="button"
-        onClick={handleGenerateRaceLine}
-        className={cn(
-          "focus-visible:ring-ring/40 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden lg:h-8 lg:text-[13px]",
-          hasWarnings
-            ? "border-amber-500/25 bg-amber-500/10 text-amber-700 hover:bg-amber-500/16 dark:text-amber-400"
-            : "border-emerald-500/25 bg-emerald-500/8 text-emerald-700 hover:bg-emerald-500/14 dark:text-emerald-400"
-        )}
-      >
-        <Sparkles className="size-4 lg:size-3" />
-        <span>
-          {hasGeneratedRaceLine
-            ? t("routeNumbering.generate.regenerateButton")
-            : t("routeNumbering.generate.button")}
-        </span>
-      </button>
-    </Section>
-  );
-}
-
 export interface ProjectLayoutInspectorViewProps {
   design: TrackDesign;
   shapes: Shape[];
@@ -315,7 +194,10 @@ export interface ProjectLayoutInspectorViewProps {
   setMapReferenceRotation: (rotationDeg: number) => void;
   removeShapes: (ids: string[]) => void;
   setHoveredShapeId: (shapeId: string | null) => void;
-  addShape: (draft: ShapeDraft<PolylineShape>) => string;
+  filters?: ItemFilters;
+  onFiltersChange?: (value: ItemFilters) => void;
+  showNumbers?: boolean;
+  onShowNumbers?: (value: boolean) => void;
   reorderShapes: (fromId: string, beforeId: string | null) => void;
   mobileInline?: boolean;
 }
@@ -334,7 +216,10 @@ export function ProjectLayoutInspectorView({
   setMapReferenceRotation,
   removeShapes,
   setHoveredShapeId,
-  addShape,
+  filters,
+  onFiltersChange,
+  showNumbers,
+  onShowNumbers,
   reorderShapes,
   mobileInline = false,
 }: ProjectLayoutInspectorViewProps) {
@@ -346,16 +231,16 @@ export function ProjectLayoutInspectorView({
   const fieldUnitLabel = unitSystem === "imperial" ? "ft" : "m";
   const isDesktop = useIsDesktopInspector();
   const obstacleNumberingReport = useMemo(
-    () => getObstacleNumberingReport(design),
-    [design]
+    () => (panel === "layout" ? getObstacleNumberingReport(design) : undefined),
+    [design, panel]
   );
   const preflightReport = useMemo(
-    () => getTrackPreflightReport(design),
-    [design]
+    () => (panel === "layout" ? getTrackPreflightReport(design) : null),
+    [design, panel]
   );
   const trackItemShapes = useMemo(
-    () => getListableTrackItems(shapes),
-    [shapes]
+    () => (panel === "layout" ? getListableTrackItems(shapes) : []),
+    [shapes, panel]
   );
 
   const inventoryContent = (
@@ -439,11 +324,19 @@ export function ProjectLayoutInspectorView({
           </div>
         </Row>
       </Section>
+      <MapReferenceSection
+        design={design}
+        setMapReference={setMapReference}
+        clearMapReference={clearMapReference}
+        setMapReferenceVisibility={setMapReferenceVisibility}
+        setMapReferenceOpacity={setMapReferenceOpacity}
+        setMapReferenceRotation={setMapReferenceRotation}
+      />
       {inventoryContent}
     </>
   );
 
-  const layoutContent = (
+  const layoutContent = preflightReport && (
     <>
       <PreflightSummary
         report={preflightReport}
@@ -451,23 +344,21 @@ export function ProjectLayoutInspectorView({
         setSelection={setSelection}
       />
       <div className="space-y-4">
-        <MapReferenceSection
-          design={design}
-          setMapReference={setMapReference}
-          clearMapReference={clearMapReference}
-          setMapReferenceVisibility={setMapReferenceVisibility}
-          setMapReferenceOpacity={setMapReferenceOpacity}
-          setMapReferenceRotation={setMapReferenceRotation}
-        />
-        <RouteNumberingOverview
-          design={design}
-          shapes={shapes}
-          addShape={addShape}
-          removeShapes={removeShapes}
-          setSelection={setSelection}
-        />
+        {onShowNumbers && (
+          <Button
+            variant="outline"
+            className="w-full justify-between"
+            aria-pressed={showNumbers}
+            onClick={() => onShowNumbers(!showNumbers)}
+          >
+            {t("tabs.numbers")}
+            {showNumbers ? <Eye /> : <EyeOff />}
+          </Button>
+        )}
         {trackItemShapes.length > 0 ? (
           <ItemOverviewList
+            filters={filters}
+            onFiltersChange={onFiltersChange}
             design={design}
             shapes={shapes}
             setSelection={setSelection}

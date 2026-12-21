@@ -12,7 +12,7 @@ import {
 import type { Shape, TrackDesign } from "@/lib/types";
 import { X } from "lucide-react";
 import { fmt, Section } from "@/components/inspector/shared";
-import { MetaPill } from "./layout";
+import { MetaPill, useInspectorScroll } from "./layout";
 import {
   getTrackElementCatalogEntry,
   getTrackElementCatalogIdentity,
@@ -88,6 +88,7 @@ function getShapeDisplayName(shape: Shape, t: Translate): string {
 }
 
 type ViewFilter = "all" | "obstacles";
+export type ItemFilters = { query: string; viewFilter: ViewFilter };
 
 export function shouldShowItemFilters(
   itemCount: number,
@@ -262,6 +263,8 @@ function ItemRow({
 }
 
 export function ItemOverviewList({
+  filters,
+  onFiltersChange,
   design,
   shapes,
   setSelection,
@@ -279,11 +282,18 @@ export function ItemOverviewList({
   setHoveredShapeId: (shapeId: string | null) => void;
   grow?: boolean;
   obstacleNumberingReport?: ObstacleNumberingReport;
+  filters?: ItemFilters;
+  onFiltersChange?: (value: ItemFilters) => void;
 }) {
   const t = useTranslations("inspector");
   const tShapes = useTranslations("shapes") as unknown as Translate;
-  const [query, setQuery] = useState("");
-  const [viewFilter, setViewFilter] = useState<ViewFilter>("all");
+  const listRef = useInspectorScroll(false, "-items");
+  const [localFilters, setLocalFilters] = useState<ItemFilters>({
+    query: "",
+    viewFilter: "all",
+  });
+  const { query, viewFilter } = filters ?? localFilters;
+  const setFilters = onFiltersChange ?? setLocalFilters;
   const listShapes = useMemo(() => getListableTrackItems(shapes), [shapes]);
   const [localOrderState, setLocalOrderState] = useState(() => ({
     order: listShapes,
@@ -379,7 +389,9 @@ export function ItemOverviewList({
               <Input
                 aria-label={t("listPanel.filterPlaceholder")}
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) =>
+                  setFilters({ query: event.target.value, viewFilter })
+                }
                 placeholder={t("listPanel.filterPlaceholder")}
                 className="bg-background border-border/40 focus-visible:border-border/80 focus-visible:ring-ring/20 h-8 rounded-md px-2.5 text-[13px] shadow-none focus-visible:ring-1 lg:h-9 lg:px-2"
               />
@@ -396,7 +408,7 @@ export function ItemOverviewList({
                   <button
                     key={value}
                     type="button"
-                    onClick={() => setViewFilter(value)}
+                    onClick={() => setFilters({ query, viewFilter: value })}
                     className={cn(
                       "focus-visible:ring-ring/40 flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden",
                       viewFilter === value
@@ -441,6 +453,7 @@ export function ItemOverviewList({
             <span aria-hidden="true" />
           </div>
           <div
+            ref={listRef}
             className={cn(
               grow
                 ? "min-h-0 flex-1 overflow-y-auto"

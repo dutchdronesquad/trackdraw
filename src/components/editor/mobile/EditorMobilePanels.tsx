@@ -668,6 +668,13 @@ export function EditorMobilePanels({
           <Inspector
             mobileInline
             onResumeSelectedPath={resumeSelectedPathFromInspector}
+            showNumbers={mobileObstacleNumbersEnabled}
+            onShowNumbers={onSetMobileObstacleNumbersEnabled}
+            onDrawLine={() => {
+              onCloseInspector();
+              if (tab === "3d") onTabChange("2d");
+              onSelectTool("polyline");
+            }}
           />
         </MobileDrawer>
       )}
