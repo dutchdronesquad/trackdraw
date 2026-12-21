@@ -356,6 +356,22 @@
       "button": "Generate race line",
       "regenerateButton": "Regenerate race line",
       "suggest": "Suggest a new route",
+      "visits": "{count, plural, one {1 passage} other {# passages}}",
+      "unlinked": "{count, plural, one {1 obstacle has no linked passage.} other {# obstacles have no linked passage.}} Kept the drawn order.",
+      "level": "Level {level}",
+      "dive": "Dive",
+      "climb": "Climb",
+      "over": "Over",
+      "reviewCount": "{count, plural, one {Review 1 passage} other {Review # passages}}",
+      "reviewIssue": {
+        "direction": "Check the approach or flip direction.",
+        "opening": "Check the opening and height.",
+        "ground": "Raise the line near the ground.",
+        "flag": "Allow more room around the flag.",
+        "crossing": "Check for an extra frame crossing.",
+        "turn": "Review this tight turn.",
+        "unsupported": "Check this passage manually."
+      },
       "title": "Suggested route",
       "discard": "Discard",
       "use": "Use route",
@@ -373,6 +389,8 @@
       "map": "View on map",
       "success": "Race line generated.",
       "errors": {
+        "budget": "Route too complex. Try a shorter section or edit the line manually.",
+        "conflict": "Check overlapping waypoints and opening levels before suggesting a route.",
         "noObstacles": "Couldn't generate a race line — add at least two supported obstacles (gates, ladders, or dive gates) first."
       },
       "warnings": {

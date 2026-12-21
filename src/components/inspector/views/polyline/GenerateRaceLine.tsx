@@ -1,6 +1,11 @@
 import { useState, useRef } from "react";
 import { useTranslations } from "use-intl";
-import { Sparkles, GripVertical, ArrowRightLeft, Map } from "lucide-react";
+import {
+  Sparkles,
+  GripVertical,
+  ArrowRightLeft,
+  Map as MapIcon,
+} from "lucide-react";
 import { Reorder, useDragControls } from "framer-motion";
 import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
 import {
@@ -39,12 +44,14 @@ function OrderRow({
   id,
   index,
   name,
+  warning,
   finish,
   move,
 }: {
   id: string;
   index: number;
   name: string;
+  warning?: string;
   finish: () => void;
   move: (direction: number) => void;
 }) {
@@ -78,7 +85,16 @@ function OrderRow({
       <span className="bg-foreground text-background grid size-5 shrink-0 place-items-center rounded-full text-xs">
         {index + 1}
       </span>
-      <span className="flex-1 truncate">{name}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate" title={name}>
+          {name}
+        </span>
+        {warning && (
+          <span className="block text-xs text-amber-700 dark:text-amber-300">
+            {warning}
+          </span>
+        )}
+      </span>
       <InspectorActionButton
         size="icon"
         className="aria-pressed:bg-brand-primary/15 aria-pressed:text-brand-primary size-9"
@@ -100,7 +116,23 @@ export function SuggestedRoutePanel({ mobile }: { mobile: boolean }) {
   const t = useTranslations("inspector.routeNumbering.generate");
   const labels = useTranslations("shapes") as unknown as Translate;
   const metrics = useSuggestionMetrics(preview);
-  const original = report.supportedObstacleIds;
+  const original = preview.order;
+  const byKey = new Map(preview.visits.map((v) => [v.key, v]));
+  function visitLabel(key: string) {
+    const visit = byKey.get(key)!;
+    const link = visit.point.passage;
+    const label = name(visit.id);
+    if (link?.mode === "opening")
+      return t("level", { level: link.level + 1 }) + " · " + label;
+    if (link?.mode === "over") return t("over") + " · " + label;
+    if (link?.mode === "through" && Math.abs(Math.sin(link.pitch)) > 0.7)
+      return (
+        t((link.reverse ? -1 : 1) * link.pitch < 0 ? "dive" : "climb") +
+        " · " +
+        label
+      );
+    return label;
+  }
   // Only reorder the rows during a drag. Regenerate once on drop.
   const [dragging, setDragging] = useState<string[] | null>(null);
   const pending = useRef<string[] | null>(null);
@@ -122,6 +154,14 @@ export function SuggestedRoutePanel({ mobile }: { mobile: boolean }) {
           <Sparkles className="text-brand-primary size-4" />
           {t("title")}
         </h2>
+        {preview.quality.issues.size > 0 && (
+          <p
+            role="status"
+            className="text-xs text-amber-700 dark:text-amber-300"
+          >
+            {t("reviewCount", { count: preview.quality.issues.size })}
+          </p>
+        )}
         <div className="flex flex-wrap justify-between gap-2 text-xs font-medium tabular-nums">
           <span>
             {metrics.length}
@@ -156,7 +196,12 @@ export function SuggestedRoutePanel({ mobile }: { mobile: boolean }) {
                 key={id}
                 id={id}
                 index={i}
-                name={name(id)}
+                name={visitLabel(id)}
+                warning={
+                  preview.quality.issues.has(id)
+                    ? t(`reviewIssue.${preview.quality.issues.get(id)!}`)
+                    : undefined
+                }
                 finish={finish}
                 move={(delta) => {
                   const j = i + delta;
@@ -168,6 +213,11 @@ export function SuggestedRoutePanel({ mobile }: { mobile: boolean }) {
               />
             ))}
           </Reorder.Group>
+          {preview.unlinked.length > 0 && (
+            <p className="text-muted-foreground mt-3">
+              {t("unlinked", { count: preview.unlinked.length })}
+            </p>
+          )}
           {report.unsupportedShapeIds.length > 0 && (
             <section className="mt-4 space-y-2">
               <h3 className="text-muted-foreground font-semibold">
@@ -207,7 +257,7 @@ export function SuggestedRoutePanel({ mobile }: { mobile: boolean }) {
           className="m-3 shrink-0"
           onClick={controls.showMap}
         >
-          <Map />
+          <MapIcon />
           {t("map")}
         </InspectorActionButton>
       )}

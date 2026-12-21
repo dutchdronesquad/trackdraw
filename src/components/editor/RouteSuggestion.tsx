@@ -9,7 +9,7 @@ import {
 import { useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { useEditor } from "@/store/editor";
-import { generateRaceLineDraft } from "@/lib/track/generated-route";
+import { refineGeneratedRoute } from "@/lib/track/route-refinement";
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
 import { getSmoothRouteLength } from "@/lib/track/overlay-prep";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
@@ -22,11 +22,9 @@ function suggest(
   order?: string[],
   flipped = new Set<string>()
 ) {
-  // Keep the project order intact, including non-route items in the report.
-  const sorted = order ? { ...design, shapeOrder: order } : design;
-  const { draft, report } = generateRaceLineDraft(sorted, flipped);
-  if (!draft) return null;
-  const path: PolylineShape = { ...draft, id: target?.id ?? "suggestion" };
+  const result = refineGeneratedRoute(design, target, order, flipped);
+  if (typeof result === "string") return result;
+  const { path, report, visits, quality, linked } = result;
   let min = Infinity,
     max = -Infinity;
   for (const p of path.points) {
@@ -37,6 +35,11 @@ function suggest(
     design,
     target,
     flipped,
+    unlinked: result.unlinked,
+    visits,
+    quality,
+    linked,
+    order: visits.map((v) => v.key),
     report,
     path,
     min,
@@ -47,7 +50,7 @@ function suggest(
       .join(" "),
   };
 }
-type Preview = NonNullable<ReturnType<typeof suggest>>;
+type Preview = Exclude<ReturnType<typeof suggest>, string>;
 interface Controls {
   preview: Preview | null;
   start: (target?: PolylineShape) => void;
@@ -71,7 +74,7 @@ export function useSuggestionMetrics(preview: Preview) {
   return {
     length: fmt(preview.length),
     height: fmt(preview.min) + " – " + fmt(preview.max),
-    count: t("obstacles", {
+    count: t(preview.linked ? "visits" : "obstacles", {
       count: preview.report.supportedObstacleIds.length,
     }),
   };
@@ -109,14 +112,9 @@ export function RouteSuggestionProvider({
   const value = useMemo<Controls>(() => {
     function update(order: string[], flipped: Set<string>) {
       if (!preview) return;
-      const next = suggest(
-        preview.design,
-        preview.target,
-        [...order, ...preview.report.unsupportedShapeIds],
-        flipped
-      );
-      if (next) setPreview(next);
-      else toast.error(t("errors.noObstacles"));
+      const next = suggest(preview.design, preview.target, order, flipped);
+      if (typeof next === "string") toast.error(t(`errors.${next}`));
+      else setPreview(next);
     }
     return {
       preview,
@@ -133,8 +131,8 @@ export function RouteSuggestionProvider({
         )
           return;
         const next = suggest(design, target);
-        if (!next) {
-          toast.error(t("errors.noObstacles"));
+        if (typeof next === "string") {
+          toast.error(t(`errors.${next}`));
           return;
         }
         useEditor.getState().setActiveTool("select");
@@ -152,11 +150,11 @@ export function RouteSuggestionProvider({
           id = target.id;
           editor.updateShape(id, {
             points: path.points,
-            closed: false,
+            closed: path.closed,
             smooth: true,
             showArrows: true,
-            leadIn: undefined,
-            startFinishId: undefined,
+            leadIn: path.closed ? target.leadIn : undefined,
+            startFinishId: path.closed ? target.startFinishId : undefined,
             meta: { ...target.meta, ...path.meta },
           });
         } else {
@@ -174,7 +172,7 @@ export function RouteSuggestionProvider({
         if (!preview) return;
         const flipped = new Set(preview.flipped);
         if (!flipped.delete(id)) flipped.add(id);
-        update(preview.report.supportedObstacleIds, flipped);
+        update(preview.order, flipped);
       },
     };
   }, [preview, t, showMap, review]);
