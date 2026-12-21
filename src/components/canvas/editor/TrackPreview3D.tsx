@@ -319,6 +319,7 @@ export interface TrackPreview3DHandle {
   screenshot: () => string;
   getCameraView: () => THREE.PerspectiveCamera | null;
   fitCourse: () => void;
+  focusItem?: (id: string) => void;
   startFlyThrough: () => void;
   stopFlyThrough: () => void;
 }
@@ -555,6 +556,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     useImperativeHandle(ref, () => ({
       screenshot: () => screenshotFnRef.current?.() ?? "",
       fitCourse: () => frameTrackRef.current?.(),
+      focusItem: (id) => {
+        if (active) frameTrackRef.current?.(id);
+      },
       getCameraView: () =>
         cameraRef.current instanceof THREE.PerspectiveCamera
           ? cameraRef.current.clone()

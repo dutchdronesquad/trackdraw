@@ -5,9 +5,24 @@ import { prepareFlow } from "./flow-edit";
 
 type Obstacle = Extract<Shape, { kind: "flag" | "gate" | "ladder" }>;
 type Hit = { id: string; at: number; direction: number };
-type Issue = "missing" | "extra" | "order" | "direction" | "side" | "close";
+export type PassageIssue =
+  "missing" | "extra" | "order" | "direction" | "side" | "close";
 
+// Shapes are immutable. Reuse unchanged obstacle/line pairs across committed edits.
+const cache = new WeakMap<
+  PolylineShape,
+  WeakMap<Obstacle, ReturnType<typeof measure>>
+>();
 function inspect(path: PolylineShape, obstacle: Obstacle) {
+  let byShape = cache.get(path);
+  if (!byShape) cache.set(path, (byShape = new WeakMap()));
+  const hit = byShape.get(obstacle);
+  if (hit) return hit;
+  const result = measure(path, obstacle);
+  byShape.set(obstacle, result);
+  return result;
+}
+function measure(path: PolylineShape, obstacle: Obstacle) {
   const rows = getPolyline2DDerived(path).smoothSegmentPoints;
   const angle = (obstacle.rotation * Math.PI) / 180,
     u = Math.cos(angle),
@@ -63,7 +78,7 @@ export function checkPassages(
   shapes: Shape[],
   margin: number
 ) {
-  const issues = new Map<string, Issue>();
+  const issues = new Map<string, PassageIssue>();
   const before: Hit[] = [],
     after: Hit[] = [];
   const rows = shapes

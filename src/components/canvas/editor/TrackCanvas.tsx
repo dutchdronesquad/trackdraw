@@ -9,7 +9,7 @@ import {
   previewLoop,
 } from "@/lib/canvas/race-line-drawing";
 import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
-import { PassageFeedback } from "./PassageFeedback";
+import { PassageFeedback, CheckRings } from "./PassageFeedback";
 
 import { WaypointEditor } from "./WaypointEditor";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
@@ -142,6 +142,7 @@ const TrackCanvasEditorOverlays = browserLazy(
 export interface TrackCanvasHandle {
   getStage: () => KonvaStage | null;
   fitToWindow: () => void;
+  focusPoint?: (x: number, y: number) => void;
   resumePolylineEditing: (shapeId: string) => void;
 }
 
@@ -1637,6 +1638,27 @@ const TrackCanvas = memo(
 
     useImperativeHandle(ref, () => ({
       getStage: () => stageRef.current,
+      focusPoint: (x, y) => {
+        const stage = stageRef.current;
+        if (!stage) return;
+        const scale = Math.min(
+          4,
+          Math.max(
+            stage.scaleX(),
+            Math.min(viewportSize.width, viewportSize.height) / (18 * ppm)
+          )
+        );
+        stage.scale({ x: scale, y: scale });
+        setZoom(scale);
+        stage.position({
+          x: viewportSize.width / 2 - x * design.field.ppm * stage.scaleX(),
+          y:
+            viewportSize.height * (mobileLayout ? 0.36 : 0.5) -
+            y * design.field.ppm * stage.scaleY(),
+        });
+        setManualView(true);
+        syncTransform();
+      },
       fitToWindow: () => {
         setManualView(false);
         fitFieldToViewport();
@@ -1852,6 +1874,20 @@ const TrackCanvas = memo(
       effectiveVertexSel?.shapeId === displaySingleSelectedShape.id
         ? displaySingleSelectedShape
         : null;
+    const movingIndex =
+      pointPath && liveShapePatches[pointPath.id]
+        ? effectiveVertexSel?.idx
+        : undefined;
+    const measuringFrom = drawing
+      ? last
+      : movingIndex !== undefined
+        ? (pointPath?.points[movingIndex - 1] ?? pointPath?.points[1])
+        : undefined;
+    const measuringTo = drawing
+      ? previewEnd
+      : movingIndex !== undefined
+        ? pointPath?.points[movingIndex]
+        : undefined;
     const menuPoint =
       pointPath && effectiveVertexSel
         ? pointPath.points[effectiveVertexSel.idx]
@@ -2521,6 +2557,9 @@ const TrackCanvas = memo(
                       );
                     })}
               </Layer>
+              {!readOnly && (
+                <CheckRings ppm={ppm} scale={stageTransform.scale} />
+              )}
             </Stage>
 
             {showRulers && (
@@ -2596,43 +2635,16 @@ const TrackCanvas = memo(
           </div>
         </ContextMenuTrigger>
 
-        {!drawing &&
-          singleSelectedShape?.kind === "polyline" &&
-          !singleSelectedShape.locked &&
-          displaySingleSelectedShape?.kind === "polyline" && (
-            <PassageFeedback
-              key={singleSelectedShape.id}
-              top={
-                showRulers
-                  ? canvasLabelTop +
-                    (!mobileLayout && !readOnly && viewportSize.width < 1024
-                      ? 46
-                      : 0)
-                  : 16
-              }
-              inlineWithLabels={showDesktopCanvasChrome}
-              original={singleSelectedShape}
-              path={displaySingleSelectedShape}
-              shapes={shapeById}
-              scale={design.field.ppm * stageTransform.scale}
-              x={stageTransform.x}
-              y={stageTransform.y}
-              focus={(x, y) => {
-                const stage = stageRef.current;
-                if (!stage) return;
-                stage.position({
-                  x:
-                    viewportSize.width / 2 -
-                    x * design.field.ppm * stage.scaleX(),
-                  y:
-                    viewportSize.height / 2 -
-                    y * design.field.ppm * stage.scaleY(),
-                });
-                setManualView(true);
-                syncTransform();
-              }}
-            />
-          )}
+        {measuringFrom && measuringTo && (
+          <PassageFeedback
+            from={measuringFrom}
+            to={measuringTo}
+            shapes={shapeById}
+            scale={ppm * stageTransform.scale}
+            x={stageTransform.x}
+            y={stageTransform.y}
+          />
+        )}
         {menuPoint && pointPath && effectiveVertexSel && (
           <div
             className="pointer-events-none absolute inset-0"

@@ -679,7 +679,10 @@ export function getMobileTouchTargetMinScreenPx(shape: Shape): number {
 }
 
 export function isNumberedTrackObstacle(shape: Shape): boolean {
-  return getTrackItemAdapterForShape(shape).numberedObstacle === true;
+  return (
+    !(shape.kind === "flag" && shape.meta?.notOnRoute === true) &&
+    getTrackItemAdapterForShape(shape).numberedObstacle === true
+  );
 }
 
 export function isTimingMarkerTrackItem(shape: Shape): boolean {

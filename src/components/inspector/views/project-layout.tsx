@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Eye, EyeOff, MapPinned, Trash2 } from "lucide-react";
 import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
 import ElevationChart from "@/components/inspector/ElevationChart";
-import { PreflightSummary } from "@/components/inspector/PreflightSummary";
 import { InventorySection } from "@/components/inspector/sections/InventorySection";
 import { MeasurementUnitToggle } from "@/components/MeasurementUnitToggle";
 import { MapReferenceDialog } from "@/components/map-reference/MapReferenceDialog";
@@ -11,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { MIN_GRID_STEP_METERS } from "@/lib/canvas/snap";
 import type { Translate } from "@/lib/track/items/registry";
 import { getObstacleNumberingReport } from "@/lib/track/obstacleNumbering";
-import { getTrackPreflightReport } from "@/lib/track/preflight";
 import type { FieldSpec, MapReference, Shape, TrackDesign } from "@/lib/types";
 import {
   MeasurementNum,
@@ -222,10 +220,6 @@ export function ProjectLayoutInspectorView({
     () => (panel === "layout" ? getObstacleNumberingReport(design) : undefined),
     [design, panel]
   );
-  const preflightReport = useMemo(
-    () => (panel === "layout" ? getTrackPreflightReport(design) : null),
-    [design, panel]
-  );
   const trackItemShapes = useMemo(
     () => (panel === "layout" ? getListableTrackItems(shapes) : []),
     [shapes, panel]
@@ -326,13 +320,8 @@ export function ProjectLayoutInspectorView({
     </>
   );
 
-  const layoutContent = preflightReport && (
+  const layoutContent = panel === "layout" && (
     <>
-      <PreflightSummary
-        report={preflightReport}
-        shapes={shapes}
-        setSelection={setSelection}
-      />
       <div className="space-y-4">
         {trackItemShapes.length > 0 ? (
           <ItemOverviewList

@@ -135,7 +135,7 @@ describe("Inspector tab switching", () => {
     const { rerender } = render(panel(false));
     expect(chart).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Layout" }));
-    expect(report).toHaveBeenCalledOnce();
+    expect(report).not.toHaveBeenCalled();
     rerender(panel(true));
     chart.mockClear();
     report.mockClear();

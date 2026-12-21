@@ -1,3 +1,5 @@
+import { useTrackCheck } from "@/components/editor/TrackCheck";
+import { TrackCheckPanel, CheckStrip } from "./TrackCheckPanel";
 import { getShapeGroupId } from "@/lib/track/shape-groups";
 import type { PolylineShape } from "@/lib/types";
 import { ArrowLeft, PencilLine, Route } from "lucide-react";
@@ -98,15 +100,23 @@ function InspectorNavigation({
   const [positions] = useState(() => new Map<string, number>());
   const [sections] = useState(() => new Map<string, boolean>());
   const desktop = useIsDesktopInspector();
+  const check = useTrackCheck();
+  const activePanel = check?.active ? "check" : nav.panel;
   const content =
     collapsed || (onToggleInspector && !desktop) ? null : (
       <InspectorContent
         rail={!!onToggleInspector}
         sections={sections}
         {...props}
-        panel={nav.panel}
+        panel={activePanel}
         lineId={nav.lineId}
-        onPanelChange={(panel) => setNav({ ...nav, panel })}
+        onPanelChange={(panel) => {
+          if (panel === "check") check?.show();
+          else {
+            check?.leave();
+            setNav({ ...nav, panel });
+          }
+        }}
         filters={filters}
         setFilters={setFilters}
         positions={positions}
@@ -117,10 +127,18 @@ function InspectorNavigation({
   if (!onToggleInspector) return content;
   function openPanel(next: InspectorPanel) {
     const objectSelected = selection.length > 0 && !selectedLineId;
-    if (collapsed || (next === nav.panel && !objectSelected)) {
+    if (
+      collapsed ||
+      (next === activePanel && !objectSelected && !check?.current)
+    ) {
       onToggleInspector?.();
       if (!collapsed) return;
     }
+    if (next === "check") {
+      check?.show();
+      return;
+    }
+    check?.leave();
     const editor = useEditor.getState();
     setNav({ ...nav, panel: next });
     if (next === "race" && !drawing && !selectedLineId) {
@@ -154,7 +172,8 @@ function InspectorNavigation({
         {content}
       </div>
       <InspectorRail
-        panel={nav.panel}
+        count={check ? (check.report?.issues.length ?? 0) : undefined}
+        panel={activePanel}
         collapsed={collapsed}
         onOpen={openPanel}
         onToggle={onToggleInspector}
@@ -240,7 +259,8 @@ function InspectorContent({
     () => designShapes.filter((shape) => shape.kind === "polyline"),
     [designShapes]
   );
-  const inContext = count > 0 && !selectedLine;
+  const check = useTrackCheck();
+  const inContext = count > 0 && !selectedLine && panel !== "check";
   const remembered = lines.find((line) => line.id === lineId);
   const scrollKey = inContext
     ? "selection"
@@ -260,7 +280,7 @@ function InspectorContent({
     )
       return;
     // Follow the rail vertically. Selection and Back move one level horizontally.
-    const order = { project: 0, layout: 1, race: 2 };
+    const order = { project: 0, layout: 1, race: 2, check: 3 };
     const x = inContext === from.inContext ? 0 : inContext ? 12 : -12;
     const y = x ? 0 : Math.sign(order[panel] - order[from.panel]) * 10;
     if (!x && !y) return;
@@ -328,11 +348,13 @@ function InspectorContent({
     project: null,
     layout: null,
     race: null,
+    check: null,
   });
   const tabItems: Array<{ id: InspectorPanel; label: string }> = [
     { id: "project", label: tCommon("labels.project") },
     { id: "layout", label: t("tabs.layout") },
     { id: "race", label: t("polyline.sectionTitle") },
+    ...(check ? [{ id: "check" as const, label: t("trackCheck.short") }] : []),
   ];
   useLayoutEffect(() => {
     if (!inContext && returning.current) {
@@ -466,7 +488,7 @@ function InspectorContent({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {(!rail || panel !== "race" || inContext) && (
+      {(!rail || (panel !== "race" && panel !== "check") || inContext) && (
         <div className="border-border/60 bg-card/96 px-4 py-3 lg:px-3 lg:py-2.5">
           <div className="border-border/60 flex items-center justify-between gap-2 border-b">
             {inContext ? (
@@ -547,7 +569,16 @@ function InspectorContent({
           aria-labelledby={inContext ? undefined : `inspector-tab-${panel}`}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          {inContext || (selectedLine && panel === "race") ? (
+          {panel === "check" ? (
+            check?.current ? (
+              <>
+                <CheckStrip />
+                {selectionView}
+              </>
+            ) : (
+              <TrackCheckPanel />
+            )
+          ) : inContext || (selectedLine && panel === "race") ? (
             selectionView
           ) : panel !== "race" ? (
             <ProjectLayoutInspectorView

@@ -30,6 +30,8 @@ export type TrackPreflightIssue =
       id: string;
       routeId?: string;
       shapeIds?: string[];
+      distance?: number;
+      distances?: Record<string, number>;
       type: "missing-route" | "no-route-matches" | "off-route";
     }
   | {
@@ -93,6 +95,9 @@ function getRouteIssues(design: TrackDesign): TrackPreflightIssue[] {
     issues.push({
       category: "route",
       id: "route:no-matches",
+      distances: Object.fromEntries(
+        numbering.issues.map((i) => [i.shapeId, i.distance])
+      ),
       routeId: numbering.primaryPolylineId ?? undefined,
       shapeIds: numbering.issues.map((issue) => issue.shapeId),
       type: "no-route-matches",
@@ -104,6 +109,7 @@ function getRouteIssues(design: TrackDesign): TrackPreflightIssue[] {
         id: `route:off-route:${issue.shapeId}`,
         routeId: numbering.primaryPolylineId ?? undefined,
         shapeIds: [issue.shapeId],
+        distance: issue.distance,
         type: "off-route",
       });
     }
