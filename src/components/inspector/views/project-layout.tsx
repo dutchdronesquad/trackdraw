@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Eye, EyeOff, MapPinned, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
 import ElevationChart from "@/components/inspector/ElevationChart";
 import { PreflightSummary } from "@/components/inspector/PreflightSummary";
 import { InventorySection } from "@/components/inspector/sections/InventorySection";
@@ -54,11 +54,6 @@ function MapReferenceSection({
   const tCommon = useTranslations("common");
   const [dialogOpen, setDialogOpen] = useState(false);
   const reference = design.mapReference ?? null;
-  const actionBtnClass =
-    "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-border/45 bg-background/80 px-2.5 text-xs font-medium text-foreground/82 transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:text-[13px]";
-  const actionBtnPrimaryClass =
-    "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-brand-primary/30 bg-brand-primary/8 px-2.5 text-xs font-medium text-brand-primary transition-colors hover:bg-brand-primary/12 disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:text-[13px]";
-
   return (
     <Section title={t("layout.mapReference.title")}>
       <div className="space-y-3">
@@ -101,7 +96,7 @@ function MapReferenceSection({
               : "grid gap-2 lg:gap-1.5"
           }
         >
-          <button
+          <InspectorActionButton
             type="button"
             title={
               reference
@@ -113,19 +108,19 @@ function MapReferenceSection({
                 ? t("layout.mapReference.actions.editTitle")
                 : t("layout.mapReference.actions.addTitle")
             }
-            className={actionBtnPrimaryClass}
+            className="h-11"
             onClick={() => setDialogOpen(true)}
           >
-            <MapPinned className="size-4 lg:size-3" />
-            <span>
+            <MapPinned />
+            <span className="truncate">
               {reference
                 ? t("layout.mapReference.actions.edit")
                 : t("layout.mapReference.actions.add")}
             </span>
-          </button>
+          </InspectorActionButton>
           {reference ? (
             <>
-              <button
+              <InspectorActionButton
                 type="button"
                 title={
                   reference.visible === false
@@ -137,32 +132,29 @@ function MapReferenceSection({
                     ? t("layout.mapReference.actions.showTitle")
                     : t("layout.mapReference.actions.hideTitle")
                 }
-                className={actionBtnClass}
+                className="h-11"
                 onClick={() =>
                   setMapReferenceVisibility(reference.visible === false)
                 }
               >
-                {reference.visible === false ? (
-                  <Eye className="size-4 lg:size-3" />
-                ) : (
-                  <EyeOff className="size-4 lg:size-3" />
-                )}
-                <span>
+                {reference.visible === false ? <Eye /> : <EyeOff />}
+                <span className="truncate">
                   {reference.visible === false
                     ? t("layout.mapReference.actions.show")
                     : tCommon("actions.hide")}
                 </span>
-              </button>
-              <button
+              </InspectorActionButton>
+              <InspectorActionButton
                 type="button"
                 title={t("layout.mapReference.actions.removeTitle")}
                 aria-label={t("layout.mapReference.actions.removeTitle")}
-                className={`${actionBtnClass} border-red-500/20 bg-red-500/6 text-red-500 hover:bg-red-500/12`}
+                danger
+                className="h-11"
                 onClick={clearMapReference}
               >
-                <Trash2 className="size-4 lg:size-3" />
-                <span>{tCommon("actions.remove")}</span>
-              </button>
+                <Trash2 />
+                <span className="truncate">{tCommon("actions.remove")}</span>
+              </InspectorActionButton>
             </>
           ) : null}
         </div>
@@ -345,15 +337,14 @@ export function ProjectLayoutInspectorView({
       />
       <div className="space-y-4">
         {onShowNumbers && (
-          <Button
-            variant="outline"
+          <InspectorActionButton
             className="aria-pressed:border-brand-primary/40 aria-pressed:bg-brand-primary/10 w-full justify-between"
             aria-pressed={showNumbers}
             onClick={() => onShowNumbers(!showNumbers)}
           >
             {t("tabs.numbers")}
             {showNumbers ? <Eye /> : <EyeOff />}
-          </Button>
+          </InspectorActionButton>
         )}
         {trackItemShapes.length > 0 ? (
           <ItemOverviewList

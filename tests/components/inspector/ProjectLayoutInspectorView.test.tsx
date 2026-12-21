@@ -80,7 +80,7 @@ describe("ProjectLayoutInspectorView map reference controls", () => {
     ]) {
       const button = screen.getByRole("button", { name: label });
       expect(button.className).toContain("h-11");
-      expect(button.className).toContain("lg:h-8");
+      expect(button.className).toContain("lg:h-9");
     }
   });
 

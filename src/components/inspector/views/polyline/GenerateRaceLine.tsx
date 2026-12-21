@@ -1,7 +1,7 @@
 import { useTranslations } from "use-intl";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
 import { isNumberedObstacle } from "@/lib/track/obstacleNumbering";
 import type {
   Shape,
@@ -92,16 +92,15 @@ export function GenerateRaceLine({
   if (!shapes.some(isNumberedObstacle)) return null;
 
   return (
-    <Button
+    <InspectorActionButton
       type="button"
       className="w-full"
-      variant="outline"
       onClick={handleGenerateRaceLine}
     >
       <Sparkles />
       {hasGeneratedRaceLine
         ? t("routeNumbering.generate.regenerateButton")
         : t("routeNumbering.generate.button")}
-    </Button>
+    </InspectorActionButton>
   );
 }

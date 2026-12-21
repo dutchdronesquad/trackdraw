@@ -1,3 +1,4 @@
+import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
 import { StartLineAction } from "./polyline/StartSection";
 import { AppearanceSection } from "@/components/inspector/sections/AppearanceSection";
 import { CatalogTypeSection } from "@/components/inspector/catalog/CatalogTypeSection";
@@ -24,12 +25,7 @@ import {
 } from "@/components/inspector/sections/TowerSection";
 import { Input } from "@/components/ui/input";
 import { buildCatalogTypePatch } from "@/lib/editor/catalog-type-patch";
-import {
-  getSingleInspectorViewModel,
-  inspectorActionBtnClass,
-  inspectorActionBtnDangerClass,
-  inspectorActionBtnPrimaryClass,
-} from "@/lib/inspector/single/view-model";
+import { getSingleInspectorViewModel } from "@/lib/inspector/single/view-model";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import {
   getCatalogEntriesByKind,
@@ -158,8 +154,6 @@ export function SingleInspectorView({
   const { startBatch, finishBatch } = useInspectorInputBatch();
   const { unitSystem } = useMeasurementUnitSystem();
   const unitLabel = unitSystem === "imperial" ? "ft" : "m";
-  const actionBtnClass = inspectorActionBtnClass;
-  const actionBtnPrimaryClass = inspectorActionBtnPrimaryClass;
   const {
     anchorPosition,
     defaultColor,
@@ -223,7 +217,7 @@ export function SingleInspectorView({
     <div className="space-y-2.5">
       {!mobileInline || shape.kind === "polyline" ? (
         <div className="grid grid-cols-3 gap-1.5">
-          <button
+          <InspectorActionButton
             type="button"
             onClick={() => setShapesLocked([shape.id], !shape.locked)}
             title={
@@ -232,29 +226,23 @@ export function SingleInspectorView({
             aria-label={
               shape.locked ? tCommon("actions.unlock") : tCommon("actions.lock")
             }
-            className={`${actionBtnClass} min-w-0`}
           >
-            {shape.locked ? (
-              <Lock className="size-3 shrink-0 text-amber-400" />
-            ) : (
-              <LockOpen className="size-3 shrink-0" />
-            )}
+            {shape.locked ? <Lock className="text-amber-400" /> : <LockOpen />}
             <span className="truncate">
               {shape.locked ? t("actions.unlockShort") : t("actions.lockShort")}
             </span>
-          </button>
-          <button
+          </InspectorActionButton>
+          <InspectorActionButton
             type="button"
             onClick={() => duplicateShapes([shape.id])}
             title={tCommon("actions.duplicate")}
             aria-label={tCommon("actions.duplicate")}
             disabled={shape.locked}
-            className={`${actionBtnClass} min-w-0`}
           >
-            <Copy className="size-3 shrink-0" />
+            <Copy />
             <span className="truncate">{t("actions.duplicateShort")}</span>
-          </button>
-          <button
+          </InspectorActionButton>
+          <InspectorActionButton
             type="button"
             onClick={() => {
               removeShapes([shape.id]);
@@ -263,40 +251,38 @@ export function SingleInspectorView({
             title={tCommon("actions.delete")}
             aria-label={tCommon("actions.delete")}
             disabled={shape.locked}
-            className={`${inspectorActionBtnDangerClass} min-w-0`}
+            danger
           >
-            <Trash2 className="size-3 shrink-0" />
+            <Trash2 />
             <span className="truncate">{t("actions.deleteShort")}</span>
-          </button>
+          </InspectorActionButton>
         </div>
       ) : null}
       {showPathActions ? (
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid auto-cols-fr grid-flow-col gap-1.5">
           {onResumeSelectedPath ? (
-            <button
+            <InspectorActionButton
               type="button"
               onClick={() => onResumeSelectedPath(shape.id)}
               title={t("actions.continueEditing")}
               aria-label={t("actions.continueEditing")}
               disabled={shape.locked}
-              className={`${actionBtnPrimaryClass} w-full min-w-0`}
             >
-              <PencilLine className="size-3 shrink-0" />
+              <PencilLine />
               <span className="truncate">{t("actions.continueEditing")}</span>
-            </button>
+            </InspectorActionButton>
           ) : null}
           {!shape.closed && shape.points.length >= 3 ? (
-            <button
+            <InspectorActionButton
               type="button"
               onClick={() => closePolyline(shape.id)}
               title={t("actions.connectEnds")}
               aria-label={t("actions.connectEnds")}
               disabled={shape.locked}
-              className={`${actionBtnClass} w-full min-w-0`}
             >
-              <Link2 className="size-3 shrink-0" />
+              <Link2 />
               <span className="truncate">{t("actions.connectEnds")}</span>
-            </button>
+            </InspectorActionButton>
           ) : null}
         </div>
       ) : null}

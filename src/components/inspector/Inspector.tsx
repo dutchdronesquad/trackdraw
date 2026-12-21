@@ -1,7 +1,7 @@
 import { getShapeGroupId } from "@/lib/track/shape-groups";
 import type { PolylineShape } from "@/lib/types";
 import { ArrowLeft, PencilLine, Route } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
 import { InspectorScrollBody, InspectorPosition } from "./views/layout";
 import { GenerateRaceLine } from "./views/polyline/GenerateRaceLine";
 import type { ItemFilters } from "./views/list-panel";
@@ -299,9 +299,8 @@ function InspectorContent({
     panel === "race" &&
     !inContext &&
     lines.map((line, i) => (
-      <Button
+      <InspectorActionButton
         key={line.id}
-        variant="outline"
         className="aria-pressed:border-brand-primary/40 aria-pressed:bg-brand-primary/10 w-full justify-start"
         onClick={() => selectFromInspector([line.id])}
         aria-pressed={selectedLine?.id === line.id}
@@ -310,7 +309,7 @@ function InspectorContent({
         <span className="truncate">
           {line.name?.trim() || t("polyline.sectionTitle") + " " + (i + 1)}
         </span>
-      </Button>
+      </InspectorActionButton>
     ));
   let selectionView: ReactNode = null;
   if (count > 1) {
@@ -387,9 +386,8 @@ function InspectorContent({
       <div className="border-border/60 bg-card/96 px-4 py-3 lg:px-3 lg:py-2.5">
         <div className="border-border/60 flex items-center justify-between gap-2 border-b">
           {inContext ? (
-            <Button
-              variant="ghost"
-              className="min-w-0 justify-start px-1"
+            <InspectorActionButton
+              className="mb-2 justify-start"
               onClick={back}
             >
               <ArrowLeft />
@@ -398,7 +396,7 @@ function InspectorContent({
                   tab: tabItems.find((item) => item.id === panel)!.label,
                 })}
               </span>
-            </Button>
+            </InspectorActionButton>
           ) : (
             <div
               role="tablist"
@@ -493,10 +491,13 @@ function InspectorContent({
                   <>
                     {linePicker}
                     {onDrawLine && (
-                      <Button className="w-full" onClick={onDrawLine}>
+                      <InspectorActionButton
+                        className="w-full"
+                        onClick={onDrawLine}
+                      >
                         <PencilLine />
                         {t("tabs.draw")}
-                      </Button>
+                      </InspectorActionButton>
                     )}
                     {generate}
                   </>
@@ -539,9 +540,8 @@ const LinkedWaypoints = memo(function LinkedWaypoints({
     line.points.forEach((point, idx) => {
       if (point.passage?.obstacleId !== obstacleId) return;
       links.push(
-        <Button
+        <InspectorActionButton
           key={line.id + ":" + idx}
-          variant="outline"
           className="w-full justify-start"
           onClick={() => {
             selectLine([line.id]);
@@ -552,7 +552,7 @@ const LinkedWaypoints = memo(function LinkedWaypoints({
           <span className="truncate">
             {name} · {t("waypoint")} {idx + 1}
           </span>
-        </Button>
+        </InspectorActionButton>
       );
     });
   });

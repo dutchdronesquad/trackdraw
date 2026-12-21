@@ -5,7 +5,7 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useEditor } from "@/store/editor";
-import { Button } from "@/components/ui/button";
+import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
 import { MeasurementNum } from "@/components/inspector/shared";
 import {
   getInsertedWaypointMidpoint,
@@ -113,8 +113,7 @@ export function RouteInspector({
         />
         {count > 0 && (
           <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2">
-            <Button
-              variant="outline"
+            <InspectorActionButton
               size="icon"
               aria-label={t("previousWaypoint")}
               title={t("previousWaypoint")}
@@ -122,7 +121,7 @@ export function RouteInspector({
               onClick={() => step(-1)}
             >
               <ChevronLeft />
-            </Button>
+            </InspectorActionButton>
             <div
               className="min-w-0 text-center text-xs"
               aria-live="polite"
@@ -150,8 +149,7 @@ export function RouteInspector({
               )}
               {point && shape.locked && <div>{measure(point.z ?? 0)}</div>}
             </div>
-            <Button
-              variant="outline"
+            <InspectorActionButton
               size="icon"
               aria-label={t("nextWaypoint")}
               title={t("nextWaypoint")}
@@ -159,7 +157,7 @@ export function RouteInspector({
               onClick={() => step(1)}
             >
               <ChevronRight />
-            </Button>
+            </InspectorActionButton>
           </div>
         )}
         {point && !shape.locked && (
@@ -175,8 +173,7 @@ export function RouteInspector({
                 onChange={(z) => updatePolylinePoint(shape.id, idx, { z })}
               />
             </div>
-            <Button
-              variant="ghost"
+            <InspectorActionButton
               size="icon"
               title={t("insertPointAfter")}
               aria-label={t("insertPointAfter")}
@@ -197,11 +194,10 @@ export function RouteInspector({
               }}
             >
               <Plus />
-            </Button>
-            <Button
-              variant="ghost"
+            </InspectorActionButton>
+            <InspectorActionButton
               size="icon"
-              className="hover:bg-destructive/10 hover:text-destructive"
+              danger
               disabled={profile.count <= 2}
               title={t("removePoint")}
               aria-label={t("removePoint")}
@@ -211,7 +207,7 @@ export function RouteInspector({
               }}
             >
               <Trash2 />
-            </Button>
+            </InspectorActionButton>
           </div>
         )}
       </div>
