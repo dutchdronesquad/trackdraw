@@ -1,5 +1,4 @@
-import { createOutdoorPlanningGrid } from "@/lib/track/outdoor-planning-grid";
-import { Component, useLayoutEffect, type ReactNode } from "react";
+import { Component, useRef, useLayoutEffect, type ReactNode } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   outdoorGroundExtent,
@@ -31,6 +30,7 @@ function Surroundings({
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
   const host = useThree((state) => state.gl);
+  const current = useRef<ReturnType<typeof attachScenery> | null>(null);
   // Only allocate after commit. Strict Mode and aborted renders must not retain resources.
   useLayoutEffect(() => {
     const scenery = attachScenery(
@@ -39,8 +39,10 @@ function Surroundings({
       quality,
       hall
     );
+    current.current = scenery;
     invalidate();
     return () => {
+      current.current = null;
       scenery.dispose();
       Object.assign(host.shadowMap, { needsUpdate: true });
       invalidate();
@@ -49,17 +51,20 @@ function Surroundings({
 
   // Toggle the grid without rebuilding scenery or its GPU resources.
   useLayoutEffect(() => {
-    if (!showGrid) return;
-    const grid = createOutdoorPlanningGrid(width, height, gridStep);
-    scene.add(grid);
+    current.current?.setGrid(showGrid, gridStep);
     invalidate();
-    return () => {
-      grid.removeFromParent();
-      grid.geometry.dispose();
-      grid.material.dispose();
-      invalidate();
-    };
-  }, [width, height, gridStep, showGrid, scene, invalidate]);
+  }, [
+    hall,
+    ceilingHeight,
+    width,
+    height,
+    quality,
+    scene,
+    host,
+    invalidate,
+    showGrid,
+    gridStep,
+  ]);
 
   const extent = outdoorGroundExtent(width, height);
   return onGroundClick ? (

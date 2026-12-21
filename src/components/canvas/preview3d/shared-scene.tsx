@@ -1,3 +1,9 @@
+import {
+  gridBorder,
+  gridSurround,
+  gridTerrainSize,
+  GRID_SKY_FRAGMENT,
+} from "@/lib/track/design-grid";
 import { Grid, useTexture } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -135,7 +141,7 @@ export function TrackSurface3D({
   const cx = width / 2;
   const cz = height / 2;
   const longest = Math.max(width, height);
-  const terrainSize = Math.max(longest * 3, longest + 80);
+  const terrainSize = gridTerrainSize(longest);
   const borderWidth = 0.45;
   const borderHeight = 0.08;
   const borderOuterWidth = width + borderWidth * 2;
@@ -162,6 +168,15 @@ export function TrackSurface3D({
         })
       ),
     [borderOuterHeight, borderOuterWidth, terrainSize]
+  );
+  const surround = useMemo(
+    () => gridSurround(width, height, theme.terrainColor, theme.skyHorizon),
+    [width, height, theme]
+  );
+  const borderStyle = useMemo(
+    () =>
+      gridBorder(width, height, gridStep, theme.groundBorder, theme.gridAccent),
+    [width, height, gridStep, theme]
   );
   const borderGeometry = useMemo(
     () =>
@@ -194,7 +209,7 @@ export function TrackSurface3D({
           rotation={[-Math.PI / 2, 0, 0]}
           onClick={onGroundClick}
         >
-          <meshBasicMaterial color={theme.terrainColor} />
+          <shaderMaterial {...surround} />
         </mesh>
       )}
 
@@ -205,11 +220,7 @@ export function TrackSurface3D({
         receiveShadow
         onClick={onGroundClick}
       >
-        <meshStandardMaterial
-          color={theme.groundBorder}
-          roughness={0.98}
-          metalness={0}
-        />
+        <shaderMaterial {...borderStyle} />
       </mesh>
 
       <mesh
@@ -448,17 +459,6 @@ const SKY_VERT = `
   }
 `;
 
-const SKY_FRAG = `
-  uniform vec3 topColor;
-  uniform vec3 horizonColor;
-  varying vec3 vWorldPos;
-  void main() {
-    float h = normalize(vWorldPos).y;
-    float t = pow(max(0.0, h), 0.6);
-    gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
-  }
-`;
-
 export function GradientSky({
   topColor,
   horizonColor,
@@ -487,7 +487,7 @@ export function GradientSky({
       <shaderMaterial
         uniforms={uniforms}
         vertexShader={SKY_VERT}
-        fragmentShader={SKY_FRAG}
+        fragmentShader={GRID_SKY_FRAGMENT}
         side={THREE.BackSide}
         depthWrite={false}
       />

@@ -22,17 +22,24 @@ export function attachScenery(
   showGrid = false
 ) {
   const indoor = hall ? createSportsHall(field, quality) : null;
-  const environment =
-    indoor ?? createOutdoorPresentation(field, quality, showGrid);
-  const grid =
-    indoor && showGrid
-      ? createOutdoorPlanningGrid(
-          field.width,
-          field.height,
-          field.gridStep ?? 1
-        )
-      : null;
-  if (grid) scene.add(grid);
+  const environment = indoor ?? createOutdoorPresentation(field, quality);
+  let grid: ReturnType<typeof createOutdoorPlanningGrid> | undefined;
+  function removeGrid() {
+    if (!grid) return;
+    grid.removeFromParent();
+    grid.geometry.dispose();
+    grid.material.dispose();
+    grid = undefined;
+  }
+  function setGrid(visible: boolean, step = 1) {
+    removeGrid();
+    indoor?.setCourtMarkings(!visible);
+    if (visible) {
+      grid = createOutdoorPlanningGrid(field.width, field.height, step);
+      scene.add(grid);
+    }
+  }
+  setGrid(showGrid, field.gridStep);
   const previousFog = scene.fog;
   const before = scene.onBeforeRender;
   const background = scene.background;
@@ -49,17 +56,14 @@ export function attachScenery(
   scene.add(environment.group);
   return {
     fog: environment.fog,
+    setGrid,
     dispose() {
       if (scene.fog === environment.fog) scene.fog = previousFog;
       if (indoor) {
         scene.onBeforeRender = before;
         scene.background = background;
       }
-      if (grid) {
-        grid.removeFromParent();
-        grid.geometry.dispose();
-        grid.material.dispose();
-      }
+      removeGrid();
       environment.dispose();
     },
   };

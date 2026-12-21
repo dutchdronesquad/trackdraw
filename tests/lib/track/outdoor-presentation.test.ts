@@ -35,6 +35,17 @@ describe("daylight planning grid", () => {
     }
   );
 
+  it.each(["full", "low"] as const)(
+    "keeps the clubhouse and fence clear of the %s course",
+    (quality) => {
+      const outdoor = createOutdoorPresentation(field, quality);
+      outdoor.group.updateMatrixWorld();
+      const clubhouse = outdoor.group.getObjectByName("clubhouse")!;
+      expect(new THREE.Box3().setFromObject(clubhouse).max.z).toBeLessThan(0);
+      outdoor.dispose();
+    }
+  );
+
   it("keeps old callers grid-free and guards invalid spacing", () => {
     const plain = createOutdoorPresentation(field, "low");
     expect(

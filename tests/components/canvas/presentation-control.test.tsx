@@ -24,7 +24,6 @@ describe("3D environment controls", () => {
     async (variant) => {
       render(<PreviewEnvironmentSwitch variant={variant} />);
       fireEvent.click(screen.getByRole("button", { name: "Sports hall" }));
-      expect(screen.getByText(/roof is illustrative/)).toBeTruthy();
       const grid = screen.getByRole(variant === "menu" ? "switch" : "button", {
         name: "Planning grid",
       });

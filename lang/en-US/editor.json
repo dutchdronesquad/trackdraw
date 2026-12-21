@@ -140,7 +140,6 @@
     "environmentGrid": "Grid",
     "environmentDaylight": "Daylight",
     "environmentSportsHall": "Sports hall",
-    "decorativeRoof": "No ceiling height set. The roof is illustrative.",
     "environmentPlanningGrid": "Planning grid"
   },
   "statusBar": {

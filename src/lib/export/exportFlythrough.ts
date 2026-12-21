@@ -1,3 +1,10 @@
+import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
+import {
+  gridBorder,
+  gridSurround,
+  gridTerrainSize,
+  GRID_SKY_FRAGMENT,
+} from "@/lib/track/design-grid";
 import { attachScenery, type SceneryOptions } from "@/lib/track/scenery";
 import { getLeadIn } from "@/lib/track/lead-in";
 import { createLeadIn3D } from "@/lib/track/lead-in-3d";
@@ -31,43 +38,15 @@ const TRACK_BORDER_WIDTH = 0.45;
 const TRACK_BORDER_HEIGHT = 0.08;
 
 const THEME = {
-  dark: {
-    bg: "#0b1018",
-    skyTop: "#182848",
-    skyHorizon: "#2e4870",
-    ambientIntensity: 0.7,
-    dirIntensity: 1.4,
-    terrainColor: "#080e15",
-    groundColor: "#142234",
-    groundChecker: "#192b40",
-    groundBorder: "#2b435a",
-    gridCell: 0x425a70,
-    gridSection: 0x6f8498,
-    gridCellThickness: 0.45,
-    gridSectionThickness: 0.8,
-  },
-  light: {
-    bg: "#e4f0fa",
-    skyTop: "#68a8de",
-    skyHorizon: "#e4f0fa",
-    ambientIntensity: 1.2,
-    dirIntensity: 1.8,
-    terrainColor: "#b7c4cf",
-    groundColor: "#d0d8e4",
-    groundChecker: "#c2ccd7",
-    groundBorder: "#8da3b8",
-    gridCell: 0x7890a6,
-    gridSection: 0x526f8b,
-    gridCellThickness: 0.75,
-    gridSectionThickness: 1.0,
-  },
-} as const;
+  dark: { ...SCENE_3D_THEME.dark, ambientIntensity: 0.7, dirIntensity: 1.4 },
+  light: { ...SCENE_3D_THEME.light, ambientIntensity: 1.2, dirIntensity: 1.8 },
+};
 
 const GRID_VERT = `
-  out vec2 vWorldXZ;
+  out vec2 vGridPosition;
   void main() {
     vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-    vWorldXZ = worldPosition.xz;
+    vGridPosition = position.xy;
     gl_Position = projectionMatrix * viewMatrix * worldPosition;
   }
 `;
@@ -78,7 +57,7 @@ const GRID_FRAG = `
   uniform float sectionSize;
   uniform float cellThickness;
   uniform float sectionThickness;
-  in vec2 vWorldXZ;
+  in vec2 vGridPosition;
   out vec4 gridColor;
 
   float gridLine(vec2 position, float size, float thickness) {
@@ -94,8 +73,8 @@ const GRID_FRAG = `
   }
 
   void main() {
-    float minor = gridLine(vWorldXZ, cellSize, cellThickness);
-    float major = gridLine(vWorldXZ, sectionSize, sectionThickness);
+    float minor = gridLine(vGridPosition, cellSize, cellThickness);
+    float major = gridLine(vGridPosition, sectionSize, sectionThickness);
     float alpha = max(minor * 0.72, major * 0.96);
     if (alpha < 0.01) discard;
     gridColor = vec4(mix(cellColor, sectionColor, major), alpha);
@@ -107,16 +86,6 @@ const SKY_VERT = `
   void main() {
     vWorldPos = position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const SKY_FRAG = `
-  uniform vec3 topColor;
-  uniform vec3 horizonColor;
-  varying vec3 vWorldPos;
-  void main() {
-    float h = normalize(vWorldPos).y;
-    float t = pow(max(0.0, h), 0.6);
-    gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
   }
 `;
 
@@ -181,6 +150,7 @@ function createFlythroughCheckerTexture({
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   const textureSizeMeters = gridStep * 10;
   texture.repeat.set(width / textureSizeMeters, height / textureSizeMeters);
+  texture.offset.set(-texture.repeat.x / 2, -texture.repeat.y / 2);
   texture.needsUpdate = true;
   return texture;
 }
@@ -221,7 +191,7 @@ export function createFlythroughSurface(
   const cx = width / 2;
   const cz = height / 2;
   const longest = Math.max(width, height);
-  const terrainSize = Math.max(longest * 3, longest + 80);
+  const terrainSize = gridTerrainSize(longest);
   const gridStep = resolveFlythroughGridStep(field);
   const sectionSize = gridStep * 5;
   const theme = THEME[themeName];
@@ -239,7 +209,9 @@ export function createFlythroughSurface(
         outerWidth: terrainSize,
       })
     ),
-    new THREE.MeshBasicMaterial({ color: theme.terrainColor })
+    new THREE.ShaderMaterial(
+      gridSurround(width, height, theme.terrainColor, theme.skyHorizon)
+    )
   );
   terrain.name = "flythrough-terrain";
   terrain.rotation.x = -Math.PI / 2;
@@ -256,11 +228,9 @@ export function createFlythroughSurface(
       }),
       { bevelEnabled: false, depth: TRACK_BORDER_HEIGHT, steps: 1 }
     ),
-    new THREE.MeshStandardMaterial({
-      color: theme.groundBorder,
-      roughness: 0.98,
-      metalness: 0,
-    })
+    new THREE.ShaderMaterial(
+      gridBorder(width, height, gridStep, theme.groundBorder, theme.gridAccent)
+    )
   );
   border.name = "flythrough-track-border";
   border.position.set(cx, -TRACK_BORDER_HEIGHT - 0.01, cz);
@@ -450,7 +420,7 @@ export function exportFlythrough(
           horizonColor: { value: new THREE.Color(t.skyHorizon) },
         },
         vertexShader: SKY_VERT,
-        fragmentShader: SKY_FRAG,
+        fragmentShader: GRID_SKY_FRAGMENT,
         side: THREE.BackSide,
         depthWrite: false,
         depthTest: false,

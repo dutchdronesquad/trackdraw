@@ -1,4 +1,3 @@
-import { useEditor } from "@/store/editor";
 import { Switch } from "@/components/ui/switch";
 import {
   segmentButton,
@@ -55,9 +54,6 @@ export function PreviewEnvironmentSwitch({
   const setShowGrid = usePresentationStore((state) =>
     state.mode === "hall" ? state.setHallGrid : state.setOutdoorGrid
   );
-  const ceilingHeight = useEditor(
-    (state) => state.track.design.field.ceilingHeight
-  );
   const overlay = variant === "overlay";
   return (
     <div className="space-y-2">
@@ -92,9 +88,6 @@ export function PreviewEnvironmentSwitch({
           );
         })}
       </div>
-      {mode === "hall" && ceilingHeight === undefined && (
-        <p className="text-xs opacity-80">{t("decorativeRoof")}</p>
-      )}
       {mode !== "design" &&
         (variant === "menu" ? (
           <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">

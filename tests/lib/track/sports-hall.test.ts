@@ -8,11 +8,12 @@ import { attachScenery } from "@/lib/track/scenery";
 afterEach(() => vi.restoreAllMocks());
 
 function mockFloor() {
+  const strokes = vi.fn();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     scale: vi.fn(),
     fillRect: vi.fn(),
     translate: vi.fn(),
-    strokeRect: vi.fn(),
+    strokeRect: strokes,
     createRadialGradient: () => ({ addColorStop: vi.fn() }),
     save: vi.fn(),
     beginPath: vi.fn(),
@@ -23,6 +24,7 @@ function mockFloor() {
     rotate: vi.fn(),
     restore: vi.fn(),
   } as unknown as CanvasRenderingContext2D);
+  return strokes;
 }
 
 describe("Sports hall", () => {
@@ -68,6 +70,32 @@ describe("Sports hall", () => {
       expect(
         structures.every((o) => o.visible && o.material.opacity === 1)
       ).toBe(true);
+      hall.dispose();
+    }
+  );
+
+  it.each(["full", "low"] as const)(
+    "replaces the court markings with the planning grid and restores them on %s",
+    (quality) => {
+      const strokes = mockFloor();
+      const scene = new THREE.Scene();
+      const hall = attachScenery(
+        scene,
+        { width: 60, height: 40 },
+        quality,
+        true
+      );
+      const roof = scene.getObjectByName("Trusses");
+      const count = strokes.mock.calls.length;
+      expect(count).toBeGreaterThan(0);
+      strokes.mockClear();
+      hall.setGrid(true, 0.5);
+      expect(scene.getObjectByName("outdoor-planning-grid")).toBeTruthy();
+      expect(strokes).not.toHaveBeenCalled();
+      hall.setGrid(false);
+      expect(strokes).toHaveBeenCalledTimes(count);
+      expect(scene.getObjectByName("outdoor-planning-grid")).toBeUndefined();
+      expect(scene.getObjectByName("Trusses")).toBe(roof);
       hall.dispose();
     }
   );

@@ -238,14 +238,15 @@ function roof(
   return build();
 }
 
-function court(
+function paintCourt(
+  canvas: HTMLCanvasElement,
+  markings: boolean,
   width: number,
   depth: number,
   full: boolean,
   columns: number,
   rows: number
 ) {
-  const canvas = document.createElement("canvas");
   const size = full ? 2048 : 768;
   const scale = size / Math.max(width, depth);
   canvas.width = Math.max(1, Math.round(width * scale));
@@ -278,6 +279,7 @@ function court(
       x += size;
     }
   }
+  if (!markings) return;
   ctx.translate(width / 2, depth / 2);
   const w = width - 4,
     d = depth - 10;
@@ -317,10 +319,6 @@ function court(
     ctx.strokeRect(-lane * 0.25, -breadth * 0.09, lane * 0.5, breadth * 0.18);
     ctx.restore();
   }
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = full ? 4 : 1;
-  return map;
 }
 
 // Render a softened fixed-size reflection only while the camera is inside.
@@ -375,7 +373,18 @@ export function createSportsHall(
     group.add(mesh);
     return mesh;
   });
-  const map = court(w, d, full, columns, rows);
+  const canvas = document.createElement("canvas");
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = full ? 4 : 1;
+  let marked: boolean | undefined;
+  function setCourtMarkings(visible: boolean) {
+    if (marked === visible) return;
+    paintCourt(canvas, visible, w, d, full, columns, rows);
+    map.needsUpdate = true;
+    marked = visible;
+  }
+  setCourtMarkings(true);
   const material = new THREE.MeshLambertMaterial({ map });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material);
   floor.rotation.x = -Math.PI / 2;
@@ -419,6 +428,7 @@ export function createSportsHall(
   return {
     group,
     fog: new THREE.Fog(0x101c2c, span * 2 + 30, span * 3 + 80),
+    setCourtMarkings,
     updateCamera({ x, y, z }: THREE.Vector3) {
       fade(top, Math.min(h - y, x + 1, width + 1 - x, z + 1, height + 1 - z));
 
