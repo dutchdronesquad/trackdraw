@@ -11,7 +11,6 @@ import { PreviewEnvironmentSwitch } from "@/components/canvas/preview3d/presenta
 import { GroundMarkerSettings } from "@/components/canvas/preview3d/ground-marker-controls";
 import ViewModeSwitch, { type SplitViewOption } from "./ViewModeSwitch";
 import type { EditorView } from "@/lib/editor/view";
-import { cn } from "@/lib/utils";
 
 export const CanvasViewControl = memo(function CanvasViewControl({
   tab,
@@ -31,18 +30,13 @@ export const CanvasViewControl = memo(function CanvasViewControl({
     "editor.mobilePanels.viewControls.controls.obstacleNumbers"
   );
   return (
-    <div
-      className={cn(
-        "border-border bg-card absolute top-3 left-3 z-30 flex h-9 items-center gap-1 rounded-lg border px-1 shadow-sm select-none motion-safe:transition-transform motion-safe:duration-[240ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
-        (tab === "2d" || splitView.active) && "translate-x-5 translate-y-5"
-      )}
-    >
+    <div className="border-border bg-card absolute top-8 left-8 z-30 flex h-9 items-center gap-1 rounded-lg border px-1 shadow-sm select-none">
       <ViewModeSwitch
         value={tab}
         onValueChange={onTabChange}
         splitView={splitView}
         size="desktop"
-        className="hidden h-7 bg-transparent p-0 lg:flex"
+        className="hidden h-7 p-0 lg:flex"
       />
       <div className="bg-border hidden h-4 w-px lg:block" />
       <Popover>

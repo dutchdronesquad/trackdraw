@@ -81,7 +81,7 @@ export default function ViewModeSwitch({
             : "h-7 w-[6.25rem] text-[11px]",
         splitView &&
           size === "desktop" &&
-          "bg-muted border-transparent shadow-none",
+          "bg-muted/75 border-transparent shadow-none",
         splitView && "w-auto grid-cols-[3rem_3rem_auto]",
         outerRadiusClassName,
         className
@@ -91,10 +91,10 @@ export default function ViewModeSwitch({
         <span
           aria-hidden="true"
           className={cn(
-            "bg-background pointer-events-none absolute inset-y-0 left-0 w-12 rounded-sm shadow-xs motion-safe:transition-[translate,width] motion-safe:duration-[220ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "bg-background ring-foreground/10 pointer-events-none absolute inset-y-px left-0 w-12 rounded-md shadow-sm ring-1 ring-inset motion-safe:transition-[translate,width] motion-safe:duration-[250ms] motion-safe:ease-[cubic-bezier(0.2,0.85,0.2,1)]",
             splitView.active
-              ? "w-[calc(100%-6rem)] translate-x-24 max-[1199px]:w-[calc(100%-3.5rem)] max-[1199px]:translate-x-14"
-              : value === "3d" && "translate-x-12 max-[1199px]:translate-x-7"
+              ? "w-[calc(100%-6rem)] translate-x-24"
+              : value === "3d" && "translate-x-12"
           )}
         />
       )}
@@ -155,6 +155,7 @@ export default function ViewModeSwitch({
                 size !== "desktop" &&
                 "border-brand-primary/60 bg-brand-primary/38 border",
               splitView &&
+                optionValue === "split" &&
                 !active &&
                 "max-[1199px]:flex max-[1199px]:w-7 max-[1199px]:px-0",
               unavailable && "cursor-default opacity-50",
@@ -163,7 +164,18 @@ export default function ViewModeSwitch({
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <span className="flex size-3.5 items-center justify-center">
+            <span
+              className={cn(
+                "flex size-3.5 items-center justify-center",
+                splitView &&
+                  optionValue !== "split" &&
+                  "motion-safe:transition-transform motion-safe:duration-200",
+                splitView &&
+                  optionValue !== "split" &&
+                  !active &&
+                  "max-[1199px]:translate-x-[0.625rem]"
+              )}
+            >
               <Icon
                 strokeWidth={2.1}
                 className={cn("size-3.5", active ? "opacity-95" : "opacity-65")}
@@ -172,7 +184,13 @@ export default function ViewModeSwitch({
             <span
               className={cn(
                 "block text-center tabular-nums",
-                splitView && !active && "max-[1199px]:hidden"
+                splitView &&
+                  "motion-safe:transition-opacity motion-safe:duration-150",
+                splitView &&
+                  !active &&
+                  (optionValue === "split"
+                    ? "max-[1199px]:hidden"
+                    : "max-[1199px]:opacity-0")
               )}
             >
               {isDrawer ? option.drawerLabel : option.label}
