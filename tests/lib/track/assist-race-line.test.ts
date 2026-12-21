@@ -57,11 +57,20 @@ it("flies through a horizontal opening in either direction and reverses the lap"
     false,
     [dive]
   );
+  const descending = assistRaceLine(
+    [
+      { ...a, z: 5 },
+      { ...b, z: 1 },
+    ],
+    false,
+    [dive]
+  );
+  expect(descending[1].passage?.reverse).toBe(true);
   expect(down[1].passage?.reverse).toBe(true);
   expect(up[1].passage?.reverse).toBe(false);
-  for (const points of [down, up, reverseFlow(down)]) {
+  for (const points of [down, descending, up, reverseFlow(down)]) {
     const [before, after] = smoothPolylinePointSegments(points);
-    const sign = points === down ? -1 : 1;
+    const sign = points[1].passage?.reverse ? -1 : 1;
     const center = points[1].z!;
     expect(center + POLYLINE_3D_HEIGHT_OFFSET).toBeCloseTo(3);
     expect(sign * (before.at(-2)!.z! - center)).toBeLessThan(0);

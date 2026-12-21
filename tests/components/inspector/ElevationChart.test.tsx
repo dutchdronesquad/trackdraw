@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 
-import type React from "react";
 import { IntlProvider } from "use-intl";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,16 +14,6 @@ import {
 
 vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => false,
-}));
-
-vi.mock("@/components/AppTooltip", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  TooltipContent: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
-  TooltipTrigger: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
 }));
 
 function renderElevationChart() {
@@ -165,10 +154,11 @@ describe("ElevationChart", () => {
     vi.useRealTimers();
   });
 
-  it("keeps the compact chart as a scan-only summary", () => {
+  it("only renders the chart after opening the details", () => {
     setupRoute();
     renderElevationChart();
 
+    expect(screen.queryByLabelText("Elevation profile chart")).toBeNull();
     expect(
       screen.queryByRole("button", {
         name: "Select waypoint 1 in elevation profile",

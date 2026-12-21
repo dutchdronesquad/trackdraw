@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -102,8 +103,11 @@ export function LineInsertion3D({
             target.point.y,
           ]}
         >
-          <div className="pointer-events-none grid size-5 place-items-center rounded-full border border-dashed border-white bg-slate-900 text-sm text-white">
-            +
+          <div
+            aria-hidden="true"
+            className="pointer-events-none grid size-5 place-items-center rounded-full border-[1.5px] border-white bg-[#2465f5] text-white shadow-sm"
+          >
+            <Plus size={14} strokeWidth={2.75} />
           </div>
         </Html>
       )}

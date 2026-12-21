@@ -1,21 +1,13 @@
 import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
-import { deriveTurns } from "@/lib/track/turns";
 import { LineInsertion3D } from "./LineInsertion3D";
-import { RaceLinePointMenu, positionPointMenu } from "./RaceLinePointMenu";
-import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
-import type { PolylinePoint } from "@/lib/types";
+import { RaceLinePointMenu } from "./RaceLinePointMenu";
 import { useFpvSettings } from "@/store/fpv-settings";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { FlagMotion } from "@/components/canvas/preview3d/flag-motion";
 
-import {
-  Canvas,
-  useFrame,
-  useStore,
-  type ThreeEvent,
-} from "@react-three/fiber";
+import { Canvas, useStore, type ThreeEvent } from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   Suspense,
@@ -336,45 +328,6 @@ export interface TrackPreview3DProps {
   syncSplitView?: boolean;
 }
 
-function ProjectPointMenu({
-  point,
-  center,
-  element,
-}: {
-  point: PolylinePoint;
-  center?: PolylinePoint;
-  element: React.RefObject<HTMLDivElement | null>;
-}) {
-  const projected = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera, size }) => {
-    const menu = element.current;
-    if (!menu) return;
-    projected
-      .set(point.x, (point.z ?? 0) + POLYLINE_3D_HEIGHT_OFFSET, point.y)
-      .project(camera);
-    const { x, y, z } = projected;
-    const preferLeft =
-      center &&
-      projected
-        .set(center.x, (center.z ?? 0) + POLYLINE_3D_HEIGHT_OFFSET, center.y)
-        .project(camera).x > x;
-    menu.toggleAttribute(
-      "hidden",
-      Math.abs(z) > 1 || Math.abs(x) > 1 || Math.abs(y) > 1
-    );
-    if (!menu.hidden)
-      positionPointMenu(
-        menu,
-        ((x + 1) * size.width) / 2,
-        ((1 - y) * size.height) / 2,
-        size.width,
-        size.height,
-        Boolean(preferLeft)
-      );
-  });
-  return null;
-}
-
 const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
   function TrackPreview3D(
     {
@@ -477,7 +430,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
 
     const selectedPolyline = useEditor(selectSelectedPolyline);
     const vertex = useEditor((state) => state.ui.vertexSelection);
-    const railRef = useRef<HTMLDivElement>(null);
     const editableSelectedPolyline =
       selectedPolyline && !selectedPolyline.locked ? selectedPolyline : null;
     const theme = useTheme();
@@ -655,13 +607,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         ? vertex.idx
         : -1;
     const selectedPoint = displayLine?.points[index];
-    const center = useMemo(
-      () =>
-        displayLine && selectedPoint?.turnRadius
-          ? deriveTurns(displayLine.points, displayLine.closed)[index]?.center
-          : undefined,
-      [index, displayLine, selectedPoint]
-    );
     const startFlyThrough = useCallback(() => {
       setFlyMode(true);
       setPlaying(true);
@@ -760,13 +705,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             ))}
           </FlagMotion>
 
-          {selectedPoint && (
-            <ProjectPointMenu
-              center={center}
-              point={selectedPoint}
-              element={railRef}
-            />
-          )}
           {displayLine && !flyMode && !readOnly ? (
             <PolylineElevationHandles3D
               isMobile={isMobile}
@@ -981,7 +919,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             path={displayLine}
             idx={index}
             mobile={mobileLayout}
-            railRef={railRef}
             previous={
               elevationDrag?.startZ ??
               displayLine.points[index - 1]?.z ??

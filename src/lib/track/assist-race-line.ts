@@ -247,7 +247,7 @@ export function assistRaceLine(
       p = resolvePassage({ ...p, passage: { ...link, level } }, o);
     } else if (o.kind === "divegate" && link.mode === "through") {
       // A flat sketch carries no vertical direction. Start with a dive, then
-      // alternate on a return visit. The point menu can override either visit.
+      // alternate on a return visit.
       const slope = (after.z ?? 0) - (before.z ?? 0);
       const down =
         Math.abs(slope) > 0.001
