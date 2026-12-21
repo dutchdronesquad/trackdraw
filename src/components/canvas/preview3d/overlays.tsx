@@ -42,7 +42,7 @@ import { useTranslations } from "use-intl";
 
 function CanvasHintPill({
   icon,
-  position = "top-3 md:@max-[1340px]/preview:top-15 md:@max-[1340px]/preview:max-w-[calc(100%-8rem)]",
+  position = "top-3 md:@max-[1340px]/preview:top-15 md:w-max md:max-w-[calc(100%-8rem)]",
   onClick,
   children,
 }: {
@@ -74,7 +74,7 @@ function CanvasHintPill({
           {icon}
         </span>
       ) : null}
-      <span>{children}</span>
+      <span className="min-w-0">{children}</span>
     </div>
   );
 }
@@ -529,7 +529,7 @@ export function TrackPreview3DHintOverlays({
 
       {!flyMode && !isMobile && !selectedPolyline && !hasSelectedRotatable ? (
         <CanvasHintPill icon={<Move3D className="size-3" />}>
-          <span className="whitespace-nowrap">{t("orbitHint")}</span>
+          <span className="text-center text-balance">{t("orbitHint")}</span>
         </CanvasHintPill>
       ) : null}
 

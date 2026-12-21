@@ -11,9 +11,11 @@ export const ObstacleNumbersVisible = createContext(false);
 function StartPill({
   point,
   finish = false,
+  pad = false,
 }: {
   point: THREE.Vector3;
   finish?: boolean;
+  pad?: boolean;
 }) {
   const t = useTranslations("shapes");
   const numbered = useContext(ObstacleNumbersVisible);
@@ -43,8 +45,8 @@ function StartPill({
   return (
     <sprite
       renderOrder={3}
-      // Leave space above the gate for its screen-sized obstacle number.
-      center={numbered ? [0.5, 1.4] : [0.5, 0.5]}
+      // Lift the route label above the screen-sized obstacle number.
+      center={numbered && !pad ? [0.5, -1.75] : [0.5, 0.5]}
       position={[point.x, point.y + 0.85, point.z]}
       scale={[finish ? 0.127 : 0.066, 0.02475, 1]}
       raycast={() => null}
@@ -208,6 +210,7 @@ export function RaceLineElevation({
         <>
           <primitive object={entry} />
           <StartPill
+            pad
             point={new THREE.Vector3().fromBufferAttribute(
               entry.geometry.getAttribute("position"),
               0
