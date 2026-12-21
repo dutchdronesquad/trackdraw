@@ -12,6 +12,7 @@ import { useStudioDialog } from "./StudioDialogsProvider";
 import { useEditorDialogs } from "./useEditorDialogs";
 import { useManualProjectSave } from "./useManualProjectSave";
 import { useStarterExperience } from "./useStarterExperience";
+import { TrackCheckProvider } from "./TrackCheck";
 import { EditorWorkspace } from "./EditorWorkspace";
 import { StudioWelcomeDialog } from "./StudioWelcomeDialog";
 import { EditorDialogsHost } from "./EditorDialogsHost";
@@ -244,6 +245,15 @@ export default function EditorShell({
   const [inspectorCollapsed, setInspectorCollapsed] = usePersistentBoolean(
     "trackdraw.inspectorCollapsed"
   );
+  const toggleInspector = useCallback(
+    () => setInspectorCollapsed((v) => !v),
+    [setInspectorCollapsed]
+  );
+  const focusCheck = useCallback(
+    (x: number, y: number) => canvasRef.current?.focusPoint?.(x, y),
+    []
+  );
+
   const [pendingFlyThroughStart, setPendingFlyThroughStart] = useState(false);
   const [mobileFlyModeActive, setMobileFlyModeActive] = useState(false);
 
@@ -683,127 +693,130 @@ export default function EditorShell({
           />
         )}
 
-        {/* ── Main column ────────────────────────────────────── */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          {readOnly ? (
-            <SharedHeader
-              tab={tab}
-              onTabChange={handleTabChange}
-              studioHref={studioHref}
-              showObstacleNumbers={showObstacleNumbers}
-              onToggleObstacleNumbers={() =>
-                setShowObstacleNumbers((current) => !current)
-              }
-              onFeedback={() => {
-                setFeedbackOpen(true);
-              }}
-            />
-          ) : (
-            <Header
-              tab={tab}
-              onTabChange={handleTabChange}
-              splitView={
-                !readOnly
-                  ? {
-                      active: split.active,
-                      available: split.available,
-                      onSelect: openSplitView,
-                    }
-                  : undefined
-              }
-              onShare={managedProject ? undefined : () => setShareOpen(true)}
-              onExport={() => setExportOpen(true)}
-              onImport={managedProject ? undefined : () => setImportOpen(true)}
-              onOpenProjectManager={
-                managedProject ? undefined : () => setProjectManagerOpen(true)
-              }
-              onSaveSnapshot={
-                managedProject?.onSave ?? (() => void handleManualSave())
-              }
-              saveLabel={managedProject?.saveLabel}
-              onOpenShortcuts={
-                isMobile ? undefined : () => setShortcutsOpen(true)
-              }
-              onFeedback={() => setFeedbackOpen(true)}
-              readOnly={false}
-              hideTabsOnMobile
-              inspectorCollapsed={inspectorCollapsed}
-              onToggleInspector={
-                isMobile
-                  ? undefined
-                  : () => setInspectorCollapsed((value) => !value)
-              }
-              collapsed={sidebarCollapsed}
-              onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
-              title={design.title || t("shell.untitledTrack")}
-              editableTitle={design.title}
-              onRenameTitle={(nextTitle) =>
-                useEditor.getState().updateDesignMeta({ title: nextTitle })
-              }
-              studioHref={studioHref}
-              lastSnapshotLabel={lastSnapshotLabel}
-              statusLabel={managedProject ? undefined : headerStatus?.label}
-              statusTone={headerStatus?.tone}
-              onRetrySync={
-                isAccountProject && currentProjectSyncMeta?.status === "failed"
-                  ? () => void handleSyncProject(design.id)
-                  : undefined
-              }
-              showObstacleNumbers={showObstacleNumbers}
-              onToggleObstacleNumbers={() =>
-                setShowObstacleNumbers((current) => !current)
-              }
-              selectionLabel={
-                selection.length > 0
-                  ? t("statusBar.selected", { count: selection.length })
-                  : tab === "3d"
-                    ? t("common.preview3d")
-                    : t("common.canvas2d")
-              }
-            />
-          )}
-
-          {/* ── Workspace (canvas + inspector) ───────────────── */}
-          <EditorWorkspace
-            tab={tab}
-            canvasAreaRef={canvasAreaRef}
-            split={split}
-            inspectorCollapsed={inspectorCollapsed}
-            readOnly={readOnly}
-            isMobile={isMobile}
-            canvasRef={canvasRef}
-            preview3DRef={preview3DRef}
-            hasVisited3D={hasVisited3D}
-            mobileRulersEnabled={mobileRulersEnabled}
-            mobileMultiSelectEnabled={mobileMultiSelectEnabled}
-            showObstacleNumbers={showObstacleNumbers}
-            cursorPos={cursorPos}
-            snapActive={snapActive}
-            onCursorChange={setCursorPos}
-            onSnapChange={setSnapActive}
-            onMobileMultiSelectStart={handleMobileMultiSelectStart}
-            onFlyModeChange={setMobileFlyModeActive}
-            onResumeSelectedPath={handleResumeSelectedPath}
-            onShowNumbers={setShowObstacleNumbers}
-            onDrawLine={() => {
-              if (tab === "3d" && !split.active) handleTabChange("2d");
-              setSelection([]);
-              setActiveTool("polyline");
-            }}
-            overlay={
-              <StudioWelcomeDialog
-                isMobile={isMobile}
-                open={shouldShowStarter}
-                onDismiss={() => setStarterDismissed(true)}
-                onOpenProject={() => {
-                  setStarterDismissed(true);
-                  setProjectManagerOpen(true);
+        <TrackCheckProvider
+          enabled={!isMobile && !readOnly}
+          collapsed={inspectorCollapsed}
+          toggle={toggleInspector}
+          focus={focusCheck}
+        >
+          {/* ── Main column ────────────────────────────────────── */}
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            {readOnly ? (
+              <SharedHeader
+                tab={tab}
+                onTabChange={handleTabChange}
+                studioHref={studioHref}
+                showObstacleNumbers={showObstacleNumbers}
+                onToggleObstacleNumbers={() =>
+                  setShowObstacleNumbers((current) => !current)
+                }
+                onFeedback={() => {
+                  setFeedbackOpen(true);
                 }}
               />
-            }
-          />
-        </div>
+            ) : (
+              <Header
+                tab={tab}
+                onTabChange={handleTabChange}
+                splitView={
+                  !readOnly
+                    ? {
+                        active: split.active,
+                        available: split.available,
+                        onSelect: openSplitView,
+                      }
+                    : undefined
+                }
+                onShare={managedProject ? undefined : () => setShareOpen(true)}
+                onExport={() => setExportOpen(true)}
+                onImport={
+                  managedProject ? undefined : () => setImportOpen(true)
+                }
+                onOpenProjectManager={
+                  managedProject ? undefined : () => setProjectManagerOpen(true)
+                }
+                onSaveSnapshot={
+                  managedProject?.onSave ?? (() => void handleManualSave())
+                }
+                saveLabel={managedProject?.saveLabel}
+                onOpenShortcuts={
+                  isMobile ? undefined : () => setShortcutsOpen(true)
+                }
+                onFeedback={() => setFeedbackOpen(true)}
+                readOnly={false}
+                hideTabsOnMobile
+                collapsed={sidebarCollapsed}
+                onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
+                title={design.title || t("shell.untitledTrack")}
+                editableTitle={design.title}
+                onRenameTitle={(nextTitle) =>
+                  useEditor.getState().updateDesignMeta({ title: nextTitle })
+                }
+                studioHref={studioHref}
+                lastSnapshotLabel={lastSnapshotLabel}
+                statusLabel={managedProject ? undefined : headerStatus?.label}
+                statusTone={headerStatus?.tone}
+                onRetrySync={
+                  isAccountProject &&
+                  currentProjectSyncMeta?.status === "failed"
+                    ? () => void handleSyncProject(design.id)
+                    : undefined
+                }
+                showObstacleNumbers={showObstacleNumbers}
+                onToggleObstacleNumbers={() =>
+                  setShowObstacleNumbers((current) => !current)
+                }
+                selectionLabel={
+                  selection.length > 0
+                    ? t("statusBar.selected", { count: selection.length })
+                    : tab === "3d"
+                      ? t("common.preview3d")
+                      : t("common.canvas2d")
+                }
+              />
+            )}
 
+            {/* ── Workspace (canvas + inspector) ───────────────── */}
+            <EditorWorkspace
+              tab={tab}
+              canvasAreaRef={canvasAreaRef}
+              split={split}
+              inspectorCollapsed={inspectorCollapsed}
+              readOnly={readOnly}
+              isMobile={isMobile}
+              canvasRef={canvasRef}
+              preview3DRef={preview3DRef}
+              hasVisited3D={hasVisited3D}
+              mobileRulersEnabled={mobileRulersEnabled}
+              mobileMultiSelectEnabled={mobileMultiSelectEnabled}
+              showObstacleNumbers={showObstacleNumbers}
+              cursorPos={cursorPos}
+              snapActive={snapActive}
+              onCursorChange={setCursorPos}
+              onSnapChange={setSnapActive}
+              onMobileMultiSelectStart={handleMobileMultiSelectStart}
+              onFlyModeChange={setMobileFlyModeActive}
+              onResumeSelectedPath={handleResumeSelectedPath}
+              onShowNumbers={setShowObstacleNumbers}
+              onDrawLine={() => {
+                if (tab === "3d" && !split.active) handleTabChange("2d");
+                setSelection([]);
+                setActiveTool("polyline");
+              }}
+              overlay={
+                <StudioWelcomeDialog
+                  isMobile={isMobile}
+                  open={shouldShowStarter}
+                  onDismiss={() => setStarterDismissed(true)}
+                  onOpenProject={() => {
+                    setStarterDismissed(true);
+                    setProjectManagerOpen(true);
+                  }}
+                />
+              }
+            />
+          </div>
+        </TrackCheckProvider>
         {isMobile && !readOnly ? (
           <EditorMobilePanels
             activeTool={activeTool}

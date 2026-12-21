@@ -1,3 +1,17 @@
+import { useTrackCheck } from "@/components/editor/TrackCheck";
+import { TrackCheckPanel } from "./TrackCheckPanel";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/AppTooltip";
+import {
+  Folder,
+  LayoutGrid,
+  ShieldCheck,
+  PanelRightOpen,
+  PanelRightClose,
+} from "lucide-react";
 import { getShapeGroupId } from "@/lib/track/shape-groups";
 import type { PolylineShape } from "@/lib/types";
 import { ArrowLeft, PencilLine, Route } from "lucide-react";
@@ -90,13 +104,29 @@ function InspectorNavigation({ collapsed, ...props }: InspectorProps) {
     viewFilter: "all",
   });
   const [positions] = useState(() => new Map<string, number>());
-  if (collapsed) return null;
-  return (
+  const check = useTrackCheck();
+  const t = useTranslations("inspector");
+  const common = useTranslations("common");
+  const panelText = useTranslations("editor.desktopInspectorPanel");
+  const { setSelection } = useSessionActions();
+  const { setActiveTool } = useUiActions();
+  const [visited, setVisited] = useState<string[] | null>(null);
+  const changePanel = useCallback(
+    (panel: InspectorPanel) => setNav((prev) => ({ ...prev, panel })),
+    []
+  );
+  const content = collapsed ? null : check?.open ? (
+    <TrackCheckPanel
+      onVisit={() => setVisited(useEditor.getState().session.selection)}
+    />
+  ) : (
     <InspectorContent
+      returnToCheck={check && visited === selection ? check.show : undefined}
+      integratedCheck={!!check}
       {...props}
       panel={nav.panel}
       lineId={nav.lineId}
-      onPanelChange={(panel) => setNav({ ...nav, panel })}
+      onPanelChange={changePanel}
       filters={filters}
       setFilters={setFilters}
       positions={positions}
@@ -104,9 +134,91 @@ function InspectorNavigation({ collapsed, ...props }: InspectorProps) {
       drawing={drawing}
     />
   );
+  if (!check) return content;
+  const items = [
+    { id: "project", label: common("labels.project"), icon: Folder },
+    { id: "layout", label: t("tabs.layout"), icon: LayoutGrid },
+    { id: "race", label: t("polyline.sectionTitle"), icon: Route },
+    { id: "check", label: t("trackCheck.title"), icon: ShieldCheck },
+  ] as const;
+  const toggleLabel = collapsed
+    ? panelText("expandTooltip")
+    : panelText("collapseTooltip");
+  return (
+    <div className="flex h-full">
+      {!collapsed && <div className="min-w-0 flex-1">{content}</div>}
+      <nav
+        className="border-border flex w-11 shrink-0 flex-col items-center gap-1 border-l py-2"
+        aria-label={t("tabs.ariaLabel")}
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <InspectorActionButton
+              size="icon"
+              className="size-8 [&_svg]:size-4"
+              aria-label={toggleLabel}
+              aria-expanded={!collapsed}
+              aria-controls="desktop-inspector-panel"
+              onClick={check.toggle}
+            >
+              {collapsed ? <PanelRightOpen /> : <PanelRightClose />}
+            </InspectorActionButton>
+          </TooltipTrigger>
+          <TooltipContent side="left">{toggleLabel}</TooltipContent>
+        </Tooltip>
+        {items.map(({ id, label, icon: Icon }) => (
+          <Tooltip key={id}>
+            <TooltipTrigger asChild>
+              <InspectorActionButton
+                id={"inspector-tab-" + id}
+                size="icon"
+                className="aria-pressed:bg-brand-primary/10 aria-pressed:text-brand-primary relative size-8 [&_svg]:size-4"
+                aria-label={label}
+                aria-pressed={
+                  !collapsed && (check.open ? id === "check" : nav.panel === id)
+                }
+                onClick={() => {
+                  if (id === "check") {
+                    check.show(!check.open);
+                    return;
+                  }
+                  if (collapsed) check.toggle();
+                  check.show(false);
+                  setVisited(null);
+                  changePanel(id);
+                  if (id === "race" && !drawing) {
+                    const design = useEditor.getState().track.design;
+                    const target =
+                      (nav.lineId && design.shapeById[nav.lineId]) ||
+                      Object.values(design.shapeById).find(
+                        (s) => s.kind === "polyline"
+                      );
+                    if (target) {
+                      setActiveTool("select");
+                      setSelection([target.id]);
+                      return;
+                    }
+                  }
+                  if (selection.length && !selectedLineId) setSelection([]);
+                }}
+              >
+                <Icon />
+                {id === "check" && check.count > 0 && (
+                  <span className="absolute top-0 right-0 size-2 rounded-full bg-amber-500" />
+                )}
+              </InspectorActionButton>
+            </TooltipTrigger>
+            <TooltipContent side="left">{label}</TooltipContent>
+          </Tooltip>
+        ))}
+      </nav>
+    </div>
+  );
 }
 
-function InspectorContent({
+const InspectorContent = memo(function InspectorContent({
+  returnToCheck,
+  integratedCheck,
   panel,
   lineId,
   onPanelChange,
@@ -121,6 +233,8 @@ function InspectorContent({
   onResumeSelectedPath,
   mobileInline = false,
 }: InspectorProps & {
+  returnToCheck?: (open: boolean) => void;
+  integratedCheck: boolean;
   panel: InspectorPanel;
   lineId?: string;
   onPanelChange: (panel: InspectorPanel) => void;
@@ -250,7 +364,10 @@ function InspectorContent({
   ];
   useLayoutEffect(() => {
     if (!inContext && returning.current) {
-      tabRefs.current[panel]?.focus({ preventScroll: true });
+      (
+        tabRefs.current[panel] ??
+        document.getElementById("inspector-tab-" + panel)
+      )?.focus({ preventScroll: true });
       returning.current = false;
     }
   }, [inContext, panel]);
@@ -383,73 +500,89 @@ function InspectorContent({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-border/60 bg-card/96 px-4 py-3 lg:px-3 lg:py-2.5">
-        <div className="border-border/60 flex items-center justify-between gap-2 border-b">
-          {inContext ? (
-            <InspectorActionButton
-              className="mb-2 justify-start"
-              onClick={back}
-            >
-              <ArrowLeft />
-              <span className="truncate">
-                {t("tabs.back", {
-                  tab: tabItems.find((item) => item.id === panel)!.label,
-                })}
-              </span>
-            </InspectorActionButton>
-          ) : (
-            <div
-              role="tablist"
-              aria-label={t("tabs.ariaLabel")}
-              className="flex min-w-0 flex-1 items-center justify-between gap-1"
-            >
-              {tabItems.map((item) => (
-                <button
-                  key={item.id}
-                  ref={(node) => {
-                    tabRefs.current[item.id] = node;
-                  }}
-                  type="button"
-                  role="tab"
-                  aria-selected={panel === item.id}
-                  aria-controls={
-                    panel === item.id ? `inspector-panel-${item.id}` : undefined
-                  }
-                  id={`inspector-tab-${item.id}`}
-                  tabIndex={panel === item.id ? 0 : -1}
-                  onClick={() => openTab(item.id)}
-                  onKeyDown={(event) => handleTabKeyDown(event, item.id)}
-                  className={cn(
-                    "group focus-visible:ring-ring/40 relative -mb-px min-h-11 rounded-sm px-1 py-2.5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-hidden",
-                    panel === item.id
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground active:text-foreground"
-                  )}
-                >
-                  {panel === item.id ? (
-                    <motion.span
-                      layoutId={activeTabIndicatorLayoutId}
-                      className="bg-foreground absolute inset-x-0 -bottom-px h-0.5 rounded-full"
-                      transition={{
-                        type: "spring",
-                        stiffness: 420,
-                        damping: 34,
-                      }}
-                    />
-                  ) : null}
-                  {item.label}
-                  <span className="group-hover:bg-border pointer-events-none absolute inset-x-0 -bottom-px h-px bg-transparent transition-colors" />
-                </button>
-              ))}
-            </div>
-          )}
+      {(!integratedCheck || panel !== "race" || inContext || returnToCheck) && (
+        <div className="border-border/60 bg-card/96 px-4 py-3 lg:px-3 lg:py-2.5">
+          <div className="border-border/60 flex items-center justify-between gap-2 border-b">
+            {returnToCheck ? (
+              <InspectorActionButton
+                className="mb-2 justify-start"
+                onClick={() => returnToCheck(true)}
+              >
+                <ArrowLeft />
+                {t("tabs.back", { tab: t("trackCheck.title") })}
+              </InspectorActionButton>
+            ) : inContext ? (
+              <InspectorActionButton
+                className="mb-2 justify-start"
+                onClick={back}
+              >
+                <ArrowLeft />
+                <span className="truncate">
+                  {t("tabs.back", {
+                    tab: tabItems.find((item) => item.id === panel)!.label,
+                  })}
+                </span>
+              </InspectorActionButton>
+            ) : integratedCheck ? (
+              <h2 className="flex h-9 items-center pb-2 text-sm font-semibold">
+                {tabItems.find((item) => item.id === panel)?.label}
+              </h2>
+            ) : (
+              <div
+                role="tablist"
+                aria-label={t("tabs.ariaLabel")}
+                className="flex min-w-0 flex-1 items-center justify-between gap-1"
+              >
+                {tabItems.map((item) => (
+                  <button
+                    key={item.id}
+                    ref={(node) => {
+                      tabRefs.current[item.id] = node;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={panel === item.id}
+                    aria-controls={
+                      panel === item.id
+                        ? `inspector-panel-${item.id}`
+                        : undefined
+                    }
+                    id={`inspector-tab-${item.id}`}
+                    tabIndex={panel === item.id ? 0 : -1}
+                    onClick={() => openTab(item.id)}
+                    onKeyDown={(event) => handleTabKeyDown(event, item.id)}
+                    className={cn(
+                      "group focus-visible:ring-ring/40 relative -mb-px min-h-11 rounded-sm px-1 py-2.5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-hidden",
+                      panel === item.id
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground active:text-foreground"
+                    )}
+                  >
+                    {panel === item.id ? (
+                      <motion.span
+                        layoutId={activeTabIndicatorLayoutId}
+                        className="bg-foreground absolute inset-x-0 -bottom-px h-0.5 rounded-full"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 34,
+                        }}
+                      />
+                    ) : null}
+                    {item.label}
+                    <span className="group-hover:bg-border pointer-events-none absolute inset-x-0 -bottom-px h-px bg-transparent transition-colors" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <InspectorPosition.Provider value={position}>
         <div
           key={scrollKey}
-          role={inContext ? "region" : "tabpanel"}
+          role={inContext || integratedCheck ? "region" : "tabpanel"}
           id={inContext ? "inspector-selection" : `inspector-panel-${panel}`}
           aria-label={inContext ? t("tabs.selection") : undefined}
           aria-labelledby={inContext ? undefined : `inspector-tab-${panel}`}
@@ -459,6 +592,7 @@ function InspectorContent({
             selectionView
           ) : panel !== "race" ? (
             <ProjectLayoutInspectorView
+              integratedCheck={integratedCheck}
               mobileInline={mobileInline}
               panel={panel}
               design={design}
@@ -516,7 +650,7 @@ function InspectorContent({
       />
     </div>
   );
-}
+});
 
 // Position previews change during dragging. Only inspect the links when
 // the line data or the selected obstacle actually changes.

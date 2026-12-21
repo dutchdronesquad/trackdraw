@@ -17,8 +17,8 @@ export function DesktopInspectorPanel(props: InspectorProps) {
       aria-label={t("ariaLabel")}
       className={
         props.collapsed
-          ? "hidden"
-          : "border-border/80 bg-card/95 hidden min-h-0 w-85 shrink-0 overflow-hidden border-l backdrop-blur lg:block"
+          ? "bg-card hidden w-11 shrink-0 border-l lg:block"
+          : "border-border/80 bg-card/95 hidden min-h-0 w-96 shrink-0 overflow-hidden border-l backdrop-blur lg:block"
       }
     >
       <Inspector {...props} />

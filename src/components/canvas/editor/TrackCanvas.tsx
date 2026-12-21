@@ -140,6 +140,7 @@ const TrackCanvasEditorOverlays = browserLazy(
 );
 
 export interface TrackCanvasHandle {
+  focusPoint?: (x: number, y: number) => void;
   getStage: () => KonvaStage | null;
   fitToWindow: () => void;
   resumePolylineEditing: (shapeId: string) => void;
@@ -1637,7 +1638,18 @@ const TrackCanvas = memo(
       setDraftPath((previous) => previous.slice(0, -1));
     }, [setDraftForceClosed, setDraftPath]);
 
+    function focusPoint(x: number, y: number) {
+      const stage = stageRef.current;
+      if (!stage) return;
+      stage.position({
+        x: viewportSize.width / 2 - x * design.field.ppm * stage.scaleX(),
+        y: viewportSize.height / 2 - y * design.field.ppm * stage.scaleY(),
+      });
+      setManualView(true);
+      syncTransform();
+    }
     useImperativeHandle(ref, () => ({
+      focusPoint,
       getStage: () => stageRef.current,
       fitToWindow: () => {
         setManualView(false);
@@ -2636,20 +2648,7 @@ const TrackCanvas = memo(
               scale={design.field.ppm * stageTransform.scale}
               x={stageTransform.x}
               y={stageTransform.y}
-              focus={(x, y) => {
-                const stage = stageRef.current;
-                if (!stage) return;
-                stage.position({
-                  x:
-                    viewportSize.width / 2 -
-                    x * design.field.ppm * stage.scaleX(),
-                  y:
-                    viewportSize.height / 2 -
-                    y * design.field.ppm * stage.scaleY(),
-                });
-                setManualView(true);
-                syncTransform();
-              }}
+              focus={focusPoint}
             />
           )}
         {menuPoint && pointPath && effectiveVertexSel && (

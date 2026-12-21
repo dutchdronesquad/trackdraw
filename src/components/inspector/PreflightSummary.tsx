@@ -58,7 +58,7 @@ function getTimingIssueLabel(
   }
 }
 
-function getIssueLabel(
+export function getIssueLabel(
   issue: TrackPreflightIssue,
   shapesById: Map<string, Shape>,
   t: ReturnType<typeof useTranslations<"inspector">>,
