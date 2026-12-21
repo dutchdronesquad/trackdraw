@@ -81,7 +81,6 @@ import {
   TowerElevationHandle3D,
 } from "@/components/canvas/editor/edit-scene-content";
 import {
-  CameraFramingOverlay,
   FieldWatermark,
   FlyThroughControlsOverlay,
   TrackPreview3DHintOverlays,
@@ -941,14 +940,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           />
         )}
 
-        {!flyMode && (
-          <CameraFramingOverlay
-            active={active}
-            disabled={isManipulating}
-            focusItemId={focusItemId}
-            onFrame={frameCamera}
-          />
-        )}
         {!flyMode && readOnly && <PreviewViewControl />}
 
         <FlyThroughControlsOverlay
@@ -959,6 +950,13 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         />
 
         <TrackPreview3DHintOverlays
+          camera={{
+            active,
+            disabled: isManipulating,
+            focusItemId,
+            onFrame: frameCamera,
+          }}
+          compactHints={!mobileLayout && !readOnly}
           flyMode={flyMode}
           hasPath={hasPath}
           hasSelectedDiveGate={hasSelectedTiltableDiveGate}

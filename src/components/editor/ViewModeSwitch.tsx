@@ -91,7 +91,7 @@ export default function ViewModeSwitch({
         <span
           aria-hidden="true"
           className={cn(
-            "bg-background ring-foreground/10 pointer-events-none absolute inset-y-px left-0 w-12 rounded-md shadow-sm ring-1 ring-inset motion-safe:transition-[translate,width] motion-safe:duration-[250ms] motion-safe:ease-[cubic-bezier(0.2,0.85,0.2,1)] @max-[800px]/studio3d:inset-y-auto @max-[800px]/studio3d:top-9 @max-[800px]/studio3d:h-9 @max-[800px]/studio3d:translate-x-0",
+            "bg-background ring-foreground/10 pointer-events-none absolute inset-y-px left-0 w-12 rounded-md shadow-sm ring-1 ring-inset motion-safe:transition-[translate,width] motion-safe:duration-[250ms] motion-safe:ease-[cubic-bezier(0.2,0.85,0.2,1)]",
             splitView.active
               ? "w-[calc(100%-6rem)] translate-x-24"
               : value === "3d" && "translate-x-12"
@@ -139,10 +139,10 @@ export default function ViewModeSwitch({
               }
             }}
             className={cn(
-              "focus-visible:ring-ring/30 relative z-10 grid h-full cursor-pointer items-center justify-center gap-0.5 leading-none font-semibold transition-colors outline-none focus-visible:ring-2 @max-[800px]/studio3d:h-9",
+              "focus-visible:ring-ring/30 relative z-10 grid h-full cursor-pointer items-center justify-center gap-0.5 leading-none font-semibold transition-colors outline-none focus-visible:ring-2",
               innerRadiusClassName,
               optionValue === "split"
-                ? "grid-cols-[0.875rem_auto] gap-1 px-2 whitespace-nowrap @max-[800px]/studio3d:flex @max-[800px]/studio3d:min-w-12"
+                ? "grid-cols-[0.875rem_auto] gap-1 px-2 whitespace-nowrap"
                 : isDrawer
                   ? "grid-cols-[1rem_auto] px-3.5"
                   : "grid-cols-[0.875rem_1.125rem] px-1.5",
@@ -173,7 +173,7 @@ export default function ViewModeSwitch({
                 splitView &&
                   optionValue !== "split" &&
                   !active &&
-                  "max-[1199px]:translate-x-[0.625rem] max-[1199px]:@max-[800px]/studio3d:translate-x-0"
+                  "max-[1199px]:translate-x-[0.625rem]"
               )}
             >
               <Icon
@@ -189,8 +189,8 @@ export default function ViewModeSwitch({
                 splitView &&
                   !active &&
                   (optionValue === "split"
-                    ? "max-[1199px]:hidden @max-[800px]/studio3d:hidden"
-                    : "max-[1199px]:opacity-0 max-[1199px]:@max-[800px]/studio3d:opacity-100")
+                    ? "max-[1199px]:hidden"
+                    : "max-[1199px]:opacity-0")
               )}
             >
               {isDrawer ? option.drawerLabel : option.label}

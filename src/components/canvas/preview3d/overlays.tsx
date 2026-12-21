@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import {
   Focus,
+  Info,
   Grid2x2,
   Move3D,
   MoveVertical,
@@ -19,6 +20,7 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 import {
   Popover,
   PopoverAnchor,
+  PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
@@ -43,11 +45,13 @@ import { useTranslations } from "use-intl";
 
 function CanvasHintPill({
   icon,
-  position = "top-3 md:@max-[1340px]/preview:top-17 md:w-max md:max-w-[calc(100%-8rem)] md:@max-[1340px]/preview:@max-[800px]/studio3d:top-3 md:@max-[800px]/studio3d:max-w-[calc(100%-10rem)]",
+  compact = false,
+  position = "top-3 md:@max-[1340px]/preview:top-17 md:w-max md:max-w-[calc(100%-8rem)]",
   onClick,
   children,
 }: {
   icon?: ReactNode;
+  compact?: boolean;
   position?: string;
   onClick?: () => void;
   children: ReactNode;
@@ -68,7 +72,7 @@ function CanvasHintPill({
         onClick
           ? "cursor-pointer transition-colors hover:bg-slate-900/80 hover:text-sky-50"
           : "pointer-events-none"
-      } ${position}`}
+      } ${position} ${compact ? "@max-[800px]/preview:hidden" : ""}`}
     >
       {icon ? (
         <span className="flex size-5 items-center justify-center rounded-full bg-sky-300/12 text-sky-200/85">
@@ -189,6 +193,13 @@ function CameraFramingButton({
   );
 }
 
+type CameraFramingProps = {
+  active: boolean;
+  disabled: boolean;
+  focusItemId?: string;
+  onFrame: FrameTrack;
+};
+
 /**
  * Camera actions sit as one group in the top-right corner, in the same glass
  * as the 3D hints. Home fits the course, top view looks straight down like the
@@ -199,12 +210,8 @@ export function CameraFramingOverlay({
   disabled,
   focusItemId,
   onFrame,
-}: {
-  active: boolean;
-  disabled: boolean;
-  focusItemId?: string;
-  onFrame: FrameTrack;
-}) {
+  hint,
+}: CameraFramingProps & { hint?: string }) {
   const t = useTranslations("editor.preview3dOverlay");
 
   useEffect(() => {
@@ -259,6 +266,29 @@ export function CameraFramingOverlay({
             onClick={() => onFrame(focusItemId)}
           />
         ) : null}
+        {hint && active && (
+          <Popover key={hint}>
+            <PopoverTrigger
+              aria-label={t("showHint")}
+              disabled={disabled}
+              className={cn(
+                cameraButton,
+                "data-[state=open]:bg-white/15 @min-[800px]/preview:hidden"
+              )}
+            >
+              <Info className="size-4" aria-hidden />
+            </PopoverTrigger>
+            <PopoverContent
+              side="left"
+              align="end"
+              sideOffset={8}
+              aria-label={t("showHint")}
+              className="w-fit max-w-64 rounded-xl border-sky-200/16 bg-slate-950/85 px-3 py-2 text-xs text-sky-50 shadow-lg backdrop-blur-md"
+            >
+              {hint}
+            </PopoverContent>
+          </Popover>
+        )}
       </div>
     </TooltipProvider>
   );
@@ -475,6 +505,8 @@ export function FlyThroughControlsOverlay({
 }
 
 export function TrackPreview3DHintOverlays({
+  camera,
+  compactHints = false,
   flyMode,
   hasPath,
   hasSelectedDiveGate,
@@ -484,6 +516,8 @@ export function TrackPreview3DHintOverlays({
   selectedPolyline,
   onStartFlyThrough,
 }: {
+  camera?: CameraFramingProps;
+  compactHints?: boolean;
   flyMode: boolean;
   hasPath: boolean;
   hasSelectedDiveGate: boolean;
@@ -494,8 +528,38 @@ export function TrackPreview3DHintOverlays({
   onStartFlyThrough: () => void;
 }) {
   const t = useTranslations("editor.preview3dOverlay");
+  const hint = selectedPolyline
+    ? {
+        Icon: MoveVertical,
+        text: isMobile ? t("dragWaypointMobile") : t("dragWaypointDesktop"),
+      }
+    : hasSelectedDiveGate && !readOnly
+      ? {
+          Icon: RotateCcw,
+          text: isMobile ? t("dragDiveGateMobile") : t("dragDiveGateDesktop"),
+        }
+      : hasSelectedRotatable && !readOnly
+        ? { Icon: RotateCcw, text: t("dragRing") }
+        : !isMobile && !hasSelectedRotatable
+          ? { Icon: Move3D, text: t("orbitHint") }
+          : null;
+  const compact = compactHints && !!camera;
   return (
     <>
+      {!flyMode && camera && (
+        <CameraFramingOverlay
+          {...camera}
+          hint={compact ? hint?.text : undefined}
+        />
+      )}
+      {!flyMode && hint && (
+        <CanvasHintPill
+          compact={compact}
+          icon={<hint.Icon className="size-3" />}
+        >
+          <span className="text-center text-balance">{hint.text}</span>
+        </CanvasHintPill>
+      )}
       {hasPath && !flyMode && !isMobile ? (
         <CanvasHintPill
           icon={<Wind className="size-3" />}
@@ -503,34 +567,6 @@ export function TrackPreview3DHintOverlays({
           onClick={onStartFlyThrough}
         >
           {t("flyThrough")}
-        </CanvasHintPill>
-      ) : null}
-
-      {selectedPolyline && !flyMode ? (
-        <CanvasHintPill icon={<MoveVertical className="size-3" />}>
-          {isMobile ? t("dragWaypointMobile") : t("dragWaypointDesktop")}
-        </CanvasHintPill>
-      ) : null}
-
-      {hasSelectedDiveGate && !flyMode && !readOnly && !selectedPolyline ? (
-        <CanvasHintPill icon={<RotateCcw className="size-3" />}>
-          {isMobile ? t("dragDiveGateMobile") : t("dragDiveGateDesktop")}
-        </CanvasHintPill>
-      ) : null}
-
-      {!hasSelectedDiveGate &&
-      hasSelectedRotatable &&
-      !flyMode &&
-      !readOnly &&
-      !selectedPolyline ? (
-        <CanvasHintPill icon={<RotateCcw className="size-3" />}>
-          {t("dragRing")}
-        </CanvasHintPill>
-      ) : null}
-
-      {!flyMode && !isMobile && !selectedPolyline && !hasSelectedRotatable ? (
-        <CanvasHintPill icon={<Move3D className="size-3" />}>
-          <span className="text-center text-balance">{t("orbitHint")}</span>
         </CanvasHintPill>
       ) : null}
 

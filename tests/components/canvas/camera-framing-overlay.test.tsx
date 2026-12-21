@@ -2,11 +2,58 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CameraFramingOverlay } from "@/components/canvas/preview3d/overlays";
+import {
+  CameraFramingOverlay,
+  TrackPreview3DHintOverlays,
+} from "@/components/canvas/preview3d/overlays";
 
 afterEach(cleanup);
 
 describe("3D camera framing controls", () => {
+  it("opens contextual help and drops the open tip when the selection changes", async () => {
+    const props = {
+      camera: { active: true, disabled: false, onFrame: vi.fn() },
+      compactHints: true,
+      flyMode: false,
+      hasPath: true,
+      hasSelectedDiveGate: false,
+      hasSelectedRotatable: false,
+      isMobile: true,
+      readOnly: false,
+      onStartFlyThrough: vi.fn(),
+    };
+    const { rerender } = render(
+      <TrackPreview3DHintOverlays {...props} selectedPolyline={{}} />
+    );
+    const open = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "Show 3D controls tip" })
+      );
+    open();
+    expect((await screen.findByRole("dialog")).textContent).toContain(
+      "waypoint grip"
+    );
+    rerender(
+      <TrackPreview3DHintOverlays
+        {...props}
+        selectedPolyline={null}
+        hasSelectedDiveGate
+      />
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    open();
+    expect((await screen.findByRole("dialog")).textContent).toContain(
+      "orange puck"
+    );
+    rerender(
+      <TrackPreview3DHintOverlays {...props} selectedPolyline={null} flyMode />
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Show 3D controls tip" })
+    ).toBeNull();
+  });
+
   it("fits the course and focuses the selected item from buttons and shortcuts", () => {
     const onFrame = vi.fn();
     render(
