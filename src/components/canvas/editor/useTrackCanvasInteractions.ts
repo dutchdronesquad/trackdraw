@@ -1,5 +1,6 @@
+import { alignDraftPoint, draftRadius } from "@/lib/canvas/race-line-drawing";
 import type { Node as KonvaNode } from "konva/lib/Node";
-import { useCallback, useMemo, useRef } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import type { Group as KonvaGroup } from "konva/lib/Group";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { Vector2d } from "konva/lib/types";
@@ -283,6 +284,140 @@ export function useTrackCanvasInteractions({
     [minWaypointGapMeters]
   );
 
+  const [radiusPreview, setRadiusPreview] = useState<{
+    point: DraftPoint;
+    radius: number;
+    grip: Vector2d;
+    touch: boolean;
+  } | null>(null);
+  const press = useRef<{
+    point: DraftPoint;
+    start: Vector2d;
+    touch: boolean;
+    ppm: number;
+    radius?: number;
+  } | null>(null);
+  const [bypass, setBypass] = useState(false);
+  const clearPress = useCallback(() => {
+    press.current = null;
+    setRadiusPreview(null);
+  }, []);
+  useEffect(() => {
+    if (activeTool !== "polyline") return;
+    const key = (e: KeyboardEvent) =>
+      setBypass(e.altKey || e.shiftKey || e.metaKey);
+    const reset = () => {
+      clearPress();
+      setBypass(false);
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("keyup", key);
+    window.addEventListener("blur", reset);
+    window.addEventListener("mouseup", clearPress);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", key);
+      window.removeEventListener("blur", reset);
+      window.removeEventListener("mouseup", clearPress);
+      reset();
+    };
+  }, [activeTool, clearPress]);
+  const draftPosition = useCallback(
+    (pointer: Vector2d, snap: boolean) => {
+      const raw = pointerToMeters(pointer, false);
+      if (!raw) return null;
+      const target = snap && snapEnabled ? findSnapTarget(raw) : null;
+      const snapped = target ?? pointerToMeters(pointer, snap, true) ?? raw;
+      return alignDraftPoint(
+        raw,
+        snapped,
+        draftPath.at(-1),
+        designField.ppm * (stageRef.current?.scaleX?.() ?? 1),
+        snap && snapEnabled && !target
+      );
+    },
+    [
+      designField.ppm,
+      draftPath,
+      findSnapTarget,
+      pointerToMeters,
+      snapEnabled,
+      stageRef,
+    ]
+  );
+  const placeDraftPoint = useCallback(
+    (pos: DraftPoint) => {
+      if (shouldCloseDraftLoop(pos)) {
+        finalizePath(true);
+        return false;
+      }
+      if (shouldSkipDraftPoint(draftPath, pos)) {
+        if (draftPath.length >= 2) finalizePath(false);
+        return false;
+      }
+      setDraftForceClosed(false);
+      setDraftPath((previous) => [
+        ...previous,
+        {
+          x: pos.x,
+          y: pos.y,
+          z: pos.z ?? 0,
+          ...(pos.turnRadius ? { turnRadius: pos.turnRadius } : {}),
+        },
+      ]);
+      setSelection([]);
+      return true;
+    },
+    [
+      draftPath,
+      finalizePath,
+      setDraftForceClosed,
+      setDraftPath,
+      setSelection,
+      shouldCloseDraftLoop,
+      shouldSkipDraftPoint,
+    ]
+  );
+  const startPress = useCallback(
+    (point: DraftPoint, client: MouseEvent | Touch, touch: boolean) => {
+      if (!draftPath.length) return;
+      press.current = {
+        point,
+        start: { x: client.clientX, y: client.clientY },
+        ppm: designField.ppm * (stageRef.current?.scaleX?.() ?? 1),
+        touch,
+      };
+    },
+    [designField.ppm, draftPath.length, stageRef]
+  );
+  const movePress = useCallback((client: MouseEvent | Touch) => {
+    const active = press.current;
+    if (!active) return;
+    const distance = Math.hypot(
+      active.start.x - client.clientX,
+      active.start.y - client.clientY
+    );
+    const radius = draftRadius(distance, active.ppm, active.touch);
+    if (!radius && !active.radius) return;
+    active.radius = radius;
+    setRadiusPreview(
+      radius
+        ? {
+            point: active.point,
+            touch: active.touch,
+            radius,
+            grip: {
+              x:
+                active.point.x +
+                ((client.clientX - active.start.x) * radius) / distance,
+              y:
+                active.point.y +
+                ((client.clientY - active.start.y) * radius) / distance,
+            },
+          }
+        : null
+    );
+  }, []);
   const onStageDragStart = useCallback(
     (event: { target: unknown }) => {
       if (!stageRef.current || event.target !== stageRef.current) return;
@@ -413,6 +548,7 @@ export function useTrackCanvasInteractions({
       }
 
       if (event.evt.touches.length === 2) {
+        clearPress();
         event.evt.preventDefault();
         stopActiveCanvasDrags();
         touchInteractionModeRef.current = "viewportGesture";
@@ -441,14 +577,35 @@ export function useTrackCanvasInteractions({
         const nextTouchMode = getTouchInteractionMode({
           activeTool,
           isMobile,
-          targetIsStage: event.target === stage,
+          targetIsStage:
+            event.target === stage ||
+            (event.target as KonvaNode)?.name?.() === "race-line-segment",
         });
         touchInteractionModeRef.current = nextTouchMode;
         lastTouchStagePointRef.current = touchToStagePoint(touch, stage);
+        if (activeTool === "polyline" && !readOnly && event.target === stage) {
+          // Suppress the compatibility mousedown that would finish on the
+          // point just placed by the touch tap.
+          if (event.evt.cancelable) event.evt.preventDefault();
+          const pos = draftPosition(lastTouchStagePointRef.current, true);
+          if (
+            pos &&
+            !shouldCloseDraftLoop(pos) &&
+            !shouldSkipDraftPoint(draftPath, pos)
+          )
+            startPress(pos, touch, true);
+        }
       }
     },
     [
       activeTool,
+      clearPress,
+      readOnly,
+      draftPosition,
+      draftPath,
+      shouldCloseDraftLoop,
+      shouldSkipDraftPoint,
+      startPress,
       contentDragActiveRef,
       disableTouchGestures,
       isMobile,
@@ -479,6 +636,10 @@ export function useTrackCanvasInteractions({
 
       if (event.evt.touches.length === 1) {
         const touch = event.evt.touches[0];
+        if (press.current?.touch) {
+          event.evt.preventDefault();
+          movePress(touch);
+        }
         if (
           hasExceededTapMoveThreshold({
             current: { x: touch.clientX, y: touch.clientY },
@@ -489,7 +650,8 @@ export function useTrackCanvasInteractions({
           touchMovedRef.current = true;
           suppressTapRef.current = true;
         }
-        if (touchInteractionModeRef.current !== "pan") return;
+        if (touchInteractionModeRef.current !== "pan" || !touchMovedRef.current)
+          return;
         event.evt.preventDefault();
         const stage = stageRef.current;
         if (!stage) return;
@@ -548,6 +710,7 @@ export function useTrackCanvasInteractions({
       lastPinchCenterRef.current = center;
     },
     [
+      movePress,
       contentDragActiveRef,
       disableTouchGestures,
       lastPinchCenterRef,
@@ -568,6 +731,14 @@ export function useTrackCanvasInteractions({
   const onTouchEnd = useCallback(
     (event: { evt: TouchEvent }) => {
       const remainingTouches = event.evt.touches.length;
+      const active = press.current;
+      if (active?.touch) {
+        if (!remainingTouches && active.radius) {
+          suppressTapRef.current = true;
+          placeDraftPoint({ ...active.point, turnRadius: active.radius });
+        }
+        clearPress();
+      }
 
       if (remainingTouches === 0) {
         lastPinchDistRef.current = null;
@@ -589,6 +760,8 @@ export function useTrackCanvasInteractions({
       }
     },
     [
+      placeDraftPoint,
+      clearPress,
       lastPinchCenterRef,
       lastPinchDistRef,
       lastTouchPosRef,
@@ -627,27 +800,16 @@ export function useTrackCanvasInteractions({
       lastTouchStagePointRef.current = null;
       if (!pointer) return;
 
-      const meters = pointerToMeters(pointer, true, activeTool === "polyline");
-      if (!meters) return;
-
       if (activeTool === "polyline" && !readOnly) {
-        const pos = meters;
-        if (shouldCloseDraftLoop(pos)) {
-          finalizePath(true);
-          touchInteractionModeRef.current = "none";
-          return;
-        }
-        setDraftForceClosed(false);
-        setDraftPath((previous) => {
-          if (shouldSkipDraftPoint(previous, pos)) return previous;
-          return [...previous, { ...pos, z: 0 }];
-        });
-        setSelection([]);
+        const pos = draftPosition(pointer, true);
+        if (pos) placeDraftPoint(pos);
         touchInteractionModeRef.current = "none";
         return;
       }
 
       if (activeTool !== "select" && activeTool !== "grab" && !readOnly) {
+        const meters = pointerToMeters(pointer, true, false);
+        if (!meters) return;
         if (activeTool === "preset") {
           const preset = findPresetById(
             activePresetId,
@@ -692,42 +854,16 @@ export function useTrackCanvasInteractions({
       activePlacementElementId,
       addShape,
       addShapes,
-      finalizePath,
+      draftPosition,
+      placeDraftPoint,
       isMobile,
       onMobileSelectedPathSegmentTap,
       pointerToMeters,
       readOnly,
       setActivePresetId,
       setActiveTool,
-      setDraftPath,
-      setDraftForceClosed,
       setSelection,
-      shouldCloseDraftLoop,
-      shouldSkipDraftPoint,
       lastTouchStagePointRef,
-      stageRef,
-      suppressTapRef,
-      touchMovedRef,
-      touchInteractionModeRef,
-    ]
-  );
-
-  const onDblTap = useCallback(
-    (event: { target: unknown }) => {
-      if (event.target !== stageRef.current) return;
-      suppressTapRef.current = false;
-      touchMovedRef.current = false;
-      lastTouchStagePointRef.current = null;
-      touchInteractionModeRef.current = "none";
-      if (activeTool === "polyline" && !readOnly) {
-        finalizePath();
-      }
-    },
-    [
-      activeTool,
-      finalizePath,
-      lastTouchStagePointRef,
-      readOnly,
       stageRef,
       suppressTapRef,
       touchMovedRef,
@@ -750,23 +886,8 @@ export function useTrackCanvasInteractions({
       );
 
       if (activeTool === "polyline" && !readOnly) {
-        if (event.evt.detail >= 2) {
-          finalizePath();
-          return;
-        }
-        const meters = pointerToMeters(pointer, snap, true);
-        if (!meters) return;
-        const pos = snap ? (snapTarget ?? meters) : meters;
-        if (shouldCloseDraftLoop(pos)) {
-          finalizePath(true);
-          return;
-        }
-        setDraftForceClosed(false);
-        setDraftPath((previous) => {
-          if (shouldSkipDraftPoint(previous, pos)) return previous;
-          return [...previous, { ...pos, z: 0 }];
-        });
-        setSelection([]);
+        const pos = draftPosition(pointer, snap);
+        if (pos && placeDraftPoint(pos)) startPress(pos, event.evt, false);
         return;
       }
 
@@ -783,19 +904,15 @@ export function useTrackCanvasInteractions({
     },
     [
       activeTool,
-      finalizePath,
       marqueeAdditiveRef,
       marqueeOriginRef,
-      pointerToMeters,
+      draftPosition,
+      placeDraftPoint,
+      startPress,
       readOnly,
-      setDraftPath,
-      setDraftForceClosed,
       setMarqueeRect,
       setSelection,
-      snapTarget,
       stageRef,
-      shouldCloseDraftLoop,
-      shouldSkipDraftPoint,
     ]
   );
 
@@ -807,11 +924,12 @@ export function useTrackCanvasInteractions({
       const pointer = stage.getRelativePointerPosition();
       if (!pointer) return;
 
+      if (press.current && !press.current.touch && event.evt.buttons === 1) {
+        movePress(event.evt);
+        return;
+      }
       const rawMeters = pointerToMeters(pointer, false);
-      const snap =
-        activeTool !== "polyline" ||
-        !(event.evt.altKey || event.evt.metaKey || event.evt.shiftKey);
-      const snappedMeters = pointerToMeters(pointer, snap);
+      const snappedMeters = pointerToMeters(pointer, true);
       if (rawMeters && snappedMeters) {
         const nextCursor = buildCursorState(
           pointer,
@@ -831,7 +949,7 @@ export function useTrackCanvasInteractions({
         onCursorChange?.(rawMeters);
 
         if (activeTool === "polyline") {
-          const target = snap && snapEnabled ? findSnapTarget(rawMeters) : null;
+          const target = snapEnabled ? findSnapTarget(rawMeters) : null;
           if ((target?.id ?? null) !== lastSnapTargetIdRef.current) {
             lastSnapTargetIdRef.current = target?.id ?? null;
             setSnapTarget(target);
@@ -851,6 +969,7 @@ export function useTrackCanvasInteractions({
     [
       activeTool,
       findSnapTarget,
+      movePress,
       marqueeOriginRef,
       onCursorChange,
       onSnapChange,
@@ -888,6 +1007,19 @@ export function useTrackCanvasInteractions({
       const stage = stageRef.current;
       if (!stage) return;
       if (event && event.evt.button !== 0) return;
+      if (activeTool === "polyline") {
+        const active = press.current;
+        if (active && !active.touch && active.radius) {
+          const radius = active.radius;
+          setDraftPath((prev) =>
+            prev.map((p, i) =>
+              i === prev.length - 1 ? { ...p, turnRadius: radius } : p
+            )
+          );
+        }
+        clearPress();
+        return;
+      }
 
       if (activeTool !== "select" && activeTool !== "grab" && !readOnly) {
         if (event?.target !== stage) return;
@@ -948,6 +1080,8 @@ export function useTrackCanvasInteractions({
       }
     },
     [
+      setDraftPath,
+      clearPress,
       activeTool,
       activePresetId,
       activePlacementElementId,
@@ -971,12 +1105,14 @@ export function useTrackCanvasInteractions({
   );
 
   return {
+    radiusPreview,
+    bypass,
+    clearPress,
     onMouseDown,
     onMouseLeave,
     onMouseMove,
     onMouseUp,
     onTap,
-    onDblTap,
     onStageDragEnd,
     onStageDragMove,
     onStageDragStart,

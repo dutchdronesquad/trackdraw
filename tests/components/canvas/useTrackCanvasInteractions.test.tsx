@@ -117,3 +117,131 @@ describe("drawing a Race Line", () => {
     }
   );
 });
+
+it("places a dragged radius on the new point, preserving it when the outgoing leg is placed", () => {
+  const params = interactionParams();
+  params.activeTool = "polyline";
+  params.draftPath = [{ x: 1, y: 2, z: 4.6 }];
+  let pointer = { x: 120, y: 51 };
+  const stage = {
+    isDragging: () => false,
+    getRelativePointerPosition: () => pointer,
+    scaleX: () => 1,
+  } as unknown as Stage;
+  params.stageRef.current = stage;
+  params.setDraftPath = (value) => {
+    params.draftPath =
+      typeof value === "function" ? value(params.draftPath) : value;
+  };
+  const { result, rerender } = renderHook(() =>
+    useTrackCanvasInteractions(params)
+  );
+  const click = () =>
+    result.current.onMouseDown({
+      target: stage,
+      evt: new MouseEvent("mousedown", {
+        button: 0,
+        clientX: 120,
+        clientY: 51,
+      }),
+    });
+  act(click);
+  act(() =>
+    result.current.onMouseMove({
+      evt: new MouseEvent("mousemove", {
+        buttons: 1,
+        clientX: 168,
+        clientY: 51,
+      }),
+    })
+  );
+  expect(result.current.radiusPreview).toMatchObject({
+    radius: 2,
+    grip: { x: 7, y: 2 },
+    touch: false,
+  });
+  act(() => result.current.onMouseUp());
+  rerender();
+  pointer = { x: 120, y: 216 };
+  act(click);
+  expect(params.draftPath).toEqual([
+    { x: 1, y: 2, z: 4.6 },
+    { x: 5, y: 2, z: 4.6, turnRadius: 2 },
+    { x: 5, y: 9, z: 4.6 },
+  ]);
+});
+it("finishes an open line on its last point and lets Alt bypass alignment", () => {
+  const params = interactionParams();
+  params.activeTool = "polyline";
+  params.draftPath = [
+    { x: 1, y: 2 },
+    { x: 5, y: 2 },
+  ];
+  let pointer = { x: 120, y: 48 };
+  const stage = {
+    getRelativePointerPosition: () => pointer,
+    scaleX: () => 1,
+  } as unknown as Stage;
+  params.stageRef.current = stage;
+  const { result } = renderHook(() => useTrackCanvasInteractions(params));
+  act(() =>
+    result.current.onMouseDown({
+      target: stage,
+      evt: new MouseEvent("mousedown"),
+    })
+  );
+  expect(params.finalizePath).toHaveBeenCalledWith(false);
+  expect(params.setDraftPath).not.toHaveBeenCalled();
+  pointer = { x: 123, y: 216 };
+  act(() =>
+    result.current.onMouseDown({
+      target: stage,
+      evt: new MouseEvent("mousedown", { altKey: true }),
+    })
+  );
+  const append = vi.mocked(params.setDraftPath).mock.calls[0][0];
+  expect(
+    typeof append === "function" && append(params.draftPath).at(-1)
+  ).toEqual({ x: 5.125, y: 9, z: 0 });
+});
+it("commits a touch radius once and suppresses the follow-up tap", () => {
+  const params = interactionParams();
+  params.activeTool = "polyline";
+  params.isMobile = true;
+  params.draftPath = [{ x: 1, y: 2, z: 1.2 }];
+  const stage = {
+    scaleX: () => 1,
+    scaleY: () => 1,
+    x: () => 0,
+    y: () => 0,
+    container: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0 }) }),
+  } as unknown as Stage;
+  params.stageRef.current = stage;
+  const { result } = renderHook(() => useTrackCanvasInteractions(params));
+  const touch = (x: number) => ({
+    cancelable: true,
+    preventDefault: vi.fn(),
+    touches: [{ clientX: x, clientY: 144 }],
+  });
+  const start = touch(120);
+  act(() =>
+    result.current.onTouchStart({
+      target: stage,
+      evt: start as unknown as TouchEvent,
+    })
+  );
+  expect(start.preventDefault).toHaveBeenCalled();
+  act(() =>
+    result.current.onTouchMove({ evt: touch(168) as unknown as TouchEvent })
+  );
+  act(() =>
+    result.current.onTouchEnd({ evt: { touches: [] } as unknown as TouchEvent })
+  );
+  act(() => result.current.onTap({ target: stage }));
+  expect(params.setDraftPath).toHaveBeenCalledOnce();
+  const append = vi.mocked(params.setDraftPath).mock.calls[0][0];
+  expect(
+    typeof append === "function" && append(params.draftPath).at(-1)
+  ).toEqual({ x: 5, y: 6, z: 1.2, turnRadius: 2 });
+  expect(params.finalizePath).not.toHaveBeenCalled();
+});

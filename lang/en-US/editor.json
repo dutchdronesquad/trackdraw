@@ -56,9 +56,11 @@
   "drawingBar": {
     "label": "Draw Race Line",
     "undo": "Undo last point",
-    "points": "{count, plural, one {# point} other {# points}}",
     "close": "Close loop",
-    "done": "Done",
+    "finish": "Finish",
+    "height": "{height} high",
+    "radius": "R {value}",
+    "endpoint": "The last point has no outgoing leg, so it stays a plain waypoint.",
     "cancel": "Discard drawing"
   },
   "canvasOverlay": {

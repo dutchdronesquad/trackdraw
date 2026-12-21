@@ -1,11 +1,7 @@
 import type { Vector2d } from "konva/lib/types";
-import type { Shape } from "@/lib/types";
+import type { PolylinePoint, Shape } from "@/lib/types";
 
-export interface DraftPoint {
-  x: number;
-  y: number;
-  z?: number;
-}
+export type DraftPoint = PolylinePoint;
 
 export interface CursorState {
   rawMeters: { x: number; y: number };
