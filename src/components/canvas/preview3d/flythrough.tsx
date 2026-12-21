@@ -91,6 +91,7 @@ export function DroneCamera({
     elapsed: number;
     duration: number;
     overlap: number;
+    followsRoute: boolean;
   } | null>(null);
   const progress = useRef(0);
   const bank = useRef(0);
@@ -178,7 +179,17 @@ export function DroneCamera({
       bank.current = 0;
     }
     const from = cameraPose(camera);
-    motion.current = { from, to: saved, elapsed: 0, duration: 0, overlap: 0 };
+    // An interrupted approach is still between the orbit and the route.
+    // Continue from the visible pose without jumping ahead to the drone.
+    const followsRoute = !returning || !motion.current;
+    motion.current = {
+      from,
+      to: saved,
+      elapsed: 0,
+      duration: 0,
+      overlap: 0,
+      followsRoute,
+    };
   }, [camera, returning]);
 
   // Retarget an approach when FPV settings change, including while paused.
@@ -208,8 +219,8 @@ export function DroneCamera({
         0.65,
         1.4
       );
-      move.duration = returning ? duration : duration * 1.4;
-      if (!returning && durationSeconds) {
+      move.duration = duration * 1.4;
+      if (move.followsRoute && durationSeconds) {
         // Keep the first gates in view even on short tracks or at high speed.
         move.overlap = Math.min(
           move.duration * 0.22,
@@ -246,6 +257,8 @@ export function DroneCamera({
       flightPath.closed
     );
     applyPose(delta);
+    // The short coast is visual only. Do not publish a finish or restart playback.
+    if (returning) return;
     sincePublish.current += delta;
     const finished = !flightPath.closed && progress.current >= 1;
     if (finished || sincePublish.current >= PUBLISH_INTERVAL_SECONDS) publish();
@@ -260,19 +273,19 @@ export function DroneCamera({
     }
     const { duration, overlap, elapsed } = move;
     move.elapsed += Math.min(delta, 0.08);
-    if (
-      !returning &&
-      playing &&
-      flightPath &&
-      move.elapsed > duration - overlap
-    ) {
-      // Blend towards the moving FPV camera, including the part of the last
-      // frame that falls past the end of the approach.
-      advanceFlight(
-        routeTime(move.elapsed, duration, overlap) -
-          routeTime(elapsed, duration, overlap)
-      );
-      move.to = cameraPose(camera);
+    if (playing && flightPath && overlap > 0) {
+      // Read the same easing curve backwards on exit. The camera keeps its
+      // flight speed at the handoff, then gradually leaves the route.
+      const before = returning ? duration - move.elapsed : elapsed;
+      const after = returning ? duration - elapsed : move.elapsed;
+      const flightDelta =
+        routeTime(after, duration, overlap) -
+        routeTime(before, duration, overlap);
+      if (flightDelta > 0) {
+        advanceFlight(flightDelta);
+        if (returning) move.from = cameraPose(camera);
+        else move.to = cameraPose(camera);
+      }
     }
     if (move.elapsed >= duration) {
       motion.current = null;

@@ -465,7 +465,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       stopFlyThrough,
       releaseCamera,
       finishFlyThrough,
-    } = useFlyThrough(hasPath);
+    } = useFlyThrough(hasPath, active);
     const fpvSettings = useFpvSettings((state) => state.settings);
     const screenshotFnRef = useRef<(() => string) | null>(null);
     const orbitControlsRef = useRef<OrbitControlsImpl | null>(null);

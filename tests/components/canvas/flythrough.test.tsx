@@ -158,6 +158,50 @@ describe("live FPV camera lifecycle", () => {
     }
   );
 
+  it.each([30, 60])(
+    "keeps moving at flight speed into the return at %i fps",
+    async (fps) => {
+      vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+      expectedConsole.warn(
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+      );
+      const camera = new THREE.PerspectiveCamera(46);
+      camera.position.set(-20, 35, 20);
+      const orbit = camera.clone();
+      const returned = vi.fn();
+      const element = (returning: boolean) => (
+        <DroneCamera
+          shapes={[route]}
+          playing
+          returning={returning}
+          onReturned={returned}
+          settings={DEFAULT_FPV_SETTINGS}
+          onFinish={vi.fn()}
+          onUnavailable={vi.fn()}
+        />
+      );
+      const renderer = await create(element(false), { camera });
+      await renderer.advanceFrames(3 * fps, 1 / fps);
+      const start = camera.position.clone();
+      const progress = useFlythroughPlayback.getState().progress;
+      await renderer.update(element(true));
+      expect(camera.position).toEqual(start);
+      await renderer.advanceFrames(1, 1 / fps);
+      expect((camera.position.x - start.x) * fps).toBeCloseTo(
+        DEFAULT_FPV_SETTINGS.speedMps,
+        0
+      );
+      await renderer.advanceFrames(Math.round(fps * 1.35), 1 / fps);
+      expect(returned).not.toHaveBeenCalled();
+      expect(useFlythroughPlayback.getState().progress).toBe(progress);
+      await renderer.advanceFrames(fps, 1 / fps);
+      expect(returned).toHaveBeenCalledOnce();
+      expect(camera.position).toEqual(orbit.position);
+      expect(camera.fov).toBe(orbit.fov);
+      await renderer.unmount();
+    }
+  );
+
   it.each(["approach", "paused", "seek"])(
     "flies back from %s without losing the original lens or position",
     async (scenario) => {
@@ -209,7 +253,7 @@ describe("live FPV camera lifecycle", () => {
         start.position.distanceTo(orbit.position)
       );
       expect(returned).not.toHaveBeenCalled();
-      await renderer.advanceFrames(80, 1 / 60);
+      await renderer.advanceFrames(110, 1 / 60);
       expect(returned).toHaveBeenCalledOnce();
       expect(camera.position).toEqual(orbit.position);
       expect(camera.quaternion.angleTo(orbit.quaternion)).toBeLessThan(1e-6);
