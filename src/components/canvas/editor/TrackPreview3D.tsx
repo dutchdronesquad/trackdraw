@@ -431,8 +431,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               })),
             };
           }
-          return patch && "points" in patch && patch.points
-            ? { ...shape, points: patch.points }
+          return patch?.kind === "polyline" && (patch.points || patch.leadIn)
+            ? { ...shape, ...patch }
             : shape;
         }
         const x = inDraggedGroup ? shape.x + dx : (patch?.x ?? shape.x);
@@ -754,7 +754,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             <PolylineElevationHandles3D
               isMobile={isMobile}
               path={displayLine}
-              activeIndex={elevationDrag?.idx ?? null}
+              activeIndex={
+                elevationDrag?.leadIn ? null : (elevationDrag?.idx ?? null)
+              }
               onDragStart={handleElevationDragStart}
             />
           ) : null}

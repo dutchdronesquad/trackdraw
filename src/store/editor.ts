@@ -1,3 +1,4 @@
+import { syncLeadInJoin } from "@/lib/track/lead-in";
 import { create } from "zustand";
 import { temporal } from "zundo";
 import { immer } from "zustand/middleware/immer";
@@ -131,8 +132,35 @@ function findShapeOrderIndex(design: TrackDesign, id: string) {
 }
 
 function removeShapeRecord(design: TrackDesign, id: string) {
+  const kind = design.shapeById[id]?.kind;
+  if (kind === "startfinish" || kind === "gate") {
+    for (const key of design.shapeOrder) {
+      const shape = design.shapeById[key];
+      if (
+        shape.kind === "polyline" &&
+        (shape.leadIn?.padsId === id || shape.startFinishId === id)
+      ) {
+        delete shape.leadIn;
+        delete shape.startFinishId;
+      }
+    }
+  }
   delete design.shapeById[id];
   design.shapeOrder = design.shapeOrder.filter((shapeId) => shapeId !== id);
+}
+
+function syncStartPads(design: TrackDesign, ids: string[]) {
+  if (!ids.some((id) => design.shapeById[id]?.kind === "startfinish")) return;
+  for (const key of design.shapeOrder) {
+    const line = design.shapeById[key];
+    if (line.kind !== "polyline" || !line.leadIn?.padsId) continue;
+    const pad = design.shapeById[line.leadIn.padsId];
+    const start = line.leadIn.points[0];
+    if (pad && (pad.x !== start.x || pad.y !== start.y)) {
+      line.leadIn.points[0] = { x: pad.x, y: pad.y, z: 0 };
+      syncLeadInJoin(line);
+    }
+  }
 }
 
 function pauseTemporalHistory() {
@@ -240,6 +268,14 @@ export const useEditor = create<EditorState>()(
           const shape = draft.track.design.shapeById[id];
           if (!shape || shape.locked) return;
           if (!applyShapePatch(shape, patch)) return;
+          if (shape.kind === "startfinish")
+            syncStartPads(draft.track.design, [id]);
+          if (
+            shape.kind === "polyline" &&
+            "points" in patch &&
+            "leadIn" in patch
+          )
+            clearPolylineEditSelections(draft, [id]);
           touchTrackDesign(draft);
           changed = true;
         });
@@ -261,6 +297,7 @@ export const useEditor = create<EditorState>()(
 
           if (changed) {
             touchTrackDesign(draft);
+            syncStartPads(draft.track.design, ids);
             committed = true;
           }
         });
@@ -309,6 +346,7 @@ export const useEditor = create<EditorState>()(
           if (shape?.locked || !setPolylinePoints(shape, points)) {
             return;
           }
+          syncLeadInJoin(shape);
           touchTrackDesign(draft);
           changed = true;
         });
@@ -321,6 +359,7 @@ export const useEditor = create<EditorState>()(
           if (shape?.locked || !updatePolylinePoint(shape, index, patch)) {
             return;
           }
+          syncLeadInJoin(shape);
           touchTrackDesign(draft);
         }),
 
@@ -331,6 +370,7 @@ export const useEditor = create<EditorState>()(
             return;
           }
           clearPolylineEditSelections(draft, [id]);
+          syncLeadInJoin(shape);
           touchTrackDesign(draft);
         }),
 
@@ -341,6 +381,7 @@ export const useEditor = create<EditorState>()(
             return;
           }
           clearPolylineEditSelections(draft, [id]);
+          syncLeadInJoin(shape);
           touchTrackDesign(draft);
         }),
 
@@ -351,6 +392,7 @@ export const useEditor = create<EditorState>()(
             return;
           }
           clearPolylineEditSelections(draft, [id]);
+          syncLeadInJoin(shape);
           touchTrackDesign(draft);
         }),
 
@@ -359,6 +401,7 @@ export const useEditor = create<EditorState>()(
           const shape = draft.track.design.shapeById[id];
           if (shape?.locked || !reversePolylinePoints(shape)) return;
           clearPolylineEditSelections(draft, [id]);
+          syncLeadInJoin(shape);
           touchTrackDesign(draft);
         }),
 
@@ -402,6 +445,7 @@ export const useEditor = create<EditorState>()(
       nudgeShapes: (ids, dx, dy) =>
         set((draft) => {
           if (!nudgeShapes(draft.track.design.shapeById, ids, dx, dy)) return;
+          syncStartPads(draft.track.design, ids);
           touchTrackDesign(draft);
         }),
 

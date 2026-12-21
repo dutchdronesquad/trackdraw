@@ -1,3 +1,4 @@
+import { getLeadIn } from "./lead-in";
 import * as THREE from "three";
 import { getPolylineCurve3Derived } from "./polyline-derived-3d";
 import type { PolylineShape } from "@/lib/types";
@@ -126,10 +127,29 @@ export function createFpvFlightPath(path: PolylineShape) {
     density: 12,
   });
   if (!derived) return null;
-  const { curve } = derived;
+  const branch = getLeadIn(path);
+  const lap = derived.curve;
+  let curve = lap;
+  if (branch) {
+    const entry = [...branch.samples, ...branch.approach.slice(0, -1)].map(
+      (p) =>
+        new THREE.Vector3(
+          p.x,
+          Math.max(0, p.z ?? 0) + FPV_PATH_HEIGHT_OFFSET,
+          p.y
+        )
+    );
+    // Join the incoming straight before gate 1, then make one complete
+    // circuit. Keep the lap geometry separate for drawing and measurement.
+    const controls = [...entry, ...lap.points, lap.points[0]].filter(
+      (p, i, all) => !i || p.distanceToSquared(all[i - 1]) > 1e-12
+    );
+    curve = new THREE.CatmullRomCurve3(controls, false, "centripetal");
+    curve.arcLengthDivisions = lap.arcLengthDivisions + entry.length * 3;
+  }
   const length = curve.getLength();
   if (!Number.isFinite(length) || length < 1e-6) return null;
-  const closed = Boolean(path.closed);
+  const closed = Boolean(path.closed) && !branch;
   const samplePoint = createCurveSampler(curve, closed, "pointAt");
   // Bounded parallel transport: evaluate once per changed route, never per frame.
   const count = Math.min(2048, Math.max(256, derived.segmentCount));
@@ -177,5 +197,5 @@ export function createFpvFlightPath(path: PolylineShape) {
       .lerp(ups[index + 1], u - index)
       .normalize();
   };
-  return { ...derived, length, closed, samplePoint, sampleUp };
+  return { ...derived, curve, lap, length, closed, samplePoint, sampleUp };
 }

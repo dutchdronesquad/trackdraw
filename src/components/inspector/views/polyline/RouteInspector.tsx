@@ -1,3 +1,4 @@
+import { StartSection } from "./StartSection";
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
 import { deriveTurns, isTurn } from "@/lib/track/turns";
 import { useMemo, type ReactNode } from "react";
@@ -89,6 +90,12 @@ export function RouteInspector({
         </div>
         {children}
       </div>
+      <StartSection
+        design={design}
+        line={shape}
+        profile={profile}
+        unitSystem={unitSystem}
+      />
       <div className="border-t pt-3">
         <ProfileChart
           shape={shape}
@@ -157,7 +164,7 @@ export function RouteInspector({
       </div>
       <div className="border-t pt-3">
         <h4 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
-          {t("route")}
+          {t(shape.leadIn ? "lap" : "route")}
         </h4>
         {rows.length === 0 && (
           <p className="text-muted-foreground text-xs">{t("empty")}</p>

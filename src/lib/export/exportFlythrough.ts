@@ -1,3 +1,5 @@
+import { getLeadIn } from "@/lib/track/lead-in";
+import { createLeadIn3D } from "@/lib/track/lead-in-3d";
 import { colorRaceLineTube } from "@/lib/track/race-line-color-3d";
 import * as THREE from "three";
 import {
@@ -412,8 +414,7 @@ export function exportFlythrough(
       return reject(new Error("Could not compute flight path"));
     }
 
-    const { curve } = curveResult;
-    const closed = Boolean(polyline.closed);
+    const { lap, closed } = curveResult;
     const { width: fw, height: fh } = design.field;
     const cx = fw / 2;
     const cz = fh / 2;
@@ -510,11 +511,11 @@ export function exportFlythrough(
 
     const tubeSegments = Math.min(curveResult.segmentCount * 3, 800);
     const geometry = new THREE.TubeGeometry(
-      curve,
+      lap,
       tubeSegments,
       0.06,
       6,
-      closed
+      Boolean(polyline.closed)
     );
     colorRaceLineTube(geometry, polyline, FPV_PATH_HEIGHT_OFFSET);
     const tube = new THREE.Mesh(
@@ -522,6 +523,8 @@ export function exportFlythrough(
       new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
     );
     scene.add(tube);
+    const entry = getLeadIn(polyline);
+    if (entry) scene.add(createLeadIn3D(entry, FPV_PATH_HEIGHT_OFFSET));
 
     let cleanedUp = false;
     const cleanup = () => {

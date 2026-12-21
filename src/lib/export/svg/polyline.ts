@@ -1,3 +1,4 @@
+import { getLeadIn } from "@/lib/track/lead-in";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import shapes from "@lang/en-US/shapes.json";
 import { DEFAULT_POLYLINE_STROKE_WIDTH } from "@/lib/track/constants";
@@ -56,8 +57,16 @@ export function polylineToSvg(
         `<path transform="translate(${x * ppm} ${y * ppm}) rotate(${(angle * 180) / Math.PI})" d="M${-size / 2},${-size} L${size / 2},0 L${-size / 2},${size}" stroke="${fg}" opacity=".35" stroke-width="${Math.max(2, sw * 0.6)}"/>`
     )
     .join("");
+  const branch = getLeadIn(s);
+  if (branch) {
+    const pad = branch.points[0];
+    const bg = theme === "dark" ? "#0f172a" : "#fff";
+    strokes.push(
+      `<path d="M${branch.samples.map((p) => px(p.x) + "," + px(p.y)).join(" ")}" stroke="#64748b" stroke-dasharray="1 6"/><circle cx="${px(branch.join.x)}" cy="${px(branch.join.y)}" r="4" fill="#64748b" stroke="white" stroke-width="1"/><g transform="translate(${px(pad.x)} ${px(pad.y) - 1.6 * ppm - 16})"><rect x="-27" y="-10" width="54" height="20" rx="10" fill="${fg}"/><text y="4" text-anchor="middle" font-size="12" font-weight="bold" fill="${bg}">${shapes.raceLineStart}</text></g>`
+    );
+  }
   const start = s.closed
-    ? `<g transform="translate(${pts[0].x * ppm - 37} ${pts[0].y * ppm})"><rect x="-27" y="-10" width="54" height="20" rx="10" fill="${fg}"/><text y="4" text-anchor="middle" font-size="12" font-weight="bold" fill="${theme === "dark" ? "#0f172a" : "#fff"}">${shapes.raceLineStart}</text></g>`
+    ? `<g transform="translate(${pts[0].x * ppm - (branch ? 66 : 37)} ${pts[0].y * ppm - (branch ? 20 : 0)})"><rect x="${branch ? -56 : -27}" y="-10" width="${branch ? 112 : 54}" height="20" rx="10" fill="${fg}"/><text y="4" text-anchor="middle" font-size="12" font-weight="bold" fill="${theme === "dark" ? "#0f172a" : "#fff"}">${branch ? "⚑ " + shapes.raceLineStartFinish : shapes.raceLineStart}</text></g>`
     : "";
   return `<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${sw}">${strokes.join("")}${arrows}${start}</g>`;
 }

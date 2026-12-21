@@ -1,33 +1,44 @@
+import { getLeadIn } from "@/lib/track/lead-in";
+import { createLeadIn3D } from "@/lib/track/lead-in-3d";
+import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useTranslations } from "use-intl";
 import type { PolylineShape } from "@/lib/types";
 
-function StartPill({ point }: { point: THREE.Vector3 }) {
-  const start = useTranslations("shapes")("raceLineStart");
+function StartPill({
+  point,
+  finish = false,
+}: {
+  point: THREE.Vector3;
+  finish?: boolean;
+}) {
+  const t = useTranslations("shapes");
+  const start = finish ? "⚑ " + t("raceLineStartFinish") : t("raceLineStart");
+  const w = finish ? 492 : 256;
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 256;
+    canvas.width = w;
     canvas.height = 96;
     const ctx = canvas.getContext("2d")!;
     ctx.fillStyle = "#0f172a";
     ctx.beginPath();
-    ctx.roundRect(0, 0, 256, 96, 48);
+    ctx.roundRect(0, 0, w, 96, 48);
     ctx.fill();
     ctx.font = "bold 54px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#fff";
-    ctx.fillText(start, 128, 50, 228);
+    ctx.fillText(start, w / 2, 50, w - 28);
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
-  }, [start]);
+  }, [start, w]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <sprite
       position={[point.x, point.y + 0.85, point.z]}
-      scale={[0.066, 0.02475, 1]}
+      scale={[finish ? 0.127 : 0.066, 0.02475, 1]}
       raycast={() => null}
     >
       <spriteMaterial
@@ -50,6 +61,21 @@ export function RaceLineElevation({
   shape: PolylineShape;
   dark: boolean;
 }) {
+  const entry = useMemo(() => {
+    const branch = getLeadIn(shape);
+    return branch ? createLeadIn3D(branch, POLYLINE_3D_HEIGHT_OFFSET) : null;
+  }, [shape]);
+  useEffect(
+    () => () => {
+      entry?.traverse((child) => {
+        if (child instanceof THREE.Line || child instanceof THREE.Mesh) {
+          child.geometry.dispose();
+          child.material.dispose();
+        }
+      });
+    },
+    [entry]
+  );
   const { curtain, trace, arrows, first } = useMemo(() => {
     const {
       path: curve,
@@ -169,7 +195,18 @@ export function RaceLineElevation({
           />
         </mesh>
       )}
-      {shape.closed && <StartPill point={first} />}
+      {entry && (
+        <>
+          <primitive object={entry} />
+          <StartPill
+            point={new THREE.Vector3().fromBufferAttribute(
+              entry.geometry.getAttribute("position"),
+              0
+            )}
+          />
+        </>
+      )}
+      {shape.closed && <StartPill point={first} finish={!!entry} />}
     </>
   );
 }

@@ -144,6 +144,14 @@
     }
   },
   "polyline": {
+    "setStartFinish": "Set as start/finish",
+    "start": "Start",
+    "startPads": "Start pads",
+    "lap": "Lap",
+    "approachHeight": "Lead-in height {index}",
+    "addApproachPoint": "Add lead-in point",
+    "removeApproachPoint": "Remove lead-in point {index}",
+    "removeLeadIn": "Remove lead-in",
     "sectionTitle": "Race Line",
     "length": "Length",
     "points": "Points",
