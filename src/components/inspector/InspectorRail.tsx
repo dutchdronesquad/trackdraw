@@ -64,7 +64,7 @@ export function InspectorRail({
         <span
           aria-hidden="true"
           className={cn(
-            "bg-muted before:bg-foreground pointer-events-none absolute inset-x-0 top-0 h-9 rounded-md before:absolute before:top-2 before:-left-1.5 before:h-5 before:w-[3px] before:rounded-r motion-safe:transition-[translate,opacity] motion-safe:duration-200 motion-safe:ease-out",
+            "bg-muted before:bg-foreground pointer-events-none absolute inset-x-0 top-0 h-9 rounded-md before:absolute before:top-2 before:-left-1.5 before:h-5 before:w-[3px] before:rounded-r motion-safe:transition-[translate,opacity] motion-safe:duration-[240ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
             panel === "layout" && "translate-y-10",
             panel === "race" && "translate-y-20",
             collapsed && "opacity-0"

@@ -33,8 +33,8 @@ export const CanvasViewControl = memo(function CanvasViewControl({
   return (
     <div
       className={cn(
-        "border-border bg-card absolute z-30 flex h-9 items-center gap-1 rounded-lg border px-1 shadow-sm select-none",
-        tab === "2d" || splitView.active ? "top-8 left-8" : "top-3 left-3"
+        "border-border bg-card absolute top-3 left-3 z-30 flex h-9 items-center gap-1 rounded-lg border px-1 shadow-sm select-none motion-safe:transition-transform motion-safe:duration-[240ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
+        (tab === "2d" || splitView.active) && "translate-x-5 translate-y-5"
       )}
     >
       <ViewModeSwitch
@@ -46,16 +46,16 @@ export const CanvasViewControl = memo(function CanvasViewControl({
       />
       <div className="bg-border hidden h-4 w-px lg:block" />
       <Popover>
-        <PopoverTrigger className="hover:bg-muted focus-visible:ring-ring flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2">
+        <PopoverTrigger className="group hover:bg-muted data-[state=open]:bg-muted focus-visible:ring-ring flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2">
           <Eye className="size-3.5" />
           {t("view")}
-          <ChevronDown className="size-3" />
+          <ChevronDown className="size-3 group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200" />
         </PopoverTrigger>
         <PopoverContent
           align="start"
           sideOffset={8}
           aria-label={t("view")}
-          className="w-64 space-y-3 p-3 text-xs"
+          className="w-64 space-y-3 p-3 text-xs data-[state=closed]:duration-100 data-[state=open]:duration-[180ms] data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none!"
         >
           <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">
             {numbers("label")}

@@ -87,11 +87,22 @@ export default function ViewModeSwitch({
         className
       )}
     >
+      {splitView && size === "desktop" && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "bg-background pointer-events-none absolute inset-y-0 left-0 w-12 rounded-sm shadow-xs motion-safe:transition-[translate,width] motion-safe:duration-[220ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
+            splitView.active
+              ? "w-[calc(100%-6rem)] translate-x-24 max-[1199px]:w-[calc(100%-3.5rem)] max-[1199px]:translate-x-14"
+              : value === "3d" && "translate-x-12 max-[1199px]:translate-x-7"
+          )}
+        />
+      )}
       {!splitView && (
         <span
           aria-hidden="true"
           className={cn(
-            "border-brand-primary/60 bg-brand-primary/38 absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] border shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-transform duration-200 ease-out",
+            "border-brand-primary/60 bg-brand-primary/38 absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] border shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out",
             innerRadiusClassName,
             value === "3d" && "translate-x-full"
           )}
@@ -136,10 +147,13 @@ export default function ViewModeSwitch({
                   ? "grid-cols-[1rem_auto] px-3.5"
                   : "grid-cols-[0.875rem_1.125rem] px-1.5",
               splitView &&
+                size === "desktop" &&
+                optionValue !== "split" &&
+                "w-12",
+              splitView &&
                 active &&
-                (size === "desktop"
-                  ? "bg-background shadow-xs"
-                  : "border-brand-primary/60 bg-brand-primary/38 border"),
+                size !== "desktop" &&
+                "border-brand-primary/60 bg-brand-primary/38 border",
               splitView &&
                 !active &&
                 "max-[1199px]:flex max-[1199px]:w-7 max-[1199px]:px-0",

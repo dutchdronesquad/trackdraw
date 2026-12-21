@@ -146,7 +146,7 @@ function InspectorNavigation({
       <div
         aria-hidden={collapsed}
         className={cn(
-          "border-border bg-card absolute inset-y-0 right-12 w-80 overflow-hidden border-l motion-safe:transition-[translate,opacity] motion-safe:duration-200 motion-safe:ease-out",
+          "border-border bg-card absolute inset-y-0 right-12 w-80 overflow-hidden border-l motion-safe:transition-[translate,opacity] motion-safe:duration-[240ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
           collapsed &&
             "pointer-events-none translate-x-full opacity-0 motion-safe:duration-150"
         )}
@@ -247,6 +247,33 @@ function InspectorContent({
     : panel === "race"
       ? "race-" + (selectedLine?.id ?? "list")
       : panel;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const previous = useRef({ panel, inContext });
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = { panel, inContext };
+    const body = bodyRef.current;
+    if (
+      !rail ||
+      !body?.animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    // Follow the rail vertically. Selection and Back move one level horizontally.
+    const order = { project: 0, layout: 1, race: 2 };
+    const x = inContext === from.inContext ? 0 : inContext ? 12 : -12;
+    const y = x ? 0 : Math.sign(order[panel] - order[from.panel]) * 10;
+    if (!x && !y) return;
+    const animation = body.animate(
+      [
+        { opacity: 0.35, transform: `translate(${x}px, ${y}px)` },
+        { opacity: 1, transform: "translate(0, 0)" },
+      ],
+      { duration: 190, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+    return () => animation.cancel();
+  }, [panel, inContext, rail]);
+
   const position = useMemo(
     () => ({ positions, key: scrollKey, sections }),
     [positions, scrollKey, sections]
@@ -519,15 +546,12 @@ function InspectorContent({
       <InspectorPosition.Provider value={position}>
         <div
           key={scrollKey}
+          ref={bodyRef}
           role={inContext || rail ? "region" : "tabpanel"}
           id={inContext ? "inspector-selection" : `inspector-panel-${panel}`}
           aria-label={inContext ? t("tabs.selection") : undefined}
           aria-labelledby={inContext ? undefined : `inspector-tab-${panel}`}
-          className={cn(
-            "flex min-h-0 flex-1 flex-col overflow-hidden",
-            rail &&
-              "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-2 motion-safe:duration-150 motion-safe:ease-out"
-          )}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
           {inContext || (selectedLine && panel === "race") ? (
             selectionView

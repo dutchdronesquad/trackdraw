@@ -393,7 +393,7 @@ export default function Toolbar({
       <div
         aria-hidden="true"
         className={cn(
-          "bg-sidebar border-border pointer-events-none absolute inset-y-0 left-0 w-50 border-r motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out",
+          "bg-sidebar border-border pointer-events-none absolute inset-y-0 left-0 w-50 border-r motion-safe:transition-transform motion-safe:duration-[240ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
           collapsed && "-translate-x-36"
         )}
       />

@@ -418,14 +418,17 @@ export default function Header({
             <PopoverTrigger
               aria-label={t("settings")}
               title={t("settings")}
-              className={sidebarButtonClass}
+              className={cn(
+                sidebarButtonClass,
+                "group data-[state=open]:bg-muted data-[state=open]:text-foreground"
+              )}
             >
-              <SlidersHorizontal className="size-4" />
+              <SlidersHorizontal className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-data-[state=open]:rotate-90" />
             </PopoverTrigger>
             <PopoverContent
               aria-label={t("settings")}
               align="end"
-              className="w-80 max-w-[calc(100vw-2rem)] space-y-2.5 p-3 text-xs"
+              className="w-80 max-w-[calc(100vw-2rem)] space-y-2.5 p-3 text-xs data-[state=closed]:duration-100 data-[state=open]:duration-[180ms] data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none!"
             >
               <div className="px-1 pt-1 font-medium">{menu("themeLabel")}</div>
               <ThemeToggle segmented />
