@@ -9,7 +9,10 @@ import {
 } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
-import { createFpvFlightPath } from "@/lib/track/fpvCamera";
+import {
+  createVideoPath,
+  videoTiming,
+} from "@/lib/export/flythrough/video-path";
 import { FPV_LIMITS, type FpvSettings } from "@/lib/track/fpv-settings";
 import {
   formatMeasurement,
@@ -253,19 +256,25 @@ export function FpvExportCameraSettings() {
 }
 
 /** Expected video length: one traversal of the route at the chosen speed. */
-export function FpvExportDuration({ route }: { route: PolylineShape | null }) {
+export function FpvExportDuration({
+  route,
+  seamless = false,
+}: {
+  route: PolylineShape | null;
+  seamless?: boolean;
+}) {
   const t = useTranslations("editor.preview3dOverlay");
   const { unitSystem } = useMeasurementUnitSystem();
   const speedMps = useFpvSettings((state) => state.settings.speedMps);
-  const length = useMemo(
-    () => (route ? (createFpvFlightPath(route)?.length ?? null) : null),
-    [route]
+  const path = useMemo(
+    () => (route ? createVideoPath(route, seamless) : null),
+    [route, seamless]
   );
-  if (length === null || speedMps <= 0) return null;
+  if (!path || speedMps <= 0) return null;
   return (
     <p className="text-muted-foreground font-mono text-xs tabular-nums">
       {t("estimatedDuration", {
-        duration: formatFlythroughTime(length / speedMps),
+        duration: formatFlythroughTime(videoTiming(path, speedMps).duration),
         speed: formatFpvSpeed(speedMps, unitSystem, t),
       })}
     </p>

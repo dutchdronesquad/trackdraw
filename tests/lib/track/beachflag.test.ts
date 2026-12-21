@@ -114,6 +114,31 @@ describe("3D beachflags", () => {
     model.dispose();
   });
 
+  it("cycles the flag fabric smoothly at the WebM loop boundary", () => {
+    const model = addFlagSceneShapes({
+      kind: "flag",
+      id: "loop-flag",
+      x: 4,
+      y: 7,
+      rotation: 90,
+      radius: 0.2,
+    });
+    const [banner] = cloth(model);
+    const duration = 1825 / 60;
+    const pose = (seconds: number) => {
+      model.setTime(seconds, duration);
+      return [...banner.morphTargetInfluences!];
+    };
+    expect(pose(1)).not.toEqual(pose(0));
+    for (const t of [0, 1 / 60]) {
+      const start = pose(t);
+      pose(duration + t).forEach((value, i) =>
+        expect(value).toBeCloseTo(start[i], 10)
+      );
+    }
+    model.dispose();
+  });
+
   it("keeps the export anchor and heading and reproduces a pose at any timestamp", () => {
     const shape = {
       kind: "flag" as const,

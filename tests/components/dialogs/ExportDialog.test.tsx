@@ -828,6 +828,59 @@ describe("ExportDialog mobile workflow", () => {
     expect(exportVelocidrone.disabled).toBe(false);
   });
 
+  it("remembers seamless export only for closed Race Lines", async () => {
+    const user = userEvent.setup();
+    const key = "trackdraw.export.seamless";
+    localStorage.removeItem(key);
+    const editor = useEditor.getState();
+    const id = editor.addShape({
+      kind: "polyline",
+      x: 0,
+      y: 0,
+      rotation: 0,
+      closed: true,
+      points: [
+        { x: 0, y: 0 },
+        { x: 12, y: 0 },
+        { x: 10, y: 10 },
+      ],
+    });
+    const openVideo = async () => {
+      const view = render(
+        <ExportDialog
+          canvasRef={React.createRef()}
+          onOpenChange={vi.fn()}
+          open
+        />
+      );
+      await user.click(screen.getByRole("button", { name: "Video" }));
+      return {
+        view,
+        toggle: await screen.findByRole("switch", { name: "Seamless" }),
+      };
+    };
+    const first = await openVideo();
+    expect(first.toggle.getAttribute("aria-checked")).toBe("false");
+    await user.click(first.toggle);
+    expect(localStorage.getItem(key)).toBe("true");
+    first.view.unmount();
+    const second = await openVideo();
+    expect(second.toggle.getAttribute("aria-checked")).toBe("true");
+    await user.click(
+      screen.getByRole("button", { name: "Export Cinematic FPV" })
+    );
+    await waitFor(() =>
+      expect(mocks.exportFlythrough.mock.calls[0]?.at(-1)).toBe(true)
+    );
+    second.view.unmount();
+    editor.updateShape(id, { closed: false });
+    const third = await openVideo();
+    expect(third.toggle.hasAttribute("disabled")).toBe(true);
+    expect(third.toggle.getAttribute("aria-checked")).toBe("false");
+    expect(localStorage.getItem(key)).toBe("true");
+    localStorage.removeItem(key);
+  });
+
   it("includes the selected theme in default WebM filenames", async () => {
     const user = userEvent.setup();
     addRaceLine();
@@ -862,6 +915,7 @@ describe("ExportDialog mobile workflow", () => {
           bankingEnabled: true,
         }),
         null,
+        false,
         false
       );
     });

@@ -23,6 +23,13 @@ import { downloadJsonFile } from "@/lib/export/download-json";
 import { useEditor } from "@/store/editor";
 import type { FlythroughProgress, FlythroughTheme } from "@/lib/export/shared";
 import { cn } from "@/lib/utils";
+import { usePersistentBoolean } from "@/hooks/usePersistentBoolean";
+import {
+  Tooltip,
+  TooltipProvider,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
 import type { TrackCanvasHandle } from "@/components/canvas/editor/TrackCanvas";
 import {
@@ -240,6 +247,11 @@ function ExportFormatChoice({
   );
 }
 
+type LoopOption = {
+  allowed: boolean;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+};
 function ExportSettingsPanel({
   format,
   busy,
@@ -256,6 +268,7 @@ function ExportSettingsPanel({
   showHeader = true,
   render3dOptions,
   flythroughRoute = null,
+  loop,
   t,
 }: {
   format: ExportFormat;
@@ -273,6 +286,7 @@ function ExportSettingsPanel({
   showHeader?: boolean;
   render3dOptions?: React.ReactNode;
   flythroughRoute?: PolylineShape | null;
+  loop: LoopOption;
   t: ReturnType<typeof useTranslations>;
 }) {
   const isBusy = busy === format.busyId;
@@ -345,6 +359,7 @@ function ExportSettingsPanel({
           <ExportOptionsStrip
             exportTheme={exportTheme}
             includeObstacleNumbers={includeObstacleNumbers}
+            loop={format.id === "webm" ? loop : undefined}
             showTheme={format.showTheme}
             showRouteNumbers={format.showRouteNumbers}
             onThemeChange={onThemeChange}
@@ -389,7 +404,7 @@ function ExportSettingsPanel({
         ) : null}
 
         {format.id === "webm" && webmProgress === null ? (
-          <FpvExportDuration route={flythroughRoute} />
+          <FpvExportDuration route={flythroughRoute} seamless={loop.checked} />
         ) : null}
 
         <button
@@ -416,6 +431,7 @@ function ExportSettingsPanel({
   );
 }
 function ExportOptionsStrip({
+  loop,
   exportTheme,
   includeObstacleNumbers,
   showTheme = false,
@@ -428,6 +444,7 @@ function ExportOptionsStrip({
   exportTheme: Theme;
   includeObstacleNumbers: boolean;
   showTheme?: boolean;
+  loop?: LoopOption;
   fullWidth?: boolean;
   showRouteNumbers?: boolean;
   onThemeChange: (theme: Theme) => void;
@@ -489,6 +506,42 @@ function ExportOptionsStrip({
         </div>
       ) : null}
 
+      {loop && (
+        <div className="min-w-28">
+          <p className={labelClassName}>{t("export.webm.loop")}</p>
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <label
+                  tabIndex={loop.allowed ? undefined : 0}
+                  className={cn(
+                    "border-border/60 bg-muted/50 mt-1.5 flex h-9 items-center justify-between gap-2 rounded-lg border px-2 text-xs",
+                    loop.allowed
+                      ? "cursor-pointer"
+                      : "text-muted-foreground cursor-not-allowed"
+                  )}
+                >
+                  {t("export.webm.seamless")}
+                  <Switch
+                    aria-label={t("export.webm.seamless")}
+                    checked={loop.checked}
+                    disabled={!loop.allowed}
+                    onCheckedChange={loop.onChange}
+                    className="data-[state=unchecked]:bg-muted-foreground/40 disabled:pointer-events-none"
+                  />
+                </label>
+              </TooltipTrigger>
+              <TooltipContent>
+                {t(
+                  loop.allowed
+                    ? "export.webm.loopHint"
+                    : "export.webm.loopDisabled"
+                )}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+      )}
       {showRouteNumbers ? (
         <div className="w-36">
           <p className={labelClassName}>{t("export.routeNumbers.label")}</p>
@@ -1006,6 +1059,11 @@ export default function ExportDialog({
     return null;
   }, [design.shapeById, design.shapeOrder]);
   const hasFlythroughRoute = flythroughRoute !== null;
+  const [loopPreference, setLoopPreference] = usePersistentBoolean(
+    "trackdraw.export.seamless"
+  );
+  const canLoop = !!flythroughRoute?.closed;
+  const seamless = canLoop && loopPreference;
   const hasTrackContent = design.shapeOrder.some((shapeId) =>
     Boolean(design.shapeById[shapeId])
   );
@@ -1165,7 +1223,8 @@ export default function ExportDialog({
                 },
                 useFpvSettings.getState().settings,
                 outdoorQuality,
-                outdoorGrid
+                outdoorGrid,
+                seamless
               );
             } finally {
               setWebmProgress(null);
@@ -1362,6 +1421,11 @@ export default function ExportDialog({
           onExport={() => handleExport(selectedFormat.id)}
           webmProgress={selectedFormat.id === "webm" ? webmProgress : null}
           webmStartedAt={selectedFormat.id === "webm" ? webmStartedAt : null}
+          loop={{
+            allowed: canLoop,
+            checked: seamless,
+            onChange: setLoopPreference,
+          }}
           flythroughRoute={flythroughRoute}
           t={t}
         />
