@@ -37,7 +37,9 @@ describe("track 2d shape helpers", () => {
         ppm
       )
     ).toMatchObject({
-      width: 40,
+      openingWidth: 40,
+      // The 0.34 m panels stand outside the stated opening.
+      width: expect.closeTo(53.6),
       depth: 4,
       color: "#3b82f6",
       variant: "frame-only",
@@ -58,7 +60,7 @@ describe("track 2d shape helpers", () => {
         ppm
       )
     ).toMatchObject({
-      width: 40,
+      width: expect.closeTo(53.6),
       color: "#14b8a6",
     });
     expect(

@@ -1,6 +1,7 @@
 import { Circle, Line, Rect, Shape as KonvaShape } from "react-konva";
 import {
   getDiveGateArchPanelPath,
+  getDiveGateChevrons,
   getDiveGate2DShape,
 } from "@/lib/track/shape2d";
 import { m2px } from "@/lib/track/units";
@@ -148,15 +149,19 @@ export function renderDiveGate(
     );
   }
 
-  const { color, inset, postRadius, size, visibleDepth } = diveGate;
+  const { color, panelWidth, size, visibleDepth } = diveGate;
+  const outerWidth = size + panelWidth * 2;
+  const outerDepth = visibleDepth + panelWidth * 2;
+  const lineWidth = Math.max(3, panelWidth * 0.55);
+  const post = Math.max(6, panelWidth);
   return (
     <>
       {selected && (
         <Rect
-          width={size + m2px(0.3, ppm)}
-          height={visibleDepth + m2px(0.3, ppm)}
-          offsetX={(size + m2px(0.3, ppm)) / 2}
-          offsetY={(visibleDepth + m2px(0.3, ppm)) / 2}
+          width={outerWidth + m2px(0.3, ppm)}
+          height={outerDepth + m2px(0.3, ppm)}
+          offsetX={(outerWidth + m2px(0.3, ppm)) / 2}
+          offsetY={(outerDepth + m2px(0.3, ppm)) / 2}
           stroke="#60a5fa"
           strokeWidth={1}
           opacity={0.85}
@@ -172,42 +177,40 @@ export function renderDiveGate(
         fill={color}
         opacity={0.03}
         strokeEnabled={false}
-        cornerRadius={4}
       />
       <Rect
-        width={size}
-        height={visibleDepth}
-        offsetX={size / 2}
-        offsetY={visibleDepth / 2}
-        stroke={selected ? "#fb923c" : color}
-        strokeWidth={2}
+        width={size + panelWidth}
+        height={visibleDepth + panelWidth}
+        offsetX={(size + panelWidth) / 2}
+        offsetY={(visibleDepth + panelWidth) / 2}
+        stroke={color}
+        strokeWidth={lineWidth}
         opacity={0.95}
-        cornerRadius={4}
       />
-      <Circle
-        x={-size / 2 + inset}
-        y={-visibleDepth / 2 + inset}
-        radius={postRadius}
-        fill={color}
-      />
-      <Circle
-        x={size / 2 - inset}
-        y={-visibleDepth / 2 + inset}
-        radius={postRadius}
-        fill={color}
-      />
-      <Circle
-        x={-size / 2 + inset}
-        y={visibleDepth / 2 - inset}
-        radius={postRadius}
-        fill={color}
-      />
-      <Circle
-        x={size / 2 - inset}
-        y={visibleDepth / 2 - inset}
-        radius={postRadius}
-        fill={color}
-      />
+      {[-1, 1].flatMap((sideX) =>
+        [-1, 1].map((sideY) => (
+          <Rect
+            key={`${sideX}:${sideY}`}
+            x={(sideX * (size + panelWidth)) / 2 - post / 2}
+            y={(sideY * (visibleDepth + panelWidth)) / 2 - post / 2}
+            width={post}
+            height={post}
+            fill={color}
+            cornerRadius={post * 0.25}
+          />
+        ))
+      )}
+      {getDiveGateChevrons(size, visibleDepth).map((points) => (
+        <Line
+          key={points.join()}
+          points={points}
+          stroke={color}
+          strokeWidth={Math.max(1.5, lineWidth * 0.5)}
+          lineCap="round"
+          lineJoin="round"
+          listening={false}
+        />
+      ))}
     </>
   );
 }

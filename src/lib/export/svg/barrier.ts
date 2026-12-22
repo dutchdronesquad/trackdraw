@@ -64,13 +64,13 @@ function getBarrierInnerSvg(
     return `${cols}\n    ${hLine}`;
   }
 
-  // banner: chevron arrow marks
+  // banner: chevron arrow marks, in the same direction as on the canvas and in 3D
   const arrowCount = Math.max(3, Math.floor(width / 13));
   const spacing = width / (arrowCount + 1);
   const arm = hh * 0.65;
   const tip = spacing * 0.3;
   return Array.from({ length: arrowCount }, (_, i) => {
     const ax = cx - hw + spacing * (i + 1);
-    return `<polyline points="${ax - tip},${cy - arm} ${ax + tip},${cy} ${ax - tip},${cy + arm}" stroke="${color}" stroke-width="1.2" fill="none" stroke-linejoin="round" opacity="0.5"/>`;
+    return `<polyline points="${ax + tip},${cy - arm} ${ax - tip},${cy} ${ax + tip},${cy + arm}" stroke="${color}" stroke-width="1.2" fill="none" stroke-linejoin="round" opacity="0.5"/>`;
   }).join("\n    ");
 }

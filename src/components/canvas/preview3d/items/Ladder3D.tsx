@@ -29,6 +29,8 @@ import type {
 import { getTrackElementCatalogIdentity } from "@/lib/track/elements/catalog";
 import type { LadderShape } from "@/lib/types";
 import { assignGroupRef, cloneTextureForPanel } from "./texture-cache";
+import { ObstacleModel3D } from "./ObstacleModel3D";
+import { createUprightFrameModel } from "@/lib/track/obstacle-models";
 
 function PanelFrameLadderSectionTexturePlanes({
   bannerH,
@@ -484,38 +486,6 @@ export function Ladder3D({
 }) {
   const catalogId = getTrackElementCatalogIdentity(shape.meta)?.elementId;
   const ladderVisual = getLadderVisualSpec(shape);
-  const color = shape.color ?? "#3b82f6";
-  const w = shape.width ?? 1.5;
-  const totalH = shape.height ?? 6;
-  const rungs = Math.max(1, shape.rungs ?? 3);
-  const baseY = Math.max(shape.elevation ?? 0, 0);
-  const thick = shape.thick ?? 0.2;
-  const gateH = totalH / rungs;
-  const groupRef = useRef<THREE.Group>(null);
-  const lowerBarRef = useRef<THREE.Mesh>(null);
-  const rot: [number, number, number] = [
-    0,
-    (-(shape.rotation + 180) * Math.PI) / 180,
-    0,
-  ];
-  const setGroupRefs = useCallback(
-    (node: THREE.Group | null) => {
-      groupRef.current = node;
-      assignGroupRef(outerRef, node);
-    },
-    [outerRef]
-  );
-
-  useFrame(() => {
-    if (!groupRef.current || !elevationOverrideRef) return;
-    const liveElevation = elevationOverrideRef.current;
-    if (liveElevation === null) return;
-    groupRef.current.position.set(shape.x, Math.max(liveElevation, 0), shape.y);
-    if (lowerBarRef.current) {
-      lowerBarRef.current.visible = liveElevation > 0;
-    }
-  });
-
   if (ladderVisual?.variant === "panel-frame") {
     return (
       <PanelFrameLadder3D
@@ -530,63 +500,54 @@ export function Ladder3D({
   }
 
   return (
+    <SleeveLadder3D
+      shape={shape}
+      selected={selected}
+      outerRef={outerRef}
+      elevationOverrideRef={elevationOverrideRef}
+    />
+  );
+}
+
+/** TrackDraw's own ladder: stacked openings in one fabric frame. */
+function SleeveLadder3D({
+  selected,
+  shape,
+  outerRef,
+  elevationOverrideRef,
+}: {
+  selected: boolean;
+  shape: LadderShape;
+  outerRef?: Ref<THREE.Group>;
+  elevationOverrideRef?: RefObject<number | null>;
+}) {
+  const { width = 1.5, height = 6, thick = 0.2, color = "#3b82f6" } = shape;
+  const levels = Math.max(1, shape.rungs ?? 3);
+  const elevation = Math.max(shape.elevation ?? 0, 0);
+  const model = useMemo(
+    () =>
+      createUprightFrameModel({
+        width,
+        openingHeight: height / levels,
+        levels,
+        elevation,
+        thick,
+        color,
+      }),
+    [width, height, levels, elevation, thick, color]
+  );
+  useFrame(() => {
+    const liveElevation = elevationOverrideRef?.current;
+    if (liveElevation != null) model.setElevation(liveElevation);
+  });
+
+  return (
     <group
-      ref={setGroupRefs}
-      position={[shape.x, baseY, shape.y]}
-      rotation={rot}
+      ref={outerRef}
+      position={[shape.x, 0, shape.y]}
+      rotation={[0, (-(shape.rotation + 180) * Math.PI) / 180, 0]}
     >
-      {Array.from({ length: rungs }).map((_, i) => (
-        <group key={i} position={[0, i * gateH, 0]}>
-          <mesh position={[-(w / 2), gateH / 2, 0]} castShadow>
-            <boxGeometry args={[thick, gateH, thick]} />
-            <meshStandardMaterial
-              color={color}
-              emissive={selected ? "#60a5fa" : color}
-              emissiveIntensity={selected ? 0.5 : 0.08}
-            />
-          </mesh>
-          <mesh position={[w / 2, gateH / 2, 0]} castShadow>
-            <boxGeometry args={[thick, gateH, thick]} />
-            <meshStandardMaterial
-              color={color}
-              emissive={selected ? "#60a5fa" : color}
-              emissiveIntensity={selected ? 0.5 : 0.08}
-            />
-          </mesh>
-          <mesh position={[0, gateH, 0]} castShadow>
-            <boxGeometry args={[w + thick, thick, thick]} />
-            <meshStandardMaterial
-              color={color}
-              emissive={selected ? "#60a5fa" : color}
-              emissiveIntensity={selected ? 0.5 : 0.08}
-            />
-          </mesh>
-          {i === 0 ? (
-            <mesh
-              ref={lowerBarRef}
-              position={[0, 0, 0]}
-              castShadow
-              visible={baseY > 0}
-            >
-              <boxGeometry args={[w + thick, thick, thick]} />
-              <meshStandardMaterial
-                color={color}
-                emissive={selected ? "#60a5fa" : color}
-                emissiveIntensity={selected ? 0.5 : 0.08}
-              />
-            </mesh>
-          ) : null}
-          <mesh position={[0, gateH / 2, 0]}>
-            <planeGeometry args={[w, gateH]} />
-            <meshBasicMaterial
-              color={selected ? "#93c5fd" : color}
-              transparent
-              opacity={selected ? 0.14 : 0.06}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        </group>
-      ))}
+      <ObstacleModel3D model={model} selected={selected} />
     </group>
   );
 }

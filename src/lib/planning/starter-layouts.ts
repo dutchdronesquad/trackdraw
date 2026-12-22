@@ -41,7 +41,7 @@ const gate = (x: number, y: number, rotation = 0, color = "#3b82f6") => ({
   }),
 });
 
-const ladder = (x: number, y: number, rotation = 0, color = "#14b8a6") => ({
+const ladder = (x: number, y: number, rotation = 0, color = "#8b5cf6") => ({
   ...createCatalogShapeDraft(TRACKDRAW_LADDER_ELEMENT_ID, {
     x,
     y,
@@ -64,7 +64,7 @@ const startFinish = (
   }),
 });
 
-const flag = (x: number, y: number, rotation = 0, color = "#a855f7") => ({
+const flag = (x: number, y: number, rotation = 0, color = "#ef4444") => ({
   ...createCatalogShapeDraft(TRACKDRAW_FLAG_ELEMENT_ID, {
     x,
     y,

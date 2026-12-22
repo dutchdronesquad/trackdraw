@@ -1,16 +1,27 @@
 import { getTower2DShape } from "@/lib/track/shape2d";
 import type { TowerShape } from "@/lib/types";
 import { m } from "./utils";
+import { frameSymbolToSvg } from "./frame-symbol";
 
 export function towerToSvg(s: TowerShape, ppm: number): string {
   const cx = m(s.x, ppm);
   const cy = m(s.y, ppm);
   const tower = getTower2DShape(s, ppm);
   const { depth, levelCount, radius, width } = tower;
-  const stroke =
-    tower.variant === "panel-frame" ? tower.frame.color : tower.color;
-  const fill =
-    tower.variant === "panel-frame" ? tower.panels.topColor : tower.color;
+  if (tower.variant === "frame-only") {
+    return `<g transform="translate(${cx},${cy}) rotate(${s.rotation})">
+    ${frameSymbolToSvg({
+      width,
+      depth,
+      panelWidth: tower.panelWidth,
+      levels: levelCount,
+      raised: (s.elevation ?? 0) > 0,
+      color: tower.color,
+    })}
+  </g>`;
+  }
+  const stroke = tower.frame.color;
+  const fill = tower.panels.topColor;
 
   return `<g transform="translate(${cx},${cy}) rotate(${s.rotation})">
     <rect x="${-width / 2}" y="${-depth / 2}" width="${width}" height="${depth}" fill="${fill}" fill-opacity="0.16" rx="${radius}"/>

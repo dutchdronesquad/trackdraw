@@ -2,6 +2,7 @@ import { getGate2DShape } from "@/lib/track/shape2d";
 import { getShapeTimingMarker, getTimingMarkerColor } from "@/lib/track/timing";
 import type { GateShape } from "@/lib/types";
 import { m } from "./utils";
+import { frameSymbolToSvg } from "./frame-symbol";
 
 export function gateToSvg(s: GateShape, ppm: number): string {
   const cx = m(s.x, ppm);
@@ -59,7 +60,6 @@ export function gateToSvg(s: GateShape, ppm: number): string {
   }
 
   return `<g transform="translate(${cx},${cy}) rotate(${rot})">
-    <rect x="${-width / 2}" y="${-depth / 2}" width="${width}" height="${depth}" fill="${color}" fill-opacity="0.15" rx="${radius}"/>
-    <rect x="${-width / 2}" y="${-depth / 2}" width="${width}" height="${depth}" fill="none" stroke="${color}" stroke-width="${marker ? 3 : 2}" rx="${radius}"/>
+    ${frameSymbolToSvg({ width, depth, panelWidth: base.panelWidth, color })}
   </g>`;
 }

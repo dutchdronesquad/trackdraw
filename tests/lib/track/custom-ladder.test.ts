@@ -37,7 +37,11 @@ afterEach(() => vi.unstubAllGlobals());
 describe("custom ladder geometry and persistence", () => {
   it("uses custom thickness in 2D and SVG while retaining legacy defaults", () => {
     expect(getLadder2DShape(ladder, 20).depth).toBe(8);
-    expect(ladderToSvg(ladder, 20)).toContain('height="8"');
+    const svg = ladderToSvg(ladder, 20);
+    // One dashed line per raised opening between two solid posts.
+    expect(svg.match(/<line /g)).toHaveLength(2);
+    expect(svg.match(/stroke-dasharray/g)).toHaveLength(2);
+    expect(svg).toMatch(/width="13\.6/);
     const { thick: _thick, ...legacy } = ladder;
     expect(getLadder2DShape(legacy, 20).depth).toBe(4);
   });
@@ -47,15 +51,18 @@ describe("custom ladder geometry and persistence", () => {
       const scene = new THREE.Scene();
       await addLadderSceneShapes({ ...ladder, rungs }, scene);
       const group = scene.children[0];
-      expect(group.position.toArray()).toEqual([4, 4, 6]);
-      expect(group.children).toHaveLength(rungs);
-      const post = group.children[0]
-        .children[0] as THREE.Mesh<THREE.BoxGeometry>;
-      expect(post.geometry.parameters).toMatchObject({
-        width: 0.4,
-        height: 10 / rungs,
-        depth: 0.4,
-      });
+      expect(group.position.toArray()).toEqual([4, 0, 6]);
+      const frame = group.children.find((child) => child.children.length > 0)!;
+      expect(frame.position.y).toBe(4);
+      const body = frame.children[0] as THREE.Mesh<THREE.ExtrudeGeometry>;
+      const { shapes } = body.geometry.parameters;
+      expect([shapes].flat()[0].holes).toHaveLength(rungs);
+      body.geometry.computeBoundingBox();
+      const { min, max } = body.geometry.boundingBox!;
+      expect(max.z - min.z).toBeCloseTo(0.4);
+      // The 0.68 m panels surround the stated 2 x 10 m.
+      expect(max.x - min.x).toBeCloseTo(2 + 0.68 * 2);
+      expect(max.y).toBeCloseTo(10 + 0.68);
     }
   );
   it.each([1, 2])(

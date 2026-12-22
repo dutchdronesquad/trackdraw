@@ -92,7 +92,7 @@ describe("editor tool helpers", () => {
       height: 6,
       rungs: 3,
       elevation: 0,
-      color: "#14b8a6",
+      color: "#8b5cf6",
     });
     expect(createShapeForTool("tower", point)).toMatchObject({
       kind: "tower",
@@ -100,7 +100,7 @@ describe("editor tool helpers", () => {
       height: 2,
       levels: 1,
       elevation: 1.5,
-      color: "#38bdf8",
+      color: "#ec4899",
     });
     expect(createShapeForTool("divegate", point)).toMatchObject({
       kind: "divegate",
@@ -423,7 +423,7 @@ describe("buildLadderCatalogTypePatch", () => {
       width: 2,
       height: 6,
       rungs: 3,
-      color: "#14b8a6",
+      color: "#8b5cf6",
     });
     expect(patch?.meta?.catalog).toBeUndefined();
   });

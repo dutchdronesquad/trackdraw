@@ -3,6 +3,7 @@ import { getGate2DShape } from "@/lib/track/shape2d";
 import { getShapeTimingMarker, getTimingMarkerColor } from "@/lib/track/timing";
 import { m2px } from "@/lib/track/units";
 import type { GateShape } from "@/lib/types";
+import { FrameSymbol } from "./frame-symbol";
 
 export function renderGate(shape: GateShape, selected: boolean, ppm: number) {
   const marker = getShapeTimingMarker(shape);
@@ -214,15 +215,11 @@ export function renderGate(shape: GateShape, selected: boolean, ppm: number) {
           listening={false}
         />
       )}
-      <Rect
+      <FrameSymbol
         width={width}
-        height={barHeight}
-        offsetX={width / 2}
-        offsetY={barHeight / 2}
-        fill={color}
-        opacity={0.88}
-        cornerRadius={radius}
-        strokeEnabled={false}
+        depth={barHeight}
+        panelWidth={base.panelWidth}
+        color={color}
       />
     </>
   );

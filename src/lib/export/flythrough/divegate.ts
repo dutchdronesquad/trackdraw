@@ -9,6 +9,7 @@ import type {
   ArchDiveGateVisualSpec,
   LaunchGateVisualSpec,
 } from "@/lib/track/elements/catalog";
+import { createDiveGateModel } from "@/lib/track/obstacle-models";
 import type { DiveGateShape } from "@/lib/types";
 import {
   addBox,
@@ -291,73 +292,14 @@ export async function addDiveGateSceneShapes(
     return;
   }
 
-  const color = shape.color ?? "#f97316";
-  const sz = shape.width ?? 2.8;
-  const thick = shape.thick ?? 0.2;
-  const tilt = shape.tilt ?? 0;
-  const tiltRad = (tilt * Math.PI) / 180;
-  const yawRad = (-shape.rotation * Math.PI) / 180;
-  const centerY = shape.elevation ?? 3.0;
-  const mat = makeMat(color);
-  const fillMat = new THREE.MeshBasicMaterial({
-    color,
-    transparent: true,
-    opacity: 0.07,
-    side: THREE.DoubleSide,
+  const { group } = createDiveGateModel({
+    size: shape.width ?? 2.8,
+    elevation: shape.elevation ?? 3,
+    tilt: shape.tilt ?? 0,
+    thick: shape.thick,
+    color: shape.color ?? "#f97316",
   });
-
-  const outer = new THREE.Group();
-  outer.position.set(shape.x, 0, shape.y);
-  outer.rotation.y = yawRad;
-
-  const frame = new THREE.Group();
-  frame.position.set(0, centerY, 0);
-  frame.rotation.x = -Math.PI / 2 + tiltRad;
-
-  const topBar = new THREE.Mesh(new THREE.BoxGeometry(sz, thick, thick), mat);
-  topBar.position.set(0, sz / 2, 0);
-  frame.add(topBar);
-
-  const botBar = new THREE.Mesh(new THREE.BoxGeometry(sz, thick, thick), mat);
-  botBar.position.set(0, -sz / 2, 0);
-  frame.add(botBar);
-
-  const leftBar = new THREE.Mesh(new THREE.BoxGeometry(thick, sz, thick), mat);
-  leftBar.position.set(-sz / 2, 0, 0);
-  frame.add(leftBar);
-
-  const rightBar = new THREE.Mesh(new THREE.BoxGeometry(thick, sz, thick), mat);
-  rightBar.position.set(sz / 2, 0, 0);
-  frame.add(rightBar);
-
-  const fill = new THREE.Mesh(
-    new THREE.PlaneGeometry(sz - thick * 2, sz - thick * 2),
-    fillMat
-  );
-  frame.add(fill);
-
-  outer.add(frame);
-
-  const bottomY = centerY - (sz / 2) * Math.sin(tiltRad);
-  const topY2 = centerY + (sz / 2) * Math.sin(tiltRad);
-  const bottomZ = (sz / 2) * Math.cos(tiltRad);
-  const topZ = -(sz / 2) * Math.cos(tiltRad);
-  const postW = thick;
-
-  const corners = [
-    { x: -sz / 2, py: bottomY, pz: bottomZ },
-    { x: sz / 2, py: bottomY, pz: bottomZ },
-    { x: -sz / 2, py: topY2, pz: topZ },
-    { x: sz / 2, py: topY2, pz: topZ },
-  ];
-  for (const { x, py, pz } of corners) {
-    if (py > 0.05) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(postW, 1, postW), mat);
-      post.position.set(x, py / 2, pz);
-      post.scale.y = py;
-      outer.add(post);
-    }
-  }
-
-  scene.add(outer);
+  group.position.set(shape.x, 0, shape.y);
+  group.rotation.y = (-shape.rotation * Math.PI) / 180;
+  scene.add(group);
 }

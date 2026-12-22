@@ -81,7 +81,9 @@ const shapeBoundsDispatch: Record<
     if (diveGate.variant === "arch" || diveGate.variant === "launch") {
       return diveGate.bounds;
     }
-    const { size, visibleDepth } = diveGate;
+    const { panelWidth } = diveGate;
+    const size = diveGate.size + panelWidth * 2;
+    const visibleDepth = diveGate.visibleDepth + panelWidth * 2;
     return {
       x: -size / 2,
       y: -visibleDepth / 2,

@@ -2,6 +2,7 @@ import { Rect } from "react-konva";
 import { getLadder2DShape } from "@/lib/track/shape2d";
 import { m2px } from "@/lib/track/units";
 import type { LadderShape } from "@/lib/types";
+import { FrameSymbol } from "./frame-symbol";
 
 export function renderLadder(
   shape: LadderShape,
@@ -29,16 +30,27 @@ export function renderLadder(
           listening={false}
         />
       )}
-      <Rect
-        width={width}
-        height={barHeight}
-        offsetX={width / 2}
-        offsetY={barHeight / 2}
-        fill={color}
-        opacity={0.88}
-        cornerRadius={radius}
-        strokeEnabled={false}
-      />
+      {ladder2d.variant === "frame-only" ? (
+        <FrameSymbol
+          width={width}
+          depth={barHeight}
+          panelWidth={ladder2d.panelWidth}
+          levels={Math.max(1, shape.rungs ?? 3)}
+          raised={(shape.elevation ?? 0) > 0}
+          color={color}
+        />
+      ) : (
+        <Rect
+          width={width}
+          height={barHeight}
+          offsetX={width / 2}
+          offsetY={barHeight / 2}
+          fill={color}
+          opacity={0.88}
+          cornerRadius={radius}
+          strokeEnabled={false}
+        />
+      )}
     </>
   );
 }

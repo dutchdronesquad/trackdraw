@@ -64,7 +64,10 @@ describe("3D beachflags", () => {
     expect(positions.array).toEqual(
       fallback.geometry.getAttribute("position").array
     );
-    expect(solid.material.color.getHexString()).toBe("a855f7");
+    // Plain flags carry their colour in the artwork, next to the chevrons.
+    const artwork = solid.material.map as THREE.DataTexture;
+    const { data } = artwork.image as { data: Uint8Array };
+    expect(Array.from(data.slice(0, 3))).toEqual([0xa8, 0x55, 0xf7]);
 
     // A narrow hem at the mast opens out to the full width above the diagonal cut.
     const width = new THREE.Box3().setFromBufferAttribute(

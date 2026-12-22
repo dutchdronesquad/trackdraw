@@ -23,6 +23,7 @@ import type {
   StartFinishShape,
   TunnelShape,
 } from "@/lib/types";
+import { getFramePanelWidth } from "@/lib/track/obstacle-models";
 
 const DIVE_GATE_2D_BANNER_VISUAL_SCALE = 0.82;
 const TRACKDRAW_FRAME_2D_DEPTH_METERS = 0.2;
@@ -111,13 +112,15 @@ export function getGate2DShape(shape: GateShape, ppm: number) {
   }
 
   const depth = m2px(visual.frame.diameterMeters, ppm);
+  const panelWidth = m2px(getFramePanelWidth(shape.thick), ppm);
   return {
     color: visual.frame.color,
     depth,
     openingWidth,
+    panelWidth,
     radius: Math.min(12, depth / 2),
     variant: visual.variant,
-    width: openingWidth,
+    width: openingWidth + panelWidth * 2,
   };
 }
 
@@ -207,12 +210,14 @@ export function getLadder2DShape(shape: LadderShape, ppm: number) {
     };
   }
 
+  const panelWidth = m2px(getFramePanelWidth(shape.thick), ppm);
   return {
     color: shape.color ?? "#14b8a6",
     depth,
     radius: Math.min(12, depth / 2),
     variant: "frame-only" as const,
-    width: openingWidth,
+    panelWidth,
+    width: openingWidth + panelWidth * 2,
   };
 }
 
@@ -256,6 +261,7 @@ export function getTower2DShape(shape: TowerShape, ppm: number) {
     };
   }
 
+  const panelWidth = m2px(getFramePanelWidth(shape.thick), ppm);
   return {
     color: shape.color ?? "#3b82f6",
     depth,
@@ -264,7 +270,8 @@ export function getTower2DShape(shape: TowerShape, ppm: number) {
     radius: Math.min(12, depth / 2),
     totalDepth: depth,
     variant: "frame-only" as const,
-    width: openingWidth,
+    panelWidth,
+    width: openingWidth + panelWidth * 2,
   };
 }
 
@@ -463,12 +470,12 @@ export function getDiveGate2DShape(shape: DiveGateShape, ppm: number) {
     thick * 2 + 4,
     size * Math.max(0.2, Math.cos((tilt * Math.PI) / 180))
   );
+  const panelWidth = m2px(getFramePanelWidth(shape.thick), ppm);
   const postRadius = Math.max(3, thick * 0.5);
-  const inset = Math.max(postRadius * 0.85, thick * 0.75);
 
   return {
     color: shape.color ?? "#f97316",
-    inset,
+    panelWidth,
     postRadius,
     size,
     variant: "frame-only" as const,
@@ -490,4 +497,53 @@ export function getTunnel2DShape(shape: TunnelShape, ppm: number) {
     length: m2px(layout.length, ppm),
     wall: Math.max(m2px(layout.thick, ppm), 1.5),
   };
+}
+
+export interface FrameSymbolOptions {
+  /** Outer width, including the panels beside the opening. */
+  width: number;
+  depth: number;
+  panelWidth: number;
+  /** Stacked openings; each gets its own line. */
+  levels?: number;
+  /** Dashed when the lowest opening hangs above the floor. */
+  raised?: boolean;
+}
+
+/** Shared top-view metrics for gates, ladders and towers, on canvas and in SVG. */
+export function getFrameSymbol({
+  width,
+  depth,
+  panelWidth,
+  levels = 1,
+  raised = false,
+}: FrameSymbolOptions) {
+  const lineWidth = Math.max(2, depth * 0.36);
+  const pitch = lineWidth * 1.9;
+  const postDepth = Math.max(depth, (levels - 1) * pitch + lineWidth * 2);
+  const postWidth = Math.min(Math.max(5, panelWidth), width / 3);
+  return {
+    dash: raised ? [lineWidth * 1.8, lineWidth * 1.2] : null,
+    lineWidth,
+    lines: Array.from(
+      { length: levels },
+      (_, index) => (index - (levels - 1) / 2) * pitch
+    ),
+    postDepth,
+    postRadius: postWidth * 0.25,
+    posts: [-width / 2, width / 2 - postWidth],
+    postWidth,
+    x: -width / 2,
+  };
+}
+
+/** Four chevrons that point into a dive gate, as canvas or SVG points. */
+export function getDiveGateChevrons(width: number, height: number) {
+  const arm = Math.min(width, height) * 0.1;
+  return [
+    [-arm, -height * 0.33, 0, -height * 0.33 + arm, arm, -height * 0.33],
+    [-arm, height * 0.33, 0, height * 0.33 - arm, arm, height * 0.33],
+    [-width * 0.33, -arm, -width * 0.33 + arm, 0, -width * 0.33, arm],
+    [width * 0.33, -arm, width * 0.33 - arm, 0, width * 0.33, arm],
+  ];
 }
