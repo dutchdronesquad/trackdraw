@@ -1,4 +1,4 @@
-import { ObstacleNumbersVisible } from "../preview3d/items/RaceLineElevation";
+import { RaceLineOverlays } from "../preview3d/RaceLineOverlays";
 import { ObstacleNumbers3D } from "../editor/ObstacleNumbers3D";
 import { CeilingOutline } from "@/components/canvas/preview3d/CeilingOutline";
 import { useFlyThrough } from "@/components/canvas/preview3d/useFlyThrough";
@@ -196,11 +196,14 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           {active && !flyMode && showObstacleNumbers && (
             <ObstacleNumbers3D shapes={shapes} draft={null} />
           )}
-          <ObstacleNumbersVisible value={showObstacleNumbers && !flyMode}>
+          <RaceLineOverlays
+            view={flyMode ? "flight" : "orbit"}
+            showObstacleNumbers={showObstacleNumbers}
+          >
             <FlagMotion playing={active && (!flyMode || playing)}>
               {shapeNodes}
             </FlagMotion>
-          </ObstacleNumbersVisible>
+          </RaceLineOverlays>
 
           {groundMarkers.preview && (
             <GroundMarkers3D markers={groundMarkers.preview.markers} />

@@ -1,3 +1,4 @@
+import { RaceLineOverlays } from "@/components/canvas/preview3d/RaceLineOverlays";
 import type { SceneryOptions } from "@/lib/track/scenery";
 import { IntlProvider } from "use-intl";
 import shapes from "@lang/en-US/shapes.json";
@@ -175,17 +176,19 @@ function PresentationScene({
           <TrackSurface3D field={design.field} theme={t} bounded />
         )}
 
-        {design.shapeOrder
-          .map((id) => design.shapeById[id])
-          .map((shape) => (
-            <MemoShape3D
-              key={shape.id}
-              shape={shape}
-              theme={t}
-              isSelected={false}
-              onSelect={() => {}}
-            />
-          ))}
+        <RaceLineOverlays view={transparent ? "transparent" : "orbit"}>
+          {design.shapeOrder
+            .map((id) => design.shapeById[id])
+            .map((shape) => (
+              <MemoShape3D
+                key={shape.id}
+                shape={shape}
+                theme={t}
+                isSelected={false}
+                onSelect={() => {}}
+              />
+            ))}
+        </RaceLineOverlays>
       </group>
     </>
   );

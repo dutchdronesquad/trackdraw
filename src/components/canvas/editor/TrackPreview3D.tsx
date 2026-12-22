@@ -35,7 +35,7 @@ import {
 } from "@/components/canvas/preview3d/OrbitCamera";
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
 import { useSceneryQuality } from "@/store/presentation";
-import { ObstacleNumbersVisible } from "@/components/canvas/preview3d/items/RaceLineElevation";
+import { RaceLineOverlays } from "@/components/canvas/preview3d/RaceLineOverlays";
 import { ObstacleNumbers3D } from "./ObstacleNumbers3D";
 
 import { GroundMarkers3D } from "@/components/canvas/preview3d/GroundMarkers3D";
@@ -652,7 +652,10 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           {active && !flyMode && showObstacleNumbers && (
             <ObstacleNumbers3D shapes={shapes} draft={draft} />
           )}
-          <ObstacleNumbersVisible value={showObstacleNumbers && !flyMode}>
+          <RaceLineOverlays
+            view={flyMode ? "flight" : "orbit"}
+            showObstacleNumbers={showObstacleNumbers}
+          >
             <FlagMotion playing={active && (!flyMode || playing)}>
               {shapes.map((shape) => (
                 <Suspense key={shape.id} fallback={null}>
@@ -703,7 +706,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                 </Suspense>
               ))}
             </FlagMotion>
-          </ObstacleNumbersVisible>
+          </RaceLineOverlays>
 
           {displayLine && !flyMode && !readOnly ? (
             <PolylineElevationHandles3D
