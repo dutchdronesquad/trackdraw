@@ -1,3 +1,7 @@
+import { publicTeamSnapshot } from "@/lib/track/public-snapshot";
+import { attachPassage } from "@/lib/track/passages";
+import { smoothPolyline3D } from "@/lib/track/geometry";
+import { FLOW_STEPS } from "@/lib/track/flow-segment";
 import { toViewerDesignSnapshot } from "@/lib/track/viewer-snapshot";
 import { afterEach, it, expect, vi } from "vitest";
 import { DEFAULT_FPV_SETTINGS } from "@/lib/track/fpv-settings";
@@ -301,4 +305,110 @@ it("exports the sampled approach separately without private waypoint metadata", 
     "shape:polyline:lead-in"
   );
   expect(JSON.stringify(line)).not.toContain("padsId");
+});
+
+it("keeps the approach and authored turns in a public team track and its portable export", () => {
+  const { design, linked } = setup();
+  linked.points[1].turnRadius = 1;
+  linked.points[3].flow = Array.from({ length: FLOW_STEPS - 1 }, (_, i) => [
+    (i + 1) / FLOW_STEPS,
+    0.1,
+  ]).flat();
+  Object.assign(linked.points[1], { note: "private", freehand: true });
+  Object.assign(linked.leadIn!.points[0], { note: "private" });
+  Object.assign(linked.leadIn!, { note: "private" });
+  design.shapeById.lap = linked;
+  const published = publicTeamSnapshot(design, "public");
+  const stored = JSON.stringify(serializeDesignForShare(published));
+  expect(stored).not.toMatch(/private|freehand/);
+  const shared = publicTeamSnapshot(parseDesign(JSON.parse(stored))!, "public");
+  const line = shared.shapeById.lap as PolylineShape;
+  expect(getLeadIn(line)?.samples).toEqual(
+    getLeadIn(linked)!.samples.map(({ x, y, z }) => ({ x, y, z }))
+  );
+  expect(line.points[1].turnRadius).toBe(1);
+  expect(line.points[3].flow).toEqual(linked.points[3].flow);
+  expect(JSON.stringify(shared)).not.toMatch(/private|freehand/);
+  const portable = toViewerDesignSnapshot(shared).design.shapes.find(
+    (s) => s.kind === "polyline"
+  )!;
+  expect(portable.points).toEqual(
+    smoothPolyline3D(linked.points, {
+      closed: true,
+      samplesPerSegment: 18,
+    }).slice(0, -1)
+  );
+  expect(portable.smooth).toBe(false);
+  expect(portable.leadIn).toHaveLength(getLeadIn(linked)!.samples.length);
+  expect(JSON.stringify(portable)).not.toMatch(
+    /padsId|startFinishId|turnRadius|flow/
+  );
+});
+it("omits a deliberately removed approach from the portable snapshot", () => {
+  const { design, line } = setup();
+  line.leadIn = null;
+  const shared = publicTeamSnapshot(design, "public");
+  expect(shared.shapeById.lap).toMatchObject({ leadIn: null });
+  const snapshot = toViewerDesignSnapshot(shared);
+  expect(snapshot.requiredViewer.capabilities).not.toContain(
+    "shape:polyline:lead-in"
+  );
+  expect(JSON.stringify(snapshot)).not.toContain("leadIn");
+});
+it.each([true, false])(
+  "preserves dive direction through team and viewer exports (reverse %s)",
+  (reverse) => {
+    const { design, line } = setup();
+    const dive = {
+      kind: "divegate" as const,
+      id: "dive",
+      x: 20,
+      y: 10,
+      rotation: 0,
+      width: 2,
+      elevation: 3,
+    };
+    design.shapeById.dive = dive;
+    design.shapeOrder.push(dive.id);
+    const before = { ...line.points[0], z: reverse ? 5 : 1 };
+    const after = { ...line.points[2], z: reverse ? 1 : 5 };
+    const middle = attachPassage(line.points[1], dive, before, after);
+    Object.assign(middle.passage!, { note: "private" });
+    line.points = [before, middle, after];
+    line.closed = false;
+    const shared = publicTeamSnapshot(design, "public");
+    expect(
+      (shared.shapeById.lap as PolylineShape).points[1].passage?.reverse
+    ).toBe(reverse);
+    expect(JSON.stringify(shared)).not.toContain("private");
+    const portable = toViewerDesignSnapshot(shared).design.shapes.find(
+      (s) => s.kind === "polyline"
+    )!;
+    expect(portable.points).toEqual(
+      smoothPolyline3D(line.points, { samplesPerSegment: 18 })
+    );
+    expect(portable.points.length).toBeGreaterThan(3);
+    expect(portable.smooth).toBe(false);
+    expect(JSON.stringify(portable)).not.toContain("passage");
+  }
+);
+
+it("keeps the start and join when reducing a long approach to the viewer point limit", () => {
+  const { design, linked } = setup();
+  const branch = linked.leadIn!;
+  const [start] = branch.points;
+  const join = branch.points.at(-1)!;
+  branch.points = Array.from({ length: 321 }, (_, i) => ({
+    x: start.x + ((join.x - start.x) * i) / 320,
+    y: start.y + ((join.y - start.y) * i) / 320,
+    z: ((join.z ?? 0) * i) / 320,
+  }));
+  design.shapeById.lap = linked;
+  const exported = toViewerDesignSnapshot(design).design.shapes.find(
+    (s) => s.kind === "polyline"
+  )!;
+  expect(exported.leadIn).toHaveLength(10000);
+  expect(exported.leadIn![0]).toEqual(start);
+  expect(exported.leadIn!.at(-1)).toEqual(exported.points[0]);
+  expect(branch.points).toHaveLength(321);
 });

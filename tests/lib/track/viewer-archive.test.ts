@@ -15,7 +15,12 @@ import { viewerSnapshotFromApi } from "@trackdraw/schema/snapshot/api";
 import { toApiViewerSnapshotPackage } from "@/lib/server/api-projects";
 import { VIEWER_SNAPSHOT_SCHEMA } from "@trackdraw/schema/snapshot/types";
 import { OBSTACLE_ASSETS_URL } from "@trackdraw/schema/assets/asset-url";
-import type { LadderShape } from "@/lib/types";
+import {
+  RENDERER_CAPABILITIES,
+  RENDERER_VERSION,
+  isViewerCompatible,
+} from "@trackdraw/viewer/snapshot/version";
+import type { LadderShape, TrackDesign } from "@/lib/types";
 import type { StoredProject } from "@/lib/server/projects";
 
 vi.mock("@tanstack/react-start/server-only", () => ({}));
@@ -108,8 +113,29 @@ describe("viewer course export integration", () => {
     );
   });
   it("uses the same validated snapshot and assets for API and manual export", async () => {
-    const design = designFixture();
+    const design: TrackDesign = designFixture();
     design.field.ceilingHeight = 11;
+    design.shapeById.lap = {
+      id: "lap",
+      kind: "polyline",
+      closed: true,
+      x: 0,
+      y: 0,
+      rotation: 0,
+      points: [
+        { x: 10, y: 10, z: 1 },
+        { x: 18, y: 10, z: 2, turnRadius: 1 },
+        { x: 12, y: 15, z: 1 },
+      ],
+      leadIn: {
+        padsId: "private-pads",
+        points: [
+          { x: 4, y: 10, z: 0 },
+          { x: 10, y: 10, z: 1 },
+        ],
+      },
+    };
+    design.shapeOrder.push("lap");
     Object.assign(design, {
       location: {
         id: "alkmaar",
@@ -126,7 +152,7 @@ describe("viewer course export integration", () => {
       designUpdatedAt: design.updatedAt,
       fieldWidth: null,
       fieldHeight: null,
-      shapeCount: 2,
+      shapeCount: design.shapeOrder.length,
       createdAt: design.createdAt,
       updatedAt: design.updatedAt,
       archivedAt: null,
@@ -139,8 +165,21 @@ describe("viewer course export integration", () => {
       venue: "alkmaar",
     });
     expect(apiSnapshot.requiredViewer.capabilities).toEqual(
-      expect.arrayContaining(["venue:alkmaar", "field:ceiling"])
+      expect.arrayContaining([
+        "venue:alkmaar",
+        "field:ceiling",
+        "shape:polyline:lead-in",
+      ])
     );
+    expect(
+      isViewerCompatible(apiSnapshot.requiredViewer, {
+        rendererVersion: RENDERER_VERSION,
+        capabilities: new Set(RENDERER_CAPABILITIES),
+      })
+    ).toBe(true);
+    const lap = apiSnapshot.design.shapes.find((s) => s.kind === "polyline")!;
+    expect(lap.smooth).toBe(false);
+    expect(lap.leadIn?.at(-1)).toEqual(lap.points[0]);
     expect(JSON.stringify(apiSnapshot)).not.toContain("previousDimensions");
     expect(apiSnapshot).toEqual(toViewerDesignSnapshot(design));
     expect(JSON.stringify(apiSnapshot)).not.toContain("private");

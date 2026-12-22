@@ -24,7 +24,7 @@ import {useEditor} from "./src/store/editor";
 import {usePresentationStore} from "./src/store/presentation";
 import * as messages from "./lang/en-US";
 const root=createRoot(document.querySelector("#studio"));
-window.start=(venue)=>{
+window.start=async(venue)=>{
 const blank=createDefaultDesign();
 const shapes=[
 {id:"pads",kind:"startfinish",width:2,x:3,y:7,rotation:0},
@@ -50,9 +50,9 @@ window.ready=true;
 });
 const snapshot=toViewerDesignSnapshot(useEditor.getState().track.design);
 if(!venue && !snapshot.design.shapes.some(s=>s.leadIn?.length))throw new Error("Missing start approach");
-const options={design:snapshot.design,initialView:"3d",showViewControls:false,show3DAxes:false,camera3D:{position,target},scene3D:venue?undefined:"hall"};
-window.show2D=()=>window.viewer.update({...options,view:"2d"});
-window.viewer=TrackDrawViewer.createTrackDrawViewer(document.querySelector("#viewer"),options);
+const options={source:snapshot,initialView:"3d",showViewControls:false,show3DAxes:false,camera3D:{position,target},scene3D:venue?undefined:"hall"};
+window.show2D=()=>window.viewer.update({view:"2d"});
+window.viewer=await TrackDrawViewer.mountTrack(document.querySelector("#viewer"),options);
 };
 `,
   },
