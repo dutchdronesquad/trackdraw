@@ -326,6 +326,15 @@
       "emptyVelocidrone": "Add at least one item to the track before exporting a Velocidrone file.",
       "experimentalSimulator": "Some TrackDraw items may import differently in Velocidrone."
     },
+    "mp4": {
+      "unsupported": "This browser can’t encode H.264 video at the selected quality. Try a lower quality or another browser.",
+      "quality": "Video quality",
+      "qualities": {
+        "standard": "Standard · 720p · 60 fps",
+        "high": "High · 1080p · 60 fps",
+        "ultra": "Ultra · 4K · 60 fps"
+      }
+    },
     "webm": {
       "loop": "Loop",
       "seamless": "Seamless",

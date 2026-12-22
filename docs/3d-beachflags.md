@@ -5,7 +5,7 @@ Studio, shared track views, and flythrough export build the same Three.js flag m
 The mast, ground collar and leading edge stay fixed. Two relative morph targets deform the cloth and its normals along local Z with a repeatable phase from the obstacle ID. Movement from the resting surface is limited to 8% of cloth width or 8 cm, whichever is smaller. The GPU applies the same deformation during the live shadow pass.
 
 - Live Studio and Viewer use elapsed view time. Switching away from 3D, hiding the document, or pausing the in-app flythrough holds the last pose. A resumed view continues from that pose. Reduced motion places the cloth at rest.
-- PNG and gallery renders use the resting pose. An interactive screenshot captures the current view. WebM uses the encoded frame timestamp in seconds and reads the reduced-motion preference once when export starts.
+- PNG and gallery renders use the resting pose. An interactive screenshot captures the current view. MP4 export uses the encoded frame timestamp in seconds and reads the reduced-motion preference once when export starts.
 - Race replay (#1066) can supply its playback position in seconds to the model and hold that time while paused. This also makes seeks and changes in playback speed reproducible.
 - Portable 3D (#1042) can reuse the resting Three.js geometry and standard materials. Use the resting pose as the portable baseline and check two-sided artwork and alpha cutouts in an independent importer. Confirm redistribution permission before embedding artwork. Exporting the geometry does not by itself create an animation clip.
 
