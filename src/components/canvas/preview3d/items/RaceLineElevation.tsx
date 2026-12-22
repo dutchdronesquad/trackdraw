@@ -1,3 +1,4 @@
+import { usePresentationStore } from "@/store/presentation";
 import { SceneLabel } from "../SceneLabel";
 import { getLeadIn } from "@/lib/track/lead-in";
 import { createLeadIn3D } from "@/lib/track/lead-in-3d";
@@ -40,6 +41,7 @@ export function RaceLineElevation({
   shape: PolylineShape;
   dark: boolean;
 }) {
+  const showCurtain = usePresentationStore((s) => s.raceLineCurtain);
   const entry = useMemo(() => {
     const branch = getLeadIn(shape);
     return branch ? createLeadIn3D(branch, POLYLINE_3D_HEIGHT_OFFSET) : null;
@@ -142,7 +144,7 @@ export function RaceLineElevation({
   );
   return (
     <>
-      <mesh geometry={curtain} raycast={() => null}>
+      <mesh visible={showCurtain} geometry={curtain} raycast={() => null}>
         <meshBasicMaterial
           vertexColors
           transparent

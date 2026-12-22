@@ -42,6 +42,7 @@ import { usePresentationStore } from "@/store/presentation";
 beforeEach(() => {
   useEditor.getState().newProject();
   usePresentationStore.getState().setSafetyNets(true);
+  usePresentationStore.getState().setRaceLineCurtain(true);
   usePresentationStore.getState().setMode("design");
   usePresentationStore.getState().setOutdoorGrid(false);
   usePresentationStore.getState().setHallGrid(false);
@@ -231,6 +232,7 @@ describe("ground marker settings", () => {
       outdoorGrid: false,
       hallGrid: false,
       safetyNets: true,
+      raceLineCurtain: true,
     });
     usePresentationStore.getState().setGroundMarkers("off");
   });
@@ -311,4 +313,117 @@ it("keeps scene choices personal and disables markers without a Race Line", () =
   fireEvent.click(screen.getByRole("button", { name: "Daylight" }));
   expect(useEditor.getState().track.design).toBe(design);
   expect(usePresentationStore.getState().mode).toBe("outdoor");
+});
+
+it.each(["bar", "drawer"] as const)(
+  "remembers the 3D Race Line curtain in the %s without editing the project",
+  async (variant) => {
+    const before = useEditor.getState().track.design;
+    render(<Controls drawer={variant === "drawer"} readOnly />);
+    const button = screen.getByRole("button", { name: "Race Line curtain" });
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    const saved = localStorage.getItem("trackdraw.presentation")!;
+    cleanup();
+    usePresentationStore.getState().setRaceLineCurtain(true);
+    localStorage.setItem("trackdraw.presentation", saved);
+    await usePresentationStore.persist.rehydrate();
+    expect(usePresentationStore.getState().raceLineCurtain).toBe(false);
+    expect(useEditor.getState().track.design).toBe(before);
+  }
+);
+
+it("centers a displaced course as a unit and reverses the shift after reopening", () => {
+  const editor = useEditor.getState();
+  const design = () => useEditor.getState().track.design;
+  editor.updateField({ width: 150, height: 90 });
+  const a = editor.addShape({
+    kind: "gymbench",
+    x: 80,
+    y: 50,
+    rotation: 90,
+    length: 4,
+    depth: 1,
+    height: 0.3,
+    locked: true,
+  });
+  const b = editor.addShape({
+    kind: "gymbench",
+    x: 100,
+    y: 50,
+    rotation: 90,
+    length: 4,
+    depth: 1,
+    height: 0.3,
+  });
+  const line = editor.addShape({
+    kind: "polyline",
+    x: 0,
+    y: 0,
+    rotation: 0,
+    points: [
+      { x: 82, y: 50, z: 2 },
+      { x: 97, y: 50, z: 3 },
+    ],
+  });
+  editor.clearHistory();
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  vi.advanceTimersByTime(100);
+  expect(editor.setLocation("alkmaar")).toBe("centered");
+  expect(design().shapeById[a]).toMatchObject({
+    x: 13,
+    y: 21,
+    rotation: 90,
+    locked: true,
+  });
+  expect(design().shapeById[b]).toMatchObject({ x: 33, y: 21 });
+  expect(design().shapeById[line]).toMatchObject({
+    points: [
+      { x: 15, y: 21, z: 2 },
+      { x: 30, y: 21, z: 3 },
+    ],
+  });
+  useEditor.temporal.getState().undo();
+  expect(design().shapeById[a].x).toBe(80);
+  expect(design().location).toBeUndefined();
+  useEditor.temporal.getState().redo();
+  expect(design().shapeById[a].x).toBe(13);
+  expect(decodeDesign(encodeDesign(design()))!.location).toEqual({
+    id: "alkmaar",
+  });
+  saveProject(design());
+  editor.replaceDesign(loadProject(design().id)!);
+  editor.updateShape(b, { x: 34 });
+  editor.setLocation(undefined);
+  expect(design().shapeById[a]).toMatchObject({ x: 80, y: 50 });
+  expect(design().shapeById[b]).toMatchObject({ x: 101, y: 50 });
+  expect(design().field.width).toBe(150);
+});
+it("keeps a fitting layout in place and warns rather than scaling a wide track", () => {
+  const editor = useEditor.getState();
+  const a = editor.addShape({
+    kind: "cone",
+    x: 8,
+    y: 5,
+    radius: 1,
+    rotation: 0,
+  });
+  editor.setLocation("alkmaar");
+  expect(useEditor.getState().track.design.shapeById[a].x).toBe(8);
+  editor.setLocation(undefined);
+  const b = editor.addShape({
+    kind: "cone",
+    x: 88,
+    y: 5,
+    radius: 1,
+    rotation: 0,
+  });
+  expect(editor.setLocation("alkmaar")).toBe("oversized");
+  const { shapeById } = useEditor.getState().track.design;
+  expect(shapeById[b].x - shapeById[a].x).toBe(80);
+  expect((shapeById[b].x + shapeById[a].x) / 2).toBe(23);
 });

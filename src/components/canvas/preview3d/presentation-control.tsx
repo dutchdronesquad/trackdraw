@@ -146,14 +146,22 @@ export function EnvironmentPicker({
     const selected = scenes.find((s) => s.id === choice);
     if (selected) presentation.setMode(selected.id);
     if (next !== location) {
-      editor.setLocation(next);
+      const placement = editor.setLocation(next);
       const applied = useEditor.getState().track.design;
       const size = formatFieldSize(
         applied.field.width,
         applied.field.height,
         unitSystem
       ).replace(" x ", " × ");
-      toast(t(next ? "locationSet" : "locationRemoved", { size }), {
+      const message =
+        placement === "oversized"
+          ? "locationTooLarge"
+          : placement === "centered"
+            ? "locationCentered"
+            : next
+              ? "locationSet"
+              : "locationRemoved";
+      toast(t(message, { size }), {
         id: "project-location",
         position: "bottom-center",
         duration: 5000,
@@ -167,7 +175,7 @@ export function EnvironmentPicker({
               current.location !== applied.location
             )
               return;
-            editor.setLocation(previous.location?.id);
+            editor.setLocation(previous.location?.id, previous.location);
             presentation.setMode(presentation.mode);
           },
         },

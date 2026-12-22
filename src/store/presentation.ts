@@ -20,12 +20,15 @@ type SavedPresentation = {
   groundMarkers?: unknown;
   outdoorGrid?: unknown;
   hallGrid?: unknown;
+  raceLineCurtain?: unknown;
   safetyNets?: unknown;
 };
 
 export const usePresentationStore = create<{
   outdoorGrid: boolean;
   hallGrid: boolean;
+  raceLineCurtain: boolean;
+  setRaceLineCurtain: (visible: boolean) => void;
   safetyNets: boolean;
   setSafetyNets: (visible: boolean) => void;
   setHallGrid: (visible: boolean) => void;
@@ -42,6 +45,8 @@ export const usePresentationStore = create<{
     (set) => ({
       outdoorGrid: false,
       hallGrid: false,
+      raceLineCurtain: true,
+      setRaceLineCurtain: (raceLineCurtain) => set({ raceLineCurtain }),
       safetyNets: true,
       setSafetyNets: (safetyNets) => set({ safetyNets }),
       setHallGrid: (hallGrid) => set({ hallGrid }),
@@ -61,12 +66,14 @@ export const usePresentationStore = create<{
         groundMarkers,
         outdoorGrid,
         hallGrid,
+        raceLineCurtain,
         safetyNets,
       }) => ({
         mode,
         groundMarkers,
         outdoorGrid,
         hallGrid,
+        raceLineCurtain,
         safetyNets,
       }),
       merge: (saved, current) => {
@@ -82,6 +89,7 @@ export const usePresentationStore = create<{
           ...current,
           mode,
           groundMarkers,
+          raceLineCurtain: state?.raceLineCurtain !== false,
           safetyNets: state?.safetyNets !== false,
           hallGrid: state?.hallGrid === true,
           outdoorGrid: state?.outdoorGrid === true,
