@@ -42,7 +42,10 @@ import {
   MobileProjectTitle,
   type ProjectTitleStatus,
 } from "@/components/editor/ProjectTitle";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { MeasurementUnitToggle } from "@/components/MeasurementUnitToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
+
 const MobileAppMenu = browserLazy(
   createClientOnlyFn(() => import("@/components/editor/MobileAppMenu")),
   {}
@@ -50,28 +53,6 @@ const MobileAppMenu = browserLazy(
 
 const AccountDialog = browserLazy(
   createClientOnlyFn(() => import("@/components/dialogs/AccountDialog")),
-  {}
-);
-
-const ThemeToggle = browserLazy<
-  Parameters<typeof import("@/components/ThemeToggle").ThemeToggle>[0]
->(
-  createClientOnlyFn(() =>
-    import("@/components/ThemeToggle").then((mod) => ({
-      default: mod.ThemeToggle,
-    }))
-  ),
-  {}
-);
-
-const LanguagePicker = browserLazy<
-  Parameters<typeof import("@/components/LanguagePicker").LanguagePicker>[0]
->(
-  createClientOnlyFn(() =>
-    import("@/components/LanguagePicker").then((mod) => ({
-      default: mod.LanguagePicker,
-    }))
-  ),
   {}
 );
 

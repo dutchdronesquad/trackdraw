@@ -54,10 +54,6 @@ vi.mock("@/components/dialogs/AccountDialog", () => ({
   default: () => null,
 }));
 
-vi.mock("@/components/ThemeToggle", () => ({
-  ThemeToggle: () => <div data-testid="theme-toggle" />,
-}));
-
 vi.mock("@/components/ui/tooltip", () => ({
   TooltipProvider: ({ children }: { children: React.ReactNode }) => (
     <>{children}</>
@@ -123,6 +119,8 @@ describe("Header", () => {
     expect(save).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("button", { name: "Studio settings" }));
     expect(screen.getByRole("button", { name: /Imperial ft/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dark" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Language" })).toBeTruthy();
     await user.click(
       screen.getByRole("button", { name: "Keyboard shortcuts" })
     );
