@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Grid3x3,
   Warehouse,
+  MapPin,
   Layers,
   Sun,
   Triangle,
@@ -52,7 +53,9 @@ export function PreviewEnvironmentSwitch({
   const setMode = usePresentationStore((state) => state.setMode);
   const showGrid = usePlanningGrid();
   const setShowGrid = usePresentationStore((state) =>
-    state.mode === "hall" ? state.setHallGrid : state.setOutdoorGrid
+    state.mode === "hall" || state.mode === "alkmaar"
+      ? state.setHallGrid
+      : state.setOutdoorGrid
   );
   const overlay = variant === "overlay";
   return (
@@ -87,6 +90,21 @@ export function PreviewEnvironmentSwitch({
             </button>
           );
         })}
+      </div>
+      <div role="group" aria-label={t("locations")}>
+        <p className="mb-1 text-xs font-medium opacity-70">{t("locations")}</p>
+        <button
+          type="button"
+          className={cn(
+            "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-xs font-medium",
+            segmentButton[variant]
+          )}
+          aria-pressed={mode === "alkmaar"}
+          onClick={() => setMode("alkmaar")}
+        >
+          <MapPin className="size-3.5" aria-hidden="true" />
+          {t("alkmaar")}
+        </button>
       </div>
       {mode !== "design" &&
         (variant === "menu" ? (
@@ -142,7 +160,9 @@ export function PreviewViewControl() {
   const mobileLayout = useIsMobileLayout();
   if (mobileLayout) return null;
   const StateIcon =
-    ENVIRONMENTS.find((option) => option.mode === mode)?.Icon ?? Grid3x3;
+    mode === "alkmaar"
+      ? MapPin
+      : (ENVIRONMENTS.find((option) => option.mode === mode)?.Icon ?? Grid3x3);
   return (
     <Popover>
       <PopoverTrigger asChild>

@@ -75,7 +75,7 @@ function PresentationScene({
   transparent: boolean;
   sceneryQuality: OutdoorQuality | null;
   showGrid: boolean;
-  hall: boolean;
+  hall: SceneryOptions["hall"];
   onReady: (url: string) => void;
   onError: (error: unknown) => void;
 }) {

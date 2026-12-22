@@ -139,6 +139,8 @@
     "environment": "Environment",
     "environmentGrid": "Grid",
     "environmentDaylight": "Daylight",
+    "locations": "Locations",
+    "alkmaar": "Sportpaleis Alkmaar",
     "environmentSportsHall": "Sports hall",
     "environmentPlanningGrid": "Planning grid"
   },

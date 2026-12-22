@@ -1,3 +1,6 @@
+import { alkmaarStarter } from "@/lib/track/alkmaar";
+import { usePresentationStore } from "@/store/presentation";
+import type { NewProjectOptions } from "@/components/dialogs/NewProjectDialog";
 import { useCallback, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
@@ -87,19 +90,25 @@ export function useStarterExperience({
   );
 
   const applyStarterDesign = useCallback(
-    (options?: { title: string; width: number; height: number }) => {
+    (options?: NewProjectOptions) => {
       const blankDesign = createBlankDesign();
-      const nextDesign = options
-        ? {
-            ...blankDesign,
-            title: options.title,
-            field: {
-              ...blankDesign.field,
-              width: options.width,
-              height: options.height,
-            },
-          }
-        : blankDesign;
+      const presentation = usePresentationStore.getState();
+      if (options?.location === "alkmaar") presentation.setMode("alkmaar");
+      else if (presentation.mode === "alkmaar") presentation.setMode("design");
+      const nextDesign =
+        options?.location === "alkmaar"
+          ? alkmaarStarter({ ...blankDesign, title: options.title })
+          : options
+            ? {
+                ...blankDesign,
+                title: options.title,
+                field: {
+                  ...blankDesign.field,
+                  width: options.width,
+                  height: options.height,
+                },
+              }
+            : blankDesign;
       replaceDesign(nextDesign);
       setStarterDismissed(true);
       handleTabChange("2d");

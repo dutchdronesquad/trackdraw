@@ -5,9 +5,9 @@ import {
   type OutdoorQuality,
 } from "@/lib/track/outdoor-presentation";
 
-import { attachScenery } from "@/lib/track/scenery";
+import { attachScenery, type SceneryOptions } from "@/lib/track/scenery";
 type Props = {
-  hall?: boolean;
+  hall?: SceneryOptions["hall"];
   ceilingHeight?: number;
   width: number;
   height: number;

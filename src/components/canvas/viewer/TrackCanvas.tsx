@@ -442,6 +442,7 @@ const TrackCanvas = memo(
         >
           <Layer listening={false}>
             <StableFieldContent
+              ppm={design.field.ppm}
               fieldLabel={fieldLabel}
               grid={grid}
               heightPx={heightPx}

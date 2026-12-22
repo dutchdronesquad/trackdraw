@@ -760,7 +760,9 @@ export default function ExportDialog({
   const design = useEditor((s) => s.track.design);
   const { unitSystem } = useMeasurementUnitSystem();
   const currentTheme = useTheme();
-  const hall = usePresentationStore((state) => state.mode === "hall");
+  const hall = usePresentationStore((state) =>
+    state.mode === "hall" || state.mode === "alkmaar" ? state.mode : false
+  );
   const showGrid = usePlanningGrid();
   const isTouch = useIsTouchDevice();
   const sceneryQuality = useSceneryQuality(

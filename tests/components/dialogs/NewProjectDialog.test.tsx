@@ -27,6 +27,20 @@ function renderDialog(
 }
 
 describe("NewProjectDialog", () => {
+  it("offers a venue-sized field with an editable lap", async () => {
+    const user = userEvent.setup();
+    const props = renderDialog();
+    await user.click(
+      screen.getByRole("button", { name: /Sportpaleis Alkmaar/ })
+    );
+    await user.click(screen.getByRole("button", { name: "Create project" }));
+    expect(props.onCreateProject).toHaveBeenCalledWith({
+      location: "alkmaar",
+      width: 112,
+      height: 66,
+      title: "Sportpaleis Alkmaar",
+    });
+  });
   it("creates a named project on the outdoor field by default", async () => {
     const user = userEvent.setup();
     const props = renderDialog();

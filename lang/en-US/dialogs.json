@@ -960,6 +960,8 @@
     "namePlaceholder": "Club night practice",
     "fieldLabel": "Field",
     "fields": {
+      "alkmaar": "Sportpaleis Alkmaar",
+      "lap": "Includes a Race Line over the cycle track",
       "indoor": "Indoor hall",
       "outdoor": "Outdoor field",
       "custom": "Custom",

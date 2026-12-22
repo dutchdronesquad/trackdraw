@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 
-export type PresentationMode = "design" | "outdoor" | "hall";
+export type PresentationMode = "design" | "outdoor" | "hall" | "alkmaar";
 export type GroundMarkerMode = "off" | "auto";
 
 type GroundMarkerRouteChoice = { designId: string; routeId: string };
@@ -56,7 +56,11 @@ export const usePresentationStore = create<{
         const daylight =
           state?.mode === "outdoor" || state?.mode === "outdoor-low";
         const mode: PresentationMode =
-          state?.mode === "hall" ? "hall" : daylight ? "outdoor" : "design";
+          state?.mode === "alkmaar" || state?.mode === "hall"
+            ? state.mode
+            : daylight
+              ? "outdoor"
+              : "design";
         return {
           ...current,
           mode,
@@ -71,7 +75,7 @@ export const usePresentationStore = create<{
 
 export function usePlanningGrid() {
   return usePresentationStore((state) =>
-    state.mode === "hall"
+    state.mode === "hall" || state.mode === "alkmaar"
       ? state.hallGrid
       : state.mode === "outdoor" && state.outdoorGrid
   );

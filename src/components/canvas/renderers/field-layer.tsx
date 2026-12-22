@@ -1,11 +1,83 @@
+import { bankPoint, pillarOffset } from "@/lib/track/alkmaar";
+import { usePresentationStore } from "@/store/presentation";
 import { memo } from "react";
 import { Group, Line, Rect, Text } from "react-konva";
 import type { RectLike } from "@/lib/canvas/shared";
+
+const oval = (across: number) =>
+  Array.from({ length: 160 }, (_, i) => {
+    const p = bankPoint((250 * i) / 160, across);
+    return [p.x, p.y];
+  }).flat();
+const outer = oval(7.23),
+  inner = oval(-0.77),
+  middle = oval(3.5);
+function LocationPlan({
+  ppm,
+  width,
+  height,
+}: {
+  ppm: number;
+  width: number;
+  height: number;
+}) {
+  const active = usePresentationStore((s) => s.mode === "alkmaar");
+  if (!active) return null;
+  return (
+    <Group
+      listening={false}
+      clipX={0}
+      clipY={0}
+      clipWidth={width}
+      clipHeight={height}
+    >
+      <Group x={width / 2} y={height / 2} scaleX={ppm} scaleY={ppm}>
+        <Line
+          points={middle}
+          closed
+          stroke="#d79746"
+          strokeWidth={7}
+          opacity={0.24}
+        />
+        {[inner, outer].map((points, i) => (
+          <Line
+            key={i}
+            points={points}
+            closed
+            stroke="#b57f44"
+            strokeWidth={0.14}
+          />
+        ))}
+        <Rect
+          x={-23}
+          y={-21}
+          width={46}
+          height={42}
+          stroke="#5692a0"
+          strokeWidth={0.12}
+          dash={[0.7, 0.4]}
+        />
+        {[-pillarOffset, pillarOffset].map((x) => (
+          <Rect
+            key={x}
+            x={x - 0.5}
+            y={-0.5}
+            width={1}
+            height={1}
+            cornerRadius={0.5}
+            fill="#df5726"
+          />
+        ))}
+      </Group>
+    </Group>
+  );
+}
 
 // ── Stable content (grid + field chrome) ────────────────────────────────────
 // Only re-renders when design, theme, or field dimensions change.
 
 export interface StableFieldContentProps {
+  ppm?: number;
   fieldLabel: string;
   grid: React.JSX.Element[];
   heightPx: number;
@@ -15,6 +87,7 @@ export interface StableFieldContentProps {
 }
 
 export const StableFieldContent = memo(function StableFieldContent({
+  ppm,
   fieldLabel,
   grid,
   heightPx,
@@ -24,6 +97,7 @@ export const StableFieldContent = memo(function StableFieldContent({
   return (
     <>
       {grid}
+      {ppm && <LocationPlan ppm={ppm} width={widthPx} height={heightPx} />}
       <Rect
         x={0}
         y={0}

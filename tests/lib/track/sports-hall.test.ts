@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { bankPoint, alkmaarStarter, alkmaarField } from "@/lib/track/alkmaar";
+import { createDefaultDesign, normalizeDesign } from "@/lib/track/design";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +20,11 @@ afterEach(() => vi.restoreAllMocks());
 function mockFloor() {
   const strokes = vi.fn();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    createLinearGradient: () => ({ addColorStop: vi.fn() }),
+    roundRect: vi.fn(),
+    fill: vi.fn(),
+    fillText: vi.fn(),
+    setLineDash: vi.fn(),
     scale: vi.fn(),
     fillRect: vi.fn(),
     translate: vi.fn(),
@@ -156,7 +163,7 @@ describe("Sports hall", () => {
         scene,
         { width: 60, height: 40 },
         quality,
-        true
+        "hall"
       );
       const roof = scene.getObjectByName("Trusses");
       const lines = scene.getObjectByName("court-markings") as THREE.Mesh<
@@ -211,6 +218,39 @@ describe("Sports hall", () => {
     expect(dispose).toHaveBeenCalledOnce();
   });
 
+  it("keeps the measuring line at 250 m and the editable lap above both banks", () => {
+    let length = 0;
+    for (let i = 0; i < 1000; i++) {
+      const a = bankPoint(i / 4, 0.2),
+        b = bankPoint((i + 1) / 4, 0.2);
+      length += Math.hypot(a.x - b.x, a.y - b.y);
+    }
+    expect(length).toBeCloseTo(250, 2);
+    const d = normalizeDesign(alkmaarStarter(createDefaultDesign()));
+    const lap = d.shapeById[d.shapeOrder[0]];
+    if (lap.kind !== "polyline") throw new Error("Missing lap");
+    expect(lap.closed).toBe(true);
+    expect(lap.points).toHaveLength(40);
+    lap.points.forEach((p, i) => {
+      const edge = bankPoint(i * 6.25, 3.5);
+      expect(p.z).toBeGreaterThan(edge.z + 1.5);
+      expect(p.x).toBeCloseTo(edge.x + d.field.width / 2);
+      expect(p.y).toBeCloseTo(edge.y + d.field.height / 2);
+    });
+    expect(lap.points[10].z).toBeGreaterThan(lap.points[0].z! + 1.5);
+  });
+  it("drapes the planning grid over the bank and releases it on toggle", () => {
+    mockFloor();
+    const scene = new THREE.Scene();
+    const s = attachScenery(scene, alkmaarField, "low", "alkmaar", true);
+    const bank = scene.getObjectByName("Sportpaleis Alkmaar") as THREE.Mesh;
+    const grid = scene.getObjectByName("outdoor-planning-grid") as THREE.Mesh;
+    expect((bank.children[0] as THREE.Mesh).material).toBe(grid.material);
+    s.setGridProgress(0);
+    expect(bank.children).toHaveLength(0);
+    s.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
   it("skips mobile shadows and releases the floor, instances and scene hooks", () => {
     mockFloor();
     const scene = new THREE.Scene();
@@ -219,7 +259,7 @@ describe("Sports hall", () => {
       scene,
       { width: 12, height: 8 },
       "low",
-      true,
+      "hall",
       true
     );
     const grid = scene.getObjectByName(

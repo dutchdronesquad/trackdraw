@@ -71,7 +71,7 @@ export function PreviewEnvironment({
   );
   return sceneryQuality ? (
     <Scenery
-      hall={mode === "hall"}
+      hall={mode === "hall" || mode === "alkmaar" ? mode : false}
       ceilingHeight={field.ceilingHeight}
       width={width}
       height={height}

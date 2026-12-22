@@ -43,6 +43,18 @@ describe("3D environment controls", () => {
     }
   );
 
+  it.each(["menu", "drawer", "overlay"] as const)(
+    "selects the venue in the %s",
+    (variant) => {
+      render(<PreviewEnvironmentSwitch variant={variant} />);
+      const venue = screen.getByRole("button", { name: "Sportpaleis Alkmaar" });
+      fireEvent.click(venue);
+      expect(venue.getAttribute("aria-pressed")).toBe("true");
+      expect(usePresentationStore.getState().mode).toBe("alkmaar");
+      fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+      expect(venue.getAttribute("aria-pressed")).toBe("false");
+    }
+  );
   it("keeps the daylight grid independent of environment and remembers it after reload", async () => {
     render(<PreviewEnvironmentSwitch variant="drawer" />);
     expect(screen.queryByRole("button", { name: "Planning grid" })).toBeNull();

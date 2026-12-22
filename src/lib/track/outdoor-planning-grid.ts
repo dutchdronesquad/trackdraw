@@ -19,7 +19,11 @@ export function createOutdoorPlanningGrid(
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
-      uniforms: { cellSize: { value: step }, opacity: { value: 1 } },
+      uniforms: {
+        fieldSize: { value: new THREE.Vector2(width, height) },
+        cellSize: { value: step },
+        opacity: { value: 1 },
+      },
       vertexShader: `
         varying vec2 fieldPosition;
         void main() {
@@ -28,6 +32,7 @@ export function createOutdoorPlanningGrid(
         }
       `,
       fragmentShader: `
+        uniform vec2 fieldSize;
         uniform float cellSize;
         uniform float opacity;
         varying vec2 fieldPosition;
@@ -40,6 +45,7 @@ export function createOutdoorPlanningGrid(
           return coverage * (1.0 - smoothstep(0.065, 0.19, max(derivative.x, derivative.y)));
         }
         void main() {
+          if(any(lessThan(fieldPosition,vec2(0.))) || any(greaterThan(fieldPosition,fieldSize))) discard;
           float minor = line(cellSize);
           float major = line(cellSize * 5.0);
           float broad = line(cellSize * 25.0);

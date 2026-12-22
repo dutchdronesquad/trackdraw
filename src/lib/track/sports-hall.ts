@@ -5,40 +5,13 @@ import type { OutdoorQuality } from "./outdoor-presentation";
 
 type HallField = Pick<FieldSpec, "width" | "height" | "ceilingHeight">;
 
-// Each side and the roof can disappear independently, in one draw call each.
-function structure(name: string) {
-  const transforms: THREE.Matrix4[] = [];
-  const colors: THREE.Color[] = [];
-  function box(
-    color: number,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    angle = 0
-  ) {
-    const matrix = new THREE.Matrix4().makeRotationX(angle);
-    matrix.scale(new THREE.Vector3(w, h, d)).setPosition(x, y, z);
-    transforms.push(matrix);
-    colors.push(new THREE.Color(color));
-  }
-  function build() {
-    const mesh = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(),
-      new THREE.MeshBasicMaterial({ toneMapped: false }),
-      transforms.length
-    );
-    mesh.name = name;
-    transforms.forEach((m, i) => {
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, colors[i]);
-    });
-    return mesh;
-  }
-  return { box, build };
-}
+import { structure } from "./hall-structure";
+import {
+  createVelodrome,
+  paintInfield,
+  alkmaarWall,
+  alkmaarRoof,
+} from "./velodrome";
 
 function wall(
   length: number,
@@ -248,7 +221,8 @@ function paintFloor(
   depth: number,
   full: boolean,
   columns: number,
-  rows: number
+  rows: number,
+  alkmaar: boolean
 ) {
   const size = full ? 2048 : 768;
   const scale = size / Math.max(width, depth);
@@ -256,8 +230,14 @@ function paintFloor(
   canvas.height = Math.max(1, Math.round(depth * scale));
   const ctx = canvas.getContext("2d")!;
   ctx.scale(canvas.width / width, canvas.height / depth);
-  ctx.fillStyle = "#374f6b";
+  ctx.fillStyle = alkmaar ? "#53585d" : "#374f6b";
   ctx.fillRect(0, 0, width, depth);
+  if (alkmaar) {
+    ctx.save();
+    ctx.translate(width / 2, depth / 2);
+    paintInfield(ctx);
+    ctx.restore();
+  }
   // Bake broad pools of light into the surface, including on touch devices.
   const radius = Math.min(width / columns, depth / rows) * 0.8;
   for (let i = 0; i < columns; i++)
@@ -270,6 +250,7 @@ function paintFloor(
       ctx.fillStyle = glow;
       ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
     }
+  if (alkmaar) return scale;
   // Stagger the maple strips deterministically across exports and previews.
   let seed = 153;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -377,22 +358,29 @@ function createFloorReflection(geometry: THREE.PlaneGeometry) {
 
 export function createSportsHall(
   { width, height, ceilingHeight }: HallField,
-  quality: OutdoorQuality
+  quality: OutdoorQuality,
+  venue: "hall" | "alkmaar" = "hall"
 ) {
+  const alkmaar = venue === "alkmaar";
   const full = quality === "full";
-  const span = Math.max(width, height);
+  const span = alkmaar ? 120 : Math.max(width, height);
   // Only the presentation uses this fallback. The lowest fixture starts at the configured ceiling.
-  const h = ceilingHeight ?? THREE.MathUtils.clamp(span * 0.18, 5, 12);
-  const w = width + 2 * sideSpace,
-    d = height + 2 * standSpace;
+  const h = alkmaar
+    ? 11 / 1.2
+    : (ceilingHeight ?? THREE.MathUtils.clamp(span * 0.18, 5, 12));
+  const w = alkmaar ? 120 : width + 2 * sideSpace,
+    d = alkmaar ? 78 : height + 2 * standSpace;
   const columns = Math.min(32, Math.max(1, Math.round(w / 6)));
   const rows = Math.min(32, Math.max(2, Math.round(d / 6)));
   const group = new THREE.Group();
   group.position.set(width / 2, 0, height / 2);
-  const top = roof(w, d, h, columns, rows, full);
+  const top = alkmaar ? alkmaarRoof(full) : roof(w, d, h, columns, rows, full);
   group.add(top);
+  const track = alkmaar ? createVelodrome(group, top, full) : null;
   const sides = [0, 1, 2, 3].map((i) => {
-    const mesh = wall(i % 2 ? d : w, h, i % 2 === 0, full);
+    const mesh = alkmaar
+      ? alkmaarWall(i % 2 ? d : w, i % 2 === 0, full)
+      : wall(i % 2 ? d : w, h, i % 2 === 0, full);
     mesh.rotation.y = (i * Math.PI) / 2;
     mesh.translateZ(-(i % 2 ? w : d) / 2);
     group.add(mesh);
@@ -402,7 +390,7 @@ export function createSportsHall(
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = full ? 4 : 1;
-  const scale = paintFloor(canvas, w, d, full, columns, rows);
+  const scale = paintFloor(canvas, w, d, full, columns, rows, alkmaar);
   const material = new THREE.MeshLambertMaterial({ map });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material);
   floor.rotation.x = -Math.PI / 2;
@@ -412,7 +400,12 @@ export function createSportsHall(
   const lines = document.createElement("canvas");
   lines.width = canvas.width;
   lines.height = canvas.height;
-  paintCourtLines(lines, width, height, scale);
+  if (alkmaar) {
+    const ctx = lines.getContext("2d")!;
+    ctx.scale(lines.width / w, lines.height / d);
+    ctx.translate(w / 2, d / 2);
+    paintInfield(ctx, true);
+  } else paintCourtLines(lines, width, height, scale);
   const lineMap = new THREE.CanvasTexture(lines);
   lineMap.colorSpace = map.colorSpace;
   lineMap.anisotropy = map.anisotropy;
@@ -467,18 +460,25 @@ export function createSportsHall(
   }
   return {
     group,
+    bank: track?.bank,
     fog: new THREE.Fog(0x101c2c, span * 2 + 30, span * 3 + 80),
     setCourtMarkings(opacity: number) {
       markings.material.opacity = opacity;
       markings.visible = opacity > 0;
     },
     updateCamera({ x, y, z }: THREE.Vector3) {
-      fade(top, Math.min(h - y, x + 1, width + 1 - x, z + 1, height + 1 - z));
-
-      fade(sides[0], z + 0.8);
-      fade(sides[1], x + 1);
-      fade(sides[2], height + 0.8 - z);
-      fade(sides[3], width + 1 - x);
+      const dx = x - width / 2,
+        dz = z - height / 2;
+      const halfWidth = alkmaar ? w / 2 - 1 : width / 2 + 1;
+      const halfDepth = alkmaar ? d / 2 - 1 : height / 2 + 1;
+      fade(
+        top,
+        Math.min(h - y, halfWidth - Math.abs(dx), halfDepth - Math.abs(dz))
+      );
+      fade(sides[0], halfDepth + dz - 0.2);
+      fade(sides[1], halfWidth + dx);
+      fade(sides[2], halfDepth - dz - 0.2);
+      fade(sides[3], halfWidth - dx);
       if (mirror) {
         mirror.visible = top.visible;
         (mirror.material as THREE.ShaderMaterial).uniforms.strength.value =
@@ -492,6 +492,7 @@ export function createSportsHall(
         mesh.geometry.dispose();
         mesh.material.dispose();
       }
+      track?.dispose();
       mirror?.dispose();
       key.dispose();
       floor.geometry.dispose();
