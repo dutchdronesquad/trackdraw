@@ -32,9 +32,9 @@ describe("rotation ring", () => {
     expect(rotationDelta(start, end)).toBe(expected);
   });
   it.each([
-    [2, 32, 44],
-    [40, 58, 66],
-    [200, 218, 226],
+    [2, 34, 44],
+    [40, 72, 80],
+    [200, 232, 240],
   ])(
     "fits a %d px footprint with room for the grip",
     (radius, mouse, touch) => {

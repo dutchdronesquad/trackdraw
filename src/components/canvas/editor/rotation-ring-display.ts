@@ -24,9 +24,7 @@ export function footprintRadius(shape: Shape, ppm: number) {
 
 export function ringRadiusPx(footprintPx: number, touch: boolean) {
   // Leave the centre available for moving even at overview zoom.
-  return touch
-    ? Math.max(44, footprintPx + 26)
-    : Math.max(32, footprintPx + 18);
+  return touch ? Math.max(44, footprintPx + 40) : footprintPx + 32;
 }
 
 type CanvasFrame = { width: number; height: number; inset?: number };
