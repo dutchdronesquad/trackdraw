@@ -818,7 +818,7 @@ export default function ExportDialog({
   const safetyNets = usePresentationStore((state) => state.safetyNets);
   const venueOptions = hall && hall !== "hall" ? { safetyNets } : {};
   const isTouch = useIsTouchDevice();
-  const sceneryQuality = useSceneryQuality(
+  const pngSceneryQuality = useSceneryQuality(
     isTouch,
     design.shapeOrder.length,
     design.field
@@ -1196,7 +1196,12 @@ export default function ExportDialog({
                   exportTheme,
                   camera ?? undefined,
                   transparent3d,
-                  { quality: sceneryQuality, showGrid, hall, ...venueOptions }
+                  {
+                    quality: pngSceneryQuality,
+                    showGrid,
+                    hall,
+                    ...venueOptions,
+                  }
                 );
               } catch {
                 throw new Error(t("export.messages.presentationUnavailable"));
@@ -1287,7 +1292,12 @@ export default function ExportDialog({
                   );
                 },
                 useFpvSettings.getState().settings,
-                { quality: sceneryQuality, showGrid, hall, ...venueOptions },
+                {
+                  quality: mode === "design" ? null : "full",
+                  showGrid,
+                  hall,
+                  ...venueOptions,
+                },
                 seamless,
                 videoQuality
               );

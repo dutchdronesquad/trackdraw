@@ -21,6 +21,8 @@ These settings are functional preferences saved under `trackdraw.fpvSettings` in
 
 Cinematic FPV renders locally with anti-aliasing and saves an H.264 MP4 file. Choose Standard (720p, 8 Mbps), High (1080p, 20 Mbps, default) or Ultra (4K UHD, 50 Mbps). If the browser cannot encode the selected quality, try a lower resolution or another browser.
 
+All three video resolutions use full scenery detail and shadows outdoors and in indoor venues, even when the live preview reduces detail on touch devices or large courses. Design mode keeps its plain track surface. Video export respects the selected grid and safety nets.
+
 ## Seamless MP4 loops
 
 In **Export → Video**, turn on **Loop → Seamless** to skip the takeoff and repeat one closed lap from the start/finish gate or first waypoint. The video uses evenly spaced frames without repeating the first frame at the end. The duration estimate follows the selected mode. The switch defaults to off and is remembered in this browser. Open lines always use normal playback. The switch only affects video export.
