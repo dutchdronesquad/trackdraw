@@ -15,12 +15,12 @@ import type { Shape } from "@/lib/types";
 describe("interactive perspective framing", () => {
   it("frames both turns without a Race Line in 2D and 3D", () => {
     for (const field of [alkmaarField, { width: 69, height: 21 }]) {
-      const size = alkmaarViewSize(field.width, field.height);
+      const size = alkmaarViewSize;
       const bounds = getCourseFramingBounds([], field, true);
       for (let i = 0; i < 250; i++) {
         const point = bankPoint(i, 7.23);
-        const x = (point.x * field.width) / alkmaarField.width,
-          z = (point.y * field.height) / alkmaarField.height;
+        const x = point.x,
+          z = point.y;
         expect(Math.abs(x)).toBeLessThan(size.width / 2);
         expect(Math.abs(z)).toBeLessThan(size.height / 2);
         expect(

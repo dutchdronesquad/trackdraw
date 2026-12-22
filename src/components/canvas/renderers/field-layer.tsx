@@ -1,5 +1,5 @@
-import { alkmaarField, bankPoint, pillarOffset } from "@/lib/track/alkmaar";
-import { usePresentationStore } from "@/store/presentation";
+import { bankPoint, pillarOffset } from "@/lib/track/alkmaar";
+import { useEditor } from "@/store/editor";
 import { memo } from "react";
 import { Group, Line, Rect, Text } from "react-konva";
 import type { RectLike } from "@/lib/canvas/shared";
@@ -12,17 +12,20 @@ const oval = (across: number) =>
 const outer = oval(7.23),
   inner = oval(-0.77),
   middle = oval(3.5);
-function LocationPlan({ width, height }: { width: number; height: number }) {
-  const active = usePresentationStore((s) => s.mode === "alkmaar");
+function LocationPlan({
+  width,
+  height,
+  ppm,
+}: {
+  width: number;
+  height: number;
+  ppm: number;
+}) {
+  const active = useEditor((s) => s.track.design.location?.id === "alkmaar");
   if (!active) return null;
   return (
     <Group listening={false}>
-      <Group
-        x={width / 2}
-        y={height / 2}
-        scaleX={width / alkmaarField.width}
-        scaleY={height / alkmaarField.height}
-      >
+      <Group x={width / 2} y={height / 2} scaleX={ppm} scaleY={ppm}>
         <Line
           points={middle}
           closed
@@ -88,7 +91,7 @@ export const StableFieldContent = memo(function StableFieldContent({
   return (
     <>
       {grid}
-      {ppm && <LocationPlan width={widthPx} height={heightPx} />}
+      {ppm && <LocationPlan ppm={ppm} width={widthPx} height={heightPx} />}
       <Rect
         x={0}
         y={0}

@@ -91,7 +91,7 @@ export function getCourseFramingBounds(
     if (shape.kind !== "label") bounds.union(getItemFramingBounds(shape));
   }
   if (alkmaar) {
-    const view = alkmaarViewSize(field.width, field.height);
+    const view = alkmaarViewSize;
     const x = (field.width - view.width) / 2,
       z = (field.height - view.height) / 2;
     bounds.expandByPoint(new THREE.Vector3(x, 0, z));

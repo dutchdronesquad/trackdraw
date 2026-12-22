@@ -214,6 +214,7 @@ export function Num({
 }
 
 export function MeasurementNum({
+  readOnly,
   valueMeters,
   onClear,
   placeholder,
@@ -224,6 +225,7 @@ export function MeasurementNum({
   ariaLabel,
   className,
 }: {
+  readOnly?: boolean;
   valueMeters: number | undefined;
   onClear?: () => void;
   placeholder?: string;
@@ -238,7 +240,7 @@ export function MeasurementNum({
   const rowLabel = useContext(RowLabelContext);
   const [draft, setDraft] = useState<string | null>(null);
   const displayValue =
-    draft ??
+    (readOnly ? null : draft) ??
     (valueMeters === undefined
       ? ""
       : formatMeasurementInputValue(valueMeters, unitSystem));
@@ -279,12 +281,15 @@ export function MeasurementNum({
       inputMode="decimal"
       aria-label={ariaLabel ?? rowLabel}
       value={displayValue}
+      readOnly={readOnly}
       placeholder={placeholder}
       onFocus={() => {
+        if (readOnly) return;
         setDraft(displayValue);
         startBatch();
       }}
       onBlur={() => {
+        if (readOnly) return;
         // The text draft is local. Resume history before writing the single edit.
         commitBatch(commit);
       }}

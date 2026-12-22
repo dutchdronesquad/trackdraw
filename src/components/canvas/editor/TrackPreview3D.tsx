@@ -356,6 +356,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
   ) {
     usePerfMetric("render:TrackPreview3D");
 
+    const hasLocation = useEditor((s) => !!s.track.design.location);
     const field = useEditor((state) => state.track.design.field);
     const selection = useEditor((state) => state.session.selection);
     const {
@@ -631,7 +632,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         >
           {!ready && <FirstFrame onReady={setReady} />}
           {syncSplitView && <SyncSplitCanvasSize />}
-          {!flyMode && field.ceilingHeight !== undefined && (
+          {!flyMode && !hasLocation && field.ceilingHeight !== undefined && (
             <CeilingOutline
               dark={theme === "dark"}
               width={field.width}

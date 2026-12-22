@@ -1,4 +1,3 @@
-import { usePresentationStore } from "@/store/presentation";
 import { useEditor } from "@/store/editor";
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -78,8 +77,10 @@ export function OrbitCamera({
   shapes: readonly Shape[];
 }) {
   const { camera, gl, scene, size } = useThree();
-  const alkmaar = usePresentationStore((s) => s.mode === "alkmaar");
-  const venueId = useEditor((s) => (alkmaar ? s.track.design.id : undefined));
+  const venueId = useEditor((s) =>
+    s.track.design.location ? s.track.design.id : undefined
+  );
+  const alkmaar = venueId !== undefined;
   const previousVenue = useRef(venueId);
   const bounds = useMemo(
     () => getCourseFramingBounds(shapes, field, alkmaar),

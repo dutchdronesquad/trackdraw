@@ -100,6 +100,7 @@ export function ViewControls({
   tab,
 }: EditorMobileViewControlsProps) {
   const t = useTranslations("editor.mobilePanels.viewControls");
+
   const tPreview = useTranslations("editor.preview3dOverlay");
   const tMarkers = useTranslations("editor.preview3dOverlay.groundMarkers");
   const tMode = useTranslations("editor.viewModeSwitch");
@@ -261,12 +262,9 @@ export function ViewControls({
           </>
         ) : null}
       </div>
+      <PreviewEnvironmentSwitch variant="drawer" readOnly={readOnly} />
       {tab === "3d" || splitView?.active ? (
         <div>
-          <p className="text-muted-foreground/60 mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
-            {tPreview("environment")}
-          </p>
-          <PreviewEnvironmentSwitch variant="drawer" />
           <p className="text-muted-foreground/60 mt-4 mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
             {tMarkers("label")}
           </p>

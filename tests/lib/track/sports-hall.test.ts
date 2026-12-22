@@ -277,10 +277,10 @@ describe("Sports hall", () => {
       expect(release).toHaveBeenCalledOnce();
     }
   );
-  it("scales the surrounding venue with the court and keeps net visibility on camera changes", () => {
+  it("preserves real-world scale and keeps net visibility on camera changes", () => {
     mockFloor();
     const hall = createSportsHall({ width: 69, height: 21 }, "low", "alkmaar");
-    expect(hall.group.scale.toArray()).toEqual([1.5, 1, 0.5]);
+    expect(hall.group.scale.toArray()).toEqual([1, 1, 1]);
     const roof = hall.group.getObjectByName("Trusses")!;
     const net = hall.group.getObjectByName("Infield netting") as THREE.Mesh<
       THREE.BufferGeometry,

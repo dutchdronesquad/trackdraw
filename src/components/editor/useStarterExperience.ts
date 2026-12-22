@@ -1,5 +1,5 @@
 import { alkmaarStarter } from "@/lib/track/alkmaar";
-import { usePresentationStore } from "@/store/presentation";
+
 import type { NewProjectOptions } from "@/components/dialogs/NewProjectDialog";
 import { useCallback, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -92,9 +92,6 @@ export function useStarterExperience({
   const applyStarterDesign = useCallback(
     (options?: NewProjectOptions) => {
       const blankDesign = createBlankDesign();
-      const presentation = usePresentationStore.getState();
-      if (options?.location === "alkmaar") presentation.setMode("alkmaar");
-      else if (presentation.mode === "alkmaar") presentation.setMode("design");
       const nextDesign =
         options?.location === "alkmaar"
           ? alkmaarStarter({ ...blankDesign, title: options.title })

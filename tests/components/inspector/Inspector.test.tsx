@@ -54,6 +54,34 @@ describe("Inspector tab switching", () => {
     vi.useRealTimers();
   });
 
+  it("locks only venue dimensions and restores the previous field in one undo step", () => {
+    const editor = useEditor.getState();
+    editor.updateField({ width: 33, height: 14, ceilingHeight: 5 });
+    editor.addShape(gateDraft());
+    editor.setSelection([]);
+    const current = () => useEditor.getState().track.design;
+    const shapes = current().shapeById;
+    vi.advanceTimersByTime(10);
+    editor.setLocation("alkmaar");
+    renderInspector();
+    expect(current().field).toMatchObject({
+      width: 46,
+      height: 42,
+      ceilingHeight: 11,
+    });
+    expect(current().shapeById).toBe(shapes);
+    expect(
+      screen.getAllByRole("textbox").filter((el) => el.hasAttribute("readonly"))
+    ).toHaveLength(3);
+    act(() => useEditor.temporal.getState().undo());
+    expect(current().field).toMatchObject({
+      width: 33,
+      height: 14,
+      ceilingHeight: 5,
+    });
+    expect(current().location).toBeUndefined();
+  });
+
   it("resizes the measured court without moving or scaling obstacles", () => {
     const editor = useEditor.getState();
     editor.addShape(gateDraft());

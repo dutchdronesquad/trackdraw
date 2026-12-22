@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { pillarOffset } from "./alkmaar";
+import { alkmaarDimensions, pillarOffset } from "./alkmaar";
 import type { structure } from "./hall-structure";
 
 // Approximate plan in metres, with the ridge along X. Each turn ends at a
@@ -48,7 +48,7 @@ export function alkmaarFloor(opening?: THREE.Path) {
 
 type Point = THREE.Vector3Tuple;
 // Published clear height at the ridge. Eave and fold heights are estimates.
-export const ridgeHeight = 11;
+export const ridgeHeight = alkmaarDimensions.ceilingHeight;
 export const roofHeight = (z: number) => ridgeHeight - Math.abs(z) * 0.11;
 export const eave = 7.25;
 

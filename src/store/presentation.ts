@@ -1,8 +1,16 @@
+import { useEditor } from "./editor";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 
-export type PresentationMode = "design" | "outdoor" | "hall" | "alkmaar";
+type Scene = "design" | "outdoor" | "hall";
+export type PresentationMode = Scene | "alkmaar";
+
+export function useEnvironmentMode(): PresentationMode {
+  const location = useEditor((s) => s.track.design.location?.id);
+  const scene = usePresentationStore((s) => s.mode);
+  return location ?? scene;
+}
 export type GroundMarkerMode = "off" | "auto";
 
 type GroundMarkerRouteChoice = { designId: string; routeId: string };
@@ -21,8 +29,8 @@ export const usePresentationStore = create<{
   setSafetyNets: (visible: boolean) => void;
   setHallGrid: (visible: boolean) => void;
   setOutdoorGrid: (visible: boolean) => void;
-  mode: PresentationMode;
-  setMode: (mode: PresentationMode) => void;
+  mode: Scene;
+  setMode: (mode: Scene) => void;
   /** Auto follows the first Race Line, or the one picked for this design. */
   groundMarkers: GroundMarkerMode;
   setGroundMarkers: (mode: GroundMarkerMode) => void;
@@ -67,12 +75,8 @@ export const usePresentationStore = create<{
         // Low detail is chosen automatically now; keep the daylight choice.
         const daylight =
           state?.mode === "outdoor" || state?.mode === "outdoor-low";
-        const mode: PresentationMode =
-          state?.mode === "alkmaar" || state?.mode === "hall"
-            ? state.mode
-            : daylight
-              ? "outdoor"
-              : "design";
+        const mode: Scene =
+          state?.mode === "hall" ? state.mode : daylight ? "outdoor" : "design";
         return {
           ...current,
           mode,
@@ -87,10 +91,11 @@ export const usePresentationStore = create<{
 );
 
 export function usePlanningGrid() {
+  const mode = useEnvironmentMode();
   return usePresentationStore((state) =>
-    state.mode === "hall" || state.mode === "alkmaar"
+    mode === "hall" || mode === "alkmaar"
       ? state.hallGrid
-      : state.mode === "outdoor" && state.outdoorGrid
+      : mode === "outdoor" && state.outdoorGrid
   );
 }
 
@@ -99,7 +104,7 @@ export function useSceneryQuality(
   shapeCount: number,
   field: { width: number; height: number }
 ): OutdoorQuality | null {
-  const mode = usePresentationStore((state) => state.mode);
+  const mode = useEnvironmentMode();
   if (mode === "design") return null;
   // A single shadow map becomes expensive on dense courses and too coarse on wide fields.
   const span = Math.max(field.width, field.height);

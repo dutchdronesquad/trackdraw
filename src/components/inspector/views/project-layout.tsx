@@ -262,8 +262,14 @@ export function ProjectLayoutInspectorView({
             <MeasurementUnitToggle />
           </Row>
         )}
+        {design.location && (
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            {t("layout.field.locationDimensions")}
+          </p>
+        )}
         <Row label={t("dimensions.widthLabel", { unit: fieldUnitLabel })}>
           <MeasurementNum
+            readOnly={!!design.location}
             valueMeters={design.field.width}
             unitSystem={unitSystem}
             onChange={(value) => {
@@ -274,6 +280,7 @@ export function ProjectLayoutInspectorView({
         </Row>
         <Row label={t("layout.field.length", { unit: fieldUnitLabel })}>
           <MeasurementNum
+            readOnly={!!design.location}
             valueMeters={design.field.height}
             unitSystem={unitSystem}
             onChange={(value) => {
@@ -293,6 +300,7 @@ export function ProjectLayoutInspectorView({
         <Row label={t("layout.field.ceiling", { unit: fieldUnitLabel })}>
           <MeasurementNum
             unitSystem={unitSystem}
+            readOnly={!!design.location}
             valueMeters={design.field.ceilingHeight}
             placeholder={t("layout.field.unlimited")}
             onClear={() => updateField({ ceilingHeight: undefined })}

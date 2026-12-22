@@ -3,7 +3,6 @@ import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import type { FieldSpec } from "@/lib/types";
 import type { OutdoorQuality } from "./outdoor-presentation";
 
-import { alkmaarField } from "./alkmaar";
 import { alkmaarFloor, wallSegments, eave } from "./alkmaar-shell";
 import { structure } from "./hall-structure";
 import {
@@ -377,10 +376,7 @@ export function createSportsHall(
 ) {
   const alkmaar = venue === "alkmaar";
   const full = quality === "full";
-  // Model coordinates are metres at the venue's published sport floor size.
-  const sx = alkmaar ? width / alkmaarField.width : 1;
-  const sz = alkmaar ? height / alkmaarField.height : 1;
-  const span = alkmaar ? Math.max(120 * sx, 78 * sz) : Math.max(width, height);
+  const span = alkmaar ? 120 : Math.max(width, height);
   // Only the presentation uses this fallback. The lowest fixture starts at the configured ceiling.
   const h = alkmaar
     ? eave
@@ -390,7 +386,7 @@ export function createSportsHall(
   const columns = Math.min(32, Math.max(1, Math.round(w / 6)));
   const rows = Math.min(32, Math.max(2, Math.round(d / 6)));
   const group = new THREE.Group();
-  group.scale.set(sx, 1, sz);
+
   group.position.set(width / 2, 0, height / 2);
   const top = alkmaar ? alkmaarRoof() : roof(w, d, h, columns, rows, full);
   group.add(top);
@@ -494,8 +490,8 @@ export function createSportsHall(
       markings.visible = opacity > 0;
     },
     updateCamera({ x, y, z }: THREE.Vector3) {
-      const dx = (x - width / 2) / sx,
-        dz = (z - height / 2) / sz;
+      const dx = x - width / 2,
+        dz = z - height / 2;
       if (track) {
         let clearance = track.roofAt(dx, dz) - y;
         wallSegments.forEach((side, i) => {

@@ -51,8 +51,7 @@ export function attachScenery(
         step,
         indoor?.bank ? alkmaarFloor() : undefined
       );
-      if (indoor?.bank)
-        grid.scale.set(indoor.group.scale.x, indoor.group.scale.z, 1);
+
       scene.add(grid);
       if (indoor?.bank) {
         // Reuse the same world-space grid on the bank, including its fade uniforms.

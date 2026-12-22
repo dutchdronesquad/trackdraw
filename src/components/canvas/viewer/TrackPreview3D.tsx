@@ -73,6 +73,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
   ) {
     usePerfMetric("render:viewer/TrackPreview3D");
 
+    const hasLocation = useEditor((s) => !!s.track.design.location);
     const field = useEditor((state) => state.track.design.field);
     const shapes = useEditor(selectDesignShapes);
     const groundMarkers = useGroundMarkerPreview(shapes, field);
@@ -170,7 +171,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           camera={PREVIEW_CAMERA}
           gl={{ antialias: true, preserveDrawingBuffer: true }}
         >
-          {!flyMode && field.ceilingHeight !== undefined && (
+          {!flyMode && !hasLocation && field.ceilingHeight !== undefined && (
             <CeilingOutline
               dark={theme === "dark"}
               width={field.width}

@@ -318,7 +318,8 @@ describe("ExportDialog mobile workflow", () => {
   it.each(["outdoor", "hall", "alkmaar"] as const)(
     "exports the active %s quality in an opaque overview from 2D without switching views",
     async (mode) => {
-      usePresentationStore.getState().setMode(mode);
+      if (mode === "alkmaar") useEditor.getState().setLocation(mode);
+      else usePresentationStore.getState().setMode(mode);
       if (mode === "alkmaar")
         usePresentationStore.getState().setSafetyNets(false);
       if (mode !== "outdoor") usePresentationStore.getState().setHallGrid(true);

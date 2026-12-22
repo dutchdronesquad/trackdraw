@@ -3,14 +3,9 @@ import type { Shape, TrackDesign } from "@/lib/types";
 // Metres, centred on the court. The lap and floor dimensions are published by
 // Sportpaleis. The radius, banking profile and building envelope are estimates.
 export const alkmaarField = { width: 46, height: 42 };
+export const alkmaarDimensions = { ...alkmaarField, ceilingHeight: 11 };
 // The outer rail fits inside 112 × 66 m at the published court size.
-// Only expand the view, never the editable field. Also works in canvas pixels.
-export function alkmaarViewSize(width: number, height: number) {
-  return {
-    width: (width * 112) / alkmaarField.width,
-    height: (height * 66) / alkmaarField.height,
-  };
-}
+export const alkmaarViewSize = { width: 112, height: 66 };
 export const pillarOffset = 24;
 export const straightAngle = (16 * Math.PI) / 180;
 export const trackWidth = 8;
@@ -63,7 +58,8 @@ export function alkmaarStarter(blank: TrackDesign): TrackDesign {
   };
   return {
     ...blank,
-    field: { ...blank.field, ...alkmaarField },
+    location: { id: "alkmaar" },
+    field: { ...blank.field, ...alkmaarDimensions },
     shapeOrder: [lap.id],
     shapeById: { [lap.id]: lap },
   };

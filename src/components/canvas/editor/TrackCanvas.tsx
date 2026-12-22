@@ -46,7 +46,7 @@ import { MapReferenceLayer } from "@/components/canvas/renderers/map-reference-l
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { TrackShapeNode } from "@/components/canvas/renderers/shape-node";
 import { alkmaarViewSize } from "@/lib/track/alkmaar";
-import { usePresentationStore } from "@/store/presentation";
+
 import { useTrackCanvasViewport } from "@/components/canvas/useTrackCanvasViewport";
 import { useHistorySession } from "@/hooks/account/useHistorySession";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
@@ -1261,12 +1261,15 @@ const TrackCanvas = memo(
       [removePolylinePoint, setVertexSel]
     );
 
-    const alkmaar = usePresentationStore((s) => s.mode === "alkmaar");
+    const alkmaar = design.location?.id === "alkmaar";
     const fitFieldToViewport = useCallback(() => {
       const stage = stageRef.current;
       if (!stage || viewportSize.width <= 0 || viewportSize.height <= 0) return;
       const view = alkmaar
-        ? alkmaarViewSize(widthPx, heightPx)
+        ? {
+            width: alkmaarViewSize.width * design.field.ppm,
+            height: alkmaarViewSize.height * design.field.ppm,
+          }
         : { width: widthPx, height: heightPx };
       const scaleX = viewportSize.width / view.width;
       const scaleY = viewportSize.height / view.height;
@@ -1279,6 +1282,7 @@ const TrackCanvas = memo(
       syncTransform();
     }, [
       alkmaar,
+      design.field.ppm,
       heightPx,
       setZoom,
       syncTransform,
