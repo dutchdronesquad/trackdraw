@@ -34,11 +34,10 @@ export const wallSegments = perimeter.map(([x, z], i) => {
   };
 });
 
-export function alkmaarFloor(opening?: THREE.Path) {
+export function alkmaarFloor() {
   const shape = new THREE.Shape(
     perimeter.map(([x, z]) => new THREE.Vector2(x, -z))
   );
-  if (opening) shape.holes.push(opening);
   const geometry = new THREE.ShapeGeometry(shape);
   const { position, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++)

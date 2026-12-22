@@ -6,7 +6,13 @@ import {
   concourseHeight,
   trackWidth,
 } from "./alkmaar";
-import { roofHeight, roofPanels, eave, alkmaarFloor } from "./alkmaar-shell";
+import {
+  roofHeight,
+  roofPanels,
+  eave,
+  perimeter,
+  type wallSegments,
+} from "./alkmaar-shell";
 import { structure } from "./hall-structure";
 
 export function paintInfield(ctx: CanvasRenderingContext2D, lines = false) {
@@ -85,11 +91,75 @@ export function paintInfield(ctx: CanvasRenderingContext2D, lines = false) {
   ctx.stroke();
 }
 
+// The high landings meet the exit thresholds below the eaves. The short
+// diagonal walls connect them to the low aisle behind the straights.
+const exitHeight = 5;
+function concourseGeometry(count: number) {
+  const vertices: number[] = [],
+    indices: number[] = [];
+  // Match the bank subdivisions exactly. Each quarter runs from the middle
+  // of a straight to the tip of a bend, passing both corners of the shell.
+  const [stand, shoulder, tip] = perimeter.slice(1, 4);
+  const quarter = count / 4;
+  for (let i = 0; i < count; i++) {
+    const edge = bankPoint((250 * i) / count, 7.23);
+    const step = i % (quarter * 2);
+    const t = Math.min(step, quarter * 2 - step) / quarter;
+    const signX = i < 2 * quarter ? 1 : -1;
+    const signZ = step < quarter ? -signX : signX;
+    const offset = THREE.MathUtils.clamp((t - 0.4) / 0.2, 0, 1);
+    const [x, z] =
+      t < 0.4
+        ? [(stand[0] * t) / 0.4, stand[1]]
+        : t < 0.6
+          ? [
+              THREE.MathUtils.lerp(stand[0], shoulder[0], offset),
+              THREE.MathUtils.lerp(stand[1], shoulder[1], offset),
+            ]
+          : [
+              THREE.MathUtils.lerp(shoulder[0], tip[0], (t - 0.6) / 0.4),
+              THREE.MathUtils.lerp(shoulder[1], tip[1], (t - 0.6) / 0.4),
+            ];
+    const rise = exitHeight - concourseHeight;
+    const inner = Math.min(
+      edge.z - concourseHeight,
+      rise * THREE.MathUtils.smoothstep(t, 0.32, 0.68)
+    );
+    // Keep a level landing at each end of the ramp, including the door sill.
+    const outer = rise * THREE.MathUtils.smoothstep(offset, 0.25, 0.75);
+    const wallX = x * signX,
+      wallZ = -z * signZ;
+    const landing = 1.5 / Math.hypot(wallX - edge.x, wallZ - edge.y);
+    vertices.push(
+      edge.x,
+      inner,
+      edge.y,
+      THREE.MathUtils.lerp(wallX, edge.x, landing),
+      outer,
+      THREE.MathUtils.lerp(wallZ, edge.y, landing),
+      wallX,
+      outer,
+      wallZ
+    );
+    for (let k = 0; k < 2; k++) {
+      const a = i * 3 + k,
+        b = ((i + 1) % count) * 3 + k;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(vertices, 3)
+  );
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export function alkmaarWall(
-  length: number,
-  stands: boolean,
-  full: boolean,
-  clock: boolean
+  { length, stands, clock, centerX, yaw }: (typeof wallSegments)[number],
+  full: boolean
 ) {
   const { box, build } = structure(stands ? "Grandstand" : "End gallery");
   box(0x393336, 0, eave / 2, -0.15, length + 0.14, eave, 0.3);
@@ -107,10 +177,15 @@ export function alkmaarWall(
   if (!stands)
     for (const side of [-1, 1]) {
       const x = side * length * 0.33;
-      box(0x34333a, x, 4.5, 0.45, 3, 5.3, 0.4);
-      box(0xfffdeb, x, 6.02, 0.7, 1.8, 2.1, 0.1);
-      box(0x58505a, x, 6.02, 0.82, 0.08, 2.2, 0.1);
-      box(0x883448, x, 5, 0.86, 3, 0.18, 0.4);
+      const sill =
+        Math.abs(centerX + x * Math.cos(yaw)) > 35
+          ? exitHeight
+          : concourseHeight;
+      box(0x34333a, x, sill + 1.1, 0.45, 3, 2.2, 0.4);
+      box(0xfffdeb, x, sill + 1.05, 0.7, 1.8, 2.1, 0.1);
+      box(0x58505a, x, sill + 1.05, 0.82, 0.08, 2.1, 0.1);
+      box(0x883448, x, sill + 0.04, 0.86, 2, 0.08, 0.4);
+      box(0x78edbb, x, sill + 2.06, 0.85, 0.74, 0.18, 0.08);
     }
   if (clock) {
     box(0x383538, 0, 6.24, 0.68, 5.9, 1.84, 0.46);
@@ -229,13 +304,10 @@ export function createVelodrome(
     colors: number[] = [];
   const { box, build } = structure("Track rail", true);
   const netParts = structure("Net edging");
-  const opening = new THREE.Path();
   const braces = structure("Pillar braces", true);
   for (let i = 0; i <= count; i++) {
     const s = (250 * i) / count;
     const edge = bankPoint(s, 7.23);
-    if (i === 0) opening.moveTo(edge.x, -edge.y);
-    else if (i < count) opening.lineTo(edge.x, -edge.y);
     const inner = bankPoint(s, -0.77);
     for (const [p, h, v] of [
       [inner, -0.009, 1],
@@ -294,13 +366,11 @@ export function createVelodrome(
     if (i % (full ? 4 : 2) === 0)
       box(0x767a80, edge.x, edge.z + 0.89, edge.y, 0.055, 0.56, 0.055);
   }
-  // The spectator walkway stays level behind the inclining banks.
   const concourse = new THREE.Mesh(
-    alkmaarFloor(opening),
+    concourseGeometry(count),
     new THREE.MeshLambertMaterial({ color: 0x817d76 })
   );
   concourse.name = "Raised concourse";
-  concourse.rotation.x = -Math.PI / 2;
   concourse.position.y = concourseHeight;
   group.add(concourse);
   const geometry = new THREE.BufferGeometry();

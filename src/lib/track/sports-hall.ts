@@ -392,8 +392,9 @@ export function createSportsHall(
   group.add(top);
   const track = alkmaar ? createVelodrome(group, top, full) : null;
   const sides = alkmaar
-    ? wallSegments.map(({ length, stands, yaw, centerX, centerZ, clock }) => {
-        const mesh = alkmaarWall(length, stands, full, clock);
+    ? wallSegments.map((wall) => {
+        const { yaw, centerX, centerZ } = wall;
+        const mesh = alkmaarWall(wall, full);
         mesh.rotation.y = yaw;
         mesh.position.set(centerX, 0, centerZ);
         return mesh;

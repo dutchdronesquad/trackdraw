@@ -301,6 +301,46 @@ describe("Sports hall", () => {
     expect(net.visible && edging.visible).toBe(true);
     hall.dispose();
   });
+  it.each(["full", "low"] as const)(
+    "raises the concourse to the level of each exit in %s",
+    (quality) => {
+      mockFloor();
+      const hall = createSportsHall(alkmaarField, quality, "alkmaar");
+      const floor = hall.group.getObjectByName("Raised concourse")!;
+      floor.updateMatrixWorld();
+      function heightAt(x: number, z: number) {
+        const ray = new THREE.Raycaster(
+          new THREE.Vector3(x, 10, z),
+          new THREE.Vector3(0, -1, 0)
+        );
+        return ray.intersectObject(floor)[0].point.y;
+      }
+      expect(heightAt(0, 32.5)).toBeCloseTo(2.205);
+      for (const side of [-1, 1]) expect(heightAt(side * 56, 0)).toBeCloseTo(5);
+      for (const wall of wallSegments.filter((w) => !w.stands)) {
+        const sample = (offset: number) =>
+          heightAt(
+            wall.centerX +
+              Math.cos(wall.yaw) * offset +
+              Math.sin(wall.yaw) * 0.86,
+            wall.centerZ -
+              Math.sin(wall.yaw) * offset +
+              Math.cos(wall.yaw) * 0.86
+          );
+        const exits = [
+          sample(-wall.length * 0.33),
+          sample(wall.length * 0.33),
+        ].sort((a, b) => a - b);
+        expect(exits[1]).toBeCloseTo(5);
+        if (Math.abs(wall.centerX) < 42) {
+          expect(exits[0]).toBeCloseTo(2.205);
+          expect(sample(0)).toBeGreaterThan(exits[0]);
+          expect(sample(0)).toBeLessThan(exits[1]);
+        } else expect(exits[0]).toBeCloseTo(5);
+      }
+      hall.dispose();
+    }
+  );
   it("keeps all ten walls outside the bank and cuts away at the local roof height", () => {
     mockFloor();
     const hall = createSportsHall(alkmaarField, "low", "alkmaar");
