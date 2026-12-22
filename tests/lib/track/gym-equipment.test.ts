@@ -109,14 +109,13 @@ describe("Tiny Whoop gym", () => {
       expect(bounds.max.z).toBeCloseTo(7.2);
     }
   );
-  it("keeps the portable v1 viewer compatible without mutating native equipment", () => {
+  it("exports native gym equipment with stable IDs and renderer requirements", () => {
     const d = createStarterLayoutDesign("tiny-whoop-gym")!;
-    const faces = toViewerDesignSnapshot(d).design.shapes.filter(
-      (s) => s.kind === "barrier"
-    );
-    expect(faces).toHaveLength(8);
-    expect(new Set(faces.map((f) => f.id)).size).toBe(8);
-    expect(faces[0]).toMatchObject({ width: 3, height: 0.32, rotation: 90 });
-    expect(d.shapeById[faces[0].id].kind).toBe("gymbench");
+    const snapshot = toViewerDesignSnapshot(d);
+    for (const kind of ["gymbench", "vaultingbox"]) {
+      const item = snapshot.design.shapes.find((s) => s.kind === kind)!;
+      expect(d.shapeById[item.id]).toMatchObject(item);
+      expect(snapshot.requiredViewer.capabilities).toContain("shape:" + kind);
+    }
   });
 });

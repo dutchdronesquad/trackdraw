@@ -109,6 +109,13 @@ describe("viewer course export integration", () => {
   });
   it("uses the same validated snapshot and assets for API and manual export", async () => {
     const design = designFixture();
+    design.field.ceilingHeight = 11;
+    Object.assign(design, {
+      location: {
+        id: "alkmaar",
+        previousDimensions: { width: 99, height: 98 },
+      },
+    });
     const project: StoredProject = {
       id: "private-project",
       revision: 1,
@@ -127,6 +134,14 @@ describe("viewer course export integration", () => {
     const apiSnapshot = viewerSnapshotFromApi(
       toApiViewerSnapshotPackage(project)
     );
+    expect(apiSnapshot.design.field).toMatchObject({
+      ceilingHeight: 11,
+      venue: "alkmaar",
+    });
+    expect(apiSnapshot.requiredViewer.capabilities).toEqual(
+      expect.arrayContaining(["venue:alkmaar", "field:ceiling"])
+    );
+    expect(JSON.stringify(apiSnapshot)).not.toContain("previousDimensions");
     expect(apiSnapshot).toEqual(toViewerDesignSnapshot(design));
     expect(JSON.stringify(apiSnapshot)).not.toContain("private");
     const bytes = await createViewerArchiveWithCurrentAssets(

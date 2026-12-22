@@ -1,3 +1,4 @@
+import { toViewerDesignSnapshot } from "@/lib/track/viewer-snapshot";
 import { afterEach, it, expect, vi } from "vitest";
 import { DEFAULT_FPV_SETTINGS } from "@/lib/track/fpv-settings";
 import { getLeadIn, startGateOffer, withLeadIn } from "@/lib/track/lead-in";
@@ -285,4 +286,19 @@ it("links on load, follows the pads and waits for a gate on the lap", () => {
   expect(current().leadIn).toBeUndefined();
   editor.updateShape(gate.id, { x: 10 });
   expect(current().startFinishId).toBe(gate.id);
+});
+
+it("exports the sampled approach separately without private waypoint metadata", () => {
+  const { design, linked } = setup();
+  design.shapeById[linked.id] = linked;
+  const snapshot = toViewerDesignSnapshot(design);
+  const line = snapshot.design.shapes.find((s) => s.kind === "polyline")!;
+  expect(line.leadIn).toEqual(
+    getLeadIn(linked)!.samples.map(({ x, y, z }) => ({ x, y, z }))
+  );
+  expect(line.points).toHaveLength(linked.points.length);
+  expect(snapshot.requiredViewer.capabilities).toContain(
+    "shape:polyline:lead-in"
+  );
+  expect(JSON.stringify(line)).not.toContain("padsId");
 });
