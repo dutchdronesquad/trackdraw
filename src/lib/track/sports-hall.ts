@@ -341,6 +341,11 @@ function createFloorReflection(geometry: THREE.BufferGeometry, matte: boolean) {
   const shader = mirror.material as THREE.ShaderMaterial;
   shader.transparent = true;
   shader.depthWrite = false;
+  // The reflector shares the court geometry. Bias it like the markings so
+  // rounding in the two vertex shaders cannot hide it during camera motion.
+  shader.polygonOffset = true;
+  shader.polygonOffsetFactor = -1;
+  shader.polygonOffsetUnits = -1;
   shader.uniforms.strength = { value: 1 };
   if (matte) shader.defines.MATTE_FLOOR = 1;
   shader.fragmentShader = `

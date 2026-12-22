@@ -34,7 +34,24 @@ const bundle = buildSync({
         if (i % (960 * 4) < 8 * 4) continue;
         if (Math.abs(first[i] - next[i - 8 * 4]) > 5) changed++;
       }
-      window.result = { changed, peak: first.reduce((max, v, i) => i % 4 === 0 ? Math.max(max, v) : max, 0) };
+      // Isolate depth conflicts from lighting and video compression. The
+      // reflection should cover the entire court even as the camera moves.
+      const mirror = scene.getObjectByProperty("isReflector", true);
+      mirror.material.fragmentShader = "void main(){ gl_FragColor = vec4(1.0); }";
+      mirror.material.needsUpdate = true;
+      camera.clearViewOffset();
+      camera.fov = 72;
+      camera.updateProjectionMatrix();
+      let missing = 0;
+      for (let frame = 0; frame < 8; frame++) {
+        camera.position.z = 35 - frame * 0.12;
+        camera.rotation.y = frame * 0.01;
+        const pixels = floor(0);
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (pixels[i] < 250) missing++;
+        }
+      }
+      window.result = { changed, missing, peak: first.reduce((max, v, i) => i % 4 === 0 ? Math.max(max, v) : max, 0) };
     `,
   },
   bundle: true,
@@ -49,7 +66,8 @@ const bundle = buildSync({
   try {
     const page = await browser.newPage();
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    const { changed, peak } = await page.evaluate(() => window.result);
+    const { changed, missing, peak } = await page.evaluate(() => window.result);
+    assert.equal(missing, 0, `${missing} missing reflection pixels`);
     assert.ok(peak > 100, "Expected a rendered court");
     // Allow minor sampling differences in the lower-resolution reflection.
     assert.ok(changed < 0.01 * 952 * 180, `${changed} unstable floor pixels`);
