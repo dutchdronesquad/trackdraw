@@ -1,7 +1,7 @@
 import {
   getDiveGateArchPanelPath,
-  getDiveGateChevrons,
   getDiveGate2DShape,
+  getDiveGateFrame,
 } from "@/lib/track/shape2d";
 import type { DiveGateShape } from "@/lib/types";
 import { m } from "./utils";
@@ -46,29 +46,16 @@ export function diveGateToSvg(s: DiveGateShape, ppm: number): string {
     </g>`;
   }
 
-  const { color, panelWidth, size, visibleDepth } = diveGate;
-  const lineWidth = Math.max(3, panelWidth * 0.55);
-  const post = Math.max(6, panelWidth);
-  const frameWidth = size + panelWidth;
-  const frameDepth = visibleDepth + panelWidth;
-  const posts = [-1, 1]
-    .flatMap((sideX) =>
-      [-1, 1].map(
-        (sideY) =>
-          `<rect x="${(sideX * frameWidth) / 2 - post / 2}" y="${(sideY * frameDepth) / 2 - post / 2}" width="${post}" height="${post}" fill="${color}" rx="${post * 0.25}"/>`
-      )
-    )
-    .join("");
-  const chevrons = getDiveGateChevrons(size, visibleDepth)
+  const { color } = diveGate;
+  const { fabric, trim } = getDiveGateFrame(diveGate);
+  const rings = [
+    { ...fabric, stroke: color },
+    { ...trim, stroke: "#f8fafc" },
+  ]
     .map(
-      (points) =>
-        `<polyline points="${points.join(" ")}" fill="none" stroke="${color}" stroke-width="${Math.max(1.5, lineWidth * 0.5)}" stroke-linecap="round" stroke-linejoin="round"/>`
+      (ring) =>
+        `<rect x="${-ring.width / 2}" y="${-ring.depth / 2}" width="${ring.width}" height="${ring.depth}" stroke="${ring.stroke}" stroke-width="${ring.strokeWidth}" rx="${ring.radius}" fill="none"/>`
     )
     .join("");
-  return `<g transform="translate(${cx},${cy}) rotate(${s.rotation})">
-    <rect x="${-size / 2}" y="${-visibleDepth / 2}" width="${size}" height="${visibleDepth}" fill="${color}" fill-opacity="0.03"/>
-    <rect x="${-frameWidth / 2}" y="${-frameDepth / 2}" width="${frameWidth}" height="${frameDepth}" stroke="${color}" stroke-width="${lineWidth}" fill="none" opacity="0.95"/>
-    ${posts}
-    ${chevrons}
-  </g>`;
+  return `<g transform="translate(${cx},${cy}) rotate(${s.rotation})">${rings}</g>`;
 }

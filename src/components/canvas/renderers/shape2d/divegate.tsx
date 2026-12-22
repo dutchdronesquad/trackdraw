@@ -1,8 +1,8 @@
 import { Circle, Line, Rect, Shape as KonvaShape } from "react-konva";
 import {
   getDiveGateArchPanelPath,
-  getDiveGateChevrons,
   getDiveGate2DShape,
+  getDiveGateFrame,
 } from "@/lib/track/shape2d";
 import { m2px } from "@/lib/track/units";
 import type { DiveGateShape } from "@/lib/types";
@@ -149,11 +149,10 @@ export function renderDiveGate(
     );
   }
 
-  const { color, panelWidth, size, visibleDepth } = diveGate;
-  const outerWidth = size + panelWidth * 2;
-  const outerDepth = visibleDepth + panelWidth * 2;
-  const lineWidth = Math.max(3, panelWidth * 0.55);
-  const post = Math.max(6, panelWidth);
+  const { color, size, visibleDepth } = diveGate;
+  const frame = getDiveGateFrame(diveGate);
+  const outerWidth = size + frame.panel * 2;
+  const outerDepth = visibleDepth + frame.panel * 2;
   return (
     <>
       {selected && (
@@ -169,6 +168,7 @@ export function renderDiveGate(
           listening={false}
         />
       )}
+      {/* Nearly invisible, so the opening can be clicked and dragged too. */}
       <Rect
         width={size}
         height={visibleDepth}
@@ -178,37 +178,20 @@ export function renderDiveGate(
         opacity={0.03}
         strokeEnabled={false}
       />
-      <Rect
-        width={size + panelWidth}
-        height={visibleDepth + panelWidth}
-        offsetX={(size + panelWidth) / 2}
-        offsetY={(visibleDepth + panelWidth) / 2}
-        stroke={color}
-        strokeWidth={lineWidth}
-        opacity={0.95}
-      />
-      {[-1, 1].flatMap((sideX) =>
-        [-1, 1].map((sideY) => (
-          <Rect
-            key={`${sideX}:${sideY}`}
-            x={(sideX * (size + panelWidth)) / 2 - post / 2}
-            y={(sideY * (visibleDepth + panelWidth)) / 2 - post / 2}
-            width={post}
-            height={post}
-            fill={color}
-            cornerRadius={post * 0.25}
-          />
-        ))
-      )}
-      {getDiveGateChevrons(size, visibleDepth).map((points) => (
-        <Line
-          key={points.join()}
-          points={points}
-          stroke={color}
-          strokeWidth={Math.max(1.5, lineWidth * 0.5)}
-          lineCap="round"
-          lineJoin="round"
-          listening={false}
+      {[
+        { ...frame.fabric, stroke: color },
+        { ...frame.trim, stroke: "#f8fafc" },
+      ].map((ring) => (
+        <Rect
+          key={ring.stroke}
+          width={ring.width}
+          height={ring.depth}
+          offsetX={ring.width / 2}
+          offsetY={ring.depth / 2}
+          stroke={ring.stroke}
+          strokeWidth={ring.strokeWidth}
+          cornerRadius={ring.radius}
+          fillEnabled={false}
         />
       ))}
     </>

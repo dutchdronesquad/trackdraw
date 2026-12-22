@@ -537,13 +537,31 @@ export function getFrameSymbol({
   };
 }
 
-/** Four chevrons that point into a dive gate, as canvas or SVG points. */
-export function getDiveGateChevrons(width: number, height: number) {
-  const arm = Math.min(width, height) * 0.1;
-  return [
-    [-arm, -height * 0.33, 0, -height * 0.33 + arm, arm, -height * 0.33],
-    [-arm, height * 0.33, 0, height * 0.33 - arm, arm, height * 0.33],
-    [-width * 0.33, -arm, -width * 0.33 + arm, 0, -width * 0.33, arm],
-    [width * 0.33, -arm, width * 0.33 - arm, 0, width * 0.33, arm],
-  ];
+/**
+ * The fabric frame of a dive gate from above, with the white line around its
+ * opening. Both are rounded outlines centred on the gate.
+ */
+export function getDiveGateFrame(options: {
+  panelWidth: number;
+  size: number;
+  visibleDepth: number;
+}) {
+  const { size, visibleDepth } = options;
+  const panel = Math.max(3, options.panelWidth);
+  const trim = Math.max(1, panel * 0.15);
+  return {
+    panel,
+    fabric: {
+      depth: visibleDepth + panel,
+      radius: panel * 1.1,
+      strokeWidth: panel,
+      width: size + panel,
+    },
+    trim: {
+      depth: visibleDepth + trim,
+      radius: panel * 0.65,
+      strokeWidth: trim,
+      width: size + trim,
+    },
+  };
 }

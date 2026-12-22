@@ -3,6 +3,7 @@ import {
   getCone2DShape,
   getTower2DShape,
   getDiveGate2DShape,
+  getDiveGateFrame,
   getFlag2DShape,
   getGate2DShape,
   getLadder2DShape,
@@ -126,6 +127,17 @@ describe("track 2d shape helpers", () => {
     expect(diveGate.size).toBe(56);
     expect(diveGate.visibleDepth).toBeGreaterThan(0);
     expect(diveGate.postRadius).toBeGreaterThan(0);
+    if (diveGate.variant === "arch" || diveGate.variant === "launch") {
+      throw new Error("expected a plain dive gate");
+    }
+
+    // The fabric and its white line stand outside the clear opening.
+    const { fabric, trim } = getDiveGateFrame(diveGate);
+    expect(fabric.width - fabric.strokeWidth).toBeCloseTo(diveGate.size);
+    expect(trim.width - trim.strokeWidth).toBeCloseTo(diveGate.size);
+    expect(fabric.depth - fabric.strokeWidth).toBeCloseTo(
+      diveGate.visibleDepth
+    );
   });
 
   it("uses catalog panel-frame dimensions for official gate 2d metrics", () => {
