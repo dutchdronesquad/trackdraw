@@ -9,7 +9,14 @@ import {
   getTrackElementCatalogIdentity,
 } from "./elements/catalog";
 import { getShapeTimingMarker } from "./timing";
-import type { Shape, TrackDesign } from "@/lib/types";
+import { hasFlow } from "./flow-segment";
+import { isTurn } from "./turns";
+import type {
+  PolylinePoint,
+  RoutePassage,
+  Shape,
+  TrackDesign,
+} from "@/lib/types";
 
 // Only rendering/geometry fields cross from a private project into a public design.
 const shapeFields = new Set([
@@ -41,6 +48,50 @@ const shapeFields = new Set([
   "arrowSpacing",
   "smooth",
 ]);
+
+// Public team tracks are rendered by Studio. Keep the curve controls it needs,
+// with explicit field selection even inside waypoints and obstacle links.
+function publicPassage(link: RoutePassage): RoutePassage | undefined {
+  const { obstacleId, heading, pitch, reverse, mode } = link;
+  if (
+    typeof obstacleId !== "string" ||
+    !Number.isFinite(heading) ||
+    !Number.isFinite(pitch) ||
+    typeof reverse !== "boolean"
+  )
+    return;
+  const base = { obstacleId, heading, pitch, reverse };
+  switch (mode) {
+    case "through":
+    case "over":
+      if (Number.isFinite(link.clearance))
+        return { ...base, mode, clearance: link.clearance };
+      break;
+    case "opening":
+      if (Number.isInteger(link.level) && Number.isFinite(link.aboveSill))
+        return { ...base, mode, level: link.level, aboveSill: link.aboveSill };
+      break;
+    case "left":
+    case "right":
+      if (Number.isFinite(link.radius))
+        return { ...base, mode, radius: link.radius };
+  }
+}
+
+function coordinates({ x, y, z }: PolylinePoint) {
+  return { x, y, ...(z === undefined ? {} : { z }) };
+}
+
+function publicWaypoint(point: PolylinePoint): PolylinePoint {
+  const passage = point.passage && publicPassage(point.passage);
+  return {
+    ...coordinates(point),
+    ...(isTurn(point) && { turnRadius: point.turnRadius }),
+    ...(hasFlow(point) && { flow: point.flow!.slice() }),
+    ...(passage && { passage }),
+  };
+}
+
 export function publicTeamSnapshot(
   design: TrackDesign,
   snapshotId: string,
@@ -83,12 +134,25 @@ export function publicTeamSnapshot(
         });
       if (shape.kind === "gate" && shape.frameProfile)
         Object.assign(publicShape, { frameProfile: shape.frameProfile });
-      if (publicShape.kind === "polyline")
-        publicShape.points = publicShape.points.map(({ x, y, z }) => ({
-          x,
-          y,
-          ...(z === undefined ? {} : { z }),
-        }));
+      if (shape.kind === "polyline" && publicShape.kind === "polyline") {
+        publicShape.points = shape.points.map(publicWaypoint);
+        if (
+          shape.leadIn &&
+          typeof shape.startFinishId === "string" &&
+          Array.isArray(shape.leadIn.points)
+        ) {
+          publicShape.startFinishId = shape.startFinishId;
+          publicShape.leadIn = {
+            padsId:
+              typeof shape.leadIn.padsId === "string"
+                ? shape.leadIn.padsId
+                : undefined,
+            points: shape.leadIn.points.map(coordinates),
+          };
+        } else if (shape.leadIn === null) {
+          publicShape.leadIn = null;
+        }
+      }
       const catalog = getTrackElementCatalogEntry(
         getTrackElementCatalogIdentity(shape.meta)?.elementId
       );

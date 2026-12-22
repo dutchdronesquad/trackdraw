@@ -1261,6 +1261,8 @@ export const trackdrawOpenApiSchema = {
                 type: "object",
                 required: ["width", "height", "origin", "grid_step", "ppm"],
                 properties: {
+                  ceiling_height: { type: "number", exclusiveMinimum: 0 },
+                  venue: { type: "string", const: "alkmaar" },
                   width: { type: "number", minimum: 0 },
                   height: { type: "number", minimum: 0 },
                   origin: { type: "string", enum: ["tl", "bl"] },
@@ -1272,7 +1274,7 @@ export const trackdrawOpenApiSchema = {
                 type: "array",
                 items: { type: "object", additionalProperties: true },
                 description:
-                  "Render-fidelity shape geometry, including optional source-aware appearance references. shape.meta is narrowed to catalog provenance only.",
+                  "Render-fidelity geometry including gym equipment, sampled XYZ lead_in paths and optional source-aware appearance references. shape.meta is narrowed to catalog provenance only.",
               },
               appearances: {
                 type: "array",
