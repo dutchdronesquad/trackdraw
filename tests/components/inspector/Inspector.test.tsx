@@ -54,7 +54,7 @@ describe("Inspector tab switching", () => {
     vi.useRealTimers();
   });
 
-  it("fits walls to a measured room without moving or scaling obstacles", () => {
+  it("resizes the measured court without moving or scaling obstacles", () => {
     const editor = useEditor.getState();
     editor.addShape(gateDraft());
     editor.setSelection([]);

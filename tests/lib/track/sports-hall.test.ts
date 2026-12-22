@@ -41,7 +41,7 @@ describe("Sports hall", () => {
     { width: 22.3, height: 15.4, ceilingHeight: 5.5 },
     { width: 60, height: 40, ceilingHeight: 9 },
   ])(
-    "preserves measured $width × $height rooms across storage, sharing and rendering",
+    "preserves measured $width × $height courts across storage, sharing and rendering",
     (size) => {
       const design = createDefaultDesign();
       const field = { ...design.field, ...size };
@@ -58,35 +58,33 @@ describe("Sports hall", () => {
       for (const quality of ["low", "full"] as const) {
         const hall = createSportsHall(field, quality);
         hall.group.updateMatrixWorld();
-        expect(hall.group.getObjectByName("Bleachers")).toBeUndefined();
-        const floor = hall.group.getObjectByName(
-          "court-markings"
-        ) as THREE.Mesh<THREE.PlaneGeometry>;
-        expect(floor.geometry.parameters).toMatchObject({ width, height });
-        const [roof, near, left, far, right] = hall.group.children.filter(
-          (o) => o instanceof THREE.InstancedMesh
+        expect(
+          hall.group.getObjectsByProperty("name", "Bleachers")
+        ).toHaveLength(2);
+        expect(hall.group.position.toArray()).toEqual([
+          width / 2,
+          0,
+          height / 2,
+        ]);
+        expect(strokes.mock.calls[0]).toEqual([
+          -width / 2,
+          -height / 2,
+          width,
+          height,
+        ]);
+        const interior = new THREE.Box3(
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(width, ceilingHeight - 0.001, height)
         );
-        const bounds = (mesh: THREE.Object3D) =>
-          new THREE.Box3().setFromObject(mesh);
-        expect(bounds(near).max.z).toBeCloseTo(0);
-        expect(bounds(left).max.x).toBeCloseTo(0);
-        expect(bounds(far).min.z).toBeCloseTo(height);
-        expect(bounds(right).min.x).toBeCloseTo(width);
-        expect(bounds(roof).min.y).toBeCloseTo(ceilingHeight);
-        hall.updateCamera(
-          new THREE.Vector3(width / 2, ceilingHeight + 1, height / 2)
-        );
-        expect(roof.visible).toBe(false);
-        hall.updateCamera(new THREE.Vector3(-0.1, 1, height / 2));
-        expect(left.visible).toBe(false);
-        expect(right.visible).toBe(true);
+        for (const mesh of hall.group.children) {
+          if (mesh instanceof THREE.InstancedMesh)
+            expect(
+              new THREE.Box3().setFromObject(mesh).intersectsBox(interior)
+            ).toBe(false);
+        }
         hall.dispose();
+        strokes.mockClear();
       }
-      const [, , courtWidth, courtLength] = strokes.mock.calls[0];
-      expect(courtWidth).toBeGreaterThan(0);
-      expect(courtWidth).toBeLessThan(width);
-      expect(courtLength).toBeGreaterThan(0);
-      expect(courtLength).toBeLessThan(height);
     }
   );
 
@@ -120,8 +118,8 @@ describe("Sports hall", () => {
       const [roof, near, left, far, right] = structures;
       expect(structures).toHaveLength(5);
       const inside = new THREE.Box3(
-        new THREE.Vector3(0.001, 0, 0.001),
-        new THREE.Vector3(width - 0.001, ceilingHeight - 0.001, height - 0.001)
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(width, ceilingHeight - 0.001, height)
       );
       for (const mesh of structures)
         expect(new THREE.Box3().setFromObject(mesh).intersectsBox(inside)).toBe(

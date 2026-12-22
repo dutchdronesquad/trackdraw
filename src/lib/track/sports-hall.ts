@@ -40,39 +40,116 @@ function structure(name: string) {
   return { box, build };
 }
 
-// Flush panels keep the entire measured floor usable, including the corners.
-// Each side still uses one draw call.
-function wall(length: number, height: number) {
-  const { box, build } = structure("Hall wall");
-  const bays = Math.min(48, Math.max(1, Math.round(length / 5)));
+function wall(
+  length: number,
+  clearance: number,
+  stands: boolean,
+  full: boolean
+) {
+  const { box, build } = structure(stands ? "Bleachers" : "End wall");
+  // Local +Z points into the hall.
+  const h = clearance;
+  box(0x152338, 0, h * 0.6, -0.1, length, h * 1.2, 0.2);
+  box(0xef9459, 0, h * 0.46, 0.04, length, 0.045, 0.06);
+  const bays = Math.min(48, Math.max(2, Math.round(length / 5)));
   const step = length / bays;
-  function panel(
-    color: number,
-    bottom: number,
-    top: number,
-    x = 0,
-    width = length
-  ) {
-    box(
-      color,
-      x,
-      (height * (bottom + top)) / 2,
-      -0.1,
-      width,
-      height * (top - bottom),
-      0.2
-    );
-  }
-  panel(0x203e63, 0, 0.39);
-  panel(0xef9459, 0.39, 0.4);
-  panel(0x152338, 0.4, 0.62);
   for (let i = 0; i < bays; i++) {
     const x = (i + 0.5) * step - length / 2;
-    panel(0x506887, 0.62, 0.88, x, step * 0.94);
-    for (const side of [-1, 1])
-      panel(0x091525, 0.62, 0.88, x + side * step * 0.485, step * 0.03);
+    box(0x506887, x, h * 0.75, 0.04, step * 0.91, h * 0.26, 0.06);
+    box(0x091525, x - step / 2, h * 0.6, 0.12, 0.19, h * 1.2, 0.24);
+    box(0x0b1729, x, h * 0.75, 0.09, step, 0.065, 0.05);
+    if (full)
+      for (let j = -1; j <= 1; j++)
+        box(
+          0x0b1729,
+          x + j * step * 0.23,
+          h * 0.75,
+          0.1,
+          0.055,
+          h * 0.27,
+          0.06
+        );
+    if (!stands) {
+      box(0x0c182b, x, h * 0.19, 0.07, step * 0.89, h * 0.38, 0.12);
+      if (full)
+        for (let k = 0; k < 6; k++)
+          box(
+            0x45536a,
+            x,
+            h * (0.394 + k * 0.009),
+            0.13,
+            step * 0.8,
+            0.02,
+            0.025
+          );
+      if (i === 1 || i === bays - 2) {
+        const door = Math.min(2.5, h * 0.34);
+        box(0x405c6e, x, door / 2, 0.16, 2, door, 0.08);
+        box(0x091529, x, door / 2, 0.21, 0.03, door, 0.03);
+        box(0x99a9b5, x, door * 0.44, 0.22, 1.8, 0.06, 0.03);
+        box(0x89eac0, x, door * 1.1, 0.2, 0.55, 0.16, 0.03);
+      }
+    }
   }
-  panel(0x152338, 0.88, 1.2);
+  if (stands) {
+    const rows = Math.min(full ? 10 : 5, Math.max(3, Math.floor(h)));
+    const blocks = Math.min(12, Math.max(1, Math.round(length / 11)));
+    const block = length / blocks;
+    const seats = Math.min(
+      24,
+      Math.max(2, Math.floor((block - 1.4) / (full ? 0.53 : 1.15)))
+    );
+    const pitch = (block - 1.4) / seats;
+    const rise = Math.min(0.32, (h * 0.3) / rows),
+      run = 3.45 / rows;
+    const base = Math.min(0.95, h * 0.095);
+    const palette = [0x1b3552, 0x203e63, 0x304c70, 0x233d60];
+    box(0x102039, 0, base / 2, 3.98, length, base, 0.1);
+    box(0x56b1da, 0, base, 4, length, 0.035, 0.08);
+    for (let j = 0; j < rows; j++) {
+      const z = 3.95 - (j + 0.5) * run,
+        y = base + j * rise;
+      box(0x0d1b2b, 0, y / 2, z, length, y, run);
+      for (let k = 0; k < blocks; k++) {
+        const start = k * block - length / 2;
+        box(0x637080, start + 0.7, y, z, 1.35, 0.04, run);
+        const rail = Math.min(0.85, h * 0.09);
+        if (full && j % 3 === 0)
+          box(0x92a3b6, start + 0.7, y + rail / 2, z, 0.04, rail, 0.04);
+        if (j === 0)
+          box(
+            0xb4bfcd,
+            start + 0.7,
+            y + rail + (rise * (rows - 1)) / 2,
+            3.95 - 1.725,
+            0.045,
+            0.045,
+            Math.hypot(run, rise) * rows,
+            Math.atan2(rise, run)
+          );
+        for (let i = 0; i < seats; i++) {
+          const x = start + 1.4 + (i + 0.5) * pitch;
+          const stripe =
+            j === Math.floor(rows * 0.4) ||
+            (rows >= 8 && j === Math.floor(rows * 0.3));
+          const color = stripe
+            ? 0xa44521
+            : palette[(i * 7 + j * j + k * j + i * j) % 4];
+          if (full) box(color, x, y + 0.035, z, pitch * 0.9, 0.065, run * 0.9);
+          box(
+            color,
+            x,
+            y + rise * 0.55,
+            z - run * 0.36,
+            pitch * 0.9,
+            rise,
+            0.055,
+            0.15
+          );
+        }
+      }
+    }
+  }
   return build();
 }
 
@@ -161,6 +238,10 @@ function roof(
   return build();
 }
 
+// Only the surrounding walkway and stands extend beyond the measured court.
+const sideSpace = 2;
+const standSpace = 5;
+
 function paintFloor(
   canvas: HTMLCanvasElement,
   width: number,
@@ -174,7 +255,7 @@ function paintFloor(
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(depth * scale));
   const ctx = canvas.getContext("2d")!;
-  ctx.scale(scale, scale);
+  ctx.scale(canvas.width / width, canvas.height / depth);
   ctx.fillStyle = "#374f6b";
   ctx.fillRect(0, 0, width, depth);
   // Bake broad pools of light into the surface, including on touch devices.
@@ -201,21 +282,32 @@ function paintFloor(
       x += size;
     }
   }
+  // Bake the walkway into the existing map so the court stays distinct with the grid on.
+  ctx.fillStyle = "#101c2c99";
+  ctx.fillRect(0, 0, width, standSpace);
+  ctx.fillRect(0, depth - standSpace, width, standSpace);
+  ctx.fillRect(0, standSpace, sideSpace, depth - 2 * standSpace);
+  ctx.fillRect(
+    width - sideSpace,
+    standSpace,
+    sideSpace,
+    depth - 2 * standSpace
+  );
   return scale;
 }
 
 function paintCourtLines(
   canvas: HTMLCanvasElement,
-  width: number,
-  depth: number,
+  w: number,
+  d: number,
   scale: number
 ) {
   const ctx = canvas.getContext("2d")!;
-  ctx.scale(scale, scale);
-  ctx.translate(width / 2, depth / 2);
-  const inset = Math.min(0.5, width * 0.05, depth * 0.05);
-  const w = width - 2 * inset,
-    d = depth - 2 * inset;
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(
+    canvas.width / (w + 2 * sideSpace),
+    canvas.height / (d + 2 * standSpace)
+  );
   ctx.lineWidth = Math.max(Math.min(0.075, Math.min(w, d) * 0.003), 1 / scale);
   ctx.strokeStyle = "#58b7e9";
   ctx.strokeRect(-w / 2, -d / 2, w, d);
@@ -291,16 +383,18 @@ export function createSportsHall(
   const span = Math.max(width, height);
   // Only the presentation uses this fallback. The lowest fixture starts at the configured ceiling.
   const h = ceilingHeight ?? THREE.MathUtils.clamp(span * 0.18, 5, 12);
-  const columns = Math.min(32, Math.max(1, Math.round(width / 6)));
-  const rows = Math.min(32, Math.max(2, Math.round(height / 6)));
+  const w = width + 2 * sideSpace,
+    d = height + 2 * standSpace;
+  const columns = Math.min(32, Math.max(1, Math.round(w / 6)));
+  const rows = Math.min(32, Math.max(2, Math.round(d / 6)));
   const group = new THREE.Group();
   group.position.set(width / 2, 0, height / 2);
-  const top = roof(width, height, h, columns, rows, full);
+  const top = roof(w, d, h, columns, rows, full);
   group.add(top);
   const sides = [0, 1, 2, 3].map((i) => {
-    const mesh = wall(i % 2 ? height : width, h);
+    const mesh = wall(i % 2 ? d : w, h, i % 2 === 0, full);
     mesh.rotation.y = (i * Math.PI) / 2;
-    mesh.translateZ(-(i % 2 ? width : height) / 2);
+    mesh.translateZ(-(i % 2 ? w : d) / 2);
     group.add(mesh);
     return mesh;
   });
@@ -308,12 +402,9 @@ export function createSportsHall(
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = full ? 4 : 1;
-  const scale = paintFloor(canvas, width, height, full, columns, rows);
+  const scale = paintFloor(canvas, w, d, full, columns, rows);
   const material = new THREE.MeshLambertMaterial({ map });
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
-    material
-  );
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.018;
   floor.receiveShadow = full;
@@ -342,7 +433,7 @@ export function createSportsHall(
   const mirror = full ? createFloorReflection(floor.geometry) : null;
   if (mirror) floor.add(mirror);
   const key = new THREE.DirectionalLight(0xfff6e8, 1.65);
-  const bound = Math.hypot(width, height) / 2 + h;
+  const bound = Math.hypot(w, d) / 2 + h;
   key.position.set(-bound * 0.25, bound * 1.5, bound * 0.3);
   if (full) {
     key.castShadow = true;
@@ -382,12 +473,12 @@ export function createSportsHall(
       markings.visible = opacity > 0;
     },
     updateCamera({ x, y, z }: THREE.Vector3) {
-      fade(top, Math.min(h - y, x, width - x, z, height - z));
+      fade(top, Math.min(h - y, x + 1, width + 1 - x, z + 1, height + 1 - z));
 
-      fade(sides[0], z);
-      fade(sides[1], x);
-      fade(sides[2], height - z);
-      fade(sides[3], width - x);
+      fade(sides[0], z + 0.8);
+      fade(sides[1], x + 1);
+      fade(sides[2], height + 0.8 - z);
+      fade(sides[3], width + 1 - x);
       if (mirror) {
         mirror.visible = top.visible;
         (mirror.material as THREE.ShaderMaterial).uniforms.strength.value =
