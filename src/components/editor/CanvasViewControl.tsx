@@ -1,3 +1,5 @@
+import { canvasControlGroup } from "@/components/canvas/control-styles";
+import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/components/AppTooltip";
 import { memo, useEffect } from "react";
 import { usePhoneBar } from "@/hooks/use-mobile";
@@ -23,6 +25,7 @@ export const CanvasViewControl = memo(function CanvasViewControl({
   readOnly?: boolean;
 }) {
   const phone = usePhoneBar();
+  const standalone3D = tab === "3d" && !splitView?.active;
   const preview = tab === "3d" || !!splitView?.active;
   useEffect(() => {
     function switchView(event: KeyboardEvent) {
@@ -52,7 +55,13 @@ export const CanvasViewControl = memo(function CanvasViewControl({
     return () => window.removeEventListener("keydown", switchView);
   }, [onTabChange, splitView]);
   return (
-    <div className="bg-card text-card-foreground border-border absolute top-3 left-3 z-30 flex max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-xl border p-1 shadow-sm select-none lg:top-8 lg:left-8 lg:max-w-[calc(100%-6rem)]">
+    <div
+      className={cn(
+        canvasControlGroup,
+        "top-3 left-3 z-30 max-w-[calc(100%-1.5rem)] items-center gap-1 lg:max-w-[calc(100%-6rem)]",
+        !standalone3D && "lg:top-8 lg:left-8"
+      )}
+    >
       <ViewModeSwitch
         value={tab}
         onValueChange={onTabChange}
