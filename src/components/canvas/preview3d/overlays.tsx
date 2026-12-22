@@ -1,5 +1,5 @@
 import { SafetyNetsToggle } from "./overlay-controls";
-import { canvasControlGroup } from "../control-styles";
+import { canvasControlButton, canvasControlGroup } from "../control-styles";
 import { CanvasControlButton } from "../CanvasControlButton";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
@@ -177,8 +177,15 @@ export function CameraFramingOverlay({
   );
 }
 
-const flyBarButton =
-  "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-[13px] font-medium whitespace-nowrap text-sky-50/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none";
+const flyBar = cn(
+  canvasControlGroup,
+  "motion-safe:animate-in motion-safe:fade-in bottom-3 left-1/2 z-30 -translate-x-1/2 items-center motion-safe:duration-300"
+);
+
+const flyBarButton = cn(
+  canvasControlButton,
+  "h-9 w-auto shrink-0 gap-2 rounded-lg text-[13px] font-medium whitespace-nowrap"
+);
 
 function FlyThroughProgress({ compact }: { compact: boolean }) {
   const t = useTranslations("editor.preview3dOverlay");
@@ -192,16 +199,16 @@ function FlyThroughProgress({ compact }: { compact: boolean }) {
   const total = formatFlythroughTime(durationSeconds);
   if (compact)
     return (
-      <span className="px-2 font-mono text-xs whitespace-nowrap text-sky-50/80 tabular-nums">
+      <span className="text-foreground px-2 font-mono text-xs whitespace-nowrap tabular-nums">
         {elapsed}
-        <span className="text-sky-50/45 @max-[330px]/preview:hidden">
+        <span className="text-muted-foreground @max-[330px]/preview:hidden">
           {" "}
           / {total}
         </span>
       </span>
     );
   return (
-    <div className="flex min-w-0 items-center gap-2.5 px-2 font-mono text-xs text-sky-50/75 tabular-nums">
+    <div className="text-muted-foreground flex min-w-0 items-center gap-2.5 px-2 font-mono text-xs tabular-nums">
       <span className="w-[7ch] shrink-0 text-right">{elapsed}</span>
       <SliderPrimitive.Root
         value={[progress]}
@@ -213,13 +220,13 @@ function FlyThroughProgress({ compact }: { compact: boolean }) {
         }}
         className="relative flex h-4 w-48 min-w-12 touch-none items-center select-none"
       >
-        <SliderPrimitive.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-white/18">
-          <SliderPrimitive.Range className="absolute h-full bg-white" />
+        <SliderPrimitive.Track className="bg-foreground/15 relative h-1 w-full grow overflow-hidden rounded-full">
+          <SliderPrimitive.Range className="bg-foreground absolute h-full" />
         </SliderPrimitive.Track>
         <SliderPrimitive.Thumb
           aria-label={t("lapProgress")}
           aria-valuetext={t("lapProgressValue", { elapsed, total })}
-          className="block size-3 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)] focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none"
+          className="bg-foreground focus-visible:ring-ring block size-3 rounded-full shadow-sm focus-visible:ring-2 focus-visible:outline-none"
         />
       </SliderPrimitive.Root>
       <span className="w-[7ch] shrink-0">{total}</span>
@@ -228,7 +235,7 @@ function FlyThroughProgress({ compact }: { compact: boolean }) {
 }
 
 function FlyBarDivider() {
-  return <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/14" />;
+  return <span aria-hidden="true" className="bg-border mx-1 h-5 w-px" />;
 }
 
 export function FlyThroughControlsOverlay({
@@ -289,11 +296,7 @@ export function FlyThroughControlsOverlay({
       </button>
       <button
         type="button"
-        className={cn(
-          flyBarButton,
-          "w-9",
-          settingsOpen && "bg-white/16 text-white"
-        )}
+        className={cn(flyBarButton, "w-9")}
         aria-label={t("cameraSettings")}
         aria-expanded={settingsOpen}
         onClick={() => setSettingsOpen((open) => !open)}
@@ -307,12 +310,15 @@ export function FlyThroughControlsOverlay({
     <div
       role="toolbar"
       aria-label={t("flyThrough")}
-      className="motion-safe:animate-in motion-safe:fade-in absolute bottom-3 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-xl border border-sky-200/16 bg-slate-950/78 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md select-none motion-safe:duration-300"
+      className={cn(flyBar, "max-w-[calc(100%-1rem)] gap-0.5 p-1.5")}
     >
       <button
         type="button"
         aria-label={playing ? t("pause") : t("play")}
-        className="mr-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-white text-slate-950 transition-colors hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none"
+        className={cn(
+          canvasControlButton,
+          "bg-foreground text-background hover:bg-foreground/90 hover:text-background mr-1 size-9 shrink-0 rounded-lg"
+        )}
         onClick={() => setPlaying((value) => !value)}
       >
         {playing ? (
@@ -322,9 +328,7 @@ export function FlyThroughControlsOverlay({
         )}
       </button>
       <FlyThroughProgress compact={compact} />
-      <span className="contents [--foreground:white] [--muted-foreground:#dbeafe] [--muted:#ffffff26]">
-        <SafetyNetsToggle showLabel={!compact} />
-      </span>
+      <SafetyNetsToggle showLabel={!compact} />
       <FlyBarDivider />
       {compact ? (
         <>
@@ -382,9 +386,7 @@ export function FlyThroughControlsOverlay({
           onClick={onExit}
         >
           {t("exit")}
-          <Kbd className="bg-white/12 font-mono text-[10.5px] text-sky-50/75">
-            {t("exitShortcut")}
-          </Kbd>
+          <Kbd className="font-mono text-[10.5px]">{t("exitShortcut")}</Kbd>
         </button>
       )}
     </div>
@@ -397,9 +399,12 @@ export function StartFlyThroughButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="motion-safe:animate-in motion-safe:fade-in absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-sky-200/16 bg-slate-950/72 px-3.5 py-1.5 text-[11px] font-medium text-sky-50/88 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md transition-colors select-none hover:bg-slate-900/80 hover:text-sky-50 focus-visible:ring-2 focus-visible:ring-sky-200/60 motion-safe:duration-300"
+      className={cn(
+        flyBar,
+        "hover:bg-muted focus-visible:ring-ring cursor-pointer gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-medium focus-visible:ring-2 motion-safe:transition-colors"
+      )}
     >
-      <span className="flex size-5 items-center justify-center rounded-full bg-sky-300/12 text-sky-200/85">
+      <span className="bg-foreground/10 text-foreground flex size-5 items-center justify-center rounded-full">
         <Wind className="size-3" aria-hidden />
       </span>
       {t("flyThrough")}
