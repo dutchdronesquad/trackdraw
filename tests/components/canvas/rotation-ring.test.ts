@@ -2,11 +2,14 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import {
   drawRotationDial,
-  RingProjection,
-  ringRadius,
+  ringRadiusPx,
+  flatDial,
+  valuePosition,
   rotationDelta,
 } from "@/components/canvas/editor/rotation-ring-display";
 import { getPreviewRotationGuideDegrees } from "@/lib/track/orientation";
+
+import { RingProjection } from "@/components/canvas/editor/rotation-ring-projection";
 
 function project(heading: number, offset = 0) {
   const camera = new PerspectiveCamera(50, 1, 0.1, 100);
@@ -18,7 +21,7 @@ function project(heading: number, offset = 0) {
   return { camera, dial };
 }
 
-describe("3D rotation ring", () => {
+describe("rotation ring", () => {
   it.each([
     [315, 30, 75],
     [15, 345, -30],
@@ -28,16 +31,44 @@ describe("3D rotation ring", () => {
     expect(rotationDelta(start, end)).toBe(expected);
   });
   it.each([
-    [8, 1440, 74],
-    [90, 1440, 180],
-    [240, 1440, 250],
-    [240, 390, 147],
-  ])(
-    "limits the radius at %d px/m in a %d px pane",
-    (scale, width, expected) => {
-      expect(ringRadius(2, scale, width) * scale).toBeCloseTo(expected);
-    }
-  );
+    [1440, 900, 112],
+    [390, 844, 89.7],
+    [200, 320, 74],
+  ])("uses a screen radius for a %d × %d pane", (w, h, r) => {
+    expect(ringRadiusPx(w, h)).toBeCloseTo(r);
+  });
+  it.each([
+    [4, 4, -1, 0],
+    [386, 4, 0, -1],
+    [386, 840, 1, 0],
+    [4, 840, 0, 1],
+    [190, 5, 0, -1],
+  ])("keeps the angle clear of the grip near %d,%d", (x, y, nx, ny) => {
+    const point = valuePosition({ x, y }, nx, ny, 110, {
+      width: 390,
+      height: 844,
+    });
+    expect(point.x).toBeGreaterThanOrEqual(55);
+    expect(point.x).toBeLessThanOrEqual(335);
+    expect(point.y).toBeGreaterThanOrEqual(14);
+    expect(point.y).toBeLessThanOrEqual(830);
+    expect(Math.abs(point.x - x) > 82 || Math.abs(point.y - y) > 41).toBe(true);
+  });
+  it("avoids the canvas rulers even when the grip points off the field", () => {
+    const frame = { width: 1440, height: 900, inset: 24 };
+    expect(
+      valuePosition({ x: 10, y: 440 }, -1, 0, 100, frame).x
+    ).toBeGreaterThanOrEqual(78);
+    expect(
+      valuePosition({ x: 650, y: 10 }, 0, -1, 100, frame).y
+    ).toBeGreaterThanOrEqual(42);
+  });
+  it("uses the same clockwise headings in the flat dial", () => {
+    const dial = flatDial({ x: 120, y: 120 }, 100, 90, 90);
+    expect(dial.grip.x).toBeCloseTo(20);
+    expect(dial.grip.y).toBeCloseTo(120);
+    expect(dial.project(0).y).toBeCloseTo(220);
+  });
   it.each(["gate", "tower", "ladder", "divegate", "flag"] as const)(
     "projects the %s grip and dial in the same frame",
     (kind) => {

@@ -846,6 +846,11 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               return (
                 <GateRotateHandle3D
                   key={`rotate-${shape.id}`}
+                  initialRotation={
+                    rotationSession?.shapeId === shape.id
+                      ? rotationSession.initialRotation
+                      : shape.rotation
+                  }
                   shape={
                     shape as
                       | GateShape

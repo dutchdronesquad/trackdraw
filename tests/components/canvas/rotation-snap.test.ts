@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snapRotationDegrees } from "@/components/canvas/preview3d/math";
+import { snapRotationDegrees } from "@/lib/canvas/rotation";
 
 describe("3D compass", () => {
   it.each([

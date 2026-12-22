@@ -1,7 +1,5 @@
 import * as THREE from "three";
 
-export const ROTATION_SNAP_STEP_DEG = 15;
-
 export function groundAngle(
   clientX: number,
   clientY: number,
@@ -41,9 +39,4 @@ export function sideGateTiltAngle(
   if (!raycaster.ray.intersectPlane(plane, hit)) return null;
   const toHit = hit.clone().sub(arcCenterWorld);
   return Math.atan2(toHit.y, -toHit.dot(gateForward));
-}
-
-export function snapRotationDegrees(rotation: number, free = false) {
-  const step = free ? 1 : ROTATION_SNAP_STEP_DEG;
-  return Math.round(rotation / step) * step || 0;
 }

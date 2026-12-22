@@ -1,3 +1,5 @@
+import { clearReading, showReading } from "@/store/handle-reading";
+import { snapRotationDegrees } from "@/lib/canvas/rotation";
 import { useHiddenLine } from "@/components/editor/RouteSuggestion";
 import { SuggestedRoute } from "./SuggestedRoute";
 import { useRaceLineDraft } from "./useRaceLineDraft";
@@ -76,7 +78,6 @@ import {
 } from "@/lib/canvas/snap";
 import {
   getCanvasRotationGuideAngleDeg,
-  hasFrontBackOrientation,
   normalizeRotationDegrees,
 } from "@/lib/track/orientation";
 import type { PolylinePoint, PolylineShape, Shape } from "@/lib/types";
@@ -294,15 +295,6 @@ const TrackCanvas = memo(
     const hoveredShapeId = useEditor((state) => state.ui.hoveredShapeId);
     const hoveredWaypoint = useEditor((state) => state.ui.hoveredWaypoint);
 
-    const estimateRotationGuideRadiusPx = useCallback(
-      (shape: Shape) => {
-        if (shape.kind === "polyline") return 0;
-        const bounds = getShapeLocalBounds(shape, design.field.ppm);
-        if (!bounds) return 18;
-        return Math.hypot(bounds.width, bounds.height) / 2 + 18;
-      },
-      [design.field.ppm]
-    );
     const stageRef = useRef<KonvaStage | null>(null);
     const [stageInstance, setStageInstance] = useState<KonvaStage | null>(null);
     const handleStageRef = useCallback((stage: KonvaStage | null) => {
@@ -478,6 +470,7 @@ const TrackCanvas = memo(
     );
     const rotationGuide = useMemo(() => {
       if (
+        !singleSelectedShape ||
         !displaySingleSelectedShape ||
         displaySingleSelectedShape.kind === "polyline" ||
         displaySingleSelectedShape.kind === "cone" ||
@@ -492,15 +485,25 @@ const TrackCanvas = memo(
       };
 
       return {
-        angleDeg: getCanvasRotationGuideAngleDeg(displaySingleSelectedShape),
+        id: singleSelectedShape.id,
+        offset:
+          getCanvasRotationGuideAngleDeg(displaySingleSelectedShape) -
+          displaySingleSelectedShape.rotation,
         center,
-        label: `${Math.round(displaySingleSelectedShape.rotation)}°`,
-        radius: estimateRotationGuideRadiusPx(displaySingleSelectedShape),
+        initialRotation: singleSelectedShape.rotation,
+        touch: isMobile || mobileLayout,
+        mobile: mobileLayout,
+        inset: showRulers ? RULER_SIZE : 0,
+        rotating: rotationSession !== null,
       };
     }, [
       design.field.ppm,
       displaySingleSelectedShape,
-      estimateRotationGuideRadiusPx,
+      singleSelectedShape,
+      isMobile,
+      mobileLayout,
+      showRulers,
+      rotationSession,
     ]);
 
     const syncTransform = useCallback(() => {
@@ -1725,44 +1728,50 @@ const TrackCanvas = memo(
       let finished = false;
       container.style.cursor = "grabbing";
 
+      let lastAngle: number | null = null;
+      function updatePreview(fine: boolean) {
+        if (!session || finished) return;
+        const previewRotation =
+          lastAngle === null
+            ? session.initialRotation
+            : normalizeRotationDegrees(
+                snapRotationDegrees(
+                  session.initialRotation + lastAngle - session.startAngle,
+                  fine
+                )
+              );
+        showReading(session.shapeId, "rotation", previewRotation, fine);
+        if (
+          useEditor.getState().ui.rotationSession?.previewRotation ===
+          previewRotation
+        )
+          return;
+        setRotationSession((current) =>
+          current ? { ...current, previewRotation } : current
+        );
+      }
       const updateRotationFromEvent = (event: MouseEvent | TouchEvent) => {
-        const activeSession = rotationSessionRef.current;
-        if (!activeSession) return;
-
         stage.setPointersPositions(event);
         const pointer = stage.getRelativePointerPosition();
         if (!pointer) return;
-
-        const currentAngle =
+        lastAngle =
           (Math.atan2(
-            pointer.y - activeSession.center.y,
-            pointer.x - activeSession.center.x
+            pointer.y - session.center.y,
+            pointer.x - session.center.x
           ) *
             180) /
           Math.PI;
-        const nextRotation =
-          (((activeSession.startRotation +
-            currentAngle -
-            activeSession.startAngle +
-            90) %
-            360) +
-            360) %
-          360;
-        const normalizedRotation =
-          "altKey" in event && event.altKey
-            ? Math.round(nextRotation)
-            : Math.round(nextRotation / 5) * 5;
-
-        const previewRotation = ((normalizedRotation % 360) + 360) % 360;
-        setRotationSession((current) =>
-          current && current.previewRotation !== previewRotation
-            ? {
-                ...current,
-                previewRotation,
-              }
-            : current
-        );
+        updatePreview(event.shiftKey || event.altKey);
       };
+      function handleKey(event: KeyboardEvent) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          handlePointerCancel();
+        } else if (event.key === "Shift" || event.key === "Alt") {
+          updatePreview(event.shiftKey || event.altKey);
+        }
+      }
 
       const handleMouseMove = (event: MouseEvent) => {
         updateRotationFromEvent(event);
@@ -1775,6 +1784,9 @@ const TrackCanvas = memo(
 
       const cleanupListeners = () => {
         container.style.cursor = "";
+        clearReading();
+        window.removeEventListener("keydown", handleKey, true);
+        window.removeEventListener("keyup", handleKey, true);
         window.removeEventListener("mousemove", handleMouseMove);
         window.removeEventListener("mouseup", handlePointerUp);
         window.removeEventListener("touchmove", handleTouchMove);
@@ -1827,6 +1839,8 @@ const TrackCanvas = memo(
         cancelRotationHistorySession();
       };
 
+      window.addEventListener("keydown", handleKey, true);
+      window.addEventListener("keyup", handleKey, true);
       window.addEventListener("mousemove", handleMouseMove);
       window.addEventListener("mouseup", handlePointerUp);
       window.addEventListener("touchmove", handleTouchMove, {
@@ -2390,7 +2404,6 @@ const TrackCanvas = memo(
                   effectiveSelectionFrame={
                     selection.length > 1 ? effectiveSelectionFrame : null
                   }
-                  frontLabel={t("canvas.frontLabel")}
                   hoverCell={hoverCell}
                   isDark={isDark}
                   magneticSnapRadiusPx={magneticSnapRadiusPx}
@@ -2418,6 +2431,12 @@ const TrackCanvas = memo(
                         180) /
                       Math.PI;
 
+                    showReading(
+                      singleSelectedShape.id,
+                      "rotation",
+                      singleSelectedShape.rotation,
+                      event.evt.shiftKey || event.evt.altKey
+                    );
                     setRotationSession({
                       center: rotationGuide.center,
                       shapeId: singleSelectedShape.id,
@@ -2428,11 +2447,6 @@ const TrackCanvas = memo(
                     });
                   }}
                   rotationGuide={rotationGuide}
-                  showAngleLabel={rotationSession !== null}
-                  showFrontLabel={
-                    !!displaySingleSelectedShape &&
-                    hasFrontBackOrientation(displaySingleSelectedShape)
-                  }
                   showRotationGuide={activeTool === "select"}
                   snapRadiusMeters={snapRadiusMeters}
                   snapTarget={bypass || radiusPreview ? null : snapTarget}

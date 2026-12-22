@@ -14,10 +14,11 @@ import type {
 import { useHandleReading, useRotationHint } from "@/store/handle-reading";
 import {
   drawRotationDial,
-  RingProjection,
-  ringRadius,
+  ringRadiusPx,
   rotationDelta,
 } from "./rotation-ring-display";
+
+import { RingProjection } from "./rotation-ring-projection";
 
 const circle = Array.from(
   { length: 129 },
@@ -35,6 +36,7 @@ type Props = {
   shape: GateShape | LadderShape | TowerShape | DiveGateShape | FlagShape;
   isMobile: boolean;
   isDragging: boolean;
+  initialRotation?: number;
   dark: boolean;
   hideLabel: boolean;
   onDragStart: (event: ThreeEvent<PointerEvent>) => void;
@@ -48,18 +50,13 @@ export function GateRotateHandle3D({
   shape,
   isMobile,
   isDragging,
+  initialRotation = shape.rotation,
   onDragStart,
   dark,
   hideLabel,
 }: Props) {
   const { id, x, y, rotation } = shape;
   const offset = getPreviewRotationGuideDegrees(shape) - rotation;
-  const base = Math.max(
-    1.7,
-    shape.kind === "flag"
-      ? (shape.poleHeight ?? 3.5) * 0.22
-      : shape.width / 2 + 0.85
-  );
   const group = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
 
@@ -127,7 +124,7 @@ export function GateRotateHandle3D({
     state.detail = detail;
     state.band = band;
     state.chevrons = chevrons;
-    if (active) state.delta = rotationDelta(rotation, heading);
+    if (active) state.delta = rotationDelta(initialRotation, heading);
     const depth = -state.point.set(x, 0.075, y).applyMatrix4(state.matrix).z;
     if (depth <= 0 || !size.height) {
       canvas.hidden = true;
@@ -136,7 +133,7 @@ export function GateRotateHandle3D({
     }
     const pixels =
       (size.height * camera.projectionMatrix.elements[5]) / (2 * depth);
-    const radius = ringRadius(base, pixels, size.width);
+    const radius = ringRadiusPx(size.width, size.height) / pixels;
     group.current.scale.setScalar(radius);
     dial.update(camera, size.width, size.height, x, y, offset, radius, heading);
 

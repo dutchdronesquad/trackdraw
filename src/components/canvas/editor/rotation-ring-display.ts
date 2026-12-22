@@ -1,5 +1,5 @@
-import { MathUtils, Vector3, type Camera } from "three";
-import { ROTATION_SNAP_STEP_DEG } from "../preview3d/math";
+import { normalizeRotationDegrees } from "@/lib/track/orientation";
+import { ROTATION_SNAP_STEP_DEG } from "@/lib/canvas/rotation";
 
 const rad = Math.PI / 180;
 const ink = "#0f172a";
@@ -7,73 +7,73 @@ const light = "#f8fafc";
 const amber = "#ffb020";
 
 export function rotationDelta(start: number, end: number) {
-  return Math.round(MathUtils.euclideanModulo(end - start + 180, 360) - 180);
+  return Math.round(normalizeRotationDegrees(end - start + 180) - 180);
 }
 
-export function ringRadius(
-  world: number,
-  pixelsPerUnit: number,
-  width: number
+// The same CSS-pixel radius drives drawing and picking in both views.
+export function ringRadiusPx(width: number, height: number) {
+  return Math.min(112, Math.max(74, Math.min(width, height) * 0.23));
+}
+
+type CanvasFrame = { width: number; height: number; inset?: number };
+type Point = { x: number; y: number };
+type DialProjection = {
+  center: Point;
+  grip: Point;
+  project: (angle: number) => Point;
+};
+
+export function flatDial(
+  center: Point,
+  radius: number,
+  offset: number,
+  heading: number
 ) {
-  // Leave room for the pointer, chevrons and its touch target in narrow panes.
-  const limit = MathUtils.clamp(width / 2 - 48, 74, 250);
-  return MathUtils.clamp(world * pixelsPerUnit, 74, limit) / pixelsPerUnit;
+  const project = (a: number) => ({
+    x: center.x + Math.cos((a + offset) * rad) * radius,
+    y: center.y + Math.sin((a + offset) * rad) * radius,
+  });
+  return { center, grip: project(heading), project };
 }
 
-// Same +Z origin and clockwise heading as the ground-plane drag session.
-export class RingProjection {
-  readonly center = new Vector3();
-  readonly grip = new Vector3();
-  private readonly scratch = new Vector3();
-  private camera!: Camera;
-  private width = 0;
-  private height = 0;
-  private x = 0;
-  private z = 0;
-  private offset = 0;
-  radius = 0;
-  update(
-    camera: Camera,
-    width: number,
-    height: number,
-    x: number,
-    z: number,
-    offset: number,
-    radius: number,
-    heading: number
-  ) {
-    this.camera = camera;
-    this.width = width;
-    this.height = height;
-    this.x = x;
-    this.z = z;
-    this.offset = offset;
-    this.radius = radius;
-    this.center.copy(this.project(0, 0));
-    this.grip.copy(this.project(heading));
-  }
-  hitsGrip(px: number, py: number, touch: boolean) {
-    return (
-      Math.max(Math.abs(px - this.grip.x), Math.abs(py - this.grip.y)) <=
-      (touch ? 26 : 20)
-    );
-  }
-
-  // Consumers read the scratch point immediately. No per-tick Vector3 allocation.
-  project(angle: number, r = this.radius) {
-    const theta = (angle + this.offset) * rad;
-    const v = this.scratch
-      .set(this.x - Math.sin(theta) * r, 0.075, this.z + Math.cos(theta) * r)
-      .project(this.camera);
-    v.x = ((v.x + 1) * this.width) / 2;
-    v.y = ((1 - v.y) * this.height) / 2;
-    return v;
-  }
+export function valuePosition(
+  grip: Point,
+  nx: number,
+  ny: number,
+  width: number,
+  frame?: CanvasFrame
+) {
+  const half = width / 2;
+  const distance = 39 + Math.abs(nx) * half;
+  const x = grip.x + nx * distance,
+    y = grip.y + ny * distance;
+  if (!frame) return { x, y };
+  const inset = frame.inset ?? 0;
+  const clampX = (v: number) =>
+    Math.max(inset + half + 4, Math.min(frame.width - half - 4, v));
+  const clampY = (v: number) =>
+    Math.max(inset + 18, Math.min(frame.height - 18, v));
+  const u = clampX(x),
+    v = clampY(y);
+  if (Math.abs(u - grip.x) > half + 27 || Math.abs(v - grip.y) > 41)
+    return { x: u, y: v };
+  // Slide along the tangent toward the available space at a canvas edge.
+  if (Math.abs(nx) > Math.abs(ny))
+    return {
+      x: u,
+      y: clampY(grip.y + (grip.y < (frame.height + inset) / 2 ? 52 : -52)),
+    };
+  return {
+    x: clampX(
+      grip.x + (grip.x < (frame.width + inset) / 2 ? half + 36 : -half - 36)
+    ),
+    y: v,
+  };
 }
 
 export function drawRotationDial(
   ctx: CanvasRenderingContext2D,
-  p: RingProjection,
+  p: DialProjection,
   {
     heading,
     delta,
@@ -85,6 +85,7 @@ export function drawRotationDial(
     detail,
     band,
     chevrons,
+    flat,
   }: {
     heading: number;
     delta: number;
@@ -96,6 +97,7 @@ export function drawRotationDial(
     detail: number;
     band: number;
     chevrons: number;
+    flat?: CanvasFrame;
   }
 ) {
   const { grip, center } = p;
@@ -109,10 +111,10 @@ export function drawRotationDial(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const stroke = (color: string, width: number) => {
-    ctx.strokeStyle = ink;
+    ctx.strokeStyle = flat && !dark ? light : ink;
     ctx.lineWidth = width + 2;
     ctx.stroke();
-    ctx.strokeStyle = color;
+    ctx.strokeStyle = flat && !dark && color === light ? "#52647a" : color;
     ctx.lineWidth = width;
     ctx.stroke();
   };
@@ -148,11 +150,16 @@ export function drawRotationDial(
       ctx.globalAlpha = band;
       ctx.font = "600 12px sans-serif";
       ctx.lineWidth = 3;
-      ctx.strokeStyle = ink;
-      ctx.fillStyle = light;
+      ctx.strokeStyle = flat && !dark ? light : ink;
+      ctx.fillStyle = flat && !dark ? ink : light;
+      const inset = flat
+        ? Math.abs(rotationDelta(heading, a)) < 13
+          ? -33
+          : -18
+        : 27;
       const label = a + "°";
-      ctx.strokeText(label, v.x + x * 27, v.y + y * 27);
-      ctx.fillText(label, v.x + x * 27, v.y + y * 27);
+      ctx.strokeText(label, v.x + x * inset, v.y + y * inset);
+      ctx.fillText(label, v.x + x * inset, v.y + y * inset);
     }
   }
   if (detail > 0) {
@@ -199,7 +206,7 @@ export function drawRotationDial(
   ctx.lineTo(-half, -2);
   ctx.quadraticCurveTo(-half - 6, 3, -half, 6);
   ctx.closePath();
-  stroke(light, 2.4);
+  stroke("#fff", 2.4);
   ctx.fillStyle = dragging ? amber : "#2699ff";
   ctx.fill();
   ctx.restore();
@@ -209,9 +216,7 @@ export function drawRotationDial(
     change = dragging ? (delta >= 0 ? " +" : " ") + delta + "°" : "";
   ctx.font = "600 14px sans-serif";
   const width = ctx.measureText(value + change).width + 22;
-  const offset = 39 + (Math.abs(nx) * width) / 2;
-  const x = grip.x + nx * offset,
-    y = grip.y + ny * offset;
+  const { x, y } = valuePosition(grip, nx, ny, width, flat);
   ctx.beginPath();
   ctx.roundRect(x - width / 2, y - 14, width, 28, 14);
   ctx.fillStyle = dark ? ink : light;
