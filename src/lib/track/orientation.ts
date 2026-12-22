@@ -33,7 +33,7 @@ export function getShapeFacingDegrees(shape: FrontBackShape) {
   return resolveShapeOrientationDegrees(shape, "facing");
 }
 
-type OrientationShape =
+export type OrientationShape =
   | GateShape
   | LadderShape
   | TowerShape
@@ -58,15 +58,6 @@ export function getCanvasRotationGuideAngleDeg(shape: OrientationShape) {
   return resolveShapeOrientationDegrees(shape, "canvasGuide");
 }
 
-export function getPreviewRotationGuideDegrees(
-  shape:
-    | GateShape
-    | LadderShape
-    | TowerShape
-    | StartFinishShape
-    | DiveGateShape
-    | FlagShape
-    | TunnelShape
-) {
+export function getPreviewRotationGuideDegrees(shape: OrientationShape) {
   return resolveShapeOrientationDegrees(shape, "previewGuide");
 }

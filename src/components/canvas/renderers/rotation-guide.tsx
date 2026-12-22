@@ -7,14 +7,17 @@ import { useHandleReading, useRotationHint } from "@/store/handle-reading";
 import {
   drawRotationDial,
   flatDial,
-  ringRadiusPx,
   rotationDelta,
 } from "../editor/rotation-ring-display";
+
+import { ringRadiusPx, taggedRadius } from "../editor/rotation-ring-size";
 
 export interface RotationGuide {
   id: string;
   center: { x: number; y: number };
   footprint: number;
+  ppm: number;
+  tag?: string;
   offset: number;
   initialRotation: number;
   touch: boolean;
@@ -66,7 +69,11 @@ export function RotationGuideOverlay({
       x: stage.x() + center.x * scale,
       y: stage.y() + center.y * scale,
     };
-    const radius = ringRadiusPx(guide.footprint * scale, touch);
+    const footprint = guide.footprint * scale;
+    const occupied = guide.tag
+      ? taggedRadius(footprint, guide.ppm, scale, guide.tag)
+      : footprint;
+    const radius = ringRadiusPx(occupied, touch, frame);
     return {
       frame,
       left: stage.x(),

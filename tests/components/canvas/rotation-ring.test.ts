@@ -1,16 +1,26 @@
+import {
+  selectionRadius,
+  taggedRadius,
+  ringRadiusPx,
+} from "@/components/canvas/editor/rotation-ring-size";
+import { getCatalogBrowserEntries } from "@/lib/editor/placement-catalog";
+import { createShapeForTool } from "@/lib/editor/tool-registry";
+import { shapesTranslate } from "../../helpers/shapes-translate";
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import {
   drawRotationDial,
-  footprintRadius,
-  ringRadiusPx,
   flatDial,
   valuePosition,
   rotationDelta,
 } from "@/components/canvas/editor/rotation-ring-display";
 import { getPreviewRotationGuideDegrees } from "@/lib/track/orientation";
 
-import { RingProjection } from "@/components/canvas/editor/rotation-ring-projection";
+import { has3dRotateHandle } from "@/lib/track/items/registry";
+import {
+  groundRadius,
+  RingProjection,
+} from "@/components/canvas/editor/rotation-ring-projection";
 
 function project(heading: number, offset = 0) {
   const camera = new PerspectiveCamera(50, 1, 0.1, 100);
@@ -31,18 +41,86 @@ describe("rotation ring", () => {
   ])("takes the short arc from %d to %d", (start, end, expected) => {
     expect(rotationDelta(start, end)).toBe(expected);
   });
-  it.each([
-    [2, 34, 44],
-    [40, 72, 80],
-    [200, 232, 240],
-  ])(
-    "fits a %d px footprint with room for the grip",
-    (radius, mouse, touch) => {
-      expect(ringRadiusPx(radius, false)).toBe(mouse);
-      expect(ringRadiusPx(radius, true)).toBe(touch);
+  it("keeps a precision lever at overview zoom and fits the active pane at detail zoom", () => {
+    const phone = { width: 390, height: 844 };
+    expect(ringRadiusPx(0, false, phone)).toBe(60);
+    expect(ringRadiusPx(0, true, phone)).toBe(82);
+    expect(ringRadiusPx(600, true, phone)).toBe(161);
+    expect(ringRadiusPx(600, true, phone, 400)).toBeLessThan(161);
+  });
+  it.each(
+    getCatalogBrowserEntries(shapesTranslate).filter(
+      ({ entry }) => entry.kind !== "cone"
+    )
+  )("sizes $entry.id without changing during rotation", ({ entry, toolId }) => {
+    const draft = createShapeForTool(
+      toolId,
+      { x: 0, y: 0 },
+      { activePlacementElementId: { [toolId]: entry.id } }
+    );
+    if (!draft) throw Error(entry.id);
+    const shape = { ...draft, id: entry.id };
+    const r = selectionRadius(shape, 20);
+    expect(r).toBeGreaterThan(0);
+    expect(selectionRadius({ ...shape, rotation: 73 }, 20)).toBe(r);
+    if (has3dRotateHandle(shape)) {
+      const metres = groundRadius(shape);
+      expect(metres).toBeGreaterThan(0);
+      expect(groundRadius({ ...shape, rotation: 73 })).toBe(metres);
+      const { camera, dial } = project(0);
+      const focal = 400 * camera.projectionMatrix.elements[5];
+      for (const depth of [1, 5, 50]) {
+        camera.position.set(0, 0.075 + depth * 0.6, depth * 0.8);
+        camera.lookAt(0, 0.075, 0);
+        camera.updateMatrixWorld();
+        const scale = focal / depth;
+        const radius =
+          ringRadiusPx(
+            metres * scale,
+            false,
+            { width: 800, height: 800 },
+            focal
+          ) / scale;
+        dial.update(camera, 800, 800, 0, 0, 0, radius, 0);
+        for (let angle = 0; angle < 360; angle += 15) {
+          const pt = dial.project(angle);
+          expect(
+            Math.max(Math.abs(pt.x - 400), Math.abs(pt.y - 400))
+          ).toBeLessThanOrEqual(372.001);
+        }
+      }
     }
-  );
-  it("uses the farthest corner from the pivot for asymmetric flags", () => {
+    for (const touch of [false, true]) {
+      for (const pane of [
+        { width: 320, height: 680 },
+        { width: 720, height: 340 },
+        { width: 1440, height: 900 },
+      ]) {
+        const limit = Math.min(pane.width, pane.height) / 2 - (touch ? 34 : 28);
+        let last = 0;
+        for (const zoom of [0.05, 0.18, 1, 2.5, 5, 12]) {
+          const radius = ringRadiusPx(r * zoom, touch, pane);
+          expect(radius).toBeGreaterThanOrEqual(last);
+          expect(radius).toBeLessThanOrEqual(limit);
+          expect(radius).toBeGreaterThanOrEqual(
+            Math.min(limit, r * zoom + (touch ? 34 : 28))
+          );
+          last = radius;
+        }
+      }
+    }
+  });
+  it("reserves the full level size tag at different zoom levels", () => {
+    for (const scale of [0.5, 1, 5]) {
+      const r = 20 * scale;
+      const label = taggedRadius(r, 20, scale, "0.6 m × 1 m");
+      expect(label).toBeCloseTo(Math.hypot(45.5, r + 25));
+      expect(
+        taggedRadius(r, 20, scale, "0.6 m across flats × 1 m")
+      ).toBeGreaterThan(label);
+    }
+  });
+  it("measures a flag from its mast to its tip", () => {
     const flag = {
       id: "flag",
       kind: "flag",
@@ -51,9 +129,9 @@ describe("rotation ring", () => {
       y: 0,
       rotation: 0,
     } as const;
-    expect(footprintRadius(flag, 100)).toBeCloseTo(Math.hypot(95 + 8.4, 38));
-    expect(footprintRadius({ ...flag, rotation: 45 }, 200)).toBeCloseTo(
-      2 * footprintRadius(flag, 100)
+    expect(selectionRadius(flag, 100)).toBeCloseTo(95);
+    expect(selectionRadius({ ...flag, rotation: 45 }, 200)).toBeCloseTo(
+      2 * selectionRadius(flag, 100)
     );
   });
   it.each([

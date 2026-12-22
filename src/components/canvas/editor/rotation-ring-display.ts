@@ -1,5 +1,3 @@
-import { getShapeLocalBounds } from "../renderers/shape-bounds";
-import type { Shape } from "@/lib/types";
 import { normalizeRotationDegrees } from "@/lib/track/orientation";
 import { ROTATION_SNAP_STEP_DEG } from "@/lib/canvas/rotation";
 
@@ -10,21 +8,6 @@ const amber = "#ffb020";
 
 export function rotationDelta(start: number, end: number) {
   return Math.round(normalizeRotationDegrees(end - start + 180) - 180);
-}
-
-// Local bounds stay stable while rotating, including off-centre flags.
-export function footprintRadius(shape: Shape, ppm: number) {
-  const b = getShapeLocalBounds(shape, ppm);
-  if (!b) return 0;
-  return Math.hypot(
-    Math.max(Math.abs(b.x), Math.abs(b.x + b.width)),
-    Math.max(Math.abs(b.y), Math.abs(b.y + b.height))
-  );
-}
-
-export function ringRadiusPx(footprintPx: number, touch: boolean) {
-  // Leave the centre available for moving even at overview zoom.
-  return touch ? Math.max(44, footprintPx + 40) : footprintPx + 32;
 }
 
 type CanvasFrame = { width: number; height: number; inset?: number };

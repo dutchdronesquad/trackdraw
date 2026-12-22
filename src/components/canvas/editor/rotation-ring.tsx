@@ -3,23 +3,15 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useReducedMotion } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { getPreviewRotationGuideDegrees } from "@/lib/track/orientation";
-import type {
-  GateShape,
-  LadderShape,
-  TowerShape,
-  DiveGateShape,
-  FlagShape,
-} from "@/lib/types";
-import { useHandleReading, useRotationHint } from "@/store/handle-reading";
 import {
-  drawRotationDial,
-  footprintRadius,
-  ringRadiusPx,
-  rotationDelta,
-} from "./rotation-ring-display";
+  getPreviewRotationGuideDegrees,
+  type OrientationShape,
+} from "@/lib/track/orientation";
+import { ringRadiusPx } from "./rotation-ring-size";
+import { useHandleReading, useRotationHint } from "@/store/handle-reading";
+import { drawRotationDial, rotationDelta } from "./rotation-ring-display";
 
-import { RingProjection } from "./rotation-ring-projection";
+import { groundRadius, RingProjection } from "./rotation-ring-projection";
 
 const circle = Array.from(
   { length: 129 },
@@ -34,7 +26,7 @@ const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.075);
 const noHit = () => null;
 
 type Props = {
-  shape: GateShape | LadderShape | TowerShape | DiveGateShape | FlagShape;
+  shape: OrientationShape;
   isMobile: boolean;
   isDragging: boolean;
   initialRotation?: number;
@@ -57,8 +49,7 @@ export function GateRotateHandle3D({
   hideLabel,
 }: Props) {
   const { id, x, y, rotation } = shape;
-  // Sample at high resolution so minimum stroke widths do not inflate metres.
-  const footprint = footprintRadius(shape, 100) / 100;
+  const footprint = groundRadius(shape);
   const offset = getPreviewRotationGuideDegrees(shape) - rotation;
   const group = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
@@ -134,9 +125,10 @@ export function GateRotateHandle3D({
       dial.radius = 0;
       return;
     }
-    const pixels =
-      (size.height * camera.projectionMatrix.elements[5]) / (2 * depth);
-    const radius = ringRadiusPx(footprint * pixels, touch) / pixels;
+    const focalPx = (size.height * camera.projectionMatrix.elements[5]) / 2;
+    const pixels = focalPx / depth;
+    const radius =
+      ringRadiusPx(footprint * pixels, touch, size, focalPx) / pixels;
     group.current.scale.setScalar(radius);
     dial.update(camera, size.width, size.height, x, y, offset, radius, heading);
 

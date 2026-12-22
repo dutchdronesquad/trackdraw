@@ -44,13 +44,6 @@ import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
 import { useIsMobileLayout, useIsTouchDevice } from "@/hooks/use-mobile";
 import { usePerfMetric } from "@/hooks/usePerfMetric";
 import { useTheme } from "@/hooks/useTheme";
-import type {
-  DiveGateShape,
-  FlagShape,
-  GateShape,
-  LadderShape,
-  TowerShape,
-} from "@/lib/types";
 import {
   selectDesignShapes,
   selectHasPath,
@@ -851,14 +844,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                       ? rotationSession.initialRotation
                       : shape.rotation
                   }
-                  shape={
-                    shape as
-                      | GateShape
-                      | FlagShape
-                      | LadderShape
-                      | TowerShape
-                      | DiveGateShape
-                  }
+                  shape={shape}
                   onDragStart={(event) =>
                     handleRotateDragStart(event, shape.id, shape.rotation)
                   }

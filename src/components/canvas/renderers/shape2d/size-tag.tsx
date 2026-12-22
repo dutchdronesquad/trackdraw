@@ -1,3 +1,4 @@
+import { sizeTagMetrics } from "./size-tag-metrics";
 import type { ReactNode } from "react";
 import { Group, Rect, Text } from "react-konva";
 
@@ -38,21 +39,14 @@ export function SizeTag({
     Math.abs(Math.sin(angle)) * halfWidth +
     Math.abs(Math.cos(angle)) * halfDepth;
 
-  // Annotations follow screen pixels, rather than growing with small-field zoom.
-  const fontSize =
-    Math.min(16, Math.max(10, ppm * 0.16)) / Math.max(0.15, viewportScale);
-  const glyphSize = fontSize * 0.9;
-  const padX = fontSize * 0.6;
-  const gap = fontSize * 0.4;
-  const textWidth = text.length * fontSize * 0.6;
-  const height = fontSize * 1.7;
-  const width = padX * 2 + glyphSize + gap + textWidth;
+  const { fontSize, glyphSize, padX, gap, height, width, offset } =
+    sizeTagMetrics(ppm, viewportScale, text);
   const glyphX = -width / 2 + padX + glyphSize / 2;
   const radius = glyphSize / 2;
 
   return (
     <Group rotation={-rotation} listening={false}>
-      <Group y={-(halfExtentY + fontSize * 0.8 + height / 2)}>
+      <Group y={-(halfExtentY + offset + height / 2)}>
         <Rect
           x={-width / 2}
           y={-height / 2}

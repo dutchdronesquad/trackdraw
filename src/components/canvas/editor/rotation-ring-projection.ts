@@ -1,3 +1,6 @@
+import { getShapeLocalBounds } from "../renderers/shape-bounds";
+import { getFlagProfile } from "@/lib/track/beachflag";
+import type { OrientationShape } from "@/lib/track/orientation";
 import { Vector3, type Camera } from "three";
 const rad = Math.PI / 180;
 // Same +Z origin and clockwise heading as the ground-plane drag session.
@@ -49,4 +52,18 @@ export class RingProjection {
     v.y = ((1 - v.y) * this.height) / 2;
     return v;
   }
+}
+
+export function groundRadius(shape: OrientationShape) {
+  if (shape.kind === "flag")
+    return getFlagProfile(shape.poleHeight ?? 3.5).width;
+  // Sample at high resolution so minimum stroke widths do not inflate metres.
+  const b = getShapeLocalBounds(shape, 100);
+  if (!b) return 0;
+  return (
+    Math.hypot(
+      Math.max(Math.abs(b.x), Math.abs(b.x + b.width)),
+      Math.max(Math.abs(b.y), Math.abs(b.y + b.height))
+    ) / 100
+  );
 }
