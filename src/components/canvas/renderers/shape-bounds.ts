@@ -1,4 +1,5 @@
 import {
+  getGym2DShape,
   getBarrier2DShape,
   getCone2DShape,
   getTower2DShape,
@@ -11,6 +12,7 @@ import {
 } from "@/lib/track/shape2d";
 import { getPolylineBounds } from "@/lib/track/polyline-derived";
 import type {
+  GymShape,
   BarrierShape,
   ConeShape,
   DiveGateShape,
@@ -88,6 +90,8 @@ const shapeBoundsDispatch: Record<
     };
   },
   polyline: (shape, ppm) => getPolylineBounds(shape as PolylineShape, ppm),
+  gymbench: (shape, ppm) => getGym2DShape(shape as GymShape, ppm),
+  vaultingbox: (shape, ppm) => getGym2DShape(shape as GymShape, ppm),
   barrier: (shape, ppm) => {
     const { width, depth } = getBarrier2DShape(shape as BarrierShape, ppm);
     return { x: -width / 2, y: -depth / 2, width, height: depth };

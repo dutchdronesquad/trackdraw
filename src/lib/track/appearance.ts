@@ -1,9 +1,13 @@
 import {
-  getAppearanceTemplate,
+  getAppearanceTemplate as registryTemplate,
   type AppearanceReference,
 } from "@trackdraw/schema/appearance/registry";
 import type { Shape } from "@/lib/types";
 import { getShapeTimingMarker } from "@/lib/track/timing";
+
+export function getAppearanceTemplate(shape: Shape) {
+  return shape.kind === "gate" ? registryTemplate(shape) : null;
+}
 
 const multigpStandard: AppearanceReference = {
   source: "registry",

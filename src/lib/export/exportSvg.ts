@@ -1,4 +1,5 @@
 import type {
+  GymShape,
   BarrierShape,
   TrackDesign,
   Shape,
@@ -30,6 +31,7 @@ import {
   getTower2DShape,
   getTunnel2DShape,
 } from "../track/shape2d";
+import { gymToSvg } from "./svg/gym-equipment";
 import { barrierToSvg } from "./svg/barrier";
 import { coneToSvg } from "./svg/cone";
 import { diveGateToSvg } from "./svg/divegate";
@@ -53,6 +55,8 @@ const shapeToSvgDispatch: Record<
   ShapeKind,
   (shape: Shape, ppm: number, index: number, theme: ExportTheme) => string
 > = {
+  gymbench: (shape, ppm) => gymToSvg(shape as GymShape, ppm),
+  vaultingbox: (shape, ppm) => gymToSvg(shape as GymShape, ppm),
   barrier: (shape, ppm) => barrierToSvg(shape as BarrierShape, ppm),
   gate: (shape, ppm) => gateToSvg(shape as GateShape, ppm),
   flag: (shape, ppm) => flagToSvg(shape as FlagShape, ppm),

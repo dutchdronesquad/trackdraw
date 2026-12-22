@@ -58,6 +58,13 @@ export const draftShapeSchema = z.union([
     radius: length,
     poleHeight: length.optional(),
   }),
+  z.strictObject({
+    ...position,
+    kind: z.enum(["gymbench", "vaultingbox"]),
+    length,
+    depth: length,
+    height: length,
+  }),
   z.strictObject({ ...position, kind: z.literal("cone"), radius: length }),
   z.strictObject({
     ...position,
@@ -109,6 +116,8 @@ export const draftInventorySchema = z.strictObject({
   divegate: quantity,
   startfinish: quantity,
   flag: quantity,
+  gymbench: quantity.default(0),
+  vaultingbox: quantity.default(0),
   cone: quantity,
   barrier: quantity,
   tunnel: quantity.default(0),

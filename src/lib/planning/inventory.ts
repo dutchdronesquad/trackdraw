@@ -19,6 +19,8 @@ export function createEmptyInventoryProfile(): InventoryProfile {
     divegate: 0,
     startfinish: 0,
     flag: 0,
+    gymbench: 0,
+    vaultingbox: 0,
     cone: 0,
     barrier: 0,
     tunnel: 0,

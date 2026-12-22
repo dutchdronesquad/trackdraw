@@ -15,6 +15,8 @@ const emptyStock: InventoryProfile = {
   flag: 0,
   cone: 0,
   barrier: 0,
+  gymbench: 0,
+  vaultingbox: 0,
   tunnel: 0,
 };
 
@@ -76,7 +78,7 @@ describe("InventorySection", () => {
     expect(screen.getByText("1 in layout")).toBeTruthy();
     expect(screen.queryByLabelText("Cone in stock")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show 6 other types" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show 8 other types" }));
     expect(screen.getByLabelText("Cone in stock")).toBeTruthy();
   });
 

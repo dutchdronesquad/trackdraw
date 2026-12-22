@@ -6,6 +6,8 @@ export type ShapeKind =
   | "gate"
   | "tower"
   | "flag"
+  | "gymbench"
+  | "vaultingbox"
   | "cone"
   | "label"
   | "polyline"
@@ -19,6 +21,8 @@ export type InventoryShapeKind = Extract<
   ShapeKind,
   | "gate"
   | "flag"
+  | "gymbench"
+  | "vaultingbox"
   | "cone"
   | "startfinish"
   | "ladder"
@@ -68,6 +72,15 @@ export interface FlagShape extends BaseShape {
   radius: number; // m footprint
   poleHeight?: number; // m AGL
 }
+
+interface GymDimensions extends BaseShape {
+  length: number;
+  depth: number;
+  height: number;
+}
+export type GymShape =
+  | (GymDimensions & { kind: "gymbench" })
+  | (GymDimensions & { kind: "vaultingbox" });
 
 export interface ConeShape extends BaseShape {
   kind: "cone";
@@ -167,6 +180,7 @@ export type Shape =
   | GateShape
   | TowerShape
   | FlagShape
+  | GymShape
   | ConeShape
   | LabelShape
   | PolylineShape

@@ -142,6 +142,8 @@ export function MultiInspectorView({
     {
       gate: 0,
       flag: 0,
+      gymbench: 0,
+      vaultingbox: 0,
       cone: 0,
       label: 0,
       polyline: 0,

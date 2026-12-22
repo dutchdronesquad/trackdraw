@@ -18,6 +18,7 @@ import {
 } from "@/lib/track/elements/visual";
 import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
 import type {
+  GymShape,
   BarrierShape,
   ConeShape,
   DiveGateShape,
@@ -32,6 +33,7 @@ import type {
   TunnelShape,
 } from "@/lib/types";
 import { assertNever } from "@/lib/utils";
+import { GymEquipment3D } from "./GymEquipment3D";
 import { Barrier3D, getBarrierTopY } from "./Barrier3D";
 import { Gate3D } from "./Gate3D";
 import { Ladder3D } from "./Ladder3D";
@@ -108,6 +110,8 @@ const shapeTopYDispatch: Record<ShapeKind, (shape: Shape) => number> = {
     );
   },
   divegate: (shape) => Math.max(getDiveGateTopY(shape as DiveGateShape), 0.5),
+  gymbench: (shape) => (shape as GymShape).height,
+  vaultingbox: (shape) => (shape as GymShape).height,
   barrier: (shape) => getBarrierTopY(shape as BarrierShape),
   tunnel: (shape) => getTunnelLayout(shape as TunnelShape).topY,
 };
@@ -237,6 +241,18 @@ function Shape3D({
             outerRef={outerRef}
             tiltDragRef={tiltDragRef}
             elevationOverrideRef={elevationOverrideRef}
+          />
+          {isSelected && <SelectionMarker3D shape={shape} />}
+        </group>
+      );
+    case "gymbench":
+    case "vaultingbox":
+      return (
+        <group onClick={(event) => onSelect(event, shape.id)}>
+          <GymEquipment3D
+            shape={shape}
+            selected={isSelected}
+            outerRef={outerRef}
           />
           {isSelected && <SelectionMarker3D shape={shape} />}
         </group>

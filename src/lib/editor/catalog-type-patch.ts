@@ -1,4 +1,4 @@
-import { getAppearanceTemplate } from "@trackdraw/schema/appearance/registry";
+import { getAppearanceTemplate } from "@/lib/track/appearance";
 import {
   createCatalogShapeDraft,
   createTrackElementCatalogIdentity,

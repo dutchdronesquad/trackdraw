@@ -623,6 +623,29 @@ export function SingleInspectorView({
                 fixedDiveGateElevationVariant={fixedDiveGateElevationVariant}
               />
             )}
+            {(shape.kind === "gymbench" || shape.kind === "vaultingbox") &&
+              (["length", "depth", "height"] as const).map((key) => (
+                <Row
+                  key={key}
+                  label={t(
+                    key === "height"
+                      ? "dimensions.heightLabel"
+                      : key === "length"
+                        ? "gym.length"
+                        : "gym.depth",
+                    { unit: unitLabel }
+                  )}
+                >
+                  <MeasurementNum
+                    valueMeters={shape[key]}
+                    unitSystem={unitSystem}
+                    minMeters={0.01}
+                    onChange={(value) =>
+                      updateShape(shape.id, { [key]: value })
+                    }
+                  />
+                </Row>
+              ))}
             {shape.kind === "barrier" && (
               <BarrierDimensionFields
                 shape={shape}

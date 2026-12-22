@@ -30,6 +30,7 @@ describe("NewProjectDialog", () => {
   it("offers a venue-sized field with an editable lap", async () => {
     const user = userEvent.setup();
     const props = renderDialog();
+    await user.click(screen.getByRole("button", { name: /Tiny Whoop gym/ }));
     await user.click(
       screen.getByRole("button", { name: /Sportpaleis Alkmaar/ })
     );
@@ -57,6 +58,22 @@ describe("NewProjectDialog", () => {
       title: "Club night",
       width: 60,
       height: 40,
+    });
+  });
+
+  it("offers a measured editable Tiny Whoop layout without changing blank presets", async () => {
+    const user = userEvent.setup();
+    const props = renderDialog();
+    await user.click(
+      screen.getByRole("button", { name: /Sportpaleis Alkmaar/ })
+    );
+    await user.click(screen.getByRole("button", { name: /Tiny Whoop gym/ }));
+    await user.click(screen.getByRole("button", { name: "Create project" }));
+    expect(props.onCreateProject).toHaveBeenCalledWith({
+      title: "",
+      width: 22.3,
+      height: 15.4,
+      starter: "tiny-whoop-gym",
     });
   });
 

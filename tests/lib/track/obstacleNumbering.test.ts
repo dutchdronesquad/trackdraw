@@ -14,6 +14,8 @@ const inventory = {
   ladder: 2,
   divegate: 2,
   barrier: 0,
+  gymbench: 0,
+  vaultingbox: 0,
   tunnel: 0,
 };
 

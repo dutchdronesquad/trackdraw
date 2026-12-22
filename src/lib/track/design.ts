@@ -1,4 +1,5 @@
 import { locations, locationDimensions } from "./locations";
+import { gymDefaults } from "./gym-equipment";
 import { resolveLine } from "./passages";
 import { normalizeFrameGateDimensions } from "@trackdraw/schema/geometry/frame-gate";
 import { normalizeTunnelDimensions } from "@trackdraw/schema/geometry/tunnel";
@@ -79,6 +80,14 @@ function normalizeTunnelShape(shape: TunnelShape): TunnelShape {
 }
 
 export function normalizeShape(shape: Shape): Shape {
+  if (shape.kind === "gymbench" || shape.kind === "vaultingbox") {
+    const defaults = gymDefaults[shape.kind];
+    const result = { ...shape };
+    for (const key of ["length", "depth", "height"] as const)
+      if (!Number.isFinite(result[key]) || result[key] <= 0)
+        result[key] = defaults[key];
+    return result;
+  }
   if (shape.kind === "tunnel") {
     return normalizeShapeTimingMeta({
       ...normalizeTunnelShape(shape),

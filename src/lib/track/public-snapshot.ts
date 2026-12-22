@@ -71,6 +71,18 @@ export function publicTeamSnapshot(
       const publicShape = Object.fromEntries(
         Object.entries(shape).filter(([key]) => shapeFields.has(key))
       ) as unknown as Shape;
+      if (shape.kind === "gymbench" || shape.kind === "vaultingbox")
+        Object.assign(publicShape, {
+          length: shape.length,
+          depth: shape.depth,
+        });
+      if (shape.kind === "tunnel")
+        Object.assign(publicShape, {
+          length: shape.length,
+          profile: shape.profile,
+        });
+      if (shape.kind === "gate" && shape.frameProfile)
+        Object.assign(publicShape, { frameProfile: shape.frameProfile });
       if (publicShape.kind === "polyline")
         publicShape.points = publicShape.points.map(({ x, y, z }) => ({
           x,

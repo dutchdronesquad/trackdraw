@@ -507,6 +507,7 @@ export default function EditorShell({
   const {
     setStarterDismissed,
     shouldShowStarter: starterShouldShow,
+    applyStarterLayout,
     applyStarterDesign,
   } = useStarterExperience({
     readOnly: readOnly || Boolean(managedProject),
@@ -1161,7 +1162,9 @@ export default function EditorShell({
           )}
           onNewProject={(options) => {
             snapshotCurrentDesign();
-            applyStarterDesign(options);
+            if (options.starter)
+              applyStarterLayout(options.starter, options.title);
+            else applyStarterDesign(options);
             setNewProjectOpen(false);
             setMobileToolsOpen(false);
           }}

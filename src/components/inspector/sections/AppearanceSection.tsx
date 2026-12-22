@@ -10,14 +10,16 @@ import {
   discoverAppearances,
   loadAppearance,
   appearanceKey,
-  getAppearanceTemplate,
   type AppearanceChoice,
 } from "@trackdraw/schema/appearance/registry";
 import {
   inspectorSelectTriggerClass,
   inspectorSelectItemClass,
 } from "@/components/inspector/shared";
-import { getShapeArtworkReference } from "@/lib/track/appearance";
+import {
+  getAppearanceTemplate,
+  getShapeArtworkReference,
+} from "@/lib/track/appearance";
 import { useShapeAppearance } from "@/hooks/useShapeAppearance";
 import { Section } from "@/components/inspector/shared";
 import {

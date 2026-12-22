@@ -1,3 +1,4 @@
+import { formatMeasurement } from "@/lib/track/units";
 import {
   getShapeKindLabel,
   getTrackItemAdapter,
@@ -115,6 +116,13 @@ export function buildSetupPlan(
               dimensionsLabel:
                 getFrameGateBuildDetail(shape, unitSystem, tShapes) ??
                 undefined,
+            }
+          : {}),
+        ...(shape.kind === "gymbench" || shape.kind === "vaultingbox"
+          ? {
+              sizeLabel: [shape.length, shape.depth, shape.height]
+                .map((v) => formatMeasurement(v, unitSystem, { precision: 2 }))
+                .join(" × "),
             }
           : {}),
         ...(shape.kind === "tunnel"

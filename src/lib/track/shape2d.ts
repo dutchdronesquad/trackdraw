@@ -12,6 +12,7 @@ import {
   getMultiGpLaunchGateLayout,
 } from "@/lib/track/render3d-layout";
 import type {
+  GymShape,
   BarrierShape,
   ConeShape,
   TowerShape,
@@ -26,6 +27,12 @@ import type {
 const DIVE_GATE_2D_BANNER_VISUAL_SCALE = 0.82;
 const TRACKDRAW_FRAME_2D_DEPTH_METERS = 0.2;
 const PVC_SET_2D_OUTLINE_COLOR = "#475569";
+
+export function getGym2DShape(shape: GymShape, ppm: number) {
+  const width = m2px(shape.length, ppm),
+    height = m2px(shape.depth, ppm);
+  return { x: -width / 2, y: -height / 2, width, height };
+}
 
 export function getGate2DShape(shape: GateShape, ppm: number) {
   if (shape.frameProfile) {

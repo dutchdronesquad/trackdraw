@@ -35,6 +35,8 @@ export const productEventElementKinds = [
   "startfinish",
   "ladder",
   "divegate",
+  "gymbench",
+  "vaultingbox",
   "barrier",
   "tunnel",
 ] as const satisfies readonly ShapeKind[];

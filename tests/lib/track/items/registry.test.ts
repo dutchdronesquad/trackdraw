@@ -21,6 +21,8 @@ const shapeKinds: ShapeKind[] = [
   "divegate",
   "barrier",
   "tunnel",
+  "gymbench",
+  "vaultingbox",
 ];
 
 describe("track item adapters", () => {
