@@ -284,6 +284,7 @@
       "advanced": "Advanced"
     },
     "field": {
+      "length": "Length ({unit})",
       "ceiling": "Ceiling (indoor, {unit})",
       "unlimited": "Unlimited",
       "unitsLabel": "Units",

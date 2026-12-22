@@ -54,6 +54,27 @@ describe("Inspector tab switching", () => {
     vi.useRealTimers();
   });
 
+  it("resizes the measured court without moving or scaling obstacles", () => {
+    const editor = useEditor.getState();
+    editor.addShape(gateDraft());
+    editor.setSelection([]);
+    const design = () => useEditor.getState().track.design;
+    const shapes = design().shapeById;
+    renderInspector();
+    const originalLength = design().field.height;
+    const input = screen.getByRole("textbox", { name: /^Length \(/ });
+    for (const value of ["4,2 m", "-1", "0"]) {
+      vi.advanceTimersByTime(10);
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+      expect(design().field.height).toBe(4.2);
+    }
+    expect(design().shapeById).toBe(shapes);
+    act(() => useEditor.temporal.getState().undo());
+    expect(design().field.height).toBe(originalLength);
+  });
+
   it("records setting and clearing an indoor ceiling as single undo steps", () => {
     renderInspector();
     const input = screen.getByPlaceholderText("Unlimited");

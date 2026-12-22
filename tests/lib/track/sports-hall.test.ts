@@ -3,6 +3,14 @@ import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSportsHall } from "@/lib/track/sports-hall";
+import {
+  createDefaultDesign,
+  parseDesign,
+  serializeDesign,
+  serializeDesignForShare,
+} from "@/lib/track/design";
+import { publicTeamSnapshot } from "@/lib/track/public-snapshot";
+import { saveProject, loadProject } from "@/lib/projects";
 import { attachScenery } from "@/lib/track/scenery";
 
 afterEach(() => vi.restoreAllMocks());
@@ -28,6 +36,71 @@ function mockFloor() {
 }
 
 describe("Sports hall", () => {
+  it.each([
+    { width: 4.2, height: 8, ceilingHeight: 2.8 },
+    { width: 22.3, height: 15.4, ceilingHeight: 5.5 },
+    { width: 60, height: 40, ceilingHeight: 9 },
+  ])(
+    "preserves measured $width × $height courts across storage, sharing and rendering",
+    (size) => {
+      const design = createDefaultDesign();
+      const field = { ...design.field, ...size };
+      design.field = field;
+      saveProject(design);
+      expect(loadProject(design.id)?.field).toEqual(field);
+      expect(
+        parseDesign(JSON.parse(JSON.stringify(serializeDesign(design))))?.field
+      ).toEqual(field);
+      expect(serializeDesignForShare(design).field).toEqual(field);
+      expect(publicTeamSnapshot(design, "room").field).toEqual(field);
+      const strokes = mockFloor();
+      const { width, height, ceilingHeight } = size;
+      for (const quality of ["low", "full"] as const) {
+        const hall = createSportsHall(field, quality);
+        hall.group.updateMatrixWorld();
+        expect(
+          hall.group.getObjectsByProperty("name", "Bleachers")
+        ).toHaveLength(2);
+        expect(hall.group.position.toArray()).toEqual([
+          width / 2,
+          0,
+          height / 2,
+        ]);
+        expect(strokes.mock.calls[0]).toEqual([
+          -width / 2,
+          -height / 2,
+          width,
+          height,
+        ]);
+        const interior = new THREE.Box3(
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(width, ceilingHeight - 0.001, height)
+        );
+        for (const mesh of hall.group.children) {
+          if (mesh instanceof THREE.InstancedMesh)
+            expect(
+              new THREE.Box3().setFromObject(mesh).intersectsBox(interior)
+            ).toBe(false);
+        }
+        hall.dispose();
+        strokes.mockClear();
+      }
+    }
+  );
+
+  it("rejects invalid field dimensions", () => {
+    const design = serializeDesign(createDefaultDesign());
+    const field = { ...design.field };
+    for (const size of [0, -5, Infinity, NaN, "10"]) {
+      expect(
+        parseDesign({ ...design, field: { ...field, width: size } })
+      ).toBeNull();
+      expect(
+        parseDesign({ ...design, field: { ...field, height: size } })
+      ).toBeNull();
+    }
+  });
+
   it.each([
     { width: 6, height: 4, ceilingHeight: 1.5 },
     { width: 12, height: 8, ceilingHeight: 3 },

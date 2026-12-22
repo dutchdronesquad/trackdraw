@@ -238,6 +238,10 @@ function roof(
   return build();
 }
 
+// Only the surrounding walkway and stands extend beyond the measured court.
+const sideSpace = 2;
+const standSpace = 5;
+
 function paintFloor(
   canvas: HTMLCanvasElement,
   width: number,
@@ -251,7 +255,7 @@ function paintFloor(
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(depth * scale));
   const ctx = canvas.getContext("2d")!;
-  ctx.scale(scale, scale);
+  ctx.scale(canvas.width / width, canvas.height / depth);
   ctx.fillStyle = "#374f6b";
   ctx.fillRect(0, 0, width, depth);
   // Bake broad pools of light into the surface, including on touch devices.
@@ -278,20 +282,32 @@ function paintFloor(
       x += size;
     }
   }
+  // Bake the walkway into the existing map so the court stays distinct with the grid on.
+  ctx.fillStyle = "#101c2c99";
+  ctx.fillRect(0, 0, width, standSpace);
+  ctx.fillRect(0, depth - standSpace, width, standSpace);
+  ctx.fillRect(0, standSpace, sideSpace, depth - 2 * standSpace);
+  ctx.fillRect(
+    width - sideSpace,
+    standSpace,
+    sideSpace,
+    depth - 2 * standSpace
+  );
   return scale;
 }
 
 function paintCourtLines(
   canvas: HTMLCanvasElement,
-  width: number,
-  depth: number,
+  w: number,
+  d: number,
   scale: number
 ) {
   const ctx = canvas.getContext("2d")!;
-  ctx.scale(scale, scale);
-  ctx.translate(width / 2, depth / 2);
-  const w = width - 4,
-    d = depth - 10;
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(
+    canvas.width / (w + 2 * sideSpace),
+    canvas.height / (d + 2 * standSpace)
+  );
   ctx.lineWidth = Math.max(Math.min(0.075, Math.min(w, d) * 0.003), 1 / scale);
   ctx.strokeStyle = "#58b7e9";
   ctx.strokeRect(-w / 2, -d / 2, w, d);
@@ -367,8 +383,8 @@ export function createSportsHall(
   const span = Math.max(width, height);
   // Only the presentation uses this fallback. The lowest fixture starts at the configured ceiling.
   const h = ceilingHeight ?? THREE.MathUtils.clamp(span * 0.18, 5, 12);
-  const w = width + 4,
-    d = height + 10;
+  const w = width + 2 * sideSpace,
+    d = height + 2 * standSpace;
   const columns = Math.min(32, Math.max(1, Math.round(w / 6)));
   const rows = Math.min(32, Math.max(2, Math.round(d / 6)));
   const group = new THREE.Group();
@@ -396,7 +412,7 @@ export function createSportsHall(
   const lines = document.createElement("canvas");
   lines.width = canvas.width;
   lines.height = canvas.height;
-  paintCourtLines(lines, w, d, scale);
+  paintCourtLines(lines, width, height, scale);
   const lineMap = new THREE.CanvasTexture(lines);
   lineMap.colorSpace = map.colorSpace;
   lineMap.anisotropy = map.anisotropy;
