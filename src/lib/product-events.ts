@@ -35,6 +35,8 @@ export const productEventElementKinds = [
   "startfinish",
   "ladder",
   "divegate",
+  "tree",
+  "hedge",
   "gymbench",
   "vaultingbox",
   "barrier",

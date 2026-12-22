@@ -1,3 +1,4 @@
+import { isSiteFence } from "@/lib/track/site-fence";
 import { Line, Rect } from "react-konva";
 import { getBarrier2DShape } from "@/lib/track/shape2d";
 import { m2px } from "@/lib/track/units";
@@ -40,7 +41,8 @@ function renderBarrierInner(
   width: number,
   depth: number,
   markColor: string,
-  edgeColor: string
+  edgeColor: string,
+  siteFence: boolean
 ) {
   const hw = width / 2;
   const hh = depth / 2;
@@ -86,7 +88,7 @@ function renderBarrierInner(
   }
 
   if (variant === "fence") {
-    const postCount = Math.max(2, Math.floor(width / 14));
+    const postCount = siteFence ? 2 : Math.max(2, Math.floor(width / 14));
     const spacing = width / postCount;
     const posts = Array.from({ length: postCount - 1 }, (_, i) => {
       const px = -hw + spacing * (i + 1);
@@ -253,7 +255,14 @@ export function renderBarrier(
         strokeEnabled={false}
         listening={false}
       />
-      {renderBarrierInner(shape.variant, width, depth, markColor, edgeColor)}
+      {renderBarrierInner(
+        shape.variant,
+        width,
+        depth,
+        markColor,
+        edgeColor,
+        isSiteFence(shape)
+      )}
     </>
   );
 }

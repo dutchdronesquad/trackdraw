@@ -1,7 +1,11 @@
 import { getRequiredInventoryCounts } from "@/lib/planning/inventory";
 import { buildSetupPlan } from "@/lib/planning/setup-estimate";
 import { getDesignShapes } from "./design";
-import { getTrackItemAdapter, trackItemAdapters } from "./items/registry";
+import {
+  isOutdoorContext,
+  getTrackItemAdapter,
+  trackItemAdapters,
+} from "./items/registry";
 import { getSmoothRouteLength } from "./overlay-prep";
 import {
   getTrackElementCatalogEntry,
@@ -35,7 +39,7 @@ function storedDimensions(shape: Shape) {
 export const TRACK_METRIC_DEFINITIONS = {
   shape_count: "All stored shapes, including labels and polylines.",
   material_item_count:
-    "One placed physical item per shape, excluding labels and polylines. Towers and ladders each count as one assembly; not a parts/fastener bill of materials.",
+    "One placed physical item per shape, excluding labels, polylines and outdoor surroundings. Towers and ladders each count as one assembly; not a parts/fastener bill of materials.",
   numbered_obstacle_count:
     "Placed shapes marked as numbered obstacles by the shared item registry.",
   route_length_m:
@@ -57,7 +61,10 @@ export type TrackMaterial = {
 export function analyzeTrack(design: TrackDesign) {
   const shapes = getDesignShapes(design);
   const physical = shapes.filter(
-    (shape) => shape.kind !== "label" && shape.kind !== "polyline"
+    (shape) =>
+      !isOutdoorContext(shape) &&
+      shape.kind !== "label" &&
+      shape.kind !== "polyline"
   );
   const groups = new Map<string, TrackMaterial>();
   for (const shape of physical) {

@@ -1,3 +1,4 @@
+import { isOutdoorContext } from "@/lib/track/items/registry";
 import { formatMeasurement } from "@/lib/track/units";
 import {
   getShapeKindLabel,
@@ -79,7 +80,12 @@ export function buildSetupPlan(
   const shapes = design.shapeOrder
     .map((id) => design.shapeById[id])
     .filter((shape): shape is Shape => Boolean(shape))
-    .filter((shape) => shape.kind !== "polyline" && shape.kind !== "label");
+    .filter(
+      (shape) =>
+        !isOutdoorContext(shape) &&
+        shape.kind !== "polyline" &&
+        shape.kind !== "label"
+    );
   const flagShapes = shapes.filter((shape) => shape.kind === "flag");
   const coneShapes = shapes.filter((shape) => shape.kind === "cone");
   const mainObstacleShapes = shapes.filter(

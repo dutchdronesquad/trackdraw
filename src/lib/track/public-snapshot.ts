@@ -122,7 +122,12 @@ export function publicTeamSnapshot(
       const publicShape = Object.fromEntries(
         Object.entries(shape).filter(([key]) => shapeFields.has(key))
       ) as unknown as Shape;
-      if (shape.kind === "gymbench" || shape.kind === "vaultingbox")
+      if (
+        shape.kind === "gymbench" ||
+        shape.kind === "vaultingbox" ||
+        shape.kind === "tree" ||
+        shape.kind === "hedge"
+      )
         Object.assign(publicShape, {
           length: shape.length,
           depth: shape.depth,

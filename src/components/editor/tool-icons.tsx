@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import {
+  TreeDeciduous,
+  Shrub,
   Blocks,
   Flag,
   Hand,
@@ -138,6 +140,10 @@ export function iconForTool(tool: EditorTool, className: string): ReactNode {
       return <TowerIcon className={className} />;
     case "divegate":
       return <DiveGateIcon className={className} />;
+    case "tree":
+      return <TreeDeciduous className={className} />;
+    case "hedge":
+      return <Shrub className={className} />;
     case "gymbench":
     case "vaultingbox":
       return <Blocks className={className} />;

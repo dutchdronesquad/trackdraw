@@ -1,3 +1,5 @@
+import { addPlantSceneShape } from "./flythrough/plant";
+import type { PlantShape } from "@/lib/types";
 import * as THREE from "three";
 import type {
   GymShape,
@@ -32,6 +34,8 @@ const flythroughRenderers: Record<
   Exclude<ShapeKind, "flag">,
   FlythroughRenderer
 > = {
+  tree: (shape, scene) => addPlantSceneShape(shape as PlantShape, scene),
+  hedge: (shape, scene) => addPlantSceneShape(shape as PlantShape, scene),
   gymbench: (shape, scene) => addGymSceneShape(shape as GymShape, scene),
   vaultingbox: (shape, scene) => addGymSceneShape(shape as GymShape, scene),
   barrier: (shape, scene) =>

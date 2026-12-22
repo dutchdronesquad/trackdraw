@@ -1,7 +1,10 @@
+import { isSiteFence } from "../site-fence";
 import { getFrameGateLayout } from "@trackdraw/schema/geometry/frame-gate";
 import { getTunnelLayout } from "@trackdraw/schema/geometry/tunnel";
 import {
   TRACKDRAW_BANNER_ELEMENT_ID,
+  TREE_ID,
+  HEDGE_ID,
   GYM_BENCH_ID,
   VAULTING_BOX_ID,
   TRACKDRAW_CONE_ELEMENT_ID,
@@ -46,6 +49,8 @@ export type OrientationSurface = "facing" | "canvasGuide" | "previewGuide";
 export type TrackItemToolId =
   | "gate"
   | "flag"
+  | "tree"
+  | "hedge"
   | "gymbench"
   | "vaultingbox"
   | "cone"
@@ -322,6 +327,39 @@ function getFlagClearanceDistance(shape: Shape): number {
   return Math.max(1, (flag.radius ?? 0.25) + 0.8);
 }
 
+export function isOutdoorContext(shape: Shape) {
+  return (
+    shape.kind === "tree" ||
+    shape.kind === "hedge" ||
+    (shape.kind === "barrier" && isSiteFence(shape))
+  );
+}
+
+// Keep course details and their touch targets above authored surroundings.
+export function surroundingsFirst(shapes: readonly Shape[]) {
+  if (!shapes.some(isOutdoorContext)) return shapes;
+  const site: Shape[] = [],
+    course: Shape[] = [];
+  for (const shape of shapes)
+    (isOutdoorContext(shape) ? site : course).push(shape);
+  return site.concat(course);
+}
+function plantAdapter(
+  kind: "tree" | "hedge",
+  label: string,
+  defaultCatalogEntryId: TrackElementCatalogId
+): TrackItemAdapter {
+  return {
+    kind,
+    label,
+    tool: { id: kind, label, defaultCatalogEntryId, catalogPlacement: true },
+    orientation: {},
+    rotateHandle3d: true,
+    generatedRoute: { traversal: "none" },
+    mobileTouchTargetMinScreenPx: 44,
+    getSetupProfile: (_, t) => getNoSetupProfile(t),
+  };
+}
 function gymAdapter(
   kind: "gymbench" | "vaultingbox",
   label: string,
@@ -639,6 +677,8 @@ export const trackItemAdapters = [
       complexity: "standard" as const,
     }),
   },
+  plantAdapter("tree", "Tree", TREE_ID),
+  plantAdapter("hedge", "Hedge", HEDGE_ID),
   gymAdapter("gymbench", "Gym bench", GYM_BENCH_ID),
   gymAdapter("vaultingbox", "Vaulting box", VAULTING_BOX_ID),
 ] satisfies TrackItemAdapter[];

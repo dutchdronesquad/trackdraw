@@ -1,3 +1,5 @@
+import { isSiteFence } from "@/lib/track/site-fence";
+import { siteFenceGeometry } from "@/lib/track/site-fence-geometry";
 import * as THREE from "three";
 import type { BarrierShape } from "@/lib/types";
 
@@ -16,7 +18,14 @@ export function addBarrierSceneShapes(
   group.position.set(shape.x, 0, shape.y);
   group.rotation.y = rotY;
 
-  if (shape.variant === "hurdle") {
+  if (isSiteFence(shape)) {
+    const panel = new THREE.Mesh(
+      siteFenceGeometry().clone(),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.8 })
+    );
+    panel.scale.set(w, h, 1);
+    group.add(panel);
+  } else if (shape.variant === "hurdle") {
     const barGeo = new THREE.BoxGeometry(w, 0.06, 0.06);
     const barMat = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
     const bar = new THREE.Mesh(barGeo, barMat);

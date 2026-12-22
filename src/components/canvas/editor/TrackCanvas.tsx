@@ -1,3 +1,7 @@
+import {
+  surroundingsFirst,
+  isOutdoorContext,
+} from "@/lib/track/items/registry";
 import { clearReading, showReading } from "@/store/handle-reading";
 import { snapRotationDegrees } from "@/lib/canvas/rotation";
 import { useHiddenLine } from "@/components/editor/RouteSuggestion";
@@ -1993,15 +1997,19 @@ const TrackCanvas = memo(
       tagClearance === undefined ? undefined : stageTransform.scale;
     const shapeNodes = useMemo(
       () => {
-        // Render polylines first so obstacles (gates, flags, etc.) are drawn on
-        // top — the race line passes visually under the gates.
+        // Draw the route above surroundings and below race obstacles.
         const filtered = designShapes.filter(
           (shape) => shape.id !== draftSourceShapeId && shape.id !== hiddenLine
         );
-        const ordered = [
-          ...filtered.filter((s) => s.kind === "polyline"),
-          ...filtered.filter((s) => s.kind !== "polyline"),
-        ];
+        const site: Shape[] = [],
+          lines: Shape[] = [],
+          items: Shape[] = [];
+        for (const shape of filtered) {
+          if (shape.kind === "polyline") lines.push(shape);
+          else if (isOutdoorContext(shape)) site.push(shape);
+          else items.push(shape);
+        }
+        const ordered = site.concat(lines, items);
         return ordered.map((shape) => {
           const allowInteraction = activeTool === "select" && !readOnly;
           return (
@@ -2116,7 +2124,7 @@ const TrackCanvas = memo(
     const mobileShapeHitTargets = useMemo(() => {
       if (!isMobile || activeTool !== "select" || readOnly) return null;
 
-      return designShapes
+      return surroundingsFirst(designShapes)
         .filter(
           (shape): shape is Exclude<Shape, PolylineShape> =>
             shape.kind !== "polyline" && shape.id !== draftSourceShapeId

@@ -1,3 +1,4 @@
+import { isOutdoorContext } from "@/lib/track/items/registry";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import type { FieldSpec, TrackDesign } from "@/lib/types";
 import { getLeadIn } from "./lead-in";
@@ -22,7 +23,7 @@ export function locationPlacement(
   for (const id of design.shapeOrder) {
     const shape = design.shapeById[id];
     // Annotations travel with the course but never displace the flying area.
-    if (!shape || shape.kind === "label") continue;
+    if (!shape || isOutdoorContext(shape) || shape.kind === "label") continue;
     const bounds = getShapeLocalBounds(shape, ppm);
     if (!bounds) continue;
     if (shape.kind === "polyline") {

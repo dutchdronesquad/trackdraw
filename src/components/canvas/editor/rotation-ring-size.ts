@@ -5,6 +5,8 @@ import { getShapeLocalBounds } from "../renderers/shape-bounds";
 // Measure once in local coordinates. A rotated world-aligned box would
 // make the ring pulse during the drag. Include the 2D selection outline.
 export function selectionRadius(shape: Shape, ppm: number) {
+  if (shape.kind === "tree")
+    return (Math.max(shape.length, shape.depth) * ppm) / 2;
   if (shape.kind === "flag") {
     const { bannerLength, selectionRadius } = getFlag2DShape(shape, ppm);
     return Math.max(bannerLength, selectionRadius);

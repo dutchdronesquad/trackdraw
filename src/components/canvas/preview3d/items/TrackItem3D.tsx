@@ -1,3 +1,6 @@
+import { isSiteFence } from "@/lib/track/site-fence";
+import { Plant3D } from "./Plant3D";
+import type { PlantShape } from "@/lib/types";
 import { getFrameGateLayout } from "@trackdraw/schema/geometry/frame-gate";
 import { getTowerTopY, Tower3D } from "./Tower3D";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -110,6 +113,8 @@ const shapeTopYDispatch: Record<ShapeKind, (shape: Shape) => number> = {
     );
   },
   divegate: (shape) => Math.max(getDiveGateTopY(shape as DiveGateShape), 0.5),
+  tree: (shape) => (shape as PlantShape).height,
+  hedge: (shape) => (shape as PlantShape).height,
   gymbench: (shape) => (shape as GymShape).height,
   vaultingbox: (shape) => (shape as GymShape).height,
   barrier: (shape) => getBarrierTopY(shape as BarrierShape),
@@ -245,6 +250,14 @@ function Shape3D({
           {isSelected && <SelectionMarker3D shape={shape} />}
         </group>
       );
+    case "tree":
+    case "hedge":
+      return (
+        <group onClick={(event) => onSelect(event, shape.id)}>
+          <Plant3D shape={shape} selected={isSelected} outerRef={outerRef} />
+          {isSelected && <SelectionMarker3D shape={shape} />}
+        </group>
+      );
     case "gymbench":
     case "vaultingbox":
       return (
@@ -264,6 +277,7 @@ function Shape3D({
           {/* Invisible hit plane so clicks anywhere on the barrier face register,
               even between the thin wires of net/fence variants */}
           <mesh
+            visible={!isSiteFence(shape)}
             position={[shape.x, shape.height / 2, shape.y]}
             rotation={[0, (-shape.rotation * Math.PI) / 180, 0]}
           >

@@ -1,3 +1,4 @@
+import { isOutdoorContext } from "./items/registry";
 import { z } from "zod";
 import { createDefaultDesign, normalizeDesign } from "./design";
 import {
@@ -60,7 +61,7 @@ export const draftShapeSchema = z.union([
   }),
   z.strictObject({
     ...position,
-    kind: z.enum(["gymbench", "vaultingbox"]),
+    kind: z.enum(["gymbench", "vaultingbox", "tree", "hedge"]),
     length,
     depth: length,
     height: length,
@@ -220,8 +221,8 @@ export function validateTrackDraft(input: unknown) {
     required[kind] = 0;
   for (const [index, shape] of shapes.entries()) {
     const path = `shapes.${index}`;
-    if (shape.kind !== "label" && shape.kind !== "polyline")
-      required[shape.kind]++;
+    if (Object.hasOwn(required, shape.kind) && !isOutdoorContext(shape))
+      required[shape.kind as keyof typeof required]++;
     const fits = shapeFitsField(normalized.shapeById[shape.id], design.field);
     if (!fits)
       issues.push({

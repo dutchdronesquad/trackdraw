@@ -1,3 +1,4 @@
+import { surroundingsFirst } from "@/lib/track/items/registry";
 import {
   memo,
   useCallback,
@@ -363,9 +364,13 @@ const TrackCanvas = memo(
       return elements;
     }, [design.field.ppm, heightPx, isDark, stepPx, widthPx]);
 
+    const paintOrder = useMemo(
+      () => surroundingsFirst(designShapes),
+      [designShapes]
+    );
     const shapeNodes = useMemo(
       () =>
-        designShapes.map((shape) => (
+        paintOrder.map((shape) => (
           <ShapeNode
             key={shape.id}
             designPpm={design.field.ppm}
@@ -374,7 +379,7 @@ const TrackCanvas = memo(
             shape={shape}
           />
         )),
-      [design.field.ppm, designShapes, isDark, stageTransform.scale]
+      [design.field.ppm, paintOrder, isDark, stageTransform.scale]
     );
 
     return (

@@ -1,3 +1,4 @@
+import { isOutdoorContext } from "@/lib/track/items/registry";
 import { findLocation, type LocationId } from "@/lib/track/locations";
 import * as THREE from "three";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
@@ -88,7 +89,8 @@ export function getCourseFramingBounds(
 ) {
   const bounds = new THREE.Box3();
   for (const shape of shapes) {
-    if (shape.kind !== "label") bounds.union(getItemFramingBounds(shape));
+    if (!isOutdoorContext(shape) && shape.kind !== "label")
+      bounds.union(getItemFramingBounds(shape));
   }
   const view = findLocation(location)?.viewSize;
   if (view) {

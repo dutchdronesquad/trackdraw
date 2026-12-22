@@ -1,3 +1,5 @@
+import { getPlant2DShape } from "@/lib/track/shape2d";
+import type { PlantShape } from "@/lib/types";
 import {
   getGym2DShape,
   getBarrier2DShape,
@@ -90,6 +92,8 @@ const shapeBoundsDispatch: Record<
     };
   },
   polyline: (shape, ppm) => getPolylineBounds(shape as PolylineShape, ppm),
+  tree: (shape, ppm) => getPlant2DShape(shape as PlantShape, ppm),
+  hedge: (shape, ppm) => getPlant2DShape(shape as PlantShape, ppm),
   gymbench: (shape, ppm) => getGym2DShape(shape as GymShape, ppm),
   vaultingbox: (shape, ppm) => getGym2DShape(shape as GymShape, ppm),
   barrier: (shape, ppm) => {

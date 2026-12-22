@@ -623,7 +623,10 @@ export function SingleInspectorView({
                 fixedDiveGateElevationVariant={fixedDiveGateElevationVariant}
               />
             )}
-            {(shape.kind === "gymbench" || shape.kind === "vaultingbox") &&
+            {(shape.kind === "gymbench" ||
+              shape.kind === "vaultingbox" ||
+              shape.kind === "tree" ||
+              shape.kind === "hedge") &&
               (["length", "depth", "height"] as const).map((key) => (
                 <Row
                   key={key}

@@ -1,3 +1,4 @@
+import { SITE_FENCE_ID } from "@/lib/track/site-fence";
 import {
   getCatalogEntriesByKind,
   getTrackElementCatalogName,
@@ -55,6 +56,7 @@ export const catalogTypeGroups = [
   { id: "tunnels", tools: ["tunnel"] },
   { id: "barriers", tools: ["barrier"] },
   { id: "flags", tools: ["flag"] },
+  { id: "outdoor", tools: ["tree", "hedge"] },
   { id: "gymEquipment", tools: ["gymbench", "vaultingbox"] },
   { id: "cones", tools: ["cone"] },
   { id: "markers", tools: ["startfinish", "label"] },
@@ -74,7 +76,7 @@ export const catalogSections = [
     id: "raceObstacles",
     groups: ["gates", "ladders", "towers", "diveGates", "tunnels", "barriers"],
   },
-  { id: "venue", groups: ["gymEquipment"] },
+  { id: "venue", groups: ["gymEquipment", "outdoor"] },
   { id: "markers", groups: ["flags", "cones", "markers"] },
 ] as const satisfies readonly {
   id: string;
@@ -134,9 +136,10 @@ export function getCatalogBrowserEntries(
     const toolId = tool.id;
     const kindEntries = getCatalogEntriesByKind(toolId);
     if (filters.toolId && toolId !== filters.toolId) return [];
-    const typeGroup = getCatalogTypeGroupId(toolId);
-    if (filters.typeGroup && typeGroup !== filters.typeGroup) return [];
     return kindEntries.flatMap((entry) => {
+      const typeGroup: CatalogTypeGroupId =
+        entry.id === SITE_FENCE_ID ? "outdoor" : getCatalogTypeGroupId(toolId);
+      if (filters.typeGroup && typeGroup !== filters.typeGroup) return [];
       const collection = entry.organization ?? "TrackDraw";
       if (filters.collection && collection !== filters.collection) return [];
       if (

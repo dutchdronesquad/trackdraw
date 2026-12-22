@@ -152,6 +152,8 @@ export function MultiInspectorView({
       tower: 0,
       tunnel: 0,
       divegate: 0,
+      tree: 0,
+      hedge: 0,
       barrier: 0,
     }
   );

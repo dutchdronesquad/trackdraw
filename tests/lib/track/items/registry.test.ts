@@ -21,6 +21,8 @@ const shapeKinds: ShapeKind[] = [
   "divegate",
   "barrier",
   "tunnel",
+  "tree",
+  "hedge",
   "gymbench",
   "vaultingbox",
 ];

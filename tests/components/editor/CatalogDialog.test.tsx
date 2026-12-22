@@ -107,6 +107,17 @@ describe("Studio catalog", () => {
     await user.type(screen.getByRole("textbox"), " missing");
     expect(screen.getByText(/No matching items/)).toBeTruthy();
   });
+  it("arms a site fence separately from the race equipment fence", async () => {
+    const user = userEvent.setup();
+    const { onSelect } = dialog();
+    await user.click(
+      screen.getByRole("button", { name: /^Outdoor surroundings/ })
+    );
+    expect(screen.getByRole("button", { name: /^Tree/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Hedge/ })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Site fence/ }));
+    expect(onSelect).toHaveBeenCalledWith("barrier", "trackdraw-site-fence");
+  });
   it("groups types in the design order and marks the armed entry", async () => {
     const user = userEvent.setup();
     useEditor
@@ -131,6 +142,7 @@ describe("Studio catalog", () => {
       "Tunnels",
       "Barriers",
       "Gym equipment",
+      "Outdoor surroundings",
       "Flags",
       "Cones",
       "Start & labels",

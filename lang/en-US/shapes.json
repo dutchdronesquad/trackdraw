@@ -11,6 +11,8 @@
     "startfinish": "Start / Finish",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
+    "tree": "Tree",
+    "hedge": "Hedge",
     "gymbench": "Gym bench",
     "vaultingbox": "Vaulting box",
     "barrier": "Barrier",
@@ -29,6 +31,8 @@
     "startfinish": "Start Pads",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
+    "tree": "Tree",
+    "hedge": "Hedge",
     "gymbench": "Gym bench",
     "vaultingbox": "Vaulting box",
     "barrier": "Barrier",
@@ -41,6 +45,8 @@
   "toolMobileLabels": {
     "startfinish": "Start",
     "divegate": "Dive",
+    "tree": "Tree",
+    "hedge": "Hedge",
     "gymbench": "Gym bench",
     "vaultingbox": "Vaulting box",
     "barrier": "Barrier",
@@ -124,6 +130,12 @@
     "multigp-corner-flag": {
       "name": "MultiGP Corner Flag",
       "size": "10 ft"
+    },
+    "trackdraw-tree": { "name": "TrackDraw Tree", "size": "4 × 4 × 6 m" },
+    "trackdraw-hedge": { "name": "TrackDraw Hedge", "size": "4 × 0.8 × 1.8 m" },
+    "trackdraw-site-fence": {
+      "name": "TrackDraw Site fence",
+      "size": "3 × 1.2 m"
     },
     "trackdraw-gym-bench": {
       "name": "TrackDraw Gym bench",

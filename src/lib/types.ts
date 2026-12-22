@@ -6,6 +6,8 @@ export type ShapeKind =
   | "gate"
   | "tower"
   | "flag"
+  | "tree"
+  | "hedge"
   | "gymbench"
   | "vaultingbox"
   | "cone"
@@ -73,14 +75,17 @@ export interface FlagShape extends BaseShape {
   poleHeight?: number; // m AGL
 }
 
-interface GymDimensions extends BaseShape {
+interface MeasuredDimensions extends BaseShape {
   length: number;
   depth: number;
   height: number;
 }
+export type PlantShape =
+  | (MeasuredDimensions & { kind: "tree" })
+  | (MeasuredDimensions & { kind: "hedge" });
 export type GymShape =
-  | (GymDimensions & { kind: "gymbench" })
-  | (GymDimensions & { kind: "vaultingbox" });
+  | (MeasuredDimensions & { kind: "gymbench" })
+  | (MeasuredDimensions & { kind: "vaultingbox" });
 
 export interface ConeShape extends BaseShape {
   kind: "cone";
@@ -180,6 +185,7 @@ export type Shape =
   | GateShape
   | TowerShape
   | FlagShape
+  | PlantShape
   | GymShape
   | ConeShape
   | LabelShape

@@ -1,3 +1,4 @@
+import { renderPlant } from "./plant";
 import type { ReactNode } from "react";
 import { Group, Line, Rect, Text } from "react-konva";
 import { useTheme } from "@/hooks/useTheme";
@@ -162,6 +163,8 @@ export function renderHoverIndicator(shape: Shape, ppm: number) {
 }
 
 export const shape2DRenderers: Shape2DRendererMap = {
+  tree: renderPlant,
+  hedge: renderPlant,
   gymbench: renderGymEquipment,
   vaultingbox: renderGymEquipment,
   barrier: renderBarrier,

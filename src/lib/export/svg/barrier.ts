@@ -1,3 +1,4 @@
+import { isSiteFence } from "@/lib/track/site-fence";
 import { getBarrier2DShape } from "@/lib/track/shape2d";
 import type { BarrierShape } from "@/lib/types";
 import { m } from "./utils";
@@ -15,7 +16,15 @@ export function barrierToSvg(s: BarrierShape, ppm: number): string {
   const rect = (attrs: string) =>
     `<rect x="${x}" y="${y}" width="${width}" height="${depth}" rx="${r}" ${attrs}/>`;
 
-  const inner = getBarrierInnerSvg(variant, cx, cy, width, depth, color);
+  const inner = getBarrierInnerSvg(
+    variant,
+    cx,
+    cy,
+    width,
+    depth,
+    color,
+    isSiteFence(s)
+  );
 
   return `<g transform="rotate(${s.rotation},${cx},${cy})">
     ${rect(fill)}
@@ -30,7 +39,8 @@ function getBarrierInnerSvg(
   cy: number,
   width: number,
   height: number,
-  color: string
+  color: string,
+  siteFence: boolean
 ): string {
   const hw = width / 2;
   const hh = height / 2;
@@ -45,7 +55,7 @@ function getBarrierInnerSvg(
   }
 
   if (variant === "fence") {
-    const postCount = Math.max(2, Math.floor(width / 14));
+    const postCount = siteFence ? 2 : Math.max(2, Math.floor(width / 14));
     const spacing = width / postCount;
     return Array.from({ length: postCount - 1 }, (_, i) => {
       const px = cx - hw + spacing * (i + 1);

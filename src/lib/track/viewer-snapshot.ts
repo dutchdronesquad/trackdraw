@@ -35,6 +35,19 @@ function portablePoints(points: PolylinePoint[]) {
       );
 }
 
+// Schema 1.3 archives cannot represent foliage. Check the installed
+// contract once, without suppressing invalid dimensions on supported items.
+const supportsPlants = viewerShapeSchema.safeParse({
+  id: "tree",
+  kind: "tree",
+  x: 0,
+  y: 0,
+  rotation: 0,
+  length: 1,
+  height: 1,
+  depth: 1,
+}).success;
+
 function toViewerShape(shape: Shape): ViewerShape {
   const { meta, ...rest } = shape;
   const catalog = getTrackElementCatalogIdentity(meta);
@@ -75,7 +88,11 @@ export function toViewerDesignSnapshot(
   design: TrackDesign
 ): ViewerDesignSnapshot {
   const shapes = getDesignShapes(design);
-  const portable = shapes.map(toViewerShape);
+  const portable = (
+    supportsPlants
+      ? shapes
+      : shapes.filter((s) => s.kind !== "tree" && s.kind !== "hedge")
+  ).map(toViewerShape);
   const { width, height, origin, gridStep, ppm, ceilingHeight } = design.field;
   const field = {
     width,

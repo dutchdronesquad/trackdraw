@@ -1,3 +1,4 @@
+import { isOutdoorContext } from "@/lib/track/items/registry";
 import {
   getInventoryKinds,
   getShapeKindLabel,
@@ -53,7 +54,11 @@ export function getRequiredInventoryCounts(
   const counts = createEmptyInventoryProfile();
 
   for (const shape of shapes) {
-    if (!inventoryKinds.includes(shape.kind as InventoryShapeKind)) continue;
+    if (
+      isOutdoorContext(shape) ||
+      !inventoryKinds.includes(shape.kind as InventoryShapeKind)
+    )
+      continue;
     counts[shape.kind as InventoryShapeKind] += 1;
   }
 

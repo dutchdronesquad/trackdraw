@@ -55,6 +55,7 @@ export class RingProjection {
 }
 
 export function groundRadius(shape: OrientationShape) {
+  if (shape.kind === "tree") return Math.max(shape.length, shape.depth) / 2;
   if (shape.kind === "flag")
     return getFlagProfile(shape.poleHeight ?? 3.5).width;
   // Sample at high resolution so minimum stroke widths do not inflate metres.

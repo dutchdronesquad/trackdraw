@@ -1,3 +1,5 @@
+import { SITE_FENCE_ID } from "../site-fence";
+import { plantDefaults } from "../plants";
 import { gymDefaults } from "@/lib/track/gym-equipment";
 import { feetToMeters, type MeasurementUnitSystem } from "@/lib/track/units";
 import type {
@@ -10,6 +12,9 @@ import type {
 // TrackDraw generic elements
 export const TRACKDRAW_GATE_ELEMENT_ID = "trackdraw-generic-gate";
 export const TRACKDRAW_FLAG_ELEMENT_ID = "trackdraw-generic-flag";
+export const TREE_ID = "trackdraw-tree";
+export const HEDGE_ID = "trackdraw-hedge";
+
 export const GYM_BENCH_ID = "trackdraw-gym-bench";
 export const VAULTING_BOX_ID = "trackdraw-vaulting-box";
 export const TRACKDRAW_CONE_ELEMENT_ID = "trackdraw-generic-cone";
@@ -59,6 +64,9 @@ export type TrackElementCatalogId =
   // TrackDraw
   | typeof TRACKDRAW_GATE_ELEMENT_ID
   | typeof TRACKDRAW_FLAG_ELEMENT_ID
+  | typeof TREE_ID
+  | typeof HEDGE_ID
+  | typeof SITE_FENCE_ID
   | typeof GYM_BENCH_ID
   | typeof VAULTING_BOX_ID
   | typeof TRACKDRAW_CONE_ELEMENT_ID
@@ -313,6 +321,8 @@ export const trackElementIconIds = [
   "tunnel-round",
   "tunnel-hexagon",
   "flag",
+  "tree",
+  "hedge",
   "gymbench",
   "vaultingbox",
   "cone",
@@ -378,6 +388,8 @@ function isPlaceableCatalogShapeKind(
     value === "gate" ||
     value === "tower" ||
     value === "flag" ||
+    value === "tree" ||
+    value === "hedge" ||
     value === "gymbench" ||
     value === "vaultingbox" ||
     value === "cone" ||
@@ -1065,6 +1077,79 @@ export const trackElementCatalog = [
       },
     } satisfies FlagVisualSpec,
     exportHints: { simulatorFriendly: true },
+  },
+  {
+    id: TREE_ID,
+    name: "TrackDraw Tree",
+    organization: "TrackDraw",
+    kind: "tree",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      lengthMeters: 4,
+      depthMeters: 4,
+      heightMeters: 6,
+      display: { unitSystem: "metric", label: "4 × 4 × 6 m" },
+    },
+    defaultShape: {
+      kind: "tree",
+      ...plantDefaults.tree,
+      x: 0,
+      y: 0,
+      rotation: 0,
+    },
+    tags: ["outdoor", "landscape", "tree"],
+    render2d: { icon: "tree" },
+    render3d: { modelHint: "tree" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: HEDGE_ID,
+    name: "TrackDraw Hedge",
+    organization: "TrackDraw",
+    kind: "hedge",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      lengthMeters: 4,
+      depthMeters: 0.8,
+      heightMeters: 1.8,
+      display: { unitSystem: "metric", label: "4 × 0.8 × 1.8 m" },
+    },
+    defaultShape: {
+      kind: "hedge",
+      ...plantDefaults.hedge,
+      x: 0,
+      y: 0,
+      rotation: 0,
+    },
+    tags: ["outdoor", "landscape", "hedge"],
+    render2d: { icon: "hedge" },
+    render3d: { modelHint: "hedge" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: SITE_FENCE_ID,
+    name: "TrackDraw Site fence",
+    organization: "TrackDraw",
+    kind: "barrier",
+    dimensions: {
+      widthMeters: 3,
+      heightMeters: 1.2,
+      display: { unitSystem: "metric", label: "3 × 1.2 m" },
+    },
+    defaultShape: {
+      kind: "barrier",
+      variant: "fence" as BarrierVariant,
+      x: 0,
+      y: 0,
+      rotation: 0,
+      width: 3,
+      height: 1.2,
+      color: "#94a3b8",
+    },
+    tags: ["outdoor", "existing", "fence"],
+    render2d: { icon: "barrier-fence" },
+    render3d: { modelHint: "barrier-fence" },
+    exportHints: { simulatorFriendly: false },
   },
   {
     id: GYM_BENCH_ID,

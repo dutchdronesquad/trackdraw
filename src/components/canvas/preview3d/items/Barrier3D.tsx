@@ -1,3 +1,5 @@
+import { isSiteFence } from "@/lib/track/site-fence";
+import { siteFenceGeometry } from "@/lib/track/site-fence-geometry";
 import * as THREE from "three";
 import { NetBarrierWires } from "./net-barrier-wires";
 import { useMemo } from "react";
@@ -411,6 +413,23 @@ export function Barrier3D({
     case "banner":
       return <BannerBarrier3D shape={shape} selected={selected} />;
     case "fence":
+      if (isSiteFence(shape))
+        return (
+          <mesh
+            userData={{ presentationIgnoreBounds: true }}
+            position={[shape.x, 0, shape.y]}
+            rotation={[0, (-shape.rotation * Math.PI) / 180, 0]}
+            scale={[shape.width, shape.height, 1]}
+          >
+            <primitive attach="geometry" object={siteFenceGeometry()} />
+            <meshStandardMaterial
+              color={shape.color ?? "#94a3b8"}
+              roughness={0.8}
+              emissive={selected ? "#1e40af" : "#000000"}
+              emissiveIntensity={0.5}
+            />
+          </mesh>
+        );
       return <FenceBarrier3D shape={shape} selected={selected} />;
     case "net":
       return <NetBarrier3D shape={shape} selected={selected} />;

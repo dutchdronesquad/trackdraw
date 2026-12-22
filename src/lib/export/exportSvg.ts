@@ -1,3 +1,6 @@
+import { surroundingsFirst } from "../track/items/registry";
+import { plantToSvg } from "./svg/plant";
+import type { PlantShape } from "@/lib/types";
 import type {
   GymShape,
   BarrierShape,
@@ -55,6 +58,8 @@ const shapeToSvgDispatch: Record<
   ShapeKind,
   (shape: Shape, ppm: number, index: number, theme: ExportTheme) => string
 > = {
+  tree: (shape, ppm) => plantToSvg(shape as PlantShape, ppm),
+  hedge: (shape, ppm) => plantToSvg(shape as PlantShape, ppm),
   gymbench: (shape, ppm) => gymToSvg(shape as GymShape, ppm),
   vaultingbox: (shape, ppm) => gymToSvg(shape as GymShape, ppm),
   barrier: (shape, ppm) => barrierToSvg(shape as BarrierShape, ppm),
@@ -255,7 +260,7 @@ export function designToSvg(
     string,
     ReturnType<typeof getNumberedShapeBounds>
   >();
-  const shapeMarkup = shapes
+  const shapeMarkup = surroundingsFirst(shapes)
     .map((s, index) => {
       if (isNumberedObstacle(s))
         shapeBoundsCache.set(s.id, getNumberedShapeBounds(s, ppm));

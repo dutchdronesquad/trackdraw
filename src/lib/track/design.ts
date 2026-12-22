@@ -1,3 +1,4 @@
+import { plantDefaults } from "./plants";
 import { locations, locationDimensions } from "./locations";
 import { gymDefaults } from "./gym-equipment";
 import { resolveLine } from "./passages";
@@ -80,8 +81,16 @@ function normalizeTunnelShape(shape: TunnelShape): TunnelShape {
 }
 
 export function normalizeShape(shape: Shape): Shape {
-  if (shape.kind === "gymbench" || shape.kind === "vaultingbox") {
-    const defaults = gymDefaults[shape.kind];
+  if (
+    shape.kind === "gymbench" ||
+    shape.kind === "vaultingbox" ||
+    shape.kind === "tree" ||
+    shape.kind === "hedge"
+  ) {
+    const defaults =
+      shape.kind === "tree" || shape.kind === "hedge"
+        ? plantDefaults[shape.kind]
+        : gymDefaults[shape.kind];
     const result = { ...shape };
     for (const key of ["length", "depth", "height"] as const)
       if (!Number.isFinite(result[key]) || result[key] <= 0)

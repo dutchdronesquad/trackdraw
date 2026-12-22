@@ -1,3 +1,5 @@
+import { isSiteFence, SITE_FENCE_DEPTH } from "./site-fence";
+import type { PlantShape } from "@/lib/types";
 import { getFrameGateLayout } from "@trackdraw/schema/geometry/frame-gate";
 import { getTunnelLayout } from "@trackdraw/schema/geometry/tunnel";
 import { m2px } from "@/lib/track/units";
@@ -28,6 +30,11 @@ const DIVE_GATE_2D_BANNER_VISUAL_SCALE = 0.82;
 const TRACKDRAW_FRAME_2D_DEPTH_METERS = 0.2;
 const PVC_SET_2D_OUTLINE_COLOR = "#475569";
 
+export function getPlant2DShape(shape: PlantShape, ppm: number) {
+  const width = m2px(shape.length, ppm),
+    height = m2px(shape.depth, ppm);
+  return { width, height, x: -width / 2, y: -height / 2 };
+}
 export function getGym2DShape(shape: GymShape, ppm: number) {
   const width = m2px(shape.length, ppm),
     height = m2px(shape.depth, ppm);
@@ -270,7 +277,9 @@ export function getTower2DShape(shape: TowerShape, ppm: number) {
 
 export function getBarrier2DShape(shape: BarrierShape, ppm: number) {
   const width = m2px(shape.width, ppm);
-  const depth = Math.max(m2px(0.15, ppm), 6);
+  const depth = isSiteFence(shape)
+    ? m2px(SITE_FENCE_DEPTH, ppm)
+    : Math.max(m2px(0.15, ppm), 6);
   const radius = Math.min(4, depth / 4);
   const color = shape.color ?? getBarrierDefaultColor(shape.variant);
   return { color, depth, radius, variant: shape.variant, width };
