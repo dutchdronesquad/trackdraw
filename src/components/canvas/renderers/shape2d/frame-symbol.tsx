@@ -1,40 +1,44 @@
 import { Line, Rect } from "react-konva";
-import { getFrameSymbol, type FrameSymbolOptions } from "@/lib/track/shape2d";
+import {
+  getFrameSymbol,
+  SYMBOL_TRIM_COLOR,
+  type FrameSymbolOptions,
+} from "@/lib/track/shape2d";
 
 /** Top view of a TrackDraw gate, ladder or tower. */
 export function FrameSymbol(props: FrameSymbolOptions & { color: string }) {
-  const { color } = props;
-  const { dash, lineWidth, lines, posts, postDepth, postRadius, postWidth, x } =
-    getFrameSymbol(props);
+  const { color, depth, width } = props;
+  const symbol = getFrameSymbol(props);
   return (
     <>
       <Rect
-        x={x}
-        y={-postDepth / 2}
-        width={props.width}
-        height={postDepth}
+        x={symbol.x}
+        y={symbol.y}
+        width={width}
+        height={depth}
         fill={color}
-        opacity={0.16}
+        opacity={symbol.barOpacity}
+        cornerRadius={symbol.radius}
       />
-      {lines.map((y) => (
-        <Line
-          key={y}
-          points={[x, y, -x, y]}
-          stroke={color}
-          strokeWidth={lineWidth}
-          dash={dash ?? undefined}
+      {symbol.posts.map((x) => (
+        <Rect
+          key={x}
+          x={x}
+          y={symbol.y}
+          width={symbol.postWidth}
+          height={depth}
+          fill={color}
+          cornerRadius={symbol.radius}
           listening={false}
         />
       ))}
-      {posts.map((postX) => (
-        <Rect
-          key={postX}
-          x={postX}
-          y={-postDepth / 2}
-          width={postWidth}
-          height={postDepth}
-          fill={color}
-          cornerRadius={postRadius}
+      {symbol.openings.map(([start, end]) => (
+        <Line
+          key={start}
+          points={[start, 0, end, 0]}
+          stroke={SYMBOL_TRIM_COLOR}
+          strokeWidth={symbol.trimWidth}
+          lineCap="round"
           listening={false}
         />
       ))}

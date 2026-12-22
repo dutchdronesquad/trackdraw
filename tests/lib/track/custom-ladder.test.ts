@@ -38,9 +38,9 @@ describe("custom ladder geometry and persistence", () => {
   it("uses custom thickness in 2D and SVG while retaining legacy defaults", () => {
     expect(getLadder2DShape(ladder, 20).depth).toBe(8);
     const svg = ladderToSvg(ladder, 20);
-    // One dashed line per raised opening between two solid posts.
+    // One white line per opening, on a lighter bar because the ladder is raised.
     expect(svg.match(/<line /g)).toHaveLength(2);
-    expect(svg.match(/stroke-dasharray/g)).toHaveLength(2);
+    expect(svg).toContain('fill-opacity="0.45"');
     expect(svg).toMatch(/width="13\.6/);
     const { thick: _thick, ...legacy } = ladder;
     expect(getLadder2DShape(legacy, 20).depth).toBe(4);

@@ -4,6 +4,8 @@ import {
   getTower2DShape,
   getDiveGate2DShape,
   getDiveGateFrame,
+  getFrameSymbol,
+  getBarrierMarks,
   getFlag2DShape,
   getGate2DShape,
   getLadder2DShape,
@@ -254,5 +256,30 @@ describe("track 2d shape helpers", () => {
     expect(launchGate.couplerPoints).toHaveLength(4);
     expect(launchGate.bounds.width).toBeGreaterThan(launchGate.openingW);
     expect(launchGate.bounds.height).toBeGreaterThan(launchGate.openingDepth);
+  });
+
+  it("marks every stacked opening on the bar of an upright frame", () => {
+    const options = { width: 100, depth: 8, panelWidth: 14 };
+    const gate = getFrameSymbol(options);
+    expect(gate.posts).toEqual([]);
+    expect(gate.barOpacity).toBe(1);
+    expect(gate.openings).toHaveLength(1);
+
+    const ladder = getFrameSymbol({ ...options, levels: 3, raised: true });
+    expect(ladder.posts).toEqual([-50, 36]);
+    expect(ladder.barOpacity).toBeLessThan(1);
+    expect(ladder.openings).toHaveLength(3);
+    expect(ladder.openings[0][0]).toBeGreaterThan(-36);
+    expect(ladder.openings[2][1]).toBeLessThan(36);
+  });
+
+  it("keeps the marks of every barrier inside its bar", () => {
+    for (const variant of ["banner", "hurdle", "fence", "net"] as const) {
+      const { lines } = getBarrierMarks(variant, 60, 6);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const value of lines.flat()) {
+        expect(Math.abs(value)).toBeLessThanOrEqual(30);
+      }
+    }
   });
 });

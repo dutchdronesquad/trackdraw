@@ -164,6 +164,9 @@ export function getCone2DShape(shape: ConeShape, ppm: number) {
   };
 }
 
+/** Dark, because white is hard to read on the amber pads. */
+export const START_PAD_TEXT_COLOR = "#1f2937";
+
 export function getStartFinish2DShape(shape: StartFinishShape, ppm: number) {
   const totalWidth = m2px(shape.width ?? 3, ppm);
   const spacing = totalWidth / 4;
@@ -278,7 +281,7 @@ export function getTower2DShape(shape: TowerShape, ppm: number) {
 export function getBarrier2DShape(shape: BarrierShape, ppm: number) {
   const width = m2px(shape.width, ppm);
   const depth = Math.max(m2px(0.15, ppm), 6);
-  const radius = Math.min(4, depth / 4);
+  const radius = depth * 0.35;
   const color = shape.color ?? getBarrierDefaultColor(shape.variant);
   return { color, depth, radius, variant: shape.variant, width };
 }
@@ -504,13 +507,20 @@ export interface FrameSymbolOptions {
   width: number;
   depth: number;
   panelWidth: number;
-  /** Stacked openings; each gets its own line. */
+  /** Stacked openings; each gets its own part of the white line. */
   levels?: number;
-  /** Dashed when the lowest opening hangs above the floor. */
+  /** The lowest opening hangs above the floor. */
   raised?: boolean;
 }
 
-/** Shared top-view metrics for gates, ladders and towers, on canvas and in SVG. */
+/** White line that marks an opening or a print on every 2D symbol. */
+export const SYMBOL_TRIM_COLOR = "#f8fafc";
+
+/**
+ * Top view of a gate, ladder or tower, on canvas and in SVG: one solid bar with
+ * a white line over the opening, cut into as many parts as there are stacked
+ * openings. When the frame hangs above the floor, only its posts stay solid.
+ */
 export function getFrameSymbol({
   width,
   depth,
@@ -518,22 +528,53 @@ export function getFrameSymbol({
   levels = 1,
   raised = false,
 }: FrameSymbolOptions) {
-  const lineWidth = Math.max(2, depth * 0.36);
-  const pitch = lineWidth * 1.9;
-  const postDepth = Math.max(depth, (levels - 1) * pitch + lineWidth * 2);
   const postWidth = Math.min(Math.max(5, panelWidth), width / 3);
+  const trimWidth = Math.min(Math.max(1.2, depth * 0.2), depth * 0.4);
+  const opening = width - postWidth * 2;
+  const cell = opening / levels;
+  const gap = Math.min(trimWidth * 3, cell * 0.5);
   return {
-    dash: raised ? [lineWidth * 1.8, lineWidth * 1.2] : null,
-    lineWidth,
-    lines: Array.from(
-      { length: levels },
-      (_, index) => (index - (levels - 1) / 2) * pitch
-    ),
-    postDepth,
-    postRadius: postWidth * 0.25,
-    posts: [-width / 2, width / 2 - postWidth],
+    barOpacity: raised ? 0.45 : 1,
+    openings: Array.from({ length: levels }, (_, index) => {
+      const start = -opening / 2 + cell * index;
+      return [start + gap / 2, start + cell - gap / 2] as const;
+    }),
+    posts: raised ? [-width / 2, width / 2 - postWidth] : [],
     postWidth,
+    radius: Math.min(depth * 0.35, postWidth / 2),
+    trimWidth,
     x: -width / 2,
+    y: -depth / 2,
+  };
+}
+
+/** White marks on a barrier, as point lists relative to its centre. */
+export function getBarrierMarks(
+  variant: BarrierShape["variant"],
+  width: number,
+  depth: number
+) {
+  const half = depth / 2;
+  const lines: number[][] = [];
+  if (variant === "banner") {
+    // Three chevrons in the middle, like the print on the 3D banner.
+    const arm = depth * 0.24;
+    for (const step of [-1, 0, 1]) {
+      const x = step * depth * 1.3;
+      lines.push([x - arm * 0.6, -arm, x + arm * 0.6, 0, x - arm * 0.6, arm]);
+    }
+  } else {
+    const count = Math.max(2, Math.floor(width / (depth * 2)));
+    const lean = variant === "hurdle" ? half : 0;
+    for (let index = 1; index < count; index += 1) {
+      const x = -width / 2 + (width / count) * index;
+      lines.push([x - lean, -half, x + lean, half]);
+    }
+    if (variant === "net") lines.push([-width / 2, 0, width / 2, 0]);
+  }
+  return {
+    lines,
+    strokeWidth: Math.max(1, depth * (variant === "net" ? 0.1 : 0.18)),
   };
 }
 
@@ -559,7 +600,8 @@ export function getDiveGateFrame(options: {
     },
     trim: {
       depth: visibleDepth + trim,
-      radius: panel * 0.65,
+      // Follows the inner corner of the fabric.
+      radius: panel * 0.6 + trim / 2,
       strokeWidth: trim,
       width: size + trim,
     },
