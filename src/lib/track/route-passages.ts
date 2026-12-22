@@ -6,7 +6,7 @@ import { prepareFlow } from "./flow-edit";
 type Obstacle = Extract<Shape, { kind: "flag" | "gate" | "ladder" }>;
 type Hit = { id: string; at: number; direction: number };
 export type PassageIssue =
-  "missing" | "extra" | "order" | "direction" | "side" | "close";
+  "approach" | "missing" | "extra" | "order" | "direction" | "side" | "close";
 
 // Shapes are immutable. Reuse unchanged obstacle/line pairs across committed edits.
 const cache = new WeakMap<

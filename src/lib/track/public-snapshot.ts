@@ -9,7 +9,30 @@ import {
   getTrackElementCatalogIdentity,
 } from "./elements/catalog";
 import { getShapeTimingMarker } from "./timing";
-import type { Shape, TrackDesign } from "@/lib/types";
+import { hasFlow } from "./flow-segment";
+import type { RoutePassage, Shape, TrackDesign } from "@/lib/types";
+
+function publicPassage(link: RoutePassage): RoutePassage | undefined {
+  const { obstacleId, heading, pitch, reverse, mode } = link;
+  if (
+    typeof obstacleId !== "string" ||
+    !Number.isFinite(heading) ||
+    !Number.isFinite(pitch) ||
+    typeof reverse !== "boolean"
+  )
+    return;
+  const base = { obstacleId, heading, pitch, reverse };
+  switch (mode) {
+    case "opening":
+      return { ...base, mode, level: link.level, aboveSill: link.aboveSill };
+    case "through":
+    case "over":
+      return { ...base, mode, clearance: link.clearance };
+    case "left":
+    case "right":
+      return { ...base, mode, radius: link.radius };
+  }
+}
 
 // Only rendering/geometry fields cross from a private project into a public design.
 const shapeFields = new Set([
@@ -84,10 +107,13 @@ export function publicTeamSnapshot(
       if (shape.kind === "gate" && shape.frameProfile)
         Object.assign(publicShape, { frameProfile: shape.frameProfile });
       if (publicShape.kind === "polyline")
-        publicShape.points = publicShape.points.map(({ x, y, z }) => ({
-          x,
-          y,
-          ...(z === undefined ? {} : { z }),
+        publicShape.points = publicShape.points.map((p) => ({
+          x: p.x,
+          y: p.y,
+          ...(p.z === undefined ? {} : { z: p.z }),
+          ...(p.passage && { passage: publicPassage(p.passage) }),
+          ...(Number.isFinite(p.turnRadius) && { turnRadius: p.turnRadius }),
+          ...(hasFlow(p) && { flow: p.flow!.slice() }),
         }));
       const catalog = getTrackElementCatalogEntry(
         getTrackElementCatalogIdentity(shape.meta)?.elementId

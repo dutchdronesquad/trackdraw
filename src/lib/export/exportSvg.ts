@@ -15,6 +15,7 @@ import type {
   DiveGateShape,
   TunnelShape,
 } from "../types";
+import { passageBadges } from "@/lib/track/passage-labels";
 import { getDesignShapes } from "../track/design";
 import {
   getObstacleNumberMap,
@@ -26,6 +27,7 @@ import {
 } from "../track/units";
 import {
   getDiveGate2DShape,
+  getFlag2DShape,
   getGate2DShape,
   getLadder2DShape,
   getTower2DShape,
@@ -73,6 +75,8 @@ const shapeToSvgDispatch: Record<
 
 function getNumberedShapeBounds(shape: Shape, ppm: number) {
   switch (shape.kind) {
+    case "flag":
+      return getFlag2DShape(shape, ppm).bounds;
     case "gate": {
       const { width, depth } = getGate2DShape(shape, ppm);
       return { x: -width / 2, y: -depth / 2, width, height: depth };
@@ -129,6 +133,7 @@ function obstacleNumbersToSvg(
   const obstacleNumberMap = getObstacleNumberMap(design);
   if (!obstacleNumberMap.size) return "";
 
+  const badges = passageBadges(design);
   const badgeFill = theme === "dark" ? "#111827" : "#0f172a";
   const badgeStroke = theme === "dark" ? "#94a3b8" : "#cbd5e1";
   const textFill = "#f8fafc";
@@ -151,7 +156,12 @@ function obstacleNumbersToSvg(
       const cx = m(shape.x, ppm) + rotatedPoint.x;
       const cy = m(shape.y, ppm) + rotatedPoint.y;
 
-      return `<g>
+      const badge = badges?.get(shape.id);
+      const visits = badge
+        ? `<rect x="${cx + 5}" y="${cy - 10}" width="${badge.width + 6}" height="${badge.rows.length * 16 + 4}" rx="6" fill="${badgeFill}"/>
+${badge.rows.map((label, i) => `<text x="${cx + 11 + badge.width / 2}" y="${cy + 3.7 + 16 * i}" font-size="11" font-weight="700" fill="#99f6e4" text-anchor="middle">${label}</text>`).join("")}`
+        : "";
+      return `<g>${visits}
     <circle cx="${cx}" cy="${cy}" r="10" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="1"/>
     <text x="${cx}" y="${cy + 3.7}" font-size="11" font-weight="700" fill="${textFill}" text-anchor="middle">${number}</text>
   </g>`;

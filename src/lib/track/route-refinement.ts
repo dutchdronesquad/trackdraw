@@ -4,7 +4,13 @@ import type {
   TrackDesign,
 } from "../types";
 import { getGeneratedRouteProfile } from "./items/registry";
-import { attachPassage, isPassageTarget, resolvePassage } from "./passages";
+import {
+  passageVisits,
+  type Visit,
+  attachPassage,
+  isPassageTarget,
+  resolvePassage,
+} from "./passages";
 import { encodeFlow, FLOW_STEPS, flowSample, hasFlow } from "./flow-segment";
 import { distance2D, getPolylineSegment3DPoints } from "./geometry";
 import { generateRaceLineDraft } from "./generated-route";
@@ -15,7 +21,7 @@ import {
   createLegCheck,
 } from "./route-quality";
 
-export type Visit = { key: string; id: string; point: Point; slot: number };
+export type { Visit } from "./passages";
 function reverse(p: Point, design: TrackDesign) {
   const link = p.passage;
   if (!link) return p;
@@ -27,17 +33,6 @@ function reverse(p: Point, design: TrackDesign) {
         }
       : { ...link, reverse: !link.reverse };
   return resolvePassage({ ...p, passage }, design.shapeById[link.obstacleId]);
-}
-
-// A visit key addresses one occurrence, never all passes through a ladder.
-function plan(line?: PolylineShape) {
-  const visits: Visit[] = [];
-  line?.points.forEach((point, slot) => {
-    const link = point.passage;
-    if (link)
-      visits.push({ key: String(slot), id: link.obstacleId, point, slot });
-  });
-  return visits;
 }
 
 function fresh(
@@ -168,7 +163,7 @@ export function refineGeneratedRoute(
     return "budget";
   const seed = generateRaceLineDraft(design);
   const { report } = seed;
-  const original = plan(target);
+  const original = passageVisits(target);
   if (order) {
     const allowed = new Set(
       original.length ? original.map((v) => v.key) : report.supportedObstacleIds

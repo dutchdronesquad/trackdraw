@@ -37,7 +37,11 @@ export function passageTarget(raw: Point, shapes: Iterable<Shape>) {
   let best: Target | undefined,
     distance = Infinity;
   for (const o of shapes) {
-    if (!isPassageTarget(o)) continue;
+    if (
+      !isPassageTarget(o) ||
+      (o.kind === "flag" && o.meta?.notOnRoute === true)
+    )
+      continue;
     const x = raw.x - o.x,
       y = raw.y - o.y,
       d = x * x + y * y;
@@ -278,4 +282,16 @@ export function previewPassages(
     },
     new Set(changed)
   );
+}
+
+export type Visit = { key: string; id: string; point: Point; slot: number };
+// A visit key addresses one occurrence, never all passes through a ladder.
+export function passageVisits(line?: PolylineShape) {
+  const visits: Visit[] = [];
+  line?.points.forEach((point, slot) => {
+    const link = point.passage;
+    if (link)
+      visits.push({ key: String(slot), id: link.obstacleId, point, slot });
+  });
+  return visits;
 }

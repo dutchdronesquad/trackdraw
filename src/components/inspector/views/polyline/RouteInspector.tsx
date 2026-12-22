@@ -1,3 +1,4 @@
+import { PassageControl } from "./PassageControl";
 import { HallReadout } from "@/components/inspector/HallReadout";
 import { StartSection } from "./StartSection";
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
@@ -181,6 +182,7 @@ export function RouteInspector({
             </InspectorActionButton>
           </div>
         )}
+        {point && !shape.locked && <PassageControl line={shape} index={idx} />}
         {point && !shape.locked && (
           <div className="mt-2 flex items-center gap-1 text-xs">
             {mobileInline ? (

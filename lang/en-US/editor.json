@@ -12,6 +12,7 @@
     "passages": "{count, plural, one {# passage} other {# passages}}",
     "passageHint": "This 2D check compares gate and ladder crossings and flag sides with the line you selected. Flag distances use the clearance target.",
     "flowGrip": "Adjust curve on both sides",
+    "approach": "Check the approach and passage direction",
     "missing": "Missed passage",
     "extra": "Extra passage",
     "order": "Passage order changed",
@@ -397,7 +398,7 @@
         },
         "obstacleNumbers": {
           "label": "Obstacle numbers",
-          "description": "Show path numbers on route obstacles"
+          "description": "Show equipment numbers and linked passages in flight order"
         },
         "flyThrough": {
           "label": "Fly-through",

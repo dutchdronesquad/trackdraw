@@ -195,6 +195,13 @@
     }
   },
   "polyline": {
+    "linkPass": "Link to {name}",
+    "unlinkPass": "Detach from obstacle",
+    "passNumber": "Pass {label}",
+    "passLevel": "Level {level}",
+    "opening": "Opening from the bottom",
+    "changeSide": "Switch flag side",
+    "reversePass": "Reverse this passage",
     "hall": "Hall",
     "ceiling": "Ceiling",
     "highest": "Highest point",

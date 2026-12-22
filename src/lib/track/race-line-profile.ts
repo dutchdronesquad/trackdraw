@@ -1,3 +1,4 @@
+import { passageVisits } from "./passages";
 import type { PolylineShape, Shape, TrackDesign } from "@/lib/types";
 import { getPolyline2DDerived } from "./polyline-derived";
 import {
@@ -78,21 +79,32 @@ export function getRaceLineProfile(design: TrackDesign, line: PolylineShape) {
     if (handles.length < line.points.length) handles.push(samples.at(-1)!);
   }
   // Number relative to the selected line, including secondary routes.
-  const numbers = getObstacleNumberMap(
-    {
-      ...design,
-      shapeOrder: [
-        line.id,
-        ...design.shapeOrder.filter((id) => id !== line.id),
-      ],
-    },
-    line
-  );
-  const passages = Array.from(numbers, ([id, number]) =>
-    visits(samples, design.shapeById[id], number, closed)
-  )
-    .flat()
-    .sort((a, b) => a.d - b.d);
+  const linked = passageVisits(line);
+  const numbers = linked.length
+    ? new Map<string, number>()
+    : getObstacleNumberMap(
+        {
+          ...design,
+          shapeOrder: [
+            line.id,
+            ...design.shapeOrder.filter((id) => id !== line.id),
+          ],
+        },
+        line
+      );
+  const passages = linked.length
+    ? linked.map(({ slot, id }, i) => ({
+        shape: design.shapeById[id],
+        number: i + 1,
+        d: handles[slot].d,
+        z: handles[slot].z,
+        distance: 0,
+      }))
+    : Array.from(numbers, ([id, number]) =>
+        visits(samples, design.shapeById[id], number, closed)
+      )
+        .flat()
+        .sort((a, b) => a.d - b.d);
   const heights = handles.map((p) => p.z);
   return {
     length,

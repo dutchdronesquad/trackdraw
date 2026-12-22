@@ -1,3 +1,5 @@
+import { passageBadges } from "@/lib/track/passage-labels";
+import { PassageBadge } from "../renderers/PassageBadge";
 import {
   memo,
   useCallback,
@@ -89,6 +91,10 @@ const TrackCanvas = memo(
     const stepPx = useMemo(
       () => Math.max(1, m2px(design.field.gridStep, design.field.ppm)),
       [design.field.gridStep, design.field.ppm]
+    );
+    const badges = useMemo(
+      () => (showObstacleNumbers ? passageBadges(design) : undefined),
+      [design, showObstacleNumbers]
     );
     const obstacleNumberMap = useMemo(
       () => (showObstacleNumbers ? getObstacleNumberMap(design) : null),
@@ -430,6 +436,7 @@ const TrackCanvas = memo(
               obstacleNumberMap &&
               designShapes.map((shape) => {
                 const obstacleNumber = obstacleNumberMap.get(shape.id);
+                const badge = badges?.get(shape.id);
                 if (typeof obstacleNumber !== "number") return null;
 
                 const bounds = getShapeLocalBounds(shape, design.field.ppm);
@@ -455,6 +462,7 @@ const TrackCanvas = memo(
 
                 return (
                   <Group key={`obstacle-number-${shape.id}`} listening={false}>
+                    {badge && <PassageBadge badge={badge} x={x} y={y} />}
                     <Circle
                       x={x}
                       y={y}

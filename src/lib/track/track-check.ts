@@ -1,3 +1,5 @@
+import { passageVisits } from "./passages";
+import { getPolyline2DDerived } from "./polyline-derived";
 import type { PolylineShape, Shape, TrackDesign } from "@/lib/types";
 import { getDesignShapes } from "./design";
 import { getTrackPreflightReport, type TrackPreflightIssue } from "./preflight";
@@ -55,6 +57,33 @@ export function trackCheck(
   }
   for (const route of routes) {
     if (route.points.length < 2) continue;
+    // Stacked openings preserve the hand-drawn spiral. Check both sides
+    // of the actual crossing instead of forcing a straight tangent.
+    for (const { point, id, slot } of passageVisits(route)) {
+      const link = point.passage!;
+      if (link.mode !== "opening") continue;
+      const segments = getPolyline2DDerived(route).smoothSegmentPoints;
+      const before =
+        segments[slot - 1] ?? (route.closed ? segments.at(-1) : undefined);
+      const after = segments[slot];
+      const projection = (p: typeof point) =>
+        ((p.x - point.x) * Math.cos(link.heading) +
+          (p.y - point.y) * Math.sin(link.heading)) *
+        (link.reverse ? -1 : 1);
+      if (
+        (before && projection(before.at(-2)!) >= -1e-6) ||
+        (after && projection(after[1]) <= 1e-6)
+      )
+        add({
+          id: "approach:" + route.id + ":" + slot,
+          category: "route",
+          state: "issue",
+          passage: "approach",
+          target: design.shapeById[id],
+          route,
+          waypoint: slot,
+        });
+    }
     const base = baselines.get(route.id) ?? route;
     const passages = checkPassages(base, route, shapes, margin);
     for (const row of passages.rows) {

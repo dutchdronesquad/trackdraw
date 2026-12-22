@@ -78,7 +78,10 @@ function toViewerShape(shape: Shape): ViewerShape {
   const { meta, ...rest } = shape;
   // The portable snapshot only understands XYZ. Bake the accepted flow
   // at export time, never when rendering, editing or autosaving the design.
-  if (rest.kind === "polyline" && meta?.refinedRoute === true) {
+  if (
+    rest.kind === "polyline" &&
+    (meta?.refinedRoute === true || rest.points.some((p) => p.passage))
+  ) {
     const samples = smoothPolyline3D(rest.points, {
       closed: rest.closed,
       samplesPerSegment: 18,

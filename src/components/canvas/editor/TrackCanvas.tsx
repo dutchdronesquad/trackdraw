@@ -1,3 +1,5 @@
+import { passageBadges } from "@/lib/track/passage-labels";
+import { PassageBadge } from "../renderers/PassageBadge";
 import { useHiddenLine } from "@/components/editor/RouteSuggestion";
 import { SuggestedRoute } from "./SuggestedRoute";
 import { useRaceLineDraft } from "./useRaceLineDraft";
@@ -399,6 +401,11 @@ const TrackCanvas = memo(
 
     const draftLine = useRaceLineDraft(drawing);
     const fittedPoints = draftLine?.points ?? draftPath;
+    const badges = useMemo(
+      () =>
+        showObstacleNumbers && !drawing ? passageBadges(design) : undefined,
+      [design, showObstacleNumbers, drawing]
+    );
     const obstacleNumberMap = useMemo(() => {
       if (drawing)
         return draftLine ? editorObstacleNumbers(design, draftLine) : null;
@@ -2447,6 +2454,7 @@ const TrackCanvas = memo(
                     .filter((shape) => shape.id !== draftSourceShapeId)
                     .map((shape) => {
                       const obstacleNumber = obstacleNumberMap.get(shape.id);
+                      const badge = badges?.get(shape.id);
                       if (typeof obstacleNumber !== "number") return null;
 
                       const bounds = getShapeLocalBounds(
@@ -2499,6 +2507,7 @@ const TrackCanvas = memo(
                           scaleX={1 / stageTransform.scale}
                           scaleY={1 / stageTransform.scale}
                         >
+                          {badge && <PassageBadge badge={badge} />}
                           <Circle
                             radius={10}
                             fill={

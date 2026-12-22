@@ -34,6 +34,7 @@ export interface ObstacleNumberingReport {
 }
 
 interface ObstacleNumberingCandidate {
+  linked: boolean;
   distanceAlongPath: number;
   pathDistance: number;
   shape: Shape;
@@ -56,7 +57,7 @@ export function isNumberedObstacle(shape: Shape) {
   return isNumberedTrackObstacle(shape);
 }
 
-function getPrimaryPolyline(design: TrackDesign): PolylineShape | null {
+export function getPrimaryPolyline(design: TrackDesign): PolylineShape | null {
   return (
     getDesignShapes(design).find(
       (shape): shape is PolylineShape =>
@@ -252,6 +253,9 @@ function getObstacleNumberingCandidates(
 
   const pathSegments = buildObstaclePathSegments(pathPoints);
 
+  const linked = new Set(
+    primaryPolyline.points.map((p) => p.passage?.obstacleId)
+  );
   return {
     candidates: numberedObstacles.map((shape, shapeOrder) => {
       const anchor = getObstacleNumberAnchor(shape);
@@ -264,6 +268,7 @@ function getObstacleNumberingCandidates(
         shapeOrder,
         distanceAlongPath: bestDistanceAlongPath,
         pathDistance: bestDistance,
+        linked: linked.has(shape.id),
         tolerance,
       };
     }),
@@ -278,7 +283,7 @@ function getSortedMappedCandidates(candidates: ObstacleNumberingCandidate[]) {
     .filter(
       (candidate) =>
         Number.isFinite(candidate.distanceAlongPath) &&
-        candidate.pathDistance <= candidate.tolerance
+        (candidate.linked || candidate.pathDistance <= candidate.tolerance)
     )
     .sort((a, b) => {
       if (a.distanceAlongPath !== b.distanceAlongPath) {

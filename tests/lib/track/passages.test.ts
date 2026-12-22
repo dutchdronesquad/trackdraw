@@ -1,3 +1,9 @@
+import { getObstacleNumberMap } from "@/lib/track/obstacleNumbering";
+import { passageBadges } from "@/lib/track/passage-labels";
+import { getRaceLineProfile } from "@/lib/track/race-line-profile";
+import { publicTeamSnapshot } from "@/lib/track/public-snapshot";
+import { trackCheck } from "@/lib/track/track-check";
+import { designToSvg } from "@/lib/export/exportSvg";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   createDefaultDesign,
@@ -234,4 +240,82 @@ it("preserves the fitted spiral through two openings of the same ladder", () => 
     expect(spiral[i - 1]).toEqual(original[i - 1]);
     expect(spiral[i]).toEqual(original[i]);
   }
+});
+
+it("numbers visits independently of inventory across the map, profile and shared snapshots", () => {
+  const line = {
+    ...polylineDraft({
+      points: [
+        a,
+        visit,
+        b,
+        attachPassage({ x: 0, y: 0, z: 1.6 }, ladder, b, a),
+        a,
+      ],
+    }),
+    id: "line",
+  };
+  const design = {
+    ...createDefaultDesign(),
+    shapeOrder: ["ladder", "line"],
+    shapeById: { ladder, line },
+  };
+  expect([...getObstacleNumberMap(design)]).toEqual([["ladder", 1]]);
+  expect(passageBadges(design)?.get("ladder")?.rows).toEqual([
+    "P1 ↓ L3",
+    "P2 ↑ L1",
+  ]);
+  expect(passageBadges(design, true)?.get("ladder")?.rows).toEqual([
+    "P1 S L3",
+    "P2 N L1",
+  ]);
+  expect(
+    getRaceLineProfile(design, line).passages.map((p) => p.number)
+  ).toEqual([1, 2]);
+  expect(
+    trackCheck(design, 0.5).items.filter((i) => i.passage === "approach")
+  ).toHaveLength(0);
+  const snapshot = publicTeamSnapshot(design, "published");
+  expect(passageBadges(snapshot)).toEqual(passageBadges(design));
+  expect(designToSvg(snapshot)).toContain("P2 ↑ L1");
+  expect(
+    designToSvg(snapshot, "light", { includeObstacleNumbers: false })
+  ).not.toContain("P2 ↑ L1");
+  const flipped = { ...visit, passage: { ...visit.passage!, reverse: true } };
+  const changed = { ...line, points: [a, flipped, b] };
+  expect(
+    trackCheck({ ...design, shapeById: { ladder, line: changed } }, 0.5).items
+  ).toContainEqual(
+    expect.objectContaining({ passage: "approach", waypoint: 1 })
+  );
+});
+
+it("keeps a tower opening independent of an orthogonal cube entry and exit", () => {
+  const tower = { ...gate, kind: "tower" as const, id: "tower", levels: 3 };
+  const entry = { ...gate, id: "entry", y: 6 };
+  const exit = { ...gate, id: "exit", x: 2, y: 8, rotation: -90 };
+  const middle = { x: 0, y: 8, z: 1 };
+  const line = {
+    ...polylineDraft({
+      points: [
+        a,
+        attachPassage({ x: 0, y: 0, z: 4.7 }, tower, a, entry),
+        attachPassage(entry, entry, tower, middle),
+        middle,
+        attachPassage(exit, exit, middle, { x: 6, y: 8 }),
+      ],
+    }),
+    id: "line",
+  };
+  const design = {
+    ...createDefaultDesign(),
+    shapeOrder: ["tower", "entry", "exit", "line"],
+    shapeById: { tower, entry, exit, line },
+  };
+  expect([...passageBadges(design)!.values()].flatMap((b) => b.rows)).toEqual([
+    "P1 ↓ L3",
+    "P2 ↓",
+    "P3 →",
+  ]);
+  expect(line.points[3]).toBe(middle);
 });

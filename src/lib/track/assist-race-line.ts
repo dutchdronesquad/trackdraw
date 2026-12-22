@@ -185,7 +185,9 @@ export function assistRaceLine(
   const fitted = fitDraft(points, closed, source);
   if (points.length < 2) return fitted;
   if (points.every((p) => p.freehand)) return fitted;
-  const targets = shapes.filter(isPassageTarget);
+  const targets = shapes
+    .filter(isPassageTarget)
+    .filter((o) => o.kind !== "flag" || o.meta?.notOnRoute !== true);
   if (!targets.length) return fitted;
   const rows = smoothPolylinePointSegments(fitted, {
     closed,
