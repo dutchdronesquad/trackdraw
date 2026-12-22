@@ -266,16 +266,20 @@ export function ProjectLayoutInspectorView({
           <MeasurementNum
             valueMeters={design.field.width}
             unitSystem={unitSystem}
-            onChange={(value) => updateField({ width: value })}
-            minMeters={5}
+            onChange={(value) => {
+              if (value > 0 && Number.isFinite(value))
+                updateField({ width: value });
+            }}
           />
         </Row>
-        <Row label={t("dimensions.heightLabel", { unit: fieldUnitLabel })}>
+        <Row label={t("layout.field.length", { unit: fieldUnitLabel })}>
           <MeasurementNum
             valueMeters={design.field.height}
             unitSystem={unitSystem}
-            onChange={(value) => updateField({ height: value })}
-            minMeters={5}
+            onChange={(value) => {
+              if (value > 0 && Number.isFinite(value))
+                updateField({ height: value });
+            }}
           />
         </Row>
         <Row label={t("dimensions.gridLabel", { unit: fieldUnitLabel })}>

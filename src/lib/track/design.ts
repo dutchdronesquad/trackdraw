@@ -338,6 +338,12 @@ export function createDefaultDesign(id = nanoid()): TrackDesign {
 export function parseDesign(value: unknown): TrackDesign | null {
   if (!isRecord(value)) return null;
   if (!isRecord(value.field)) return null;
+  if (
+    ![value.field.width, value.field.height].every(
+      (size) => typeof size === "number" && Number.isFinite(size) && size > 0
+    )
+  )
+    return null;
   if (!Array.isArray(value.shapes) && !Array.isArray(value.shapeOrder)) {
     return null;
   }

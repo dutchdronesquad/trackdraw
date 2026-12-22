@@ -3,6 +3,14 @@ import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSportsHall } from "@/lib/track/sports-hall";
+import {
+  createDefaultDesign,
+  parseDesign,
+  serializeDesign,
+  serializeDesignForShare,
+} from "@/lib/track/design";
+import { publicTeamSnapshot } from "@/lib/track/public-snapshot";
+import { saveProject, loadProject } from "@/lib/projects";
 import { attachScenery } from "@/lib/track/scenery";
 
 afterEach(() => vi.restoreAllMocks());
@@ -29,6 +37,73 @@ function mockFloor() {
 
 describe("Sports hall", () => {
   it.each([
+    { width: 4.2, height: 8, ceilingHeight: 2.8 },
+    { width: 22.3, height: 15.4, ceilingHeight: 5.5 },
+    { width: 60, height: 40, ceilingHeight: 9 },
+  ])(
+    "preserves measured $width × $height rooms across storage, sharing and rendering",
+    (size) => {
+      const design = createDefaultDesign();
+      const field = { ...design.field, ...size };
+      design.field = field;
+      saveProject(design);
+      expect(loadProject(design.id)?.field).toEqual(field);
+      expect(
+        parseDesign(JSON.parse(JSON.stringify(serializeDesign(design))))?.field
+      ).toEqual(field);
+      expect(serializeDesignForShare(design).field).toEqual(field);
+      expect(publicTeamSnapshot(design, "room").field).toEqual(field);
+      const strokes = mockFloor();
+      const { width, height, ceilingHeight } = size;
+      for (const quality of ["low", "full"] as const) {
+        const hall = createSportsHall(field, quality);
+        hall.group.updateMatrixWorld();
+        expect(hall.group.getObjectByName("Bleachers")).toBeUndefined();
+        const floor = hall.group.getObjectByName(
+          "court-markings"
+        ) as THREE.Mesh<THREE.PlaneGeometry>;
+        expect(floor.geometry.parameters).toMatchObject({ width, height });
+        const [roof, near, left, far, right] = hall.group.children.filter(
+          (o) => o instanceof THREE.InstancedMesh
+        );
+        const bounds = (mesh: THREE.Object3D) =>
+          new THREE.Box3().setFromObject(mesh);
+        expect(bounds(near).max.z).toBeCloseTo(0);
+        expect(bounds(left).max.x).toBeCloseTo(0);
+        expect(bounds(far).min.z).toBeCloseTo(height);
+        expect(bounds(right).min.x).toBeCloseTo(width);
+        expect(bounds(roof).min.y).toBeCloseTo(ceilingHeight);
+        hall.updateCamera(
+          new THREE.Vector3(width / 2, ceilingHeight + 1, height / 2)
+        );
+        expect(roof.visible).toBe(false);
+        hall.updateCamera(new THREE.Vector3(-0.1, 1, height / 2));
+        expect(left.visible).toBe(false);
+        expect(right.visible).toBe(true);
+        hall.dispose();
+      }
+      const [, , courtWidth, courtLength] = strokes.mock.calls[0];
+      expect(courtWidth).toBeGreaterThan(0);
+      expect(courtWidth).toBeLessThan(width);
+      expect(courtLength).toBeGreaterThan(0);
+      expect(courtLength).toBeLessThan(height);
+    }
+  );
+
+  it("rejects invalid field dimensions", () => {
+    const design = serializeDesign(createDefaultDesign());
+    const field = { ...design.field };
+    for (const size of [0, -5, Infinity, NaN, "10"]) {
+      expect(
+        parseDesign({ ...design, field: { ...field, width: size } })
+      ).toBeNull();
+      expect(
+        parseDesign({ ...design, field: { ...field, height: size } })
+      ).toBeNull();
+    }
+  });
+
+  it.each([
     { width: 6, height: 4, ceilingHeight: 1.5 },
     { width: 12, height: 8, ceilingHeight: 3 },
     { width: 60, height: 40, ceilingHeight: 9 },
@@ -45,8 +120,8 @@ describe("Sports hall", () => {
       const [roof, near, left, far, right] = structures;
       expect(structures).toHaveLength(5);
       const inside = new THREE.Box3(
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(width, ceilingHeight - 0.001, height)
+        new THREE.Vector3(0.001, 0, 0.001),
+        new THREE.Vector3(width - 0.001, ceilingHeight - 0.001, height - 0.001)
       );
       for (const mesh of structures)
         expect(new THREE.Box3().setFromObject(mesh).intersectsBox(inside)).toBe(
