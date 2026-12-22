@@ -26,7 +26,6 @@ export const wallSegments = perimeter.map(([x, z], i) => {
   return {
     length,
     stands: dz === 0,
-    clock: Math.abs(dz) === 32 && dx > 0,
     centerX: x + dx / 2,
     centerZ: z + dz / 2,
     yaw: Math.atan2(nx, nz),

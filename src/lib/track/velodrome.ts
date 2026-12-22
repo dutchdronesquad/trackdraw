@@ -158,7 +158,7 @@ function concourseGeometry(count: number) {
 }
 
 export function alkmaarWall(
-  { length, stands, clock, centerX, yaw }: (typeof wallSegments)[number],
+  { length, stands, centerX, yaw }: (typeof wallSegments)[number],
   full: boolean
 ) {
   const { box, build } = structure(stands ? "Grandstand" : "End gallery");
@@ -187,16 +187,6 @@ export function alkmaarWall(
       box(0x883448, x, sill + 0.04, 0.86, 2, 0.08, 0.4);
       box(0x78edbb, x, sill + 2.06, 0.85, 0.74, 0.18, 0.08);
     }
-  if (clock) {
-    box(0x383538, 0, 6.24, 0.68, 5.9, 1.84, 0.46);
-    box(0x121419, 0, 6.24, 0.95, 5.55, 1.5, 0.1);
-    for (const x of [-1.6, -0.65, 0.65, 1.6]) {
-      for (const y of [5.71, 6.77]) box(0xffc362, x, y, 1.02, 0.52, 0.08, 0.04);
-      for (const dx of [-0.3, 0.3])
-        box(0xffc362, x + dx, 6.24, 1.02, 0.08, 1.03, 0.04);
-    }
-    for (const y of [6.02, 6.46]) box(0xffc362, 0, y, 1.02, 0.12, 0.12, 0.04);
-  }
   if (stands) {
     const front = concourseHeight + 0.68;
     box(0x3d393e, 0, 6.04, 0.62, 54, 0.96, 0.25);
