@@ -6,27 +6,27 @@ This changelog is intentionally concise. GitHub Releases and Release Drafter can
 
 ## [2.0.0]
 
-TrackDraw 2.0 brings track layout and Race Line editing closer together. When you move a gate, its linked Race Line points follow. Fly through the same gate twice? Select it to jump straight to either pass and fine-tune your approach.
+Picture the lap you want to fly. A fast sweep through the first gate, a tight turn around a flag, then a dive into the tunnel. With a redesigned Studio and a more hands-on Race Line editor, **TrackDraw 2.0** makes it easier to turn that idea into a track.
 
-### Build your track without losing your place
+### Stay in the flow as you build
 
-The redesigned Studio keeps view controls on the canvas and groups editing tools by task in the Inspector. Open a gate’s properties from a filtered list, adjust its angle, then go back to the same spot in the list. On phones and foldables, you can now keep 2D and 3D open together as you work.
+Give that first turn a little more room. Move the gate and its linked Race Line points follow. Fly through it twice? Select the gate to fine-tune either approach.
 
-Track Check gathers warnings in one place. Jump to the obstacle that needs attention, try a suggested fix, then pick up where you left off.
+Studio keeps view controls right on the canvas. The Inspector brings up the tools for your selection and remembers where you left off. Split view now comes to phones and foldables, so you can edit in 2D and see the result in 3D as you go.
 
-### Shape the Race Line as you draw
+When you’re ready for a final pass, Track Check brings warnings together so you can jump straight to a problem and try a suggested fix.
 
-Sketch the path you want to fly. With Snap on, TrackDraw adds editable points where your line crosses gates. You can also preview a suggested route, change the order of the obstacles and flip the direction through a gate before accepting it.
+### Draw the line you’d fly
 
-Drag as you place a point to tighten or widen the turn and see the curve change as you draw. You can reshape a bend later without moving its waypoints. Follow the colours along the line to spot climbs and dives, then adjust heights directly in the elevation profile.
+Drag as you place a point and watch a tight corner open into a sweeping turn. With Snap on, TrackDraw adds editable points as you cross gates. You can reshape a bend later without moving the waypoints you’ve already placed.
 
-### New indoor environments, gym equipment and seamless video loops
+Want a starting point? Preview a suggested Race Line, reorder obstacles and flip the direction through a gate before accepting the route. Follow the colours to spot climbs and dives, then fine-tune each height in the elevation profile.
 
-Design a course in the Sports hall scene or fly around the banked cycling track at Sportpaleis Alkmaar. Set a ceiling height to check how much room you have above the highest point of your Race Line.
+### Take it indoors and share the lap
 
-Add gym benches and vaulting boxes from the Catalog and adjust their dimensions and colours to match your venue. For a flying start, choose **New project → Tiny Whoop gym** and adapt a circuit with five gates, a tunnel and a complete Race Line.
+Build in the Sports hall scene or fly the banked turns of Sportpaleis Alkmaar. Match the gym benches and vaulting boxes to your venue and check how much room you have below the ceiling. For a ready-to-fly course, open **New project → Tiny Whoop gym** and make the five-gate circuit your own.
 
-The FPV camera now follows you through powerloops and dives. Turn on **Seamless** in **Export → Video** to export one closed lap without the takeoff, ready to play on repeat.
+The FPV camera now follows you all the way through powerloops and dives. Choose **Export → Video → Seamless** to skip the takeoff and turn a closed lap into a video that loops straight back into the first turn.
 
 ## [1.21.0]
 
