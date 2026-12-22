@@ -1,3 +1,4 @@
+import { TrackDrawIcon } from "./TrackDrawIcon";
 import { createClientOnlyFn } from "@tanstack/react-start";
 import type { RegisteredRouter } from "@tanstack/react-router";
 
@@ -195,6 +196,16 @@ export default function Header({
     <>
       <header className="border-border bg-sidebar relative z-20 flex h-12 shrink-0 items-center gap-2 border-b px-3 select-none lg:h-11">
         <div className="flex min-w-0 flex-1 items-center gap-1">
+          {!readOnly && (
+            <Link
+              to="/"
+              preload={false}
+              aria-label={tToolbar("homepageLabel")}
+              className="text-foreground focus-visible:ring-ring -ml-3 flex size-11 shrink-0 items-center justify-center rounded-md focus-visible:ring-2 lg:hidden"
+            >
+              <TrackDrawIcon className="size-6" />
+            </Link>
+          )}
           {readOnly && (
             <Link
               to="/"
@@ -294,7 +305,7 @@ export default function Header({
 
         <div
           data-mobile-title=""
-          className="absolute inset-x-14 top-1/2 flex -translate-y-1/2 items-center justify-center sm:inset-x-20 lg:hidden"
+          className="absolute inset-x-14 top-1/2 flex -translate-y-1/2 items-center justify-center sm:inset-x-32 lg:hidden"
         >
           {readOnly ? (
             <Link

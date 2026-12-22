@@ -223,6 +223,14 @@ describe("Header", () => {
     expect(onRenameTitle).not.toHaveBeenCalled();
   });
 
+  it("links the mobile TrackDraw icon to the homepage", () => {
+    render(<Header title="Club practice" />);
+    const home = screen.getByRole("link", { name: "Go to homepage" });
+    expect(home.getAttribute("href")).toBe("/");
+    expect(home.querySelector("svg")).toBeTruthy();
+    expect(home.classList.contains("lg:hidden")).toBe(true);
+  });
+
   it("opens the mobile project menu and renames from it", async () => {
     const user = userEvent.setup();
     const onRenameTitle = vi.fn();
