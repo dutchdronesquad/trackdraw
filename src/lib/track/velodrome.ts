@@ -1,15 +1,35 @@
 import * as THREE from "three";
 import { bankPoint, pillarOffset } from "./alkmaar";
+import { roofHeight, roofPanels, eave } from "./alkmaar-shell";
 import { structure } from "./hall-structure";
 
 export function paintInfield(ctx: CanvasRenderingContext2D, lines = false) {
   if (!lines) {
-    ctx.fillStyle = "#b4b8b2";
+    ctx.fillStyle = "#bfbcb5";
     ctx.beginPath();
     ctx.roundRect(-48.3, -25, 96.6, 50, 25);
     ctx.fill();
-    ctx.fillStyle = "#4c697c";
+    ctx.fillStyle = "#63737b";
     ctx.fillRect(-23, -21, 46, 42);
+    // Bake contact shadows for the trackside furniture into the floor.
+    function shade(x: number, z: number, w: number, d: number) {
+      ctx.save();
+      ctx.translate(x, z);
+      ctx.scale(w, d);
+      const gradient = ctx.createRadialGradient(0, 0, 0.2, 0, 0, 1);
+      gradient.addColorStop(0, "#17152578");
+      gradient.addColorStop(1, "#17152500");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
+    shade(-5, 21.92, 1.5, 0.75);
+    for (let i = 0; i < 4; i++) shade(-3.52 + i * 0.66, 21.93, 0.52, 0.52);
+    for (const side of [-1, 1]) {
+      for (const x of [-15, 15]) shade(x, 21.6 * side, 2.7, 0.58);
+      for (const z of [-5, 5]) shade(side * 26, z, 1.8, 3.8);
+      for (const z of [-10.5, 10.5]) shade(side * 27, z, 1.9, 1);
+    }
     for (const side of [-1, 1]) {
       const x = side * pillarOffset;
       const shadow = ctx.createRadialGradient(x, 0, 0.5, x, 0, 3);
@@ -36,12 +56,12 @@ export function paintInfield(ctx: CanvasRenderingContext2D, lines = false) {
     ctx.stroke();
     ctx.rotate(Math.PI);
   }
-  ctx.strokeStyle = "#e1b658";
+  ctx.strokeStyle = "#ffca46";
   for (const x of [-15, -5, 5, 15]) {
     ctx.strokeRect(x - 4.5, -9, 9, 18);
     ctx.strokeRect(x - 4.5, -3, 9, 6);
   }
-  ctx.strokeStyle = "#9fcebe";
+  ctx.strokeStyle = "#c7dd70";
   for (const x of [-14, 0, 14]) {
     ctx.strokeRect(x - 5.48, -11.89, 10.96, 23.78);
     ctx.strokeRect(x - 4.11, -6.4, 8.22, 12.8);
@@ -59,37 +79,45 @@ export function paintInfield(ctx: CanvasRenderingContext2D, lines = false) {
   ctx.stroke();
 }
 
-export function alkmaarWall(length: number, stands: boolean, full: boolean) {
+export function alkmaarWall(
+  length: number,
+  stands: boolean,
+  full: boolean,
+  clock: boolean
+) {
   const { box, build } = structure(stands ? "Grandstand" : "End gallery");
-  box(0x393336, 0, 5.5, -0.15, length, 11, 0.3);
-  for (let i = 0; i < length / 5; i++) {
-    const x = (i + 0.5) * 5 - length / 2;
-    box(0x655f59, x, 8, 0.1, 4.87, 1.9, 0.2);
-    box(0x363d43, x, 8, 0.23, 5, 0.1, 0.07);
-    box(0x151f26, x - 2.5, 5.5, 0.25, 0.24, 11, 0.45);
-    box(0x776e62, x, 4, 0.2, 4.8, 4, 0.3);
+  box(0x393336, 0, eave / 2, -0.15, length + 0.14, eave, 0.3);
+  const bays = Math.round(length / 5),
+    step = length / bays;
+  for (let i = 0; i < bays; i++) {
+    const x = (i + 0.5) * step - length / 2;
+    box(0x655f59, x, 7, 0.1, step - 0.12, 1.9, 0.2);
+    box(0x363d43, x, 7, 0.23, step, 0.1, 0.07);
+    box(0x151f26, x - step / 2, eave / 2, 0.25, 0.24, eave, 0.45);
+    box(0x776e62, x, 4, 0.2, step - 0.2, 4, 0.3);
   }
-  for (let row = 1; row <= 9; row++)
+  for (let row = 1; row < 8; row++)
     box(0x433e3e, 0, row, 0.36, length, 0.05, 0.06);
-  for (const side of [-1, 1]) {
-    const x = side * (stands ? 36 : 14);
-    box(0x34333a, x, 5, 0.45, 3, 7, 0.4);
-    box(0xfffdeb, x, 7, 0.7, 1.8, 2.6, 0.1);
-    box(0x58505a, x, 7, 0.82, 0.08, 2.7, 0.1);
-    box(0x883448, x, 5, 0.86, 3, 0.18, 0.4);
-  }
-  if (!stands) {
-    box(0x383538, 0, 7.56, 0.68, 5.9, 1.84, 0.46);
-    box(0x121419, 0, 7.56, 0.95, 5.55, 1.5, 0.1);
-    for (const x of [-1.6, -0.65, 0.65, 1.6]) {
-      for (const y of [7.03, 8.09]) box(0xffc362, x, y, 1.02, 0.52, 0.08, 0.04);
-      for (const dx of [-0.3, 0.3])
-        box(0xffc362, x + dx, 7.56, 1.02, 0.08, 1.03, 0.04);
+  if (!stands)
+    for (const side of [-1, 1]) {
+      const x = side * length * 0.33;
+      box(0x34333a, x, 4.8, 0.45, 3, 6.6, 0.4);
+      box(0xfffdeb, x, 6.85, 0.7, 1.8, 2.1, 0.1);
+      box(0x58505a, x, 6.85, 0.82, 0.08, 2.2, 0.1);
+      box(0x883448, x, 5, 0.86, 3, 0.18, 0.4);
     }
-    for (const y of [7.34, 7.78]) box(0xffc362, 0, y, 1.02, 0.12, 0.12, 0.04);
+  if (clock) {
+    box(0x383538, 0, 7.05, 0.68, 5.9, 1.84, 0.46);
+    box(0x121419, 0, 7.05, 0.95, 5.55, 1.5, 0.1);
+    for (const x of [-1.6, -0.65, 0.65, 1.6]) {
+      for (const y of [6.52, 7.58]) box(0xffc362, x, y, 1.02, 0.52, 0.08, 0.04);
+      for (const dx of [-0.3, 0.3])
+        box(0xffc362, x + dx, 7.05, 1.02, 0.08, 1.03, 0.04);
+    }
+    for (const y of [6.83, 7.27]) box(0xffc362, 0, y, 1.02, 0.12, 0.12, 0.04);
   }
   if (stands) {
-    box(0xfffef3, 0, 5.25, 0.62, 54, 0.96, 0.25);
+    box(0x3d393e, 0, 5.25, 0.62, 54, 0.96, 0.25);
     box(0x242128, 0, 6, 0.83, 54, 0.38, 1.6);
     for (let i = -25; i <= 25; i++)
       box(0x827268, i, 5.98, 1.66, 0.25, 0.25, 0.08);
@@ -146,7 +174,7 @@ function timber(full: boolean) {
     for (let x = -random() * 4; x < 25;) {
       const length = 2 + random() * 4;
       ctx.fillStyle =
-        "hsl(" + (34 + random() * 6) + " 48% " + (64 + random() * 15) + "%)";
+        "hsl(" + (34 + random() * 6) + " 40% " + (64 + random() * 15) + "%)";
       ctx.fillRect(x, y, length - 0.009, 0.075);
       ctx.fillStyle = "#65390820";
       for (let j = 0; j < 4; j++)
@@ -192,8 +220,8 @@ export function createVelodrome(
     uv: number[] = [],
     indices: number[] = [],
     colors: number[] = [];
-  const { box, build } = structure("Track rail");
-  const braces = structure("Pillar braces");
+  const { box, build } = structure("Track rail", true);
+  const braces = structure("Pillar braces", true);
   for (let i = 0; i <= count; i++) {
     const s = (250 * i) / count;
     const edge = bankPoint(s, 7.23);
@@ -208,7 +236,7 @@ export function createVelodrome(
       const light =
         h < -0.01
           ? 0.09
-          : (0.8 + 0.15 * Math.cos((s * Math.PI * 2) / 6.25)) *
+          : (0.93 + 0.07 * Math.cos((s * Math.PI * 2) / 6.25)) *
             (v === 0 ? 0.55 : 1.15);
       colors.push(light, light, light);
     }
@@ -288,7 +316,7 @@ export function createVelodrome(
     for (let j = 0; j < 10; j++) {
       const angle = (Math.PI * j) / 5;
       braces.box(
-        0xd5d4cb,
+        0xf3efe2,
         x + 7 * Math.sin(angle),
         6.87,
         7 * Math.cos(angle),
@@ -365,33 +393,73 @@ export function createVelodrome(
   meshCtx.fillRect(0, 0, 2, 32);
   const weave = new THREE.CanvasTexture(meshCanvas);
   weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
-  weave.repeat.set(175, 76);
+  // One continuous run around the octagonal infield. World-sized UVs
+  // keep mesh spacing constant on both the long and diagonal panels.
+  const corners = [
+    [24, -20.8],
+    [38, -10.5],
+    [38, 10.5],
+    [24, 20.8],
+    [-24, 20.8],
+    [-38, 10.5],
+    [-38, -10.5],
+    [-24, -20.8],
+  ];
+  const vertices: number[] = [],
+    texCoords: number[] = [],
+    faces: number[] = [];
+  let distance = 0;
+  corners.forEach(([x, z], i) => {
+    const [ex, ez] = corners[(i + 1) % corners.length];
+    const length = Math.hypot(ex - x, ez - z);
+    const n = full ? Math.ceil(length * 3) : 1;
+    const start = vertices.length / 3;
+    for (let j = 0; j <= n; j++) {
+      const t = j / n;
+      const fold = j === n ? 0 : 0.075 * Math.sin(j * 2.35);
+      const u = (distance + length * t) / 0.105;
+      const px = x + (ex - x) * t,
+        pz = z + (ez - z) * t;
+      vertices.push(px + fold, 0.025, pz + fold, px, 7.44, pz);
+      texCoords.push(u, 0, u, 70);
+      const k = start + j * 2;
+      if (j < n) faces.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    }
+    distance += length;
+    braces.beam(0x19191c, [x, 0.04, z], [ex, 0.04, ez], 0.05, 0.075);
+    braces.beam(0x242735, [x, 7.43, z], [ex, 7.43, ez], 0.09);
+  });
+  const panels = new THREE.BufferGeometry();
+  panels.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(vertices, 3)
+  );
+  panels.setAttribute("uv", new THREE.Float32BufferAttribute(texCoords, 2));
+  panels.setIndex(faces);
   const net = new THREE.Mesh(
-    new THREE.PlaneGeometry(21, 9.12),
+    panels,
     new THREE.MeshBasicMaterial({
       map: weave,
       transparent: true,
-      opacity: 0.74,
+      opacity: 0.6,
       depthWrite: false,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
     })
   );
+  net.name = "Infield netting";
+  roof.add(net);
   for (const side of [-1, 1]) {
-    const curtain = net.clone();
-    curtain.rotation.y = Math.PI / 2;
-    curtain.position.set(side * 38, 4.58, 0);
-    roof.add(curtain);
-    braces.box(0x282729, side * 38, 9.13, 0, 0.09, 0.11, 21);
-    braces.box(0x282729, side * 38, 0.055, 0, 0.05, 0.08, 21);
+    braces.box(0x343b49, side * 38, 7.72, 0, 0.32, 0.58, 21);
     for (const z of [-10.5, 10.5]) {
       for (let j = 0; j < 7; j++)
         braces.box(
           j % 2 ? 0x29272b : 0x151619,
           38 * side + j * 0.048,
-          4.56,
+          3.72,
           z,
           0.055,
-          9.1,
+          7.44,
           0.15 + j * 0.019
         );
       box(0x263344, side * 27, 0.15, z, 2.4, 0.15, 0.85);
@@ -399,6 +467,45 @@ export function createVelodrome(
       box(0xd0d5da, side * 27, 1.5, z, 2.22, 0.04, 0.17);
     }
   }
+  // Low benches just outside the long nets.
+  for (const side of [-1, 1]) {
+    for (const x of [-15, 15]) {
+      for (const row of [0, 1]) {
+        box(0x746352, x, 0.46, side * (21.48 + row * 0.21), 3.7, 0.075, 0.19);
+      }
+      for (const dx of [-1.5, 0, 1.5])
+        box(0x272d34, x + dx, 0.215, side * 21.58, 0.075, 0.43, 0.42);
+    }
+    // A mix of pale, blue and red fascia panels without additional ads.
+    for (let i = 0; i < 10; i++) {
+      const x = (i - 4.5) * 4.5;
+      box(
+        [0xe5e4d7, 0x53558a, 0xe6e1d6, 0xb5473c, 0xebe6d7][i % 5],
+        x,
+        1.825,
+        side * 31.84,
+        4.46,
+        0.51,
+        0.035
+      );
+    }
+  }
+  // Timing desk and four seats along the concrete strip on the home straight.
+  box(0xece7db, -5, 0.77, 21.92, 1.82, 0.065, 0.72);
+  for (const x of [-5.8, -4.2])
+    for (const z of [21.64, 22.2])
+      box(0x656361, x, 0.37, z, 0.045, 0.74, 0.045);
+  box(0x252327, -5, 1.01, 21.92, 0.52, 0.36, 0.065);
+  box(0x423e3e, -5, 0.83, 21.92, 0.32, 0.045, 0.29);
+  for (let i = 0; i < 4; i++) {
+    const x = -3.52 + i * 0.66;
+    box(0xe2ddd1, x, 0.46, 21.93, 0.48, 0.06, 0.47);
+    box(0xe9e5db, x, 0.7, 22.16, 0.47, 0.45, 0.05, 0.12);
+    for (const dx of [-0.19, 0.19])
+      for (const z of [21.75, 22.11])
+        box(0x797670, x + dx, 0.23, z, 0.028, 0.46, 0.028);
+  }
+  const deck = roofPanels(braces, full);
   const rail = build(),
     supports = braces.build();
   const sign = document.createElement("canvas");
@@ -417,16 +524,34 @@ export function createVelodrome(
     new THREE.PlaneGeometry(10, 0.76),
     new THREE.MeshBasicMaterial({ map: label })
   );
-  panel.position.set(0, 2, -31.84);
+  panel.position.set(0, 2, -31.8);
   const opposite = panel.clone();
   opposite.position.z *= -1;
   opposite.rotation.y = Math.PI;
   group.add(panel, opposite);
-  roof.add(supports);
+  roof.add(deck.mesh);
+  const glow = fixtureGlow();
+  roof.add(supports, glow);
   group.add(bank, rail, posts);
   return {
     bank,
+    roofAt: deck.heightAt,
+    fadeRoof(opacity: number) {
+      deck.mesh.material.opacity = opacity;
+      deck.mesh.material.transparent = opacity < 1;
+      deck.mesh.material.depthWrite = opacity === 1;
+      glow.material.uniforms.fade.value = opacity;
+      net.material.opacity = 0.6 * opacity;
+      supports.material.opacity = opacity;
+      supports.material.transparent = opacity < 1;
+      supports.material.depthWrite = opacity === 1;
+    },
     dispose() {
+      deck.mesh.geometry.dispose();
+      deck.mesh.material.dispose();
+      glow.dispose();
+      glow.geometry.dispose();
+      glow.material.dispose();
       net.geometry.dispose();
       net.material.dispose();
       weave.dispose();
@@ -445,64 +570,149 @@ export function createVelodrome(
   };
 }
 
-// Long glazed lantern over the court with painted steel girders and ribbed deck.
-export function alkmaarRoof(full: boolean) {
-  const { box, build } = structure("Trusses");
+function fixtures(
+  place: (x: number, y: number, z: number, strip: boolean) => void
+) {
   for (const side of [-1, 1]) {
-    box(0x585558, side * 45, 11, 0, 30, 0.16, 78);
-    box(0x686569, 0, 11, side * 26, 60, 0.16, 26);
-    box(0x632936, 0, 10, side * 13, 120, 0.72, 0.24);
-    box(0x381e29, 0, 9.64, side * 13, 120, 0.07, 0.53);
-    box(0x374150, 0, 8.52, side * 21, 120, 0.6, 0.36);
-    box(0x955563, 0, 9.8, side * 32, 120, 0.38, 0.2);
+    for (const z of [2.4, 7.1, 11.8])
+      for (let x = -18; x <= 18; x += 3)
+        place(x, roofHeight(z) - 0.56, side * z, true);
+    for (let x = -39; x <= 39; x += 3) place(x, 8.04, side * 23, false);
   }
+}
+
+// A single batch of camera-facing soft halos, depth tested against the beams.
+function fixtureGlow() {
+  const centers: THREE.Matrix4[] = [];
+  fixtures((x, y, z, strip) =>
+    centers.push(
+      new THREE.Matrix4()
+        .makeScale(strip ? 3.4 : 2.1, 1, 1)
+        .setPosition(x, y - 0.07, z)
+    )
+  );
+  const material = new THREE.ShaderMaterial({
+    uniforms: { fade: { value: 1 } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+    varying vec2 offset;
+    void main(){
+      vec4 center=modelViewMatrix*instanceMatrix[3];
+      offset=position.xy*2.;
+      center.xy+=position.xy*instanceMatrix[0].x;
+      center.z+=.14;
+      gl_Position=projectionMatrix*center;
+    }`,
+    fragmentShader: `
+    varying vec2 offset;
+    uniform float fade;
+    void main(){
+      float r=dot(offset,offset);
+      float halo=.23*exp(-5.*r)+.7*exp(-48.*r);
+      gl_FragColor=vec4(1.,.93,.8,halo*fade);
+    }`,
+  });
+  const glow = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(),
+    material,
+    centers.length
+  );
+  centers.forEach((m, i) => glow.setMatrixAt(i, m));
+  return glow;
+}
+
+// The ridge follows the straights. The roof pitches down to the red steel frame.
+export function alkmaarRoof() {
+  const { box, beam, build } = structure("Trusses", true);
+
+  const white = 0xc6c5bf,
+    red = 0x8d3436;
   for (const side of [-1, 1]) {
-    // Spotlights along the sloped girder at the edge of the infield.
-    for (let x = -42; x <= 42; x += 2) {
-      box(0x27232a, x, 9.44, side * 14, 0.3, 0.36, 0.28);
-      box(0xfffbe1, x, 9.23, side * 14, 0.28, 0.08, 0.28);
+    beam(red, [side * 24, 8.29, -18], [side * 24, 8.29, 18], 0.33, 0.68);
+    beam(0x56212b, [side * 24, 7.94, -18], [side * 24, 7.94, 18], 0.54, 0.06);
+    box(0x343b49, 0, 7.72, side * 20.8, 48, 0.58, 0.32);
+    box(0x171f2d, 0, 7.43, side * 20.8, 48, 0.055, 0.52);
+    box(0x45495a, 0, 7.98, side * 20.8, 48, 0.06, 0.52);
+    for (let i = 1; i <= 5; i++) {
+      const z = side * i * 2.6;
+      box(
+        0x626878,
+        0,
+        roofHeight(z) - 0.045,
+        z,
+        48 - 1.25 * Math.abs(z),
+        0.15,
+        0.1
+      );
     }
     for (const end of [-1, 1]) {
-      box(
-        0x672a36,
-        end * 37,
-        9.6,
-        side * 23,
-        0.35,
-        0.72,
-        33,
-        0,
-        side * end * 0.91
+      beam(
+        red,
+        [side * 24, 8.29, end * 18],
+        [side * 24, 7.72, end * 20.8],
+        0.31,
+        0.53
+      );
+      beam(red, [side * 24, 10.72, 0], [side * 24, 8.29, end * 12], 0.16, 0.19);
+      beam(
+        0x3c4656,
+        [side * 24, 7.72, end * 20.8],
+        [side * 38, 7.72, end * 10.5],
+        0.34,
+        0.58
       );
     }
-  }
-  if (full) {
-    for (let z = -39; z < 39; z += 0.38)
-      box(0x817e79, 0, 10.89, z, 120, 0.09, 0.08);
-  }
-  box(0xdddfe2, 0, 10.8, 0, 60, 0.12, 26);
-  for (let i = 0; i < 20; i++)
-    for (let j = 0; j < 10; j++)
-      box(
-        [0xfffefa, 0xf6faff, 0xe9f3fe][(i + j * 2) % 3],
-        i * 3 - 28.5,
-        10.7,
-        j * 2.6 - 11.7,
-        2.9,
-        0.12,
-        2.52
-      );
-  for (let x = -60; x <= 60; x += 6) {
-    box(0x7d7772, x, 10.44, 0, 0.2, 0.29, 78);
-    box(0x484148, x, 10.26, 0, 0.33, 0.06, 78);
-    if (x % 24 === 0) {
-      box(0x662d38, x, 9.66, 0, 0.22, 0.93, 78);
-      box(0x46202e, x, 9.2, 0, 0.55, 0.09, 78);
+    // Twin rails beside the suspended square lighting truss.
+    for (const offset of [-0.09, 0.09])
+      box(0x242732, 0, 8.57, side * 6.7 + offset, 48, 0.17, 0.08);
+    for (let x = -16; x <= 16; x += 2) {
+      beam(0x646473, [x, 10.82, 0], [x, 9.86, side * 13], 0.075, 0.13);
+      if (x % 8 === 0) {
+        beam(white, [x, 10.72, 0], [x, 9.75, side * 13], 0.23, 0.23);
+        box(0x272528, x, 8.7, side * 10, 0.3, 0.4, 0.32);
+        box(0x545365, x, 8.31, side * 20.8, 0.09, 0.73, 0.1);
+      }
     }
-    for (const z of [-32, -24, -16, -8, 8, 16, 24, 32]) {
-      box(0x27282b, x + 0.55, 9.92, z, 0.62, 0.34, 0.62);
-      box(0xfff7da, x + 0.55, 9.72, z, 0.57, 0.07, 0.57);
+    for (const z of [2.4, 7.1, 11.8]) {
+      const h = roofHeight(z) - 0.46;
+      box(0x656671, 0, h + 0.09, side * z, 39, 0.14, 0.19);
     }
+    box(0x666569, 0, 8.37, side * 23, 80, 0.11, 0.21);
   }
+  for (let x = -24; x < 24; x += 3) {
+    beam(white, [x, 9.03, 0], [x + 1.5, 10.72, 0], 0.1);
+    beam(white, [x + 1.5, 10.72, 0], [x + 3, 9.03, 0], 0.1);
+    box(0x757477, x, 9.84, 0, 0.07, 1.69, 0.07);
+  }
+  box(white, 0, 9.03, 0, 48, 0.2, 0.17);
+  for (let side = 0; side < 4; side++) {
+    const yaw = (side * Math.PI) / 2;
+    const point = (u: number, h: number): THREE.Vector3Tuple => [
+      6 * Math.sin(yaw) + u * Math.cos(yaw),
+      h,
+      6 * Math.cos(yaw) - u * Math.sin(yaw),
+    ];
+    for (const h of [7.6, 7.92])
+      beam(0xeeeeea, point(-6, h), point(6, h), 0.055);
+    for (let i = -6; i < 6; i += 0.5) {
+      beam(0xd0d0cc, point(i, 7.6), point(i + 0.25, 7.92), 0.032);
+      beam(0xd0d0cc, point(i + 0.25, 7.92), point(i + 0.5, 7.6), 0.032);
+    }
+    beam(0x373a40, point(6, 7.92), point(6, 10), 0.026);
+  }
+  fixtures((x, y, z, strip) => {
+    box(
+      strip ? 0x767578 : 0x383335,
+      x,
+      y + (strip ? 0.1 : 0.19),
+      z,
+      strip ? 1.67 : 0.34,
+      strip ? 0.14 : 0.3,
+      strip ? 0.48 : 0.32
+    );
+    box(0xfffbe9, x, y, z, strip ? 1.62 : 0.29, 0.08, strip ? 0.42 : 0.28);
+  });
   return build();
 }

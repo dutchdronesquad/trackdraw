@@ -5,6 +5,7 @@ import {
   createOutdoorPresentation,
   type OutdoorQuality,
 } from "./outdoor-presentation";
+import { alkmaarFloor } from "./alkmaar-shell";
 import { createSportsHall } from "./sports-hall";
 
 export type SceneryOptions = {
@@ -42,7 +43,12 @@ export function attachScenery(
     if (progress === 0) return;
     if (!grid) {
       gridStep = step;
-      grid = createOutdoorPlanningGrid(field.width, field.height, step);
+      grid = createOutdoorPlanningGrid(
+        field.width,
+        field.height,
+        step,
+        indoor?.bank ? alkmaarFloor() : undefined
+      );
       scene.add(grid);
       if (indoor?.bank) {
         // Reuse the same world-space grid on the bank, including its fade uniforms.

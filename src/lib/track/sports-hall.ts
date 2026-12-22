@@ -3,8 +3,7 @@ import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import type { FieldSpec } from "@/lib/types";
 import type { OutdoorQuality } from "./outdoor-presentation";
 
-type HallField = Pick<FieldSpec, "width" | "height" | "ceilingHeight">;
-
+import { alkmaarFloor, wallSegments, eave } from "./alkmaar-shell";
 import { structure } from "./hall-structure";
 import {
   createVelodrome,
@@ -12,6 +11,8 @@ import {
   alkmaarWall,
   alkmaarRoof,
 } from "./velodrome";
+
+type HallField = Pick<FieldSpec, "width" | "height" | "ceilingHeight">;
 
 function wall(
   length: number,
@@ -328,7 +329,7 @@ function paintCourtLines(
 }
 
 // Render a softened fixed-size reflection only while the camera is inside.
-function createFloorReflection(geometry: THREE.PlaneGeometry) {
+function createFloorReflection(geometry: THREE.BufferGeometry, matte: boolean) {
   const mirror = new Reflector(geometry, {
     textureWidth: 768,
     textureHeight: 432,
@@ -341,6 +342,7 @@ function createFloorReflection(geometry: THREE.PlaneGeometry) {
   shader.transparent = true;
   shader.depthWrite = false;
   shader.uniforms.strength = { value: 1 };
+  if (matte) shader.defines.MATTE_FLOOR = 1;
   shader.fragmentShader = `
     uniform sampler2D tDiffuse;
     uniform float strength;
@@ -349,7 +351,18 @@ function createFloorReflection(geometry: THREE.PlaneGeometry) {
       vec2 uv=vUv.xy/vUv.w;
       float grain=fract(sin(dot(floor(uv*vec2(3200.,1900.)),vec2(12.9898,78.233)))*43758.545);
       vec3 image=textureLod(tDiffuse,uv+(grain-.5)*vec2(.002,.007),.85+grain*.65).rgb;
-      gl_FragColor=vec4(image,strength*.135);
+      #ifdef MATTE_FLOOR
+        // Soft highlights and fine grain on the synthetic sports surface.
+        vec3 soft=textureLod(tDiffuse,uv+(grain-.5)*vec2(.01,.045),2.1).rgb;
+        float light=0.;
+        for(int i=0;i<5;i++){
+          vec2 offset=vec2(0.,(float(i)-2.+grain-.5)*.012);
+          light+=dot(textureLod(tDiffuse,uv+offset,1.8).rgb,vec3(.2126,.7152,.0722))*.2;
+        }
+        gl_FragColor=vec4(mix(soft,image,.18)+vec3(.24*grain),strength*(.1+.25*smoothstep(.32,.85,light)));
+      #else
+        gl_FragColor=vec4(image,strength*.135);
+      #endif
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`;
@@ -366,7 +379,7 @@ export function createSportsHall(
   const span = alkmaar ? 120 : Math.max(width, height);
   // Only the presentation uses this fallback. The lowest fixture starts at the configured ceiling.
   const h = alkmaar
-    ? 11 / 1.2
+    ? eave
     : (ceilingHeight ?? THREE.MathUtils.clamp(span * 0.18, 5, 12));
   const w = alkmaar ? 120 : width + 2 * sideSpace,
     d = alkmaar ? 78 : height + 2 * standSpace;
@@ -374,25 +387,33 @@ export function createSportsHall(
   const rows = Math.min(32, Math.max(2, Math.round(d / 6)));
   const group = new THREE.Group();
   group.position.set(width / 2, 0, height / 2);
-  const top = alkmaar ? alkmaarRoof(full) : roof(w, d, h, columns, rows, full);
+  const top = alkmaar ? alkmaarRoof() : roof(w, d, h, columns, rows, full);
   group.add(top);
   const track = alkmaar ? createVelodrome(group, top, full) : null;
-  const sides = [0, 1, 2, 3].map((i) => {
-    const mesh = alkmaar
-      ? alkmaarWall(i % 2 ? d : w, i % 2 === 0, full)
-      : wall(i % 2 ? d : w, h, i % 2 === 0, full);
-    mesh.rotation.y = (i * Math.PI) / 2;
-    mesh.translateZ(-(i % 2 ? w : d) / 2);
-    group.add(mesh);
-    return mesh;
-  });
+  const sides = alkmaar
+    ? wallSegments.map(({ length, stands, yaw, centerX, centerZ, clock }) => {
+        const mesh = alkmaarWall(length, stands, full, clock);
+        mesh.rotation.y = yaw;
+        mesh.position.set(centerX, 0, centerZ);
+        return mesh;
+      })
+    : [0, 1, 2, 3].map((i) => {
+        const mesh = wall(i % 2 ? d : w, h, i % 2 === 0, full);
+        mesh.rotation.y = (i * Math.PI) / 2;
+        mesh.translateZ(-(i % 2 ? w : d) / 2);
+        return mesh;
+      });
+  group.add(...sides);
   const canvas = document.createElement("canvas");
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = full ? 4 : 1;
   const scale = paintFloor(canvas, w, d, full, columns, rows, alkmaar);
   const material = new THREE.MeshLambertMaterial({ map });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material);
+  const floor = new THREE.Mesh(
+    alkmaar ? alkmaarFloor() : new THREE.PlaneGeometry(w, d),
+    material
+  );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.018;
   floor.receiveShadow = full;
@@ -423,7 +444,7 @@ export function createSportsHall(
   markings.name = "court-markings";
   markings.receiveShadow = full;
   floor.add(markings);
-  const mirror = full ? createFloorReflection(floor.geometry) : null;
+  const mirror = full ? createFloorReflection(floor.geometry, alkmaar) : null;
   if (mirror) floor.add(mirror);
   const key = new THREE.DirectionalLight(0xfff6e8, 1.65);
   const bound = Math.hypot(w, d) / 2 + h;
@@ -469,16 +490,27 @@ export function createSportsHall(
     updateCamera({ x, y, z }: THREE.Vector3) {
       const dx = x - width / 2,
         dz = z - height / 2;
-      const halfWidth = alkmaar ? w / 2 - 1 : width / 2 + 1;
-      const halfDepth = alkmaar ? d / 2 - 1 : height / 2 + 1;
-      fade(
-        top,
-        Math.min(h - y, halfWidth - Math.abs(dx), halfDepth - Math.abs(dz))
-      );
-      fade(sides[0], halfDepth + dz - 0.2);
-      fade(sides[1], halfWidth + dx);
-      fade(sides[2], halfDepth - dz - 0.2);
-      fade(sides[3], halfWidth - dx);
+      if (track) {
+        let clearance = track.roofAt(dx, dz) - y;
+        wallSegments.forEach((side, i) => {
+          const distance = side.clearance(dx, dz);
+          fade(sides[i], distance);
+          clearance = Math.min(clearance, distance);
+        });
+        fade(top, clearance);
+        track.fadeRoof(top.material.opacity);
+      } else {
+        const halfWidth = width / 2 + 1,
+          halfDepth = height / 2 + 1;
+        fade(
+          top,
+          Math.min(h - y, halfWidth - Math.abs(dx), halfDepth - Math.abs(dz))
+        );
+        fade(sides[0], halfDepth + dz - 0.2);
+        fade(sides[1], halfWidth + dx);
+        fade(sides[2], halfDepth - dz - 0.2);
+        fade(sides[3], halfWidth - dx);
+      }
       if (mirror) {
         mirror.visible = top.visible;
         (mirror.material as THREE.ShaderMaterial).uniforms.strength.value =

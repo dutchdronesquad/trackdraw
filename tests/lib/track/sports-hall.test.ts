@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { wallSegments } from "@/lib/track/alkmaar-shell";
 import { bankPoint, alkmaarStarter, alkmaarField } from "@/lib/track/alkmaar";
 import { createDefaultDesign, normalizeDesign } from "@/lib/track/design";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
@@ -238,6 +239,50 @@ describe("Sports hall", () => {
       expect(p.y).toBeCloseTo(edge.y + d.field.height / 2);
     });
     expect(lap.points[10].z).toBeGreaterThan(lap.points[0].z! + 1.5);
+  });
+  it.each(["full", "low"] as const)(
+    "cuts the netting away with the roof and clears the cycling line in %s",
+    (quality) => {
+      mockFloor();
+      const hall = createSportsHall(alkmaarField, quality, "alkmaar");
+      const mesh = hall.group.getObjectByName("Infield netting") as THREE.Mesh<
+        THREE.BufferGeometry,
+        THREE.MeshBasicMaterial
+      >;
+      const points = mesh.geometry.getAttribute("position");
+      for (let i = 0; i < points.count; i++) {
+        const dx = Math.max(0, Math.abs(points.getX(i)) - 23);
+        expect(Math.hypot(dx, points.getZ(i))).toBeLessThan(24);
+      }
+      hall.updateCamera(new THREE.Vector3(56, 2, 33));
+      expect(mesh.material.opacity).toBeGreaterThan(0);
+      hall.updateCamera(new THREE.Vector3(56, 27, 33));
+      expect(mesh.material.opacity).toBe(0);
+      const release = vi.spyOn(mesh.material.map!, "dispose");
+      hall.dispose();
+      expect(release).toHaveBeenCalledOnce();
+    }
+  );
+  it("keeps all ten walls outside the bank and cuts away at the local roof height", () => {
+    mockFloor();
+    const hall = createSportsHall(alkmaarField, "low", "alkmaar");
+    const roof = hall.group.getObjectByName("Trusses")!;
+    expect(wallSegments).toHaveLength(10);
+    for (let i = 0; i < 500; i++) {
+      const p = bankPoint(i / 2, 7.23);
+      expect(
+        Math.min(...wallSegments.map((w) => w.clearance(p.x, p.y)))
+      ).toBeGreaterThan(0);
+    }
+    hall.updateCamera(new THREE.Vector3(56, 9.5, 33));
+    expect(roof.visible).toBe(true);
+    hall.updateCamera(new THREE.Vector3(56, 9.5, 61));
+    expect(roof.visible).toBe(false);
+    hall.updateCamera(new THREE.Vector3(108, 3, 56));
+    expect(roof.visible).toBe(false);
+    hall.updateCamera(new THREE.Vector3(108, 3, 33));
+    expect(roof.visible).toBe(true);
+    hall.dispose();
   });
   it("drapes the planning grid over the bank and releases it on toggle", () => {
     mockFloor();

@@ -4,7 +4,8 @@ import * as THREE from "three";
 export function createOutdoorPlanningGrid(
   width: number,
   height: number,
-  gridStep: number
+  gridStep: number,
+  geometry: THREE.BufferGeometry = new THREE.PlaneGeometry(width, height)
 ) {
   // Match the existing export guard against pathological sub-millimetre grids.
   const step = Math.max(
@@ -12,7 +13,7 @@ export function createOutdoorPlanningGrid(
     Math.max(width, height) / 4096
   );
   const grid = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
+    geometry,
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
