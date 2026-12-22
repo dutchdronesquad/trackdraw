@@ -46,6 +46,7 @@ Exported design screens that issues and agents can reference. Each topic gets it
 
 - `race-line/` — Race Line authoring redesign (epic #1241)
 - `studio/` — Studio top bar, Inspector rail and Track Check (#1272)
+- `environment-picker/` — environment picker on the canvas bar, replacing the View menu (#1289)
 
 ### `deployment/`
 
