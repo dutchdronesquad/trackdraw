@@ -1,5 +1,8 @@
 import { Group, Rect, Text } from "react-konva";
-import { getStartFinish2DShape } from "@/lib/track/shape2d";
+import {
+  getStartFinish2DShape,
+  START_PAD_TEXT_COLOR,
+} from "@/lib/track/shape2d";
 import { getShapeTimingMarker, getTimingMarkerColor } from "@/lib/track/timing";
 import { m2px } from "@/lib/track/units";
 import type { StartFinishShape } from "@/lib/types";
@@ -37,27 +40,17 @@ export function renderStartFinish(
               offsetX={padWidth / 2}
               offsetY={padDepth / 2}
               fill={color}
-              opacity={0.25}
-              cornerRadius={2}
-            />
-            <Rect
-              width={padWidth}
-              height={padDepth}
-              offsetX={padWidth / 2}
-              offsetY={padDepth / 2}
-              stroke={color}
-              strokeWidth={marker ? 2.4 : 1.5}
-              cornerRadius={2}
+              cornerRadius={padWidth * 0.18}
             />
             <Text
               text={String(index + 1)}
               fontSize={Math.max(7, padWidth * 0.45)}
-              fill={color}
+              fontStyle="bold"
+              fill={START_PAD_TEXT_COLOR}
               align="center"
               width={padWidth}
               offsetX={padWidth / 2}
               offsetY={Math.max(7, padWidth * 0.45) / 2}
-              opacity={0.7}
               listening={false}
             />
           </Group>

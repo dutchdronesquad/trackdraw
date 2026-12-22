@@ -1,4 +1,7 @@
-import { getStartFinish2DShape } from "@/lib/track/shape2d";
+import {
+  getStartFinish2DShape,
+  START_PAD_TEXT_COLOR,
+} from "@/lib/track/shape2d";
 import { getShapeTimingMarker, getTimingMarkerColor } from "@/lib/track/timing";
 import type { StartFinishShape } from "@/lib/types";
 import { m } from "./utils";
@@ -14,9 +17,8 @@ export function startfinishToSvg(s: StartFinishShape, ppm: number): string {
     .map(({ index, x }) => {
       const fontSize = Math.max(7, padWidth * 0.45);
       return `<g transform="translate(${x},0)">
-        <rect x="${-padWidth / 2}" y="${-padDepth / 2}" width="${padWidth}" height="${padDepth}" fill="${color}" fill-opacity="0.25" rx="2"/>
-        <rect x="${-padWidth / 2}" y="${-padDepth / 2}" width="${padWidth}" height="${padDepth}" fill="none" stroke="${color}" stroke-width="${marker ? 2.4 : 1.5}" rx="2"/>
-        <text x="0" y="${fontSize * 0.35}" font-size="${fontSize}" fill="${color}" fill-opacity="0.7" text-anchor="middle">${index + 1}</text>
+        <rect x="${-padWidth / 2}" y="${-padDepth / 2}" width="${padWidth}" height="${padDepth}" fill="${color}" rx="${padWidth * 0.18}"/>
+        <text x="0" y="${fontSize * 0.35}" font-size="${fontSize}" font-family="sans-serif" font-weight="bold" fill="${START_PAD_TEXT_COLOR}" text-anchor="middle">${index + 1}</text>
       </g>`;
     })
     .join("");

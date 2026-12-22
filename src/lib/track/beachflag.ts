@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createFlagArtwork } from "./obstacle-models";
 
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -215,8 +216,10 @@ export function createBeachflag({
     color: catalog ? "#25282b" : "#535a60",
     roughness: 0.68,
   });
+  const artwork = catalog ? null : createFlagArtwork(color);
   const frontMaterial = new THREE.MeshStandardMaterial({
-    color,
+    color: artwork ? "#ffffff" : color,
+    map: artwork,
     roughness: 0.86,
     side: THREE.DoubleSide,
   });
@@ -324,6 +327,7 @@ export function createBeachflag({
       }
     },
     dispose() {
+      artwork?.dispose();
       for (const mesh of meshes) {
         mesh?.geometry.dispose();
       }

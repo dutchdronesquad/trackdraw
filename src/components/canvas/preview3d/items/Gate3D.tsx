@@ -26,6 +26,8 @@ import type {
 import { getTrackElementCatalogIdentity } from "@/lib/track/elements/catalog";
 import type { GateShape } from "@/lib/types";
 import { cloneTextureForPanel } from "./texture-cache";
+import { ObstacleModel3D } from "./ObstacleModel3D";
+import { createUprightFrameModel } from "@/lib/track/obstacle-models";
 
 function PanelFrameGateTexturePlanes({
   catalogId,
@@ -425,36 +427,40 @@ export function Gate3D({
     );
   }
 
-  const thick = shape.thick ?? 0.2;
-  const h = shape.height ?? 2;
-  const w = shape.width ?? 3;
+  return (
+    <SleeveGate3D
+      shape={shape}
+      selected={selected}
+      outerRef={outerRef}
+      color={color}
+      rot={rot}
+    />
+  );
+}
 
+/** TrackDraw's own gate: a fabric arch around the stated opening. */
+function SleeveGate3D({
+  color,
+  outerRef,
+  rot,
+  selected,
+  shape,
+}: {
+  color: string;
+  outerRef?: Ref<THREE.Group>;
+  rot: [number, number, number];
+  selected: boolean;
+  shape: GateShape;
+}) {
+  const { width = 3, height = 2, thick = 0.2 } = shape;
+  const model = useMemo(
+    () =>
+      createUprightFrameModel({ width, openingHeight: height, thick, color }),
+    [width, height, thick, color]
+  );
   return (
     <group ref={outerRef} position={[shape.x, 0, shape.y]} rotation={rot}>
-      <mesh position={[-(w / 2), h / 2, 0]} castShadow>
-        <boxGeometry args={[thick, h, thick]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={selected ? "#60a5fa" : color}
-          emissiveIntensity={selected ? 0.55 : 0.08}
-        />
-      </mesh>
-      <mesh position={[w / 2, h / 2, 0]} castShadow>
-        <boxGeometry args={[thick, h, thick]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={selected ? "#60a5fa" : color}
-          emissiveIntensity={selected ? 0.55 : 0.08}
-        />
-      </mesh>
-      <mesh position={[0, h, 0]} castShadow>
-        <boxGeometry args={[w + thick, thick, thick]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={selected ? "#60a5fa" : color}
-          emissiveIntensity={selected ? 0.55 : 0.08}
-        />
-      </mesh>
+      <ObstacleModel3D model={model} selected={selected} />
     </group>
   );
 }

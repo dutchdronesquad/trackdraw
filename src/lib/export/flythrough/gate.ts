@@ -27,6 +27,7 @@ import {
   loadPanelTextures,
   makeMat,
 } from "./shared";
+import { createUprightFrameModel } from "@/lib/track/obstacle-models";
 
 async function createOfficialGateGroup(
   shape: GateShape,
@@ -275,30 +276,13 @@ export async function addGateSceneShapes(
   }
 
   const color = shape.color ?? "#3b82f6";
-  const thick = shape.thick ?? 0.2;
-  const h = shape.height ?? 2;
-  const w = shape.width ?? 3;
-  const yaw = getGateLadderYawRadians(shape.rotation);
-  const mat = makeMat(color);
-
-  const group = new THREE.Group();
+  const { group } = createUprightFrameModel({
+    width: shape.width ?? 3,
+    openingHeight: shape.height ?? 2,
+    thick: shape.thick,
+    color,
+  });
   group.position.set(shape.x, 0, shape.y);
-  group.rotation.y = yaw;
-
-  const lp = new THREE.Mesh(new THREE.BoxGeometry(thick, h, thick), mat);
-  lp.position.set(-(w / 2), h / 2, 0);
-  group.add(lp);
-
-  const rp = new THREE.Mesh(new THREE.BoxGeometry(thick, h, thick), mat);
-  rp.position.set(w / 2, h / 2, 0);
-  group.add(rp);
-
-  const top = new THREE.Mesh(
-    new THREE.BoxGeometry(w + thick, thick, thick),
-    mat
-  );
-  top.position.set(0, h, 0);
-  group.add(top);
-
+  group.rotation.y = getGateLadderYawRadians(shape.rotation);
   scene.add(group);
 }

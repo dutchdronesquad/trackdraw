@@ -31,6 +31,8 @@ import type {
 import { getTrackElementCatalogIdentity } from "@/lib/track/elements/catalog";
 import type { DiveGateShape } from "@/lib/types";
 import { assignGroupRef, cloneTextureForPanel } from "./texture-cache";
+import { ObstacleModel3D } from "./ObstacleModel3D";
+import { createDiveGateModel } from "@/lib/track/obstacle-models";
 
 function PipeBetween({
   color,
@@ -766,62 +768,6 @@ export function DiveGate3D({
   const isArch = visual?.variant === "arch";
   const isLaunch = visual?.variant === "launch";
 
-  const color = shape.color ?? "#f97316";
-  const sz = shape.width ?? 2.8;
-  const thick = shape.thick ?? 0.2;
-  const tilt = shape.tilt ?? 0;
-  const tiltRad = (tilt * Math.PI) / 180;
-  const yawRad = (-shape.rotation * Math.PI) / 180;
-  const centerY = shape.elevation ?? 3.0;
-
-  const bottomY = centerY - (sz / 2) * Math.sin(tiltRad);
-  const topY = centerY + (sz / 2) * Math.sin(tiltRad);
-  const bottomZ = (sz / 2) * Math.cos(tiltRad);
-  const topZ = -(sz / 2) * Math.cos(tiltRad);
-  const postW = thick;
-
-  const frameGroupRef = useRef<THREE.Group>(null);
-  const postMeshesRef = useRef<Array<THREE.Mesh | null>>([]);
-
-  useFrame(() => {
-    if (isArch || isLaunch) return;
-    const liveTilt = tiltDragRef?.current ?? null;
-    const liveElev = elevationOverrideRef?.current ?? null;
-    if (liveTilt === null && liveElev === null) return;
-
-    const activeCenterY = liveElev ?? centerY;
-    const activeTiltRad =
-      liveTilt !== null ? (liveTilt * Math.PI) / 180 : tiltRad;
-
-    if (frameGroupRef.current) {
-      frameGroupRef.current.position.y = activeCenterY;
-      frameGroupRef.current.rotation.x = -Math.PI / 2 + activeTiltRad;
-    }
-
-    const bY = activeCenterY - (sz / 2) * Math.sin(activeTiltRad);
-    const tY = activeCenterY + (sz / 2) * Math.sin(activeTiltRad);
-    const bZ = (sz / 2) * Math.cos(activeTiltRad);
-    const tZ = -(sz / 2) * Math.cos(activeTiltRad);
-    const corners = [
-      { x: -sz / 2, py: bY, pz: bZ },
-      { x: sz / 2, py: bY, pz: bZ },
-      { x: -sz / 2, py: tY, pz: tZ },
-      { x: sz / 2, py: tY, pz: tZ },
-    ];
-    for (let i = 0; i < 4; i += 1) {
-      const mesh = postMeshesRef.current[i];
-      if (!mesh) continue;
-      const { x, py, pz } = corners[i];
-      if (py > 0.05) {
-        mesh.visible = true;
-        mesh.position.set(x, py / 2, pz);
-        mesh.scale.y = py;
-      } else {
-        mesh.visible = false;
-      }
-    }
-  });
-
   if (isArch) {
     return (
       <ArchDiveGate3D
@@ -847,83 +793,58 @@ export function DiveGate3D({
   }
 
   return (
+    <SleeveDiveGate3D
+      shape={shape}
+      selected={selected}
+      outerRef={outerRef}
+      tiltDragRef={tiltDragRef}
+      elevationOverrideRef={elevationOverrideRef}
+    />
+  );
+}
+
+/** TrackDraw's own dive gate: a fabric square on four slim legs. */
+function SleeveDiveGate3D({
+  selected,
+  shape,
+  outerRef,
+  tiltDragRef,
+  elevationOverrideRef,
+}: {
+  selected: boolean;
+  shape: DiveGateShape;
+  outerRef?: Ref<THREE.Group>;
+  tiltDragRef?: RefObject<number | null>;
+  elevationOverrideRef?: RefObject<number | null>;
+}) {
+  const {
+    width: size = 2.8,
+    thick = 0.2,
+    tilt = 0,
+    elevation = 3,
+    color = "#f97316",
+  } = shape;
+  const model = useMemo(
+    () => createDiveGateModel({ size, thick, tilt, elevation, color }),
+    [size, thick, tilt, elevation, color]
+  );
+  useFrame(() => {
+    const liveTilt = tiltDragRef?.current ?? null;
+    const liveElevation = elevationOverrideRef?.current ?? null;
+    if (liveTilt === null && liveElevation === null) return;
+    model.setPose({
+      elevation: liveElevation ?? elevation,
+      tilt: liveTilt ?? tilt,
+    });
+  });
+
+  return (
     <group
       ref={outerRef}
       position={[shape.x, 0, shape.y]}
-      rotation={[0, yawRad, 0]}
+      rotation={[0, (-shape.rotation * Math.PI) / 180, 0]}
     >
-      <group
-        ref={frameGroupRef}
-        position={[0, centerY, 0]}
-        rotation={[-Math.PI / 2 + tiltRad, 0, 0]}
-      >
-        <mesh position={[0, sz / 2, 0]} castShadow>
-          <boxGeometry args={[sz, thick, thick]} />
-          <meshStandardMaterial
-            color={color}
-            emissive={selected ? "#60a5fa" : color}
-            emissiveIntensity={selected ? 0.55 : 0.08}
-          />
-        </mesh>
-        <mesh position={[0, -sz / 2, 0]} castShadow>
-          <boxGeometry args={[sz, thick, thick]} />
-          <meshStandardMaterial
-            color={color}
-            emissive={selected ? "#60a5fa" : color}
-            emissiveIntensity={selected ? 0.55 : 0.08}
-          />
-        </mesh>
-        <mesh position={[-sz / 2, 0, 0]} castShadow>
-          <boxGeometry args={[thick, sz, thick]} />
-          <meshStandardMaterial
-            color={color}
-            emissive={selected ? "#60a5fa" : color}
-            emissiveIntensity={selected ? 0.55 : 0.08}
-          />
-        </mesh>
-        <mesh position={[sz / 2, 0, 0]} castShadow>
-          <boxGeometry args={[thick, sz, thick]} />
-          <meshStandardMaterial
-            color={color}
-            emissive={selected ? "#60a5fa" : color}
-            emissiveIntensity={selected ? 0.55 : 0.08}
-          />
-        </mesh>
-        <mesh>
-          <planeGeometry args={[sz - thick * 2, sz - thick * 2]} />
-          <meshBasicMaterial
-            color={selected ? "#93c5fd" : color}
-            transparent
-            opacity={selected ? 0.15 : 0.07}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      </group>
-      {[
-        { x: -sz / 2, py: bottomY, pz: bottomZ },
-        { x: sz / 2, py: bottomY, pz: bottomZ },
-        { x: -sz / 2, py: topY, pz: topZ },
-        { x: sz / 2, py: topY, pz: topZ },
-      ].map(({ x, py, pz }, i) =>
-        py > 0.05 ? (
-          <mesh
-            key={i}
-            ref={(node) => {
-              postMeshesRef.current[i] = node;
-            }}
-            position={[x, py / 2, pz]}
-            scale={[1, py, 1]}
-            castShadow
-          >
-            <boxGeometry args={[postW, 1, postW]} />
-            <meshStandardMaterial
-              color={color}
-              emissive={selected ? "#60a5fa" : color}
-              emissiveIntensity={selected ? 0.55 : 0.08}
-            />
-          </mesh>
-        ) : null
-      )}
+      <ObstacleModel3D model={model} selected={selected} />
     </group>
   );
 }

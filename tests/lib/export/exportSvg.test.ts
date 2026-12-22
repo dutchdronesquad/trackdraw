@@ -309,7 +309,7 @@ describe("exportSvg", () => {
       includeObstacleNumbers: false,
     });
 
-    expect(svg).toContain(`stroke="#f59e0b" stroke-width="3"`);
+    expect(svg).toContain(`fill="#f59e0b"`);
     expect(svg).not.toContain(`>SF</text>`);
   });
 

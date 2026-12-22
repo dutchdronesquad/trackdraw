@@ -1,14 +1,6 @@
 import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  type Ref,
-  type RefObject,
-} from "react";
+import { Suspense, useEffect, useMemo, type Ref, type RefObject } from "react";
 import * as THREE from "three";
 import {
   getEffectiveFlips,
@@ -30,7 +22,11 @@ import {
   type TowerVisualSpec,
 } from "@/lib/track/elements/catalog";
 import type { GateShape, TowerShape } from "@/lib/types";
-import { assignGroupRef } from "./texture-cache";
+import { ObstacleModel3D } from "./ObstacleModel3D";
+import {
+  createUprightFrameModel,
+  getFramePanelWidth,
+} from "@/lib/track/obstacle-models";
 
 function cloneTextureForPanel(
   texture: THREE.Texture,
@@ -325,7 +321,13 @@ export function getTowerTopY(shape: TowerShape): number {
     towerVisual?.variant === "panel-frame" && levelCount === 1
       ? towerVisual.panels.top.heightMeters
       : 0;
-  return (shape.elevation ?? 0) + bottomPanelHeight + levelCount * levelPitch;
+  const topPanelHeight = towerVisual ? 0 : getFramePanelWidth(shape.thick);
+  return (
+    (shape.elevation ?? 0) +
+    bottomPanelHeight +
+    levelCount * levelPitch +
+    topPanelHeight
+  );
 }
 
 function PanelFrameTower3D({
@@ -565,56 +567,6 @@ export function Tower3D({
   elevationOverrideRef?: RefObject<number | null>;
 }) {
   const visual = getTowerVisualSpecFor3D(shape);
-  const color = shape.color ?? "#38bdf8";
-  const w = shape.width ?? 2;
-  const h = shape.height ?? 2;
-  const thick = shape.thick ?? 0.2;
-  const levelCount = getTowerLevelCount(shape);
-  const elevation = Math.max(shape.elevation ?? 0, 0);
-  const totalH = elevation + levelCount * h;
-  const leftPostRef = useRef<THREE.Mesh>(null);
-  const rightPostRef = useRef<THREE.Mesh>(null);
-  const levelBarRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const rot: [number, number, number] = [
-    0,
-    (-(shape.rotation + 180) * Math.PI) / 180,
-    0,
-  ];
-  const matProps = {
-    color,
-    emissive: selected ? "#60a5fa" : color,
-    emissiveIntensity: selected ? 0.55 : 0.08,
-  };
-  const setGroupRefs = useCallback(
-    (node: THREE.Group | null) => {
-      assignGroupRef(outerRef, node);
-    },
-    [outerRef]
-  );
-
-  useFrame(() => {
-    const liveElevation = elevationOverrideRef?.current;
-    if (liveElevation == null) return;
-
-    const nextElevation = Math.max(liveElevation, 0);
-    const nextTotalH = nextElevation + levelCount * h;
-    const postScaleY = totalH > 0 ? nextTotalH / totalH : 1;
-
-    for (const postRef of [leftPostRef, rightPostRef]) {
-      const post = postRef.current;
-      if (!post) continue;
-      post.position.y = nextTotalH / 2;
-      post.scale.y = postScaleY;
-    }
-
-    for (let index = 0; index <= levelCount; index += 1) {
-      const bar = levelBarRefs.current[index];
-      if (bar) {
-        bar.position.y = nextElevation + index * h;
-      }
-    }
-  });
-
   if (visual?.variant === "panel-frame") {
     return (
       <PanelFrameTower3D
@@ -627,31 +579,54 @@ export function Tower3D({
   }
 
   return (
-    <group ref={setGroupRefs} position={[shape.x, 0, shape.y]} rotation={rot}>
-      <mesh ref={leftPostRef} position={[-w / 2, totalH / 2, 0]} castShadow>
-        <boxGeometry args={[thick, totalH, thick]} />
-        <meshStandardMaterial {...matProps} />
-      </mesh>
-      <mesh ref={rightPostRef} position={[w / 2, totalH / 2, 0]} castShadow>
-        <boxGeometry args={[thick, totalH, thick]} />
-        <meshStandardMaterial {...matProps} />
-      </mesh>
-      {Array.from({ length: levelCount + 1 }, (_, index) => {
-        const y = elevation + index * h;
-        return (
-          <mesh
-            key={index}
-            ref={(node) => {
-              levelBarRefs.current[index] = node;
-            }}
-            position={[0, y, 0]}
-            castShadow
-          >
-            <boxGeometry args={[w + thick, thick, thick]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-        );
-      })}
+    <SleeveTower3D
+      shape={shape}
+      selected={selected}
+      outerRef={outerRef}
+      elevationOverrideRef={elevationOverrideRef}
+    />
+  );
+}
+
+/** TrackDraw's own tower: raised openings on slim legs. */
+function SleeveTower3D({
+  selected,
+  shape,
+  outerRef,
+  elevationOverrideRef,
+}: {
+  selected: boolean;
+  shape: TowerShape;
+  outerRef?: Ref<THREE.Group>;
+  elevationOverrideRef?: RefObject<number | null>;
+}) {
+  const { width = 2, height = 2, thick = 0.2, color = "#38bdf8" } = shape;
+  const levels = getTowerLevelCount(shape);
+  const elevation = Math.max(shape.elevation ?? 0, 0);
+  const model = useMemo(
+    () =>
+      createUprightFrameModel({
+        width,
+        openingHeight: height,
+        levels,
+        elevation,
+        thick,
+        color,
+      }),
+    [width, height, levels, elevation, thick, color]
+  );
+  useFrame(() => {
+    const liveElevation = elevationOverrideRef?.current;
+    if (liveElevation != null) model.setElevation(liveElevation);
+  });
+
+  return (
+    <group
+      ref={outerRef}
+      position={[shape.x, 0, shape.y]}
+      rotation={[0, (-(shape.rotation + 180) * Math.PI) / 180, 0]}
+    >
+      <ObstacleModel3D model={model} selected={selected} />
     </group>
   );
 }

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { BarrierShape } from "@/lib/types";
+import { createBannerModel } from "@/lib/track/obstacle-models";
 
 export function addBarrierSceneShapes(
   shape: BarrierShape,
@@ -31,16 +32,13 @@ export function addBarrierSceneShapes(
       group.add(post);
     });
   } else if (shape.variant === "banner") {
-    const panelGeo = new THREE.BoxGeometry(w, h, 0.04);
-    const panelMat = new THREE.MeshStandardMaterial({
-      color,
-      roughness: 0.6,
-      transparent: true,
-      opacity: 0.82,
-    });
-    const panel = new THREE.Mesh(panelGeo, panelMat);
-    panel.position.set(0, h / 2, 0);
-    group.add(panel);
+    group.add(
+      createBannerModel({
+        width: w,
+        height: h,
+        color: shape.color ?? getBarrierDefaultColor(shape.variant),
+      }).group
+    );
   } else if (shape.variant === "fence") {
     const railGeo = new THREE.BoxGeometry(w, 0.04, 0.04);
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });

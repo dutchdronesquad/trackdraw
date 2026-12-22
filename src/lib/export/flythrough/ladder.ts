@@ -13,8 +13,8 @@ import {
   cloneTextureForPanel,
   getGateLadderYawRadians,
   loadPanelTextures,
-  makeMat,
 } from "./shared";
+import { createUprightFrameModel } from "@/lib/track/obstacle-models";
 
 async function createPanelFrameLadderGroup(
   shape: LadderShape,
@@ -184,60 +184,16 @@ export async function addLadderSceneShapes(
     return;
   }
 
-  const color = shape.color ?? "#3b82f6";
-  const w = shape.width ?? 1.5;
-  const totalH = shape.height ?? 6;
-  const rungs = Math.max(1, shape.rungs ?? 3);
-  const baseY = Math.max(shape.elevation ?? 0, 0);
-  const thick = shape.thick ?? 0.2;
-  const gateH = totalH / rungs;
-  const yaw = getGateLadderYawRadians(shape.rotation);
-  const mat = makeMat(color);
-  const fillMat = new THREE.MeshBasicMaterial({
-    color,
-    transparent: true,
-    opacity: 0.06,
-    side: THREE.DoubleSide,
+  const levels = Math.max(1, shape.rungs ?? 3);
+  const { group } = createUprightFrameModel({
+    width: shape.width ?? 1.5,
+    openingHeight: (shape.height ?? 6) / levels,
+    levels,
+    elevation: shape.elevation,
+    thick: shape.thick,
+    color: shape.color ?? "#3b82f6",
   });
-
-  const group = new THREE.Group();
-  group.position.set(shape.x, baseY, shape.y);
-  group.rotation.y = yaw;
-
-  for (let i = 0; i < rungs; i++) {
-    const rungGroup = new THREE.Group();
-    rungGroup.position.y = i * gateH;
-
-    const lp = new THREE.Mesh(new THREE.BoxGeometry(thick, gateH, thick), mat);
-    lp.position.set(-(w / 2), gateH / 2, 0);
-    rungGroup.add(lp);
-
-    const rp = new THREE.Mesh(new THREE.BoxGeometry(thick, gateH, thick), mat);
-    rp.position.set(w / 2, gateH / 2, 0);
-    rungGroup.add(rp);
-
-    const topBar = new THREE.Mesh(
-      new THREE.BoxGeometry(w + thick, thick, thick),
-      mat
-    );
-    topBar.position.set(0, gateH, 0);
-    rungGroup.add(topBar);
-
-    if (i === 0 && baseY > 0) {
-      const lowerBar = new THREE.Mesh(
-        new THREE.BoxGeometry(w + thick, thick, thick),
-        mat
-      );
-      lowerBar.position.set(0, 0, 0);
-      rungGroup.add(lowerBar);
-    }
-
-    const fill = new THREE.Mesh(new THREE.PlaneGeometry(w, gateH), fillMat);
-    fill.position.set(0, gateH / 2, 0);
-    rungGroup.add(fill);
-
-    group.add(rungGroup);
-  }
-
+  group.position.set(shape.x, 0, shape.y);
+  group.rotation.y = getGateLadderYawRadians(shape.rotation);
   scene.add(group);
 }
