@@ -1,4 +1,3 @@
-import { sizeTagMetrics } from "../renderers/shape2d/size-tag-metrics";
 import { getFlag2DShape, getLadder2DShape } from "@/lib/track/shape2d";
 import type { Shape } from "@/lib/types";
 import { getShapeLocalBounds } from "../renderers/shape-bounds";
@@ -34,21 +33,6 @@ export function selectionRadius(shape: Shape, ppm: number) {
   return Math.hypot(
     Math.max(Math.abs(b.x), Math.abs(b.x + b.width)) + pad,
     halfHeight + pad
-  );
-}
-
-// Reserve the furthest possible label corner across the full rotation.
-// The tag stays level as the selected frame or tunnel turns below it.
-export function taggedRadius(
-  footprintPx: number,
-  ppm: number,
-  scale: number,
-  text: string
-) {
-  const { width, height, offset } = sizeTagMetrics(ppm, scale, text);
-  return Math.hypot(
-    (width * scale) / 2,
-    footprintPx + (height + offset) * scale
   );
 }
 

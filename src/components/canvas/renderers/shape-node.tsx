@@ -29,6 +29,7 @@ export interface TrackShapeNodeProps {
   dragSnapRef: React.RefObject<boolean>;
   effectiveVertexSel: { shapeId: string; idx: number } | null;
   hoveredWaypoint: { shapeId: string; idx: number } | null;
+  tagClearance?: number;
   viewportScale: number;
   selectedSegmentIndex: number | null;
   selectedSegmentPoint: { x: number; y: number } | null;
@@ -100,6 +101,7 @@ function TrackShapeNodeComponent({
   dragSnapRef,
   effectiveVertexSel,
   hoveredWaypoint,
+  tagClearance,
   viewportScale,
   selectedSegmentIndex,
   selectedSegmentPoint,
@@ -370,6 +372,7 @@ function TrackShapeNodeComponent({
         {renderShape2D(shape, highlighted, designPpm)}
         {shape.kind === "gate" && shape.frameProfile && (
           <FrameGateSizeTag
+            clearance={tagClearance}
             viewportScale={viewportScale}
             isDark={isDark}
             ppm={designPpm}
@@ -379,6 +382,7 @@ function TrackShapeNodeComponent({
         )}
         {shape.kind === "tunnel" && (
           <TunnelSizeTag
+            clearance={tagClearance}
             viewportScale={viewportScale}
             isDark={isDark}
             ppm={designPpm}
@@ -439,6 +443,7 @@ export const TrackShapeNode = memo(TrackShapeNodeComponent, (prev, next) => {
 
   return (
     prev.allowInteraction === next.allowInteraction &&
+    prev.tagClearance === next.tagClearance &&
     prev.designPpm === next.designPpm &&
     prev.isMobile === next.isMobile &&
     (prev.viewportScale === next.viewportScale ||

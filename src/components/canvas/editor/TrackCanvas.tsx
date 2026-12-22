@@ -1,5 +1,3 @@
-import { getTunnelSizeLabel } from "@/lib/track/tunnel";
-import { getFrameGateSizeLabel } from "@/lib/track/frame-gate";
 import { clearReading, showReading } from "@/store/handle-reading";
 import { snapRotationDegrees } from "@/lib/canvas/rotation";
 import { useHiddenLine } from "@/components/editor/RouteSuggestion";
@@ -47,7 +45,7 @@ import {
 import { useTrackCanvasInteractions } from "@/components/canvas/editor/useTrackCanvasInteractions";
 import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { MapReferenceLayer } from "@/components/canvas/renderers/map-reference-layer";
-import { selectionRadius } from "./rotation-ring-size";
+import { selectionRadius, ringRadiusPx } from "./rotation-ring-size";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { TrackShapeNode } from "@/components/canvas/renderers/shape-node";
 import { findLocation } from "@/lib/track/locations";
@@ -489,15 +487,6 @@ const TrackCanvas = memo(
 
       return {
         id: singleSelectedShape.id,
-        tag:
-          displaySingleSelectedShape.kind === "tunnel"
-            ? getTunnelSizeLabel(displaySingleSelectedShape, unitSystem, t).text
-            : displaySingleSelectedShape.kind === "gate" &&
-                displaySingleSelectedShape.frameProfile
-              ? getFrameGateSizeLabel(displaySingleSelectedShape, unitSystem, t)
-                  ?.text
-              : undefined,
-        ppm: design.field.ppm,
         footprint: selectionRadius(
           displaySingleSelectedShape,
           design.field.ppm
@@ -519,8 +508,6 @@ const TrackCanvas = memo(
       isMobile,
       mobileLayout,
       showRulers,
-      t,
-      unitSystem,
       rotationSession,
     ]);
 
@@ -1986,6 +1973,24 @@ const TrackCanvas = memo(
       [designShapes]
     );
     const hiddenLine = useHiddenLine();
+    // Only selected items with a size tag need zoom-dependent placement.
+    const tagClearance =
+      rotationGuide &&
+      activeTool === "select" &&
+      !readOnly &&
+      (singleSelectedShape?.kind === "tunnel" ||
+        (singleSelectedShape?.kind === "gate" &&
+          singleSelectedShape.frameProfile))
+        ? (ringRadiusPx(
+            rotationGuide.footprint * stageTransform.scale,
+            rotationGuide.touch,
+            viewportSize
+          ) +
+            32) /
+          stageTransform.scale
+        : undefined;
+    const tagScale =
+      tagClearance === undefined ? undefined : stageTransform.scale;
     const shapeNodes = useMemo(
       () => {
         // Render polylines first so obstacles (gates, flags, etc.) are drawn on
@@ -2009,7 +2014,14 @@ const TrackCanvas = memo(
               dragSnapRef={dragSnapRef}
               effectiveVertexSel={effectiveVertexSel}
               hoveredWaypoint={hoveredWaypoint}
-              viewportScale={shapeNodeViewportScale}
+              tagClearance={
+                selectionIdSet.has(shape.id) ? tagClearance : undefined
+              }
+              viewportScale={
+                tagScale && selectionIdSet.has(shape.id)
+                  ? tagScale
+                  : shapeNodeViewportScale
+              }
               isDark={isDark}
               isHovered={hoveredShapeId === shape.id}
               isMobile={isMobile}
@@ -2084,6 +2096,8 @@ const TrackCanvas = memo(
         snapEnabled,
         syncSplitView,
         shapeNodeViewportScale,
+        tagClearance,
+        tagScale,
         linkedIds,
         segmentSel,
         selectOnlyShape,

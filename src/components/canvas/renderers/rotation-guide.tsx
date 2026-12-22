@@ -10,14 +10,12 @@ import {
   rotationDelta,
 } from "../editor/rotation-ring-display";
 
-import { ringRadiusPx, taggedRadius } from "../editor/rotation-ring-size";
+import { ringRadiusPx } from "../editor/rotation-ring-size";
 
 export interface RotationGuide {
   id: string;
   center: { x: number; y: number };
   footprint: number;
-  ppm: number;
-  tag?: string;
   offset: number;
   initialRotation: number;
   touch: boolean;
@@ -70,10 +68,7 @@ export function RotationGuideOverlay({
       y: stage.y() + center.y * scale,
     };
     const footprint = guide.footprint * scale;
-    const occupied = guide.tag
-      ? taggedRadius(footprint, guide.ppm, scale, guide.tag)
-      : footprint;
-    const radius = ringRadiusPx(occupied, touch, frame);
+    const radius = ringRadiusPx(footprint, touch, frame);
     return {
       frame,
       left: stage.x(),

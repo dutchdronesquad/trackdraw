@@ -1,6 +1,5 @@
 import {
   selectionRadius,
-  taggedRadius,
   ringRadiusPx,
 } from "@/components/canvas/editor/rotation-ring-size";
 import { getCatalogBrowserEntries } from "@/lib/editor/placement-catalog";
@@ -108,16 +107,6 @@ describe("rotation ring", () => {
           last = radius;
         }
       }
-    }
-  });
-  it("reserves the full level size tag at different zoom levels", () => {
-    for (const scale of [0.5, 1, 5]) {
-      const r = 20 * scale;
-      const label = taggedRadius(r, 20, scale, "0.6 m × 1 m");
-      expect(label).toBeCloseTo(Math.hypot(45.5, r + 25));
-      expect(
-        taggedRadius(r, 20, scale, "0.6 m across flats × 1 m")
-      ).toBeGreaterThan(label);
     }
   });
   it("measures a flag from its mast to its tip", () => {

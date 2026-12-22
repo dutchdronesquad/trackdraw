@@ -9,6 +9,7 @@ import type { TunnelShape } from "@/lib/types";
 import { SizeTag } from "./size-tag";
 
 interface TunnelSizeTagProps {
+  clearance?: number;
   viewportScale?: number;
   isDark: boolean;
   ppm: number;
@@ -20,6 +21,7 @@ interface TunnelSizeTagProps {
 /** Level tag with a tunnel glyph, the clear opening and the travel length. */
 export function TunnelSizeTag({
   isDark,
+  clearance = 0,
   viewportScale = 1,
   ppm,
   rotation,
@@ -32,6 +34,7 @@ export function TunnelSizeTag({
 
   return (
     <SizeTag
+      clearance={clearance}
       isDark={isDark}
       viewportScale={viewportScale}
       ppm={ppm}
