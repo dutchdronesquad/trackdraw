@@ -100,11 +100,7 @@ import {
   getShapeDisplayLabel,
   type Translate,
 } from "@/lib/editor/tool-registry";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/AppTooltip";
+import { PlanControls } from "../PlanControls";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { RaceLineDrawingBar } from "./RaceLineDrawingBar";
 import { getPolylineSmoothPointsPx } from "@/lib/track/polyline-derived";
@@ -113,7 +109,6 @@ import {
   getDraftCloseRadius,
 } from "@/lib/canvas/interaction-helpers";
 import type { ContextMenuData } from "@/components/canvas/editor/CanvasContextMenu";
-import { Scan } from "lucide-react";
 import { MobileShapeHitTarget } from "@/components/canvas/editor/MobileShapeHitTarget";
 
 const TrackCanvasShortcuts = browserLazy(
@@ -179,7 +174,6 @@ const TrackCanvas = memo(
     const t = useTranslations("shapes") as unknown as Translate;
 
     const tDraw = useTranslations("editor.drawingBar");
-    const tCanvas = useTranslations("editor.canvasOverlay");
     const { unitSystem } = useMeasurementUnitSystem();
     const design = useEditor((state) => state.track.design);
     const designShapes = useEditor(selectDesignShapes);
@@ -413,8 +407,6 @@ const TrackCanvas = memo(
     const isNarrowViewport = useIsMobile();
     const isMobile = useIsTouchDevice();
     const showRulers = !isNarrowViewport || mobileRulersEnabled;
-    const showDesktopCanvasChrome = viewportSize.width >= 1024;
-    const canvasLabelTop = RULER_SIZE + 6;
     const selectionRef = useRef(selection);
     const selectionIdSet = useMemo(() => new Set(selection), [selection]);
     const groupDragIdSet = useMemo(
@@ -2196,54 +2188,13 @@ const TrackCanvas = memo(
                   : undefined,
             }}
           >
-            <div
-              className="border-border/60 bg-card/80 text-muted-foreground/70 pointer-events-none absolute right-2 z-20 rounded-md border px-2 py-1 text-[11px] backdrop-blur"
-              style={{
-                top: canvasLabelTop,
-                maxWidth:
-                  singleSelectedShape?.kind === "polyline"
-                    ? "calc(36% - 16px)"
-                    : undefined,
-                display: showDesktopCanvasChrome ? "block" : "none",
+            <PlanControls
+              belowBar={syncSplitView && viewportSize.width < 640}
+              onFit={() => {
+                setManualView(false);
+                fitFieldToViewport();
               }}
-            >
-              <span className="text-foreground/60 font-medium">
-                {tCanvas("midClick")}
-              </span>{" "}
-              {tCanvas("pan")} ·{" "}
-              <span className="text-foreground/60 font-medium">
-                {tCanvas("rightClick")}
-              </span>{" "}
-              {tCanvas("menu")} ·{" "}
-              <span className="text-foreground/60 font-medium">Alt</span>{" "}
-              {tCanvas("bypass")}
-            </div>
-            <div
-              className="absolute right-2 z-20"
-              style={{
-                top: RULER_SIZE + 34,
-                display: showDesktopCanvasChrome ? "block" : "none",
-              }}
-            >
-              <Tooltip>
-                <TooltipTrigger
-                  onClick={() => {
-                    setManualView(false);
-                    fitFieldToViewport();
-                  }}
-                  className="border-border/60 bg-card/85 text-muted-foreground hover:bg-card hover:text-foreground flex size-8 items-center justify-center rounded-md border shadow-xs backdrop-blur transition-colors"
-                  aria-label={tCanvas("fitToWindow")}
-                >
-                  <Scan className="size-3.5" />
-                </TooltipTrigger>
-                <TooltipContent side="left">
-                  {tCanvas("fitToWindow")}{" "}
-                  <span className="ml-1 font-mono text-[11px] opacity-65">
-                    0
-                  </span>
-                </TooltipContent>
-              </Tooltip>
-            </div>
+            />
             <Stage
               width={viewportSize.width}
               height={viewportSize.height}

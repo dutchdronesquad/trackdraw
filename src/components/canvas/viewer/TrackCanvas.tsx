@@ -10,12 +10,7 @@ import {
 } from "react";
 import { Stage, Layer, Circle, Group, Text, Line } from "react-konva";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
-import { Scan } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/AppTooltip";
+import { PlanControls } from "../PlanControls";
 import { CanvasRuler, RULER_SIZE } from "@/components/canvas/CanvasRuler";
 import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
@@ -39,7 +34,6 @@ import type {
   TrackCanvasProps,
 } from "@/components/canvas/editor/TrackCanvas";
 import { ShapeNode } from "./ShapeNode";
-import { useTranslations } from "use-intl";
 
 const TrackCanvas = memo(
   forwardRef<TrackCanvasHandle, TrackCanvasProps>(function TrackCanvas(
@@ -48,7 +42,6 @@ const TrackCanvas = memo(
   ) {
     usePerfMetric("render:viewer/TrackCanvas");
 
-    const tCanvas = useTranslations("editor.canvasOverlay");
     const { unitSystem } = useMeasurementUnitSystem();
     const design = useEditor((state) => state.track.design);
     const designShapes = useEditor(selectDesignShapes);
@@ -85,7 +78,6 @@ const TrackCanvas = memo(
     const isMobile = useIsMobile();
     const isDark = useTheme() === "dark";
     const showRulers = !isMobile || mobileRulersEnabled;
-    const showDesktopCanvasChrome = viewportSize.width >= 1024;
     const widthPx = useMemo(
       () => m2px(design.field.width, design.field.ppm),
       [design.field.width, design.field.ppm]
@@ -394,46 +386,13 @@ const TrackCanvas = memo(
           touchAction: "none",
         }}
       >
-        <div
-          className="border-border/60 bg-card/80 text-muted-foreground pointer-events-none absolute z-20 flex max-w-[min(32rem,calc(100vw-7rem))] flex-col gap-1 rounded-md border px-2 py-1 text-[11px] backdrop-blur"
-          style={{
-            top: RULER_SIZE + 6,
-            left: RULER_SIZE + 6,
-            display: showDesktopCanvasChrome ? "flex" : "none",
+        <PlanControls
+          viewer={{ fieldLabel, gridLabel }}
+          onFit={() => {
+            setManualView(false);
+            fitFieldToViewport();
           }}
-        >
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>{fieldLabel}</span>
-            <span className="text-border">·</span>
-            <span>{tCanvas("grid", { grid: gridLabel })}</span>
-            <span className="text-border">·</span>
-            <span>{tCanvas("viewerPanZoom")}</span>
-          </div>
-        </div>
-        <div
-          className="absolute right-2 z-20"
-          style={{
-            top: RULER_SIZE + 34,
-            display: showDesktopCanvasChrome ? "block" : "none",
-          }}
-        >
-          <Tooltip>
-            <TooltipTrigger
-              onClick={() => {
-                setManualView(false);
-                fitFieldToViewport();
-              }}
-              className="border-border/60 bg-card/85 text-muted-foreground hover:bg-card hover:text-foreground flex size-8 items-center justify-center rounded-md border shadow-xs backdrop-blur transition-colors"
-              aria-label={tCanvas("fitToWindow")}
-            >
-              <Scan className="size-3.5" />
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              {tCanvas("fitToWindow")}{" "}
-              <span className="ml-1 font-mono text-[11px] opacity-65">0</span>
-            </TooltipContent>
-          </Tooltip>
-        </div>
+        />
         <Stage
           width={viewportSize.width}
           height={viewportSize.height}

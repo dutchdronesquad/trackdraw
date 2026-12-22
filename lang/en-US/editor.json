@@ -84,7 +84,8 @@
     "rightClick": "Right-click",
     "pan": "pan",
     "menu": "menu",
-    "bypass": "bypass",
+    "bypass": "Bypass snapping",
+    "controls": "Canvas controls",
     "fitToWindow": "Fit to window",
     "viewerPanZoom": "Drag to pan, wheel to zoom"
   },

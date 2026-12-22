@@ -1,6 +1,7 @@
 import { SafetyNetsToggle } from "./overlay-controls";
-import { previewControlGroup } from "./control-styles";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { canvasControlGroup } from "../control-styles";
+import { CanvasControlButton } from "../CanvasControlButton";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   Focus,
@@ -19,12 +20,7 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/AppTooltip";
+import { TooltipProvider } from "@/components/AppTooltip";
 import { Kbd } from "@/components/ui/kbd";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { FrameTrack } from "./OrbitCamera";
@@ -95,55 +91,11 @@ export function FieldWatermark({
   );
 }
 
-const cameraButton =
-  "inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-sky-50/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
-
 function isTypingTarget(target: EventTarget | null) {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable ||
       ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
-}
-
-function CameraFramingButton({
-  disabled,
-  icon,
-  label,
-  shortcut,
-  onClick,
-}: {
-  disabled: boolean;
-  icon: ReactNode;
-  label: string;
-  shortcut?: string;
-  onClick: () => void;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          className={cameraButton}
-          aria-label={label}
-          aria-keyshortcuts={
-            shortcut === "." ? "Period" : (shortcut ?? undefined)
-          }
-          disabled={disabled}
-          onClick={onClick}
-        >
-          {icon}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="left" className="flex items-center gap-2">
-        {label}
-        {shortcut ? (
-          <Kbd className="bg-white/12 font-mono text-[10.5px] text-neutral-50/75">
-            {shortcut}
-          </Kbd>
-        ) : null}
-      </TooltipContent>
-    </Tooltip>
   );
 }
 
@@ -193,23 +145,26 @@ export function CameraFramingOverlay({
       <div
         role="group"
         aria-label={t("camera")}
-        className={cn(previewControlGroup, "right-3 z-20 flex-col gap-0.5")}
+        className={cn(
+          canvasControlGroup,
+          "top-3 right-3 z-20 flex-col gap-0.5"
+        )}
       >
-        <CameraFramingButton
+        <CanvasControlButton
           disabled={disabled}
           icon={<Scan className="size-4" aria-hidden="true" />}
           label={t("fitCourse")}
           shortcut={t("fitCourseShortcut")}
           onClick={() => onFrame()}
         />
-        <CameraFramingButton
+        <CanvasControlButton
           disabled={disabled}
           icon={<Grid2x2 className="size-4" aria-hidden="true" />}
           label={t("topView")}
           onClick={() => onFrame(undefined, "top")}
         />
         {focusItemId ? (
-          <CameraFramingButton
+          <CanvasControlButton
             disabled={disabled}
             icon={<Focus className="size-4" aria-hidden="true" />}
             label={t("focusItem")}

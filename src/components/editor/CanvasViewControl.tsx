@@ -1,4 +1,4 @@
-import { previewControlGroup } from "@/components/canvas/preview3d/control-styles";
+import { canvasControlGroup } from "@/components/canvas/control-styles";
 import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/components/AppTooltip";
 import { memo, useEffect } from "react";
@@ -57,14 +57,9 @@ export const CanvasViewControl = memo(function CanvasViewControl({
   return (
     <div
       className={cn(
-        "left-3 z-30 max-w-[calc(100%-1.5rem)] items-center gap-1 lg:max-w-[calc(100%-6rem)]",
-        standalone3D
-          ? [
-              previewControlGroup,
-              "lg:text-sky-50 lg:[--border:rgb(255_255_255/20%)] lg:[--foreground:white] lg:[--muted-foreground:#e0f2fe] lg:[--muted:rgb(255_255_255/16%)] lg:[--ring:#bae6fd]",
-              "max-lg:bg-card max-lg:text-card-foreground max-lg:border-border max-lg:p-1 max-lg:shadow-sm max-lg:backdrop-blur-none",
-            ]
-          : "bg-card text-card-foreground border-border absolute top-3 flex rounded-xl border p-1 shadow-sm select-none lg:top-8 lg:left-8"
+        canvasControlGroup,
+        "top-3 left-3 z-30 max-w-[calc(100%-1.5rem)] items-center gap-1 lg:max-w-[calc(100%-6rem)]",
+        !standalone3D && "lg:top-8 lg:left-8"
       )}
     >
       <ViewModeSwitch
