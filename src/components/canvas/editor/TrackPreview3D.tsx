@@ -76,10 +76,10 @@ import {
   ScreenshotHelper,
   useCatalogTextureWarmup,
 } from "@/components/canvas/preview3d/shared-scene";
+import { GateRotateHandle3D } from "./rotation-ring";
 import {
   ObstacleElevationHandle3D,
   DiveGateTiltHandle3D,
-  GateRotateHandle3D,
   PolylineElevationHandles3D,
 } from "@/components/canvas/editor/edit-scene-content";
 import {

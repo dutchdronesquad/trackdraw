@@ -1,3 +1,4 @@
+import { useRotationHint } from "@/store/handle-reading";
 import { useEffect, useState } from "react";
 import { useEditor } from "@/store/editor";
 import { useUiActions } from "@/store/actions";
@@ -18,6 +19,14 @@ import {
   TooltipTrigger,
 } from "@/components/AppTooltip";
 import { useTranslations } from "use-intl";
+
+function RotationHint() {
+  const visible = useRotationHint((id) => id !== null);
+  const t = useTranslations("editor.rotationHandle");
+  return visible ? (
+    <span className="text-foreground truncate">{t("fineHint")}</span>
+  ) : null;
+}
 
 interface StatusBarProps {
   cursorPos?: { x: number; y: number } | null;
@@ -176,6 +185,8 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
       </Tooltip>
 
       <div className="flex-1" />
+
+      <RotationHint />
 
       {/* Selection count */}
       {selectionCount > 0 && (

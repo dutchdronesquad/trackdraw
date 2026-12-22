@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useRotationHint } from "@/store/handle-reading";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import StatusBar from "@/components/editor/StatusBar";
 import { useEditor } from "@/store/editor";
@@ -61,6 +68,16 @@ describe("StatusBar", () => {
     expect(screen.getByRole("status").textContent).toContain("12.3 m, 6.8 m");
     expect(screen.getByRole("status").textContent).toContain("1 selected");
     expect(screen.getByRole("status").textContent).toContain("42 x 28 m");
+  });
+
+  it("shows the mouse precision shortcut only during rotation interaction", () => {
+    render(<StatusBar />);
+    const hint = "Hold Shift for 1° steps";
+    expect(screen.queryByText(hint)).toBeNull();
+    act(() => useRotationHint.setState("gate", true));
+    expect(screen.getByText(hint)).toBeTruthy();
+    act(() => useRotationHint.setState(null, true));
+    expect(screen.queryByText(hint)).toBeNull();
   });
 
   it("toggles snap from the status bar control", () => {

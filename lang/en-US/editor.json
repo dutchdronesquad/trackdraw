@@ -1,6 +1,7 @@
 {
   "rotationHandle": {
-    "shiftKey": "Shift"
+    "shiftKey": "Shift",
+    "fineHint": "Hold Shift for 1° steps"
   },
   "raceLinePoint": {
     "changes": "{count, plural, one {# route warning} other {# route warnings}}",
