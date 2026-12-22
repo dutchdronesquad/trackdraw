@@ -13,6 +13,7 @@ export { renderLadder } from "./ladder";
 export { renderStartFinish } from "./startfinish";
 export { renderTower } from "./tower";
 export { renderTunnel } from "./tunnel";
+import { renderGymEquipment } from "./gym-equipment";
 import { renderBarrier } from "./barrier";
 import { renderCone } from "./cone";
 import { renderDiveGate } from "./divegate";
@@ -161,6 +162,8 @@ export function renderHoverIndicator(shape: Shape, ppm: number) {
 }
 
 export const shape2DRenderers: Shape2DRendererMap = {
+  gymbench: renderGymEquipment,
+  vaultingbox: renderGymEquipment,
   barrier: renderBarrier,
   cone: renderCone,
   divegate: renderDiveGate,

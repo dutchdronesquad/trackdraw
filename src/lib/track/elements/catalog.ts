@@ -1,3 +1,4 @@
+import { gymDefaults } from "@/lib/track/gym-equipment";
 import { feetToMeters, type MeasurementUnitSystem } from "@/lib/track/units";
 import type {
   BarrierVariant,
@@ -9,6 +10,8 @@ import type {
 // TrackDraw generic elements
 export const TRACKDRAW_GATE_ELEMENT_ID = "trackdraw-generic-gate";
 export const TRACKDRAW_FLAG_ELEMENT_ID = "trackdraw-generic-flag";
+export const GYM_BENCH_ID = "trackdraw-gym-bench";
+export const VAULTING_BOX_ID = "trackdraw-vaulting-box";
 export const TRACKDRAW_CONE_ELEMENT_ID = "trackdraw-generic-cone";
 export const TRACKDRAW_LABEL_ELEMENT_ID = "trackdraw-generic-label";
 export const TRACKDRAW_START_FINISH_ELEMENT_ID =
@@ -56,6 +59,8 @@ export type TrackElementCatalogId =
   // TrackDraw
   | typeof TRACKDRAW_GATE_ELEMENT_ID
   | typeof TRACKDRAW_FLAG_ELEMENT_ID
+  | typeof GYM_BENCH_ID
+  | typeof VAULTING_BOX_ID
   | typeof TRACKDRAW_CONE_ELEMENT_ID
   | typeof TRACKDRAW_LABEL_ELEMENT_ID
   | typeof TRACKDRAW_START_FINISH_ELEMENT_ID
@@ -100,6 +105,7 @@ export interface TrackElementDimensions {
   heightMeters?: number;
   radiusMeters?: number;
   sizeMeters?: number;
+  depthMeters?: number;
   lengthMeters?: number;
   display: {
     unitSystem: MeasurementUnitSystem;
@@ -307,6 +313,8 @@ export const trackElementIconIds = [
   "tunnel-round",
   "tunnel-hexagon",
   "flag",
+  "gymbench",
+  "vaultingbox",
   "cone",
   "startfinish",
   "label",
@@ -370,6 +378,8 @@ function isPlaceableCatalogShapeKind(
     value === "gate" ||
     value === "tower" ||
     value === "flag" ||
+    value === "gymbench" ||
+    value === "vaultingbox" ||
     value === "cone" ||
     value === "label" ||
     value === "startfinish" ||
@@ -1055,6 +1065,54 @@ export const trackElementCatalog = [
       },
     } satisfies FlagVisualSpec,
     exportHints: { simulatorFriendly: true },
+  },
+  {
+    id: GYM_BENCH_ID,
+    name: "TrackDraw Gym bench",
+    organization: "TrackDraw",
+    kind: "gymbench",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      lengthMeters: gymDefaults.gymbench.length,
+      depthMeters: gymDefaults.gymbench.depth,
+      heightMeters: gymDefaults.gymbench.height,
+      display: { unitSystem: "metric", label: "3 × 0.26 × 0.32 m" },
+    },
+    defaultShape: {
+      kind: "gymbench",
+      ...gymDefaults.gymbench,
+      x: 0,
+      y: 0,
+      rotation: 0,
+    },
+    tags: ["gym", "indoor", "gym bench"],
+    render2d: { icon: "gymbench" },
+    render3d: { modelHint: "gymbench" },
+    exportHints: { simulatorFriendly: false },
+  },
+  {
+    id: VAULTING_BOX_ID,
+    name: "TrackDraw Vaulting box",
+    organization: "TrackDraw",
+    kind: "vaultingbox",
+    editable: { color: true, dimensions: true },
+    dimensions: {
+      lengthMeters: gymDefaults.vaultingbox.length,
+      depthMeters: gymDefaults.vaultingbox.depth,
+      heightMeters: gymDefaults.vaultingbox.height,
+      display: { unitSystem: "metric", label: "1.47 × 0.74 × 1.1 m" },
+    },
+    defaultShape: {
+      kind: "vaultingbox",
+      ...gymDefaults.vaultingbox,
+      x: 0,
+      y: 0,
+      rotation: 0,
+    },
+    tags: ["gym", "indoor", "vaulting box"],
+    render2d: { icon: "vaultingbox" },
+    render3d: { modelHint: "vaultingbox" },
+    exportHints: { simulatorFriendly: false },
   },
   {
     id: TRACKDRAW_CONE_ELEMENT_ID,

@@ -99,10 +99,12 @@ describe("Studio catalog", () => {
     props.unmount();
     await waitFor(() => expect(document.activeElement).toBe(props.trigger));
   });
-  it("shows no future concepts and supports empty search", async () => {
+  it("finds gym equipment and supports empty search", async () => {
     const user = userEvent.setup();
     dialog();
     await user.type(screen.getByRole("textbox"), "gym bench");
+    expect(screen.getByRole("button", { name: /^Gym bench/ })).toBeTruthy();
+    await user.type(screen.getByRole("textbox"), " missing");
     expect(screen.getByText(/No matching items/)).toBeTruthy();
   });
   it("groups types in the design order and marks the armed entry", async () => {
@@ -128,6 +130,7 @@ describe("Studio catalog", () => {
       "Dive gates",
       "Tunnels",
       "Barriers",
+      "Gym equipment",
       "Flags",
       "Cones",
       "Start & labels",

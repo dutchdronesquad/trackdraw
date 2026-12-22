@@ -1,6 +1,7 @@
 import { findLocation, locationDimensions } from "@/lib/track/locations";
 
 import type { NewProjectOptions } from "@/components/dialogs/NewProjectDialog";
+import { usePresentationStore } from "@/store/presentation";
 import { useCallback, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
@@ -139,15 +140,16 @@ export function useStarterExperience({
   );
 
   const applyStarterLayout = useCallback(
-    (layoutId: string) => {
+    (layoutId: string, title?: string) => {
       const layout = getStarterLayoutById(layoutId);
       const nextDesign = createStarterLayoutDesign(layoutId);
       if (!layout || !nextDesign) return;
 
-      replaceDesign({
-        ...nextDesign,
-        title: getStarterLayoutTitle(layout, tStarter),
-      });
+      nextDesign.title =
+        title?.trim() || getStarterLayoutTitle(layout, tStarter);
+      if (layoutId === "tiny-whoop-gym")
+        usePresentationStore.getState().setMode("hall");
+      replaceDesign(nextDesign);
       setStarterDismissed(true);
       resetSelectionState();
       closeProjectAndToolSurfaces();

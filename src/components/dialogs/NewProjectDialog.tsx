@@ -1,5 +1,6 @@
 import { locations, type LocationId } from "@/lib/track/locations";
-import { AlertTriangle, Plus, X } from "lucide-react";
+import { gymField } from "@/lib/planning/starter-layouts";
+import { AlertTriangle, Plus, Route, X } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 import { MobileDrawer } from "@/components/MobileDrawer";
@@ -25,6 +26,7 @@ import styles from "@/components/editor/StudioWelcomeDialog.module.css";
 
 export interface NewProjectOptions {
   location?: LocationId;
+  starter?: "tiny-whoop-gym";
   title: string;
   width: number;
   height: number;
@@ -43,7 +45,8 @@ const FIELD_PRESETS = [
   { id: "outdoor", width: 60, height: 40 },
 ] as const;
 
-type FieldChoice = (typeof FIELD_PRESETS)[number]["id"] | "custom" | LocationId;
+type FieldChoice =
+  (typeof FIELD_PRESETS)[number]["id"] | "custom" | LocationId | "gym";
 
 const MIN_FIELD_METERS = 5;
 const MAX_FIELD_METERS = 500;
@@ -159,17 +162,20 @@ export default function NewProjectDialog({
   const [customSize, setCustomSize] = useState({ width: 30, height: 20 });
 
   const venue = locations.find((l) => l.id === choice);
-  const size = venue
-    ? venue.floor
-    : choice === "custom"
-      ? customSize
-      : FIELD_PRESETS.find((preset) => preset.id === choice)!;
+  const size =
+    venue?.floor ??
+    (choice === "gym"
+      ? gymField
+      : choice === "custom"
+        ? customSize
+        : FIELD_PRESETS.find((preset) => preset.id === choice)!);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onCreateProject({
       title: title.trim() || (venue?.name ?? ""),
       ...(venue && { location: venue.id }),
+      ...(choice === "gym" ? { starter: "tiny-whoop-gym" as const } : {}),
       width: size.width,
       height: size.height,
     });
@@ -186,11 +192,11 @@ export default function NewProjectDialog({
   );
   const lead = isMobile ? (
     <DrawerDescription className="text-muted-foreground mt-1.5 text-[14px] leading-normal">
-      {t("lead")}
+      {t("subtitle")}
     </DrawerDescription>
   ) : (
     <DialogDescription className="mt-2 text-[14.5px] leading-[1.55]">
-      {t("lead")}
+      {t("subtitle")}
     </DialogDescription>
   );
 
@@ -331,6 +337,27 @@ export default function NewProjectDialog({
               />
             </div>
           ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            aria-pressed={choice === "gym"}
+            className="aria-pressed:border-foreground h-auto w-full justify-start gap-3 rounded-xl px-3.5 py-3 text-left whitespace-normal aria-pressed:shadow-[inset_0_0_0_1px_var(--foreground)]"
+            onClick={() => setChoice("gym")}
+          >
+            <Route className="size-5 shrink-0" />
+            <span className="flex flex-col gap-0.5">
+              <span>{t("gymTitle")}</span>
+              <span className="text-muted-foreground text-xs font-normal">
+                {t("gymHint", {
+                  size: formatCompactFieldSize(
+                    gymField.width,
+                    gymField.height,
+                    unitSystem
+                  ),
+                })}
+              </span>
+            </span>
+          </Button>
         </fieldset>
       </div>
 

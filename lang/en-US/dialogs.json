@@ -956,6 +956,8 @@
     "exportFirstTitle": "Back up the current project",
     "exportFirstBody": "Save a copy of the current track before starting a new one.",
     "lead": "Name your track and pick the field. You place the gates and obstacles yourself.",
+    "gymTitle": "Tiny Whoop gym",
+    "gymHint": "{size} · Gates, tunnel, gym equipment and Race Line",
     "nameLabel": "Name",
     "namePlaceholder": "Club night practice",
     "fieldLabel": "Field",

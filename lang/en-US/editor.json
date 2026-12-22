@@ -343,6 +343,11 @@
   "starterFlow": {
     "starterLayouts": {
       "layouts": {
+        "tiny-whoop-gym": {
+          "name": "Tiny Whoop gym",
+          "title": "Tiny Whoop gym",
+          "description": "Fly through a tunnel and over a bench and vaulting box."
+        },
         "open-practice": {
           "name": "Open practice",
           "title": "Open Practice Layout",
@@ -698,12 +703,14 @@
       "towers": "Towers",
       "diveGates": "Dive gates",
       "tunnels": "Tunnels",
+      "gymEquipment": "Gym equipment",
       "barriers": "Barriers",
       "flags": "Flags",
       "cones": "Cones",
       "markers": "Start & labels"
     },
     "sections": {
+      "venue": "Venue",
       "raceObstacles": "Race obstacles",
       "markers": "Markers"
     },

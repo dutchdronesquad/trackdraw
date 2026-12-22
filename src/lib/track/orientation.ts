@@ -1,4 +1,5 @@
 import type {
+  GymShape,
   BarrierShape,
   DiveGateShape,
   FlagShape,
@@ -40,6 +41,7 @@ type OrientationShape =
   | DiveGateShape
   | FlagShape
   | LabelShape
+  | GymShape
   | BarrierShape
   | TunnelShape;
 

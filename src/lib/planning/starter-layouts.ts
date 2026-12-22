@@ -1,6 +1,13 @@
 import { nanoid } from "nanoid";
 import {
   createCatalogShapeDraft,
+  GYM_BENCH_ID,
+  VAULTING_BOX_ID,
+  TINY_WHOOP_SQUARE_GATE_ELEMENT_ID,
+  TINY_WHOOP_HOOP_ELEMENT_ID,
+  TINY_WHOOP_HEXAGON_GATE_ELEMENT_ID,
+  TINY_WHOOP_TUNNEL_ELEMENT_ID,
+  type TrackElementCatalogId,
   TRACKDRAW_FLAG_ELEMENT_ID,
   TRACKDRAW_GATE_ELEMENT_ID,
   TRACKDRAW_LADDER_ELEMENT_ID,
@@ -14,6 +21,7 @@ export interface StarterLayout {
   name: string;
   title: string;
   description: string;
+  field?: { width: number; height: number; ceilingHeight: number };
   shapes: ShapeDraft[];
 }
 
@@ -65,6 +73,26 @@ const flag = (x: number, y: number, rotation = 0, color = "#a855f7") => ({
   }),
 });
 
+export const gymField = { width: 22.3, height: 15.4, ceilingHeight: 5.5 };
+
+function gymItem(
+  id: TrackElementCatalogId,
+  x: number,
+  y: number,
+  rotation = 0,
+  elevation?: number
+): ShapeDraft {
+  const item = createCatalogShapeDraft(id, {
+    x,
+    y,
+    rotation,
+    includeCatalogMetadata: true,
+  });
+  return item.kind === "gate" && elevation !== undefined
+    ? { ...item, elevation }
+    : item;
+}
+
 export const starterLayouts: StarterLayout[] = [
   {
     id: "open-practice",
@@ -109,6 +137,47 @@ export const starterLayouts: StarterLayout[] = [
       gate(3.8, 25, 18),
       flag(-3.5, 15, 180),
       flag(3.5, 15),
+    ],
+  },
+  {
+    id: "tiny-whoop-gym",
+    name: "Tiny Whoop gym",
+    title: "Tiny Whoop gym",
+    description: "Fly through a tunnel and over a bench and vaulting box.",
+    field: gymField,
+    shapes: [
+      gymItem(GYM_BENCH_ID, -5, -4, 90),
+      gymItem(VAULTING_BOX_ID, 5, 4, 90),
+      gymItem(TINY_WHOOP_SQUARE_GATE_ELEMENT_ID, -5, -4, 90, 0.32),
+      gymItem(TINY_WHOOP_TUNNEL_ELEMENT_ID, 2, -4, 90),
+      gymItem(TINY_WHOOP_HOOP_ELEMENT_ID, 8, 0, 180),
+      gymItem(TINY_WHOOP_HEXAGON_GATE_ELEMENT_ID, 5, 4, 270, 1.1),
+      gymItem(TINY_WHOOP_SQUARE_GATE_ELEMENT_ID, -3, 4, 270),
+      gymItem(TINY_WHOOP_HOOP_ELEMENT_ID, -8, 0, 0),
+      {
+        kind: "polyline",
+        x: 0,
+        y: 0,
+        rotation: 0,
+        closed: true,
+        smooth: true,
+        strokeWidth: 0.045,
+        showArrows: true,
+        points: [
+          { x: -5, y: -4, z: 0.6 },
+          { x: 0, y: -4, z: 0.32 },
+          { x: 2, y: -4, z: 0.32 },
+          { x: 4, y: -4, z: 0.32 },
+          { x: 7, y: -3, z: 0.46 },
+          { x: 8, y: 0, z: 0.43 },
+          { x: 7, y: 3, z: 1.13 },
+          { x: 5, y: 4, z: 1.38 },
+          { x: -3, y: 4, z: 0.43 },
+          { x: -7, y: 3, z: 0.45 },
+          { x: -8, y: 0, z: 0.43 },
+          { x: -7, y: -3, z: 0.55 },
+        ],
+      },
     ],
   },
 ];
@@ -158,6 +227,7 @@ export function createStarterLayoutDesign(
   if (!layout) return null;
 
   const base = createDefaultDesign();
+  if (layout.field) Object.assign(base.field, layout.field);
   const timestamp = nowIso();
 
   // Center shapes in the field
@@ -171,8 +241,15 @@ export function createStarterLayoutDesign(
   const shapes = layout.shapes.map((shape) => ({
     ...shape,
     id: nanoid(),
-    x: shape.x + offsetX,
-    y: shape.y + offsetY,
+    ...(shape.kind === "polyline"
+      ? {
+          points: shape.points.map((p) => ({
+            ...p,
+            x: p.x + offsetX,
+            y: p.y + offsetY,
+          })),
+        }
+      : { x: shape.x + offsetX, y: shape.y + offsetY }),
   }));
 
   return {

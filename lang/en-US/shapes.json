@@ -11,6 +11,8 @@
     "startfinish": "Start / Finish",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
+    "gymbench": "Gym bench",
+    "vaultingbox": "Vaulting box",
     "barrier": "Barrier",
     "tunnel": "Tunnel"
   },
@@ -27,6 +29,8 @@
     "startfinish": "Start Pads",
     "ladder": "Ladder",
     "divegate": "Dive Gate",
+    "gymbench": "Gym bench",
+    "vaultingbox": "Vaulting box",
     "barrier": "Barrier",
     "tunnel": "Tunnel"
   },
@@ -37,6 +41,8 @@
   "toolMobileLabels": {
     "startfinish": "Start",
     "divegate": "Dive",
+    "gymbench": "Gym bench",
+    "vaultingbox": "Vaulting box",
     "barrier": "Barrier",
     "tunnel": "Tunnel"
   },
@@ -118,6 +124,14 @@
     "multigp-corner-flag": {
       "name": "MultiGP Corner Flag",
       "size": "10 ft"
+    },
+    "trackdraw-gym-bench": {
+      "name": "TrackDraw Gym bench",
+      "size": "3 × 0.26 × 0.32 m"
+    },
+    "trackdraw-vaulting-box": {
+      "name": "TrackDraw Vaulting box",
+      "size": "1.47 × 0.74 × 1.1 m"
     },
     "trackdraw-generic-cone": {
       "name": "TrackDraw Cone",

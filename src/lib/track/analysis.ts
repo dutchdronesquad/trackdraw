@@ -11,6 +11,8 @@ import type { Shape, TrackDesign } from "@/lib/types";
 
 // These are stored shape fields, not inferred outer bounds or assembled parts.
 const dimensionFields = [
+  "length",
+  "depth",
   "width",
   "height",
   "radius",

@@ -4,10 +4,11 @@ import {
   appearanceKey,
 } from "@trackdraw/schema/appearance/registry";
 import { getViewerSnapshotId } from "@trackdraw/schema/snapshot/identity";
+import { gymColor } from "./gym-equipment";
 import { smoothPolyline3D } from "./geometry";
 import { getDesignShapes } from "@/lib/track/design";
 import { getTrackElementCatalogIdentity } from "@/lib/track/elements/catalog";
-import type { Shape, TrackDesign } from "@/lib/types";
+import type { GymShape, BarrierShape, Shape, TrackDesign } from "@/lib/types";
 import { getDesignAssetManifest } from "@trackdraw/schema/assets/manifest";
 import {
   validateViewerDesignSnapshot,
@@ -20,6 +21,52 @@ import {
   type ViewerDesignSnapshot,
   type ViewerShape,
 } from "@trackdraw/schema/snapshot/types";
+
+// Standalone schema v1 has no gym models. Describe the footprint with four
+// vertical faces in portable exports only. Studio shares keep the native shapes.
+function portableShapes(shapes: Shape[]): Exclude<Shape, GymShape>[] {
+  if (
+    shapes.every(
+      (shape) => shape.kind !== "gymbench" && shape.kind !== "vaultingbox"
+    )
+  )
+    return shapes;
+  const result: Exclude<Shape, GymShape>[] = [];
+  const used = new Set(shapes.map((s) => s.id));
+  let nextId = 0;
+  for (const shape of shapes) {
+    if (shape.kind !== "gymbench" && shape.kind !== "vaultingbox") {
+      result.push(shape);
+      continue;
+    }
+    for (let i = 0; i < 4; i++) {
+      const rotation = shape.rotation + 90 * i;
+      const angle = (rotation * Math.PI) / 180;
+      const distance = (i % 2 ? shape.length : shape.depth) / 2;
+      let id = shape.id;
+      if (i) {
+        do {
+          id = "gym-" + nextId++;
+        } while (used.has(id));
+        used.add(id);
+      }
+      const face: BarrierShape = {
+        id,
+        kind: "barrier",
+        variant: "banner",
+        name: shape.name,
+        color: gymColor(shape),
+        width: i % 2 ? shape.depth : shape.length,
+        height: shape.height,
+        rotation,
+        x: shape.x - distance * Math.sin(angle),
+        y: shape.y + distance * Math.cos(angle),
+      };
+      result.push(face);
+    }
+  }
+  return result;
+}
 
 /**
  * Maps an app-internal `Shape` to the viewer-safe wire format: identical
@@ -102,7 +149,7 @@ function computeRequiredViewer(shapes: readonly Shape[]): RequiredViewer {
 export function toViewerDesignSnapshot(
   design: TrackDesign
 ): ViewerDesignSnapshot {
-  const shapes = getDesignShapes(design);
+  const shapes = portableShapes(getDesignShapes(design));
   const resolved = shapes.flatMap((shape) => {
     const entry = getResolvedAppearance(shape.appearance);
     return entry && findShapeAppearance(shape, [entry]) ? [entry] : [];

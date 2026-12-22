@@ -138,6 +138,9 @@ export function iconForTool(tool: EditorTool, className: string): ReactNode {
       return <TowerIcon className={className} />;
     case "divegate":
       return <DiveGateIcon className={className} />;
+    case "gymbench":
+    case "vaultingbox":
+      return <Blocks className={className} />;
     case "barrier":
       return <BarrierIcon className={className} />;
     case "tunnel":

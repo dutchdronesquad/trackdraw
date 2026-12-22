@@ -154,6 +154,7 @@
     "sizeLabel": "Size",
     "officialBadge": "Official"
   },
+  "gym": { "length": "Length ({unit})", "depth": "Depth ({unit})" },
   "dimensions": {
     "widthLabel": "Width ({unit})",
     "heightLabel": "Height ({unit})",

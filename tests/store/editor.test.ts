@@ -1159,6 +1159,8 @@ describe("editor store history", () => {
         ladder: 0,
         divegate: 0,
         barrier: 0,
+        gymbench: 0,
+        vaultingbox: 0,
         tunnel: 0,
       },
       field: { width: 40, height: 20, origin: "tl", gridStep: 1, ppm: 20 },

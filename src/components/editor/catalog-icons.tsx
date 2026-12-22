@@ -117,6 +117,10 @@ const glyphs: Record<TrackElementIconId, GlyphPart[]> = {
     },
   ],
   flag: [{ d: "M4.5 2h2.5v19h-2.5z" }, { d: "M7 3c7 0 12 4 11.5 12H7z" }],
+  gymbench: [{ d: "M1 7h22v3H1zM4 10h3v7H4zM17 10h3v7h-3zM7 13h10v2H7z" }],
+  vaultingbox: [
+    { d: "M4 4h16v4H4zM5 9h14l.5 3h-15zM4 13h16l.5 3h-17zM3 17h18v3H3z" },
+  ],
   cone: [
     { d: "M10 3L14 3L18 18.5L6 18.5zM8.27 9.5L15.73 9.5L16.4 12L7.6 12z" },
     { d: "M3 18.5h18v2.5h-18z" },
@@ -138,6 +142,8 @@ const tileColors: Record<string, string> = {
   barrier: "#a16207",
   tunnel: "#4d7c0f",
   flag: "#dc2626",
+  gymbench: "#a16207",
+  vaultingbox: "#b45309",
   cone: "#ea580c",
   startfinish: "#475569",
   label: "#475569",

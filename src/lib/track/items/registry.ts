@@ -2,6 +2,8 @@ import { getFrameGateLayout } from "@trackdraw/schema/geometry/frame-gate";
 import { getTunnelLayout } from "@trackdraw/schema/geometry/tunnel";
 import {
   TRACKDRAW_BANNER_ELEMENT_ID,
+  GYM_BENCH_ID,
+  VAULTING_BOX_ID,
   TRACKDRAW_CONE_ELEMENT_ID,
   TRACKDRAW_DIVE_GATE_ELEMENT_ID,
   TRACKDRAW_FLAG_ELEMENT_ID,
@@ -44,6 +46,8 @@ export type OrientationSurface = "facing" | "canvasGuide" | "previewGuide";
 export type TrackItemToolId =
   | "gate"
   | "flag"
+  | "gymbench"
+  | "vaultingbox"
   | "cone"
   | "label"
   | "polyline"
@@ -316,6 +320,33 @@ function getDiveGateApproachDistance(shape: Shape): number {
 function getFlagClearanceDistance(shape: Shape): number {
   const flag = shape as FlagShape;
   return Math.max(1, (flag.radius ?? 0.25) + 0.8);
+}
+
+function gymAdapter(
+  kind: "gymbench" | "vaultingbox",
+  label: string,
+  defaultCatalogEntryId: TrackElementCatalogId
+): TrackItemAdapter {
+  return {
+    kind,
+    label,
+    inventory: true,
+    tool: { id: kind, label, defaultCatalogEntryId, catalogPlacement: true },
+    orientation: {},
+    numberedObstacle: false,
+    setupHardObstacle: false,
+    rotateHandle3d: true,
+    generatedRoute: { traversal: "none" },
+    mobileTouchTargetMinScreenPx: 44,
+    routeToleranceWidthFactor: 0,
+    getSetupProfile: (_shape, t) => ({
+      priority: 4,
+      prepMinutes: 1,
+      placeMinutes: 2,
+      note: t("obstacleNotes.gymEquipment"),
+      complexity: "standard",
+    }),
+  };
 }
 
 export const trackItemAdapters = [
@@ -608,6 +639,8 @@ export const trackItemAdapters = [
       complexity: "standard" as const,
     }),
   },
+  gymAdapter("gymbench", "Gym bench", GYM_BENCH_ID),
+  gymAdapter("vaultingbox", "Vaulting box", VAULTING_BOX_ID),
 ] satisfies TrackItemAdapter[];
 
 export const trackItemAdapterByKind = Object.fromEntries(

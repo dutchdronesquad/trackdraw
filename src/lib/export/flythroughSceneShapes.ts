@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type {
+  GymShape,
   BarrierShape,
   ConeShape,
   DiveGateShape,
@@ -11,6 +12,7 @@ import type {
   TowerShape,
   TunnelShape,
 } from "@/lib/types";
+import { addGymSceneShape } from "./flythrough/gym-equipment";
 import { addBarrierSceneShapes } from "./flythrough/barrier";
 import { addGateSceneShapes } from "./flythrough/gate";
 import { addTowerSceneShapes } from "./flythrough/tower";
@@ -30,6 +32,8 @@ const flythroughRenderers: Record<
   Exclude<ShapeKind, "flag">,
   FlythroughRenderer
 > = {
+  gymbench: (shape, scene) => addGymSceneShape(shape as GymShape, scene),
+  vaultingbox: (shape, scene) => addGymSceneShape(shape as GymShape, scene),
   barrier: (shape, scene) =>
     addBarrierSceneShapes(shape as BarrierShape, scene),
   gate: (shape, scene) => addGateSceneShapes(shape as GateShape, scene),

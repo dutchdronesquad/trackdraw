@@ -55,6 +55,7 @@ export const catalogTypeGroups = [
   { id: "tunnels", tools: ["tunnel"] },
   { id: "barriers", tools: ["barrier"] },
   { id: "flags", tools: ["flag"] },
+  { id: "gymEquipment", tools: ["gymbench", "vaultingbox"] },
   { id: "cones", tools: ["cone"] },
   { id: "markers", tools: ["startfinish", "label"] },
 ] as const satisfies readonly {
@@ -73,6 +74,7 @@ export const catalogSections = [
     id: "raceObstacles",
     groups: ["gates", "ladders", "towers", "diveGates", "tunnels", "barriers"],
   },
+  { id: "venue", groups: ["gymEquipment"] },
   { id: "markers", groups: ["flags", "cones", "markers"] },
 ] as const satisfies readonly {
   id: string;
