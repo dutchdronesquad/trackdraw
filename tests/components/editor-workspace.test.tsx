@@ -144,12 +144,12 @@ it.each(["2d", "3d"] as const)(
   (tab) => {
     render(<Workspace tab={tab} mobile />);
     const control = screen.getByRole("group", { name: "ariaLabel" });
-    expect(control.parentElement).toBe(
-      screen.getByText("2D canvas").parentElement?.parentElement
+    expect(control.parentElement?.parentElement).toBe(
+      screen.getByText("2D canvas").parentElement?.parentElement?.parentElement
     );
-    expect(control.querySelector("[aria-pressed=true]")?.textContent).toBe(
-      tab === "2d" ? "canvas2dShort" : "preview3dShort"
-    );
+    expect(
+      control.querySelector("[aria-pressed=true]")?.getAttribute("aria-label")
+    ).toBe(tab === "2d" ? "canvas2dShort" : "preview3dShort");
   }
 );
 
@@ -171,4 +171,22 @@ it("keeps the most recent view choice when a snapshot update is delayed", () => 
   );
   for (const update of updates) update();
   expect(change.mock.calls).toEqual([["split"]]);
+});
+
+it("uses digits for view changes except while typing or using modifiers", () => {
+  const change = vi.fn();
+  render(
+    <>
+      <Workspace tab="2d" onChange={change} />
+      <input />
+    </>
+  );
+  for (const key of ["1", "2", "3"]) {
+    fireEvent.keyDown(screen.getByRole("textbox"), { key });
+    fireEvent.keyDown(window, { key, ctrlKey: true });
+  }
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.keyDown(window, { key: "2" });
+  fireEvent.keyDown(window, { key: "3" });
+  expect(change.mock.calls).toEqual([["3d"], ["split"]]);
 });

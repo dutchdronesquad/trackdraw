@@ -46,6 +46,16 @@ export function useIsTouchDevice() {
 // shell active on coarse-pointer devices until the desktop layout takes over.
 export function useIsMobileLayout() {
   const query = `(max-width: ${MOBILE_BREAKPOINT - 1}px), (max-width: ${MOBILE_LAYOUT_MAX_WIDTH}px) and (pointer: coarse)`;
+  return useMediaQuery(query);
+}
+
+export function usePhoneBar() {
+  return useMediaQuery(
+    "(max-width: 639px), (max-width: 1023px) and (max-height: 500px) and (pointer: coarse)"
+  );
+}
+
+function useMediaQuery(query: string) {
   const [isMobileLayout, setIsMobileLayout] = React.useState<boolean>(
     typeof window !== "undefined" ? window.matchMedia(query).matches : false
   );

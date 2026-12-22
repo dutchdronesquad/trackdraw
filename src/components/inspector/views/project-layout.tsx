@@ -1,3 +1,5 @@
+import { EnvironmentPicker } from "@/components/canvas/preview3d/presentation-control";
+import { formatMeasurementInputValue } from "@/lib/track/units";
 import { useMemo, useState } from "react";
 import { Eye, EyeOff, MapPinned, Trash2 } from "lucide-react";
 import { InspectorActionButton } from "@/components/inspector/InspectorActionButton";
@@ -262,32 +264,38 @@ export function ProjectLayoutInspectorView({
             <MeasurementUnitToggle />
           </Row>
         )}
-        {design.location && (
-          <p className="text-muted-foreground text-xs leading-relaxed">
-            {t("layout.field.locationDimensions")}
-          </p>
-        )}
+        <EnvironmentPicker project preview={false} />
         <Row label={t("dimensions.widthLabel", { unit: fieldUnitLabel })}>
-          <MeasurementNum
-            readOnly={!!design.location}
-            valueMeters={design.field.width}
-            unitSystem={unitSystem}
-            onChange={(value) => {
-              if (value > 0 && Number.isFinite(value))
-                updateField({ width: value });
-            }}
-          />
+          {design.location ? (
+            <span className="text-xs tabular-nums">
+              {formatMeasurementInputValue(design.field.width!, unitSystem)}
+            </span>
+          ) : (
+            <MeasurementNum
+              valueMeters={design.field.width}
+              unitSystem={unitSystem}
+              onChange={(value) => {
+                if (value > 0 && Number.isFinite(value))
+                  updateField({ width: value });
+              }}
+            />
+          )}
         </Row>
         <Row label={t("layout.field.length", { unit: fieldUnitLabel })}>
-          <MeasurementNum
-            readOnly={!!design.location}
-            valueMeters={design.field.height}
-            unitSystem={unitSystem}
-            onChange={(value) => {
-              if (value > 0 && Number.isFinite(value))
-                updateField({ height: value });
-            }}
-          />
+          {design.location ? (
+            <span className="text-xs tabular-nums">
+              {formatMeasurementInputValue(design.field.height!, unitSystem)}
+            </span>
+          ) : (
+            <MeasurementNum
+              valueMeters={design.field.height}
+              unitSystem={unitSystem}
+              onChange={(value) => {
+                if (value > 0 && Number.isFinite(value))
+                  updateField({ height: value });
+              }}
+            />
+          )}
         </Row>
         <Row label={t("dimensions.gridLabel", { unit: fieldUnitLabel })}>
           <MeasurementNum
@@ -298,17 +306,26 @@ export function ProjectLayoutInspectorView({
           />
         </Row>
         <Row label={t("layout.field.ceiling", { unit: fieldUnitLabel })}>
-          <MeasurementNum
-            unitSystem={unitSystem}
-            readOnly={!!design.location}
-            valueMeters={design.field.ceilingHeight}
-            placeholder={t("layout.field.unlimited")}
-            onClear={() => updateField({ ceilingHeight: undefined })}
-            onChange={(ceilingHeight) => {
-              if (ceilingHeight > 0 && Number.isFinite(ceilingHeight))
-                updateField({ ceilingHeight });
-            }}
-          />
+          {design.location ? (
+            <span className="text-xs tabular-nums">
+              {formatMeasurementInputValue(
+                design.field.ceilingHeight!,
+                unitSystem
+              )}
+            </span>
+          ) : (
+            <MeasurementNum
+              unitSystem={unitSystem}
+
+              valueMeters={design.field.ceilingHeight}
+              placeholder={t("layout.field.unlimited")}
+              onClear={() => updateField({ ceilingHeight: undefined })}
+              onChange={(ceilingHeight) => {
+                if (ceilingHeight > 0 && Number.isFinite(ceilingHeight))
+                  updateField({ ceilingHeight });
+              }}
+            />
+          )}
         </Row>
       </Section>
       <Section title={t("layout.sections.advanced")} defaultOpen={false}>

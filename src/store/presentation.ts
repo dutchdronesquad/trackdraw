@@ -3,8 +3,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 
-type Scene = "design" | "outdoor" | "hall";
-export type PresentationMode = Scene | "alkmaar";
+export type Scene = "design" | "outdoor" | "hall";
+export type PresentationMode =
+  Scene | import("@/lib/track/locations").LocationId;
 
 export function useEnvironmentMode(): PresentationMode {
   const location = useEditor((s) => s.track.design.location?.id);
@@ -93,9 +94,7 @@ export const usePresentationStore = create<{
 export function usePlanningGrid() {
   const mode = useEnvironmentMode();
   return usePresentationStore((state) =>
-    mode === "hall" || mode === "alkmaar"
-      ? state.hallGrid
-      : mode === "outdoor" && state.outdoorGrid
+    isIndoor(mode) ? state.hallGrid : mode === "outdoor" && state.outdoorGrid
   );
 }
 
@@ -109,4 +108,8 @@ export function useSceneryQuality(
   // A single shadow map becomes expensive on dense courses and too coarse on wide fields.
   const span = Math.max(field.width, field.height);
   return isTouch || shapeCount >= 200 || span > 180 ? "low" : "full";
+}
+
+export function isIndoor(mode: PresentationMode) {
+  return mode !== "design" && mode !== "outdoor";
 }

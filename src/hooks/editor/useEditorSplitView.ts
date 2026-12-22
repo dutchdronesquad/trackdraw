@@ -8,7 +8,7 @@ import {
 
 const STORAGE_KEY = "trackdraw.editorSplitRatio";
 const DEFAULT_RATIO = 50;
-const MIN_WORKSPACE_WIDTH = 1000;
+
 const MIN_PANE_WIDTH = 400;
 
 export function useEditorSplitView(enabled: boolean, mobile = false) {
@@ -16,20 +16,25 @@ export function useEditorSplitView(enabled: boolean, mobile = false) {
   const [width, setWidth] = useState(0);
   const [requested, setRequested] = useState(false);
   const [preferredRatio, setPreferredRatio] = useState(DEFAULT_RATIO);
-  const layout = !mobile ? "desktop" : width >= 600 ? "columns" : "rows";
-  const [phoneRatio, setPhoneRatio] = useState(45);
-  const available = enabled && (mobile || width >= MIN_WORKSPACE_WIDTH);
-  const minRatio = mobile
-    ? 32
-    : available
-      ? Math.ceil((MIN_PANE_WIDTH / width) * 100)
-      : 40;
+  // Narrow desktop canvases can use the same stacked panes as phones.
+  const stacked = mobile
+    ? width < 600
+    : width > 0 && width < MIN_PANE_WIDTH * 2;
+  const layout = stacked ? "rows" : mobile ? "columns" : "desktop";
+  const [stackedRatio, setStackedRatio] = useState(45);
+  const available = enabled && (mobile || width > 0);
+  const minRatio =
+    mobile || stacked
+      ? 32
+      : available
+        ? Math.ceil((MIN_PANE_WIDTH / width) * 100)
+        : 40;
   const maxRatio = 100 - minRatio;
   const clamp = (value: number) =>
     Math.min(maxRatio, Math.max(minRatio, value));
   const ratio =
     layout === "rows"
-      ? phoneRatio
+      ? stackedRatio
       : layout === "columns"
         ? 50
         : clamp(preferredRatio);
@@ -69,9 +74,9 @@ export function useEditorSplitView(enabled: boolean, mobile = false) {
   function commit(value: number) {
     const next = clamp(value);
     canvasRef.current?.style.setProperty("--editor-split-ratio", `${next}%`);
-    if (mobile) {
+    if (stacked) {
       canvasRef.current?.style.removeProperty("--divider-preview");
-      setPhoneRatio(next);
+      setStackedRatio(next);
       return;
     }
     setPreferredRatio(next);
@@ -95,15 +100,15 @@ export function useEditorSplitView(enabled: boolean, mobile = false) {
       setRequested,
       resize(value: number) {
         const next = clamp(value);
-        // On phones preview only the grip, so both canvases resize once on release.
+        // In stacked view preview only the grip, so both canvases resize once on release.
         canvasRef.current?.style.setProperty(
-          mobile ? "--divider-preview" : "--editor-split-ratio",
+          stacked ? "--divider-preview" : "--editor-split-ratio",
           `${next}%`
         );
         return next;
       },
       commit,
-      reset: () => commit(mobile ? 45 : DEFAULT_RATIO),
+      reset: () => commit(stacked ? 45 : DEFAULT_RATIO),
     },
   ] as const;
 }

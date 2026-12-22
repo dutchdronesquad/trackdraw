@@ -1,4 +1,4 @@
-import { alkmaarDimensions } from "./alkmaar";
+import { locations, locationDimensions } from "./locations";
 import { resolveLine } from "./passages";
 import { normalizeFrameGateDimensions } from "@trackdraw/schema/geometry/frame-gate";
 import { normalizeTunnelDimensions } from "@trackdraw/schema/geometry/tunnel";
@@ -294,8 +294,9 @@ export function normalizeDesign(
   const { location: rawLocation, ...base } = design;
   let location: TrackDesign["location"];
   let field = design.field;
-  if (rawLocation?.id === "alkmaar") {
-    location = { id: "alkmaar" };
+  const venue = locations.find((item) => item.id === rawLocation?.id);
+  if (venue && rawLocation) {
+    location = { id: venue.id };
     const previous = rawLocation.previousDimensions;
     if (
       previous &&
@@ -313,7 +314,7 @@ export function normalizeDesign(
       )
         location.previousDimensions.ceilingHeight = ceilingHeight;
     }
-    field = { ...field, ...alkmaarDimensions };
+    field = { ...field, ...locationDimensions(venue.id) };
   }
   if (
     field?.ceilingHeight !== undefined &&

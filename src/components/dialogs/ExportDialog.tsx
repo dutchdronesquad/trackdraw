@@ -52,6 +52,7 @@ import type { TrackPreview3DHandle } from "@/components/canvas/editor/TrackPrevi
 import {
   usePlanningGrid,
   usePresentationStore,
+  isIndoor,
   useEnvironmentMode,
   useSceneryQuality,
 } from "@/store/presentation";
@@ -762,10 +763,10 @@ export default function ExportDialog({
   const { unitSystem } = useMeasurementUnitSystem();
   const currentTheme = useTheme();
   const mode = useEnvironmentMode();
-  const hall = mode === "hall" || mode === "alkmaar" ? mode : false;
+  const hall = isIndoor(mode) ? mode : false;
   const showGrid = usePlanningGrid();
   const safetyNets = usePresentationStore((state) => state.safetyNets);
-  const venueOptions = hall === "alkmaar" ? { safetyNets } : {};
+  const venueOptions = hall && hall !== "hall" ? { safetyNets } : {};
   const isTouch = useIsTouchDevice();
   const sceneryQuality = useSceneryQuality(
     isTouch,

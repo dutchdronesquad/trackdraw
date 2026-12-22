@@ -1,4 +1,4 @@
-import { alkmaarDimensions } from "@/lib/track/alkmaar";
+import { locationDimensions } from "@/lib/track/locations";
 import { syncPassages } from "@/lib/track/passages";
 import { getShapeTimingMarker } from "@/lib/track/timing";
 import { connectStartPads } from "@/lib/track/lead-in";
@@ -714,9 +714,13 @@ export const useEditor = create<EditorState>()(
           if (id) {
             design.location = {
               id,
-              previousDimensions: { width, height, ceilingHeight },
+              previousDimensions: design.location?.previousDimensions ?? {
+                width,
+                height,
+                ceilingHeight,
+              },
             };
-            Object.assign(design.field, alkmaarDimensions);
+            Object.assign(design.field, locationDimensions(id));
           } else {
             const previous = design.location?.previousDimensions;
             delete design.field.ceilingHeight;
@@ -731,7 +735,7 @@ export const useEditor = create<EditorState>()(
         set((draft) => {
           const { field, location } = draft.track.design;
           Object.assign(field, patch);
-          if (location) Object.assign(field, alkmaarDimensions);
+          if (location) Object.assign(field, locationDimensions(location.id));
           touchTrackDesign(draft);
         });
         trackMeaningfulEdit("layout");

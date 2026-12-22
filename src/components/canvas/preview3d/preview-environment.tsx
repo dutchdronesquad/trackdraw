@@ -1,5 +1,8 @@
+import { useState, useEffect, useMemo } from "react";
+import { findLocation, type LocationDefinition } from "@/lib/track/locations";
 import { useEnvironmentTransition } from "./useEnvironmentTransition";
 import {
+  isIndoor,
   useEnvironmentMode,
   usePlanningGrid,
   usePresentationStore,
@@ -12,10 +15,12 @@ import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 
 export function PreviewEnvironment({
   field,
+  flyMode,
   theme: t,
   sceneryQuality,
   onGroundClick,
 }: {
+  flyMode?: boolean;
   field: {
     width: number;
     height: number;
@@ -74,20 +79,96 @@ export function PreviewEnvironment({
       <TrackSurface3D field={field} theme={t} onGroundClick={onGroundClick} />
     </>
   );
+  const nets = findLocation(mode)?.nets;
   return sceneryQuality ? (
-    <Scenery
-      hall={mode === "hall" || mode === "alkmaar" ? mode : false}
-      ceilingHeight={field.ceilingHeight}
-      width={width}
-      height={height}
-      gridStep={field.gridStep}
-      safetyNets={safetyNets}
-      showGrid={showGrid}
-      quality={sceneryQuality}
-      onGroundClick={onGroundClick}
-      fallback={designScene}
-    />
+    <>
+      {nets && !flyMode && (
+        <group position={[cx, 0, cz]}>
+          <NetOutline nets={nets} />
+        </group>
+      )}
+      <Scenery
+        hall={isIndoor(mode) ? mode : false}
+        ceilingHeight={field.ceilingHeight}
+        width={width}
+        height={height}
+        gridStep={field.gridStep}
+        safetyNets={safetyNets}
+        showGrid={showGrid}
+        quality={sceneryQuality}
+        onGroundClick={onGroundClick}
+        fallback={designScene}
+      />
+    </>
   ) : (
     designScene
   );
+}
+
+// The roof and its netting disappear above the arena. Briefly trace the same panels.
+function NetOutline({
+  nets,
+}: {
+  nets: NonNullable<LocationDefinition["nets"]>;
+}) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const unsubscribe = usePresentationStore.subscribe((next, previous) => {
+      if (next.safetyNets === previous.safetyNets) return;
+      clearTimeout(timer);
+      setVisible(next.safetyNets);
+      if (next.safetyNets) timer = setTimeout(() => setVisible(false), 2000);
+    });
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+    };
+  }, []);
+  const points = useMemo(
+    () =>
+      new Float32Array(
+        nets.panels.flatMap(([[x, z], [a, b]]) => [
+          x,
+          0,
+          z,
+          a,
+          0,
+          b,
+          x,
+          nets.height,
+          z,
+          a,
+          nets.height,
+          b,
+          x,
+          0,
+          z,
+          x,
+          nets.height,
+          z,
+          a,
+          0,
+          b,
+          a,
+          nets.height,
+          b,
+        ])
+      ),
+    [nets]
+  );
+  return visible ? (
+    <lineSegments renderOrder={1000}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[points, 3]} />
+      </bufferGeometry>
+      <lineBasicMaterial
+        transparent
+        depthTest={false}
+        depthWrite={false}
+        color="#7cfff1"
+        toneMapped={false}
+      />
+    </lineSegments>
+  ) : null;
 }

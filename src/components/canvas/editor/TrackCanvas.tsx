@@ -45,7 +45,7 @@ import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { MapReferenceLayer } from "@/components/canvas/renderers/map-reference-layer";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { TrackShapeNode } from "@/components/canvas/renderers/shape-node";
-import { alkmaarViewSize } from "@/lib/track/alkmaar";
+import { findLocation } from "@/lib/track/locations";
 
 import { useTrackCanvasViewport } from "@/components/canvas/useTrackCanvasViewport";
 import { useHistorySession } from "@/hooks/account/useHistorySession";
@@ -1261,27 +1261,31 @@ const TrackCanvas = memo(
       [removePolylinePoint, setVertexSel]
     );
 
-    const alkmaar = design.location?.id === "alkmaar";
+    const viewSize = findLocation(design.location?.id)?.viewSize;
     const fitFieldToViewport = useCallback(() => {
       const stage = stageRef.current;
       if (!stage || viewportSize.width <= 0 || viewportSize.height <= 0) return;
-      const view = alkmaar
+      const view = viewSize
         ? {
-            width: alkmaarViewSize.width * design.field.ppm,
-            height: alkmaarViewSize.height * design.field.ppm,
+            width: viewSize.width * design.field.ppm,
+            height: viewSize.height * design.field.ppm,
           }
         : { width: widthPx, height: heightPx };
       const scaleX = viewportSize.width / view.width;
-      const scaleY = viewportSize.height / view.height;
+      // Keep the full venue below the toolbar in shallow split panes.
+      const inset =
+        viewSize && syncSplitView ? Math.min(68, viewportSize.height * 0.2) : 0;
+      const scaleY = (viewportSize.height - inset) / view.height;
       const scale = Math.min(scaleX, scaleY) * 0.8; // leave room around field on infinite canvas
       const newX = (viewportSize.width - widthPx * scale) / 2;
-      const newY = (viewportSize.height - heightPx * scale) / 2;
+      const newY = (viewportSize.height + inset - heightPx * scale) / 2;
       stage.scale({ x: scale, y: scale });
       stage.position({ x: newX, y: newY });
       setZoom(scale);
       syncTransform();
     }, [
-      alkmaar,
+      viewSize,
+      syncSplitView,
       design.field.ppm,
       heightPx,
       setZoom,
@@ -1381,7 +1385,7 @@ const TrackCanvas = memo(
     ]);
 
     useTrackCanvasViewport({
-      venueId: alkmaar ? design.id : undefined,
+      venueId: viewSize ? `${design.id}:${design.location?.id}` : undefined,
       containerRef,
       contentDragActiveRef,
       fitFieldToViewport,

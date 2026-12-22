@@ -1,3 +1,4 @@
+import { SafetyNetsToggle } from "./overlay-controls";
 import { previewControlGroup } from "./control-styles";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
@@ -366,6 +367,9 @@ export function FlyThroughControlsOverlay({
         )}
       </button>
       <FlyThroughProgress compact={compact} />
+      <span className="contents [--foreground:white] [--muted-foreground:#dbeafe] [--muted:#ffffff26]">
+        <SafetyNetsToggle showLabel={!compact} />
+      </span>
       <FlyBarDivider />
       {compact ? (
         <>

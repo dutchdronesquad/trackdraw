@@ -59,17 +59,25 @@ vi.mock("@/components/ThemeToggle", () => ({
 }));
 
 vi.mock("@/components/ui/tooltip", () => ({
+  TooltipProvider: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
   Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   TooltipTrigger: ({
+    asChild,
     children,
     ...props
   }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    asChild?: boolean;
     children?: React.ReactNode;
-  }) => (
-    <button type="button" {...props}>
-      {children}
-    </button>
-  ),
+  }) =>
+    asChild ? (
+      <>{children}</>
+    ) : (
+      <button type="button" {...props}>
+        {children}
+      </button>
+    ),
   TooltipContent: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
@@ -147,9 +155,9 @@ describe("Header", () => {
         splitView={{ active: false, available: true, onSelect: vi.fn() }}
       />
     );
-    await user.click(screen.getByRole("button", { name: "View" }));
+    expect(screen.getByRole("button", { name: "Location" })).toBeTruthy();
     expect(screen.queryByText("Environment")).toBeNull();
-    await user.click(screen.getByRole("switch", { name: "Obstacle numbers" }));
+    await user.click(screen.getByRole("button", { name: "Obstacle numbers" }));
     expect(update).toHaveBeenCalledWith(true);
   });
 

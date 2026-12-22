@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { setMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import {
   act,
   cleanup,
@@ -62,6 +63,7 @@ describe("Inspector tab switching", () => {
     const current = () => useEditor.getState().track.design;
     const shapes = current().shapeById;
     vi.advanceTimersByTime(10);
+    setMeasurementUnitSystem("metric");
     editor.setLocation("alkmaar");
     renderInspector();
     expect(current().field).toMatchObject({
@@ -71,8 +73,11 @@ describe("Inspector tab switching", () => {
     });
     expect(current().shapeById).toBe(shapes);
     expect(
-      screen.getAllByRole("textbox").filter((el) => el.hasAttribute("readonly"))
-    ).toHaveLength(3);
+      screen.getByRole("button", { name: "Sportpaleis Alkmaar" })
+    ).toBeTruthy();
+    for (const size of ["46", "42", "11"])
+      expect(screen.getByText(size)).toBeTruthy();
+    expect(screen.queryByDisplayValue("46")).toBeNull();
     act(() => useEditor.temporal.getState().undo());
     expect(current().field).toMatchObject({
       width: 33,

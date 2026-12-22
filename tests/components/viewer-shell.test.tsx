@@ -9,7 +9,11 @@ vi.mock("@/lib/browser-lazy", () => ({
     ({ active }: { active?: boolean }) =>
       active === undefined ? null : <p>3D preview</p>,
 }));
-vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
+vi.mock("@/hooks/use-mobile", () => ({
+  usePhoneBar: () => false,
+  useIsMobileLayout: () => false,
+  useIsMobile: () => false,
+}));
 vi.mock("@/hooks/usePerfMetric", () => ({ usePerfMetric: () => {} }));
 afterEach(cleanup);
 

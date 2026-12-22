@@ -1,221 +1,428 @@
-import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
-import { formatCompactFieldSize, formatMeasurement } from "@/lib/track/units";
-import { alkmaarDimensions } from "@/lib/track/alkmaar";
-import { Switch } from "@/components/ui/switch";
-import type { PreviewControlVariant } from "./control-styles";
-import { useEditor } from "@/store/editor";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { useTranslations } from "use-intl";
 import {
   Check,
   ChevronDown,
-  Grid3x3,
-  Warehouse,
+  ChevronRight,
   MapPin,
-  Layers,
-  Sun,
-  Triangle,
+  User,
+  Folder,
+  Search,
 } from "lucide-react";
-import { GroundMarkerSettings } from "./ground-marker-controls";
-import { useTranslations } from "use-intl";
+import { toast } from "sonner";
+import { MobileDrawer } from "@/components/MobileDrawer";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useIsMobileLayout } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useStudioDialog } from "@/components/editor/StudioDialogsProvider";
+import { usePhoneBar, useIsMobile } from "@/hooks/use-mobile";
+import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import {
-  useEnvironmentMode,
-  usePlanningGrid,
-  usePresentationStore,
-  type PresentationMode,
-} from "@/store/presentation";
+  locations,
+  findLocation,
+  type LocationDefinition,
+  type LocationId,
+} from "@/lib/track/locations";
+import { formatFieldSize, formatMeasurement } from "@/lib/track/units";
+import { cn } from "@/lib/utils";
+import { useEditor } from "@/store/editor";
+import { usePresentationStore, type Scene } from "@/store/presentation";
 
-const ENVIRONMENTS: Array<{
-  mode: Exclude<PresentationMode, "alkmaar">;
-  labelKey: "environmentGrid" | "environmentDaylight" | "environmentSportsHall";
-  Icon: typeof Sun;
-}> = [
-  { mode: "design", labelKey: "environmentGrid", Icon: Grid3x3 },
-  { mode: "outdoor", labelKey: "environmentDaylight", Icon: Sun },
-  { mode: "hall", labelKey: "environmentSportsHall", Icon: Warehouse },
-];
+const scenes = [
+  { id: "design", label: "environmentGrid" },
+  { id: "outdoor", label: "environmentDaylight" },
+  { id: "hall", label: "environmentSportsHall" },
+] as const;
+const thumbnail = (id: Scene) => "/assets/environments/" + id + ".webp";
+type Choice = LocationId | Scene;
+const maxSpan = Math.max(
+  ...locations.flatMap((l) => [l.floor.width, l.floor.height])
+);
 
-/**
- * Environment selector. The overlay variant sits on the 3D
- * glass; the drawer variant follows the mobile View panel.
- */
-export function PreviewEnvironmentSwitch({
-  variant,
-  readOnly = false,
+function Preview({
+  venue,
+  scene,
+  className,
 }: {
-  readOnly?: boolean;
-  variant: PreviewControlVariant;
+  venue?: LocationDefinition;
+  scene?: Scene;
+  className: string;
+}) {
+  const src = venue?.thumbnail ?? (scene && thumbnail(scene));
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "bg-muted flex shrink-0 items-center justify-center overflow-hidden rounded-md",
+        className
+      )}
+    >
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          className="size-full object-cover"
+        />
+      ) : venue ? (
+        <svg
+          className="size-full p-1"
+          viewBox={[-maxSpan / 2, -maxSpan / 2, maxSpan, maxSpan].join(" ")}
+        >
+          <rect
+            x={-venue.floor.width / 2}
+            y={-venue.floor.height / 2}
+            width={venue.floor.width}
+            height={venue.floor.height}
+            stroke="currentColor"
+            fill="none"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      ) : (
+        <MapPin className="size-4" />
+      )}
+    </span>
+  );
+}
+
+function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key))
+    return;
+  const input = event.target instanceof HTMLInputElement;
+  if (input && ["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLButtonElement>(
+      "button:not(:disabled)"
+    )
+  );
+  if (!items.length) return;
+  event.preventDefault();
+  const index = items.indexOf(document.activeElement as HTMLButtonElement);
+  const step = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+  const next =
+    index < 0
+      ? step === 1
+        ? 0
+        : items.length - 1
+      : (index + step + items.length) % items.length;
+  items[next].focus();
+}
+
+type PickerProps = { preview: boolean; readOnly?: boolean; project?: boolean };
+export function EnvironmentPicker({
+  preview,
+  readOnly = false,
+  project = false,
+}: PickerProps) {
+  const t = useTranslations("editor.preview3dOverlay");
+  const phone = usePhoneBar();
+  const narrowScreen = useIsMobile();
+  const [open, setOpen] = useState(false);
+  const escape = useRef(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { unitSystem } = useMeasurementUnitSystem();
+  const location = useEditor((s) => s.track.design.location?.id);
+  const scene = usePresentationStore((s) => s.mode);
+  const venue = findLocation(location);
+  const showScene = preview && !project;
+  const label =
+    venue?.name ??
+    (showScene
+      ? t(scenes.find((item) => item.id === scene)!.label)
+      : t("location"));
+  if (readOnly && !venue && !showScene) return null;
+
+  function choose(choice: Choice) {
+    const editor = useEditor.getState();
+    const presentation = usePresentationStore.getState();
+    const previous = editor.track.design;
+    const next = locations.find((item) => item.id === choice)?.id;
+    if (readOnly && (next || location)) return;
+    const selected = scenes.find((s) => s.id === choice);
+    if (selected) presentation.setMode(selected.id);
+    if (next !== location) {
+      editor.setLocation(next);
+      const applied = useEditor.getState().track.design;
+      const size = formatFieldSize(
+        applied.field.width,
+        applied.field.height,
+        unitSystem
+      ).replace(" x ", " × ");
+      toast(t(next ? "locationSet" : "locationRemoved", { size }), {
+        id: "project-location",
+        position: "bottom-center",
+        duration: 5000,
+        action: {
+          label: t("undoLocation"),
+          onClick: () => {
+            // A later obstacle edit must survive Undo. Ignore stale messages after a project switch.
+            const current = useEditor.getState().track.design;
+            if (
+              current.id !== previous.id ||
+              current.location !== applied.location
+            )
+              return;
+            editor.setLocation(previous.location?.id);
+            presentation.setMode(presentation.mode);
+          },
+        },
+      });
+    }
+    if (phone || narrowScreen) setOpen(false);
+  }
+  const content = (
+    <EnvironmentOptions
+      preview={showScene}
+      readOnly={readOnly}
+      onChoose={choose}
+      close={() => setOpen(false)}
+    />
+  );
+  const button = (
+    <button
+      ref={trigger}
+      onClick={phone ? () => setOpen(true) : undefined}
+      type="button"
+      aria-expanded={open}
+      aria-haspopup="dialog"
+      aria-label={label}
+      className={cn(
+        "hover:bg-muted focus-visible:ring-ring flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-medium focus-visible:ring-2",
+        project ? "h-11 w-full" : "h-8 max-w-52"
+      )}
+    >
+      <Preview
+        className={project ? "h-7 w-12" : "h-5 w-8"}
+        venue={venue}
+        scene={showScene ? scene : undefined}
+      />
+      <span className={cn("min-w-0 truncate", phone && !project && "sr-only")}>
+        {label}
+      </span>
+      {project ? (
+        <ChevronRight className="ml-auto size-4 shrink-0 opacity-60" />
+      ) : (
+        <ChevronDown
+          className={cn(
+            "size-3 shrink-0 opacity-65 motion-safe:transition-transform",
+            open && "rotate-180"
+          )}
+        />
+      )}
+    </button>
+  );
+  if (phone)
+    return (
+      <>
+        {button}
+        <MobileDrawer
+          headerless
+          nested={project}
+          title={t("environment")}
+          open={open}
+          onOpenChange={setOpen}
+          onEscapeKeyDown={(e) => {
+            e.stopPropagation();
+            trigger.current?.focus();
+          }}
+        >
+          {open && content}
+        </MobileDrawer>
+      </>
+    );
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{button}</PopoverTrigger>
+      <PopoverContent
+        aria-label={t("environment")}
+        align={project ? "end" : "start"}
+        sideOffset={7}
+        collisionPadding={10}
+        onEscapeKeyDown={(e) => {
+          e.stopPropagation();
+          escape.current = true;
+        }}
+        onCloseAutoFocus={(e) => {
+          if (escape.current) {
+            escape.current = false;
+            e.preventDefault();
+            trigger.current?.focus({ preventScroll: true });
+          }
+        }}
+        className={cn(
+          "bg-card text-card-foreground max-h-[var(--radix-popover-content-available-height)] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl p-3 shadow-xl motion-reduce:animate-none!",
+          readOnly && venue ? "w-72" : "w-[22rem]"
+        )}
+      >
+        {content}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function EnvironmentOptions({
+  preview,
+  readOnly,
+  onChoose,
+  close,
+}: {
+  preview: boolean;
+  readOnly: boolean;
+  onChoose: (choice: Choice) => void;
+  close: () => void;
 }) {
   const t = useTranslations("editor.preview3dOverlay");
-  const mode = useEnvironmentMode();
-  const setLocation = useEditor((s) => s.setLocation);
-  const setMode = usePresentationStore((state) => state.setMode);
-  const safetyNets = usePresentationStore((state) => state.safetyNets);
-  const setSafetyNets = usePresentationStore((state) => state.setSafetyNets);
-  const showGrid = usePlanningGrid();
-  const setShowGrid = usePresentationStore((state) =>
-    mode === "hall" || mode === "alkmaar"
-      ? state.setHallGrid
-      : state.setOutdoorGrid
-  );
   const { unitSystem } = useMeasurementUnitSystem();
-  const venue = mode === "alkmaar";
+  const active = useEditor((s) => s.track.design.location?.id);
+  const scene = usePresentationStore((s) => s.mode);
+  const venue = findLocation(active);
+  const [, feedback] = useStudioDialog("feedback");
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLocaleLowerCase();
+  const matches = locations
+    .filter((l) => l.name.toLocaleLowerCase().includes(search))
+    .sort(
+      (a, b) =>
+        Number(b.id === active) - Number(a.id === active) ||
+        a.name.localeCompare(b.name)
+    );
+  const size = (l: LocationDefinition) =>
+    formatFieldSize(l.floor.width, l.floor.height, unitSystem);
+  const height = (l: LocationDefinition) =>
+    formatMeasurement(l.ceilingHeight, unitSystem);
   const heading =
-    "mb-1 text-[11px] font-semibold uppercase tracking-wide opacity-70";
-  const option = cn(
-    "flex w-full items-center gap-2 rounded-md px-2 text-left text-xs font-medium focus-visible:ring-2 cursor-pointer disabled:cursor-default",
-    variant === "drawer" ? "min-h-11" : "min-h-8",
-    variant === "overlay"
-      ? "hover:bg-white/10 aria-pressed:bg-white/15"
-      : "hover:bg-muted aria-pressed:bg-brand-primary/15"
-  );
+    "mb-2 flex items-center justify-between gap-2 text-xs font-semibold";
+  const note =
+    "text-muted-foreground flex items-center gap-1 text-[11px] font-normal";
+  if (readOnly && venue)
+    return (
+      <div className="space-y-2 text-xs">
+        <Preview venue={venue} className="aspect-video w-full" />
+        <p className="font-semibold">{venue.name}</p>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <dt className="text-muted-foreground">{t("floor")}</dt>
+          <dd>{size(venue)}</dd>
+          <dt className="text-muted-foreground">{t("peak")}</dt>
+          <dd>{height(venue)}</dd>
+          {venue.lapLength && (
+            <>
+              <dt className="text-muted-foreground">{t("lap")}</dt>
+              <dd>{formatMeasurement(venue.lapLength, unitSystem)}</dd>
+            </>
+          )}
+        </dl>
+      </div>
+    );
   return (
-    <div className="space-y-2.5">
-      {(!readOnly || !venue) && (
+    <div
+      data-environment-picker
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        moveFocus(e);
+      }}
+      className="space-y-4"
+    >
+      {preview && !search && (
         <div role="group" aria-label={t("scenes")}>
-          <p className={heading}>{t("scenes")}</p>
-          {ENVIRONMENTS.map(({ mode: scene, labelKey, Icon }) => (
+          <p className={heading}>
+            {t("scenes")}
+            <span className={note}>
+              <User className="size-3" />
+              {t("personal")}
+            </span>
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {scenes.map(({ id, label }) => (
+              <button
+                type="button"
+                key={id}
+                onClick={() => onChoose(id)}
+                aria-pressed={!active && scene === id}
+                className="group text-muted-foreground hover:text-foreground aria-pressed:text-foreground flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-md text-xs focus-visible:ring-2 aria-pressed:font-semibold"
+              >
+                <Preview
+                  scene={id}
+                  className="ring-foreground ring-offset-card aspect-[1.7] w-full ring-offset-2 group-aria-pressed:ring-2 motion-safe:transition-shadow"
+                />
+                <span className="mt-1 max-w-full break-words">{t(label)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {!readOnly && (
+        <div role="group" aria-label={t("locations")}>
+          <p className={heading}>
+            {t("locations")}
+            <span className={note}>
+              <Folder className="size-3" />
+              {t("saved")}
+            </span>
+          </p>
+          {locations.length >= 7 && (
+            <div className="relative mb-2">
+              <Search className="text-muted-foreground absolute top-2.5 left-2 size-4" />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label={t("locations")}
+                placeholder={t("searchLocations", { count: locations.length })}
+                className="h-9 pl-8 text-base lg:text-sm"
+              />
+            </div>
+          )}
+          {matches.map((l) => (
             <button
+              key={l.id}
               type="button"
-              className={option}
-              key={scene}
-              aria-pressed={mode === scene}
-              onClick={() => {
-                setMode(scene);
-                if (venue && !readOnly) setLocation(undefined);
-              }}
+              aria-label={l.name}
+              aria-pressed={l.id === active}
+              onClick={() => onChoose(l.id)}
+              className="hover:bg-muted aria-pressed:bg-muted flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-2 text-left text-xs focus-visible:ring-2"
             >
-              <Icon className="size-4" aria-hidden="true" />
-              {t(labelKey)}
-              {mode === scene && (
-                <Check className="ml-auto size-4" aria-hidden="true" />
-              )}
+              <Preview venue={l} className="h-9 w-16" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium break-words">{l.name}</span>
+                <span className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 text-[11px]">
+                  <span>{size(l)}</span>
+                  <span>{t("high", { height: height(l) })}</span>
+                </span>
+              </span>
+              {l.id === active && <Check className="size-4 shrink-0" />}
             </button>
           ))}
-        </div>
-      )}
-      {(!readOnly || venue) && (
-        <div role="group" aria-label={t("locations")}>
-          <p className={heading}>{t("locations")}</p>
-          <button
-            type="button"
-            className={cn(option, "py-2")}
-            disabled={readOnly}
-            aria-pressed={venue}
-            onClick={() => setLocation("alkmaar")}
-          >
-            <MapPin className="size-4" aria-hidden="true" />
-            <span>
-              {t("alkmaar")}
-              <span
-                aria-hidden="true"
-                className="block text-[11px] font-normal opacity-75"
+          {!matches.length && (
+            <div className="text-center text-xs">
+              {t("noLocations")}{" "}
+              <Button
+                variant="link"
+                onClick={() => {
+                  close();
+                  feedback(true);
+                }}
               >
-                {t("locationSize", {
-                  size: formatCompactFieldSize(
-                    alkmaarDimensions.width,
-                    alkmaarDimensions.height,
-                    unitSystem
-                  ),
-                  height: formatMeasurement(
-                    alkmaarDimensions.ceilingHeight,
-                    unitSystem
-                  ),
-                })}
-              </span>
-            </span>
-            {venue && <Check className="ml-auto size-4" aria-hidden="true" />}
-          </button>
-          {!readOnly && (
-            <p className="mt-1 px-2 text-[11px] leading-4 opacity-70">
-              {t("locationHint")}
-            </p>
+                {t("suggest")}
+              </Button>
+            </div>
           )}
-        </div>
-      )}
-      {mode !== "design" && (
-        <div className="border-t border-current/15 pt-1 text-xs font-medium">
-          <label className="flex min-h-9 cursor-pointer items-center justify-between gap-2 px-2">
-            {t("environmentPlanningGrid")}
-            <Switch
-              aria-label={t("environmentPlanningGrid")}
-              checked={showGrid}
-              onCheckedChange={setShowGrid}
-            />
-          </label>
-          {venue && (
-            <label className="flex min-h-9 cursor-pointer items-center justify-between gap-2 px-2">
-              {t("safetyNets")}
-              <Switch
-                aria-label={t("safetyNets")}
-                checked={safetyNets}
-                onCheckedChange={setSafetyNets}
-              />
-            </label>
+          {active && !preview && !search && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="mt-1 w-full text-xs"
+              onClick={() => onChoose(scene)}
+            >
+              {t("clearLocation")}
+            </Button>
           )}
         </div>
       )}
     </div>
-  );
-}
-
-/**
- * Desktop View menu in the 3D viewport. Phones reach the same switch through
- * the View panel in the bottom navigation.
- */
-export function PreviewViewControl() {
-  const t = useTranslations("editor.preview3dOverlay");
-  const tMarkers = useTranslations("editor.preview3dOverlay.groundMarkers");
-  const mode = useEnvironmentMode();
-  const groundMarkers = usePresentationStore((state) => state.groundMarkers);
-  const mobileLayout = useIsMobileLayout();
-  if (mobileLayout) return null;
-  const StateIcon =
-    mode === "alkmaar"
-      ? MapPin
-      : (ENVIRONMENTS.find((option) => option.mode === mode)?.Icon ?? Grid3x3);
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="absolute top-3 left-3 z-20 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-sky-200/16 bg-slate-950/72 pr-2 pl-2.5 text-[13px] font-medium text-sky-50/90 shadow-[0_12px_32px_rgba(15,23,42,0.28)] backdrop-blur-md transition-colors select-none hover:bg-slate-900/80 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-200/60 focus-visible:outline-none data-[state=open]:ring-2 data-[state=open]:ring-sky-300/50"
-        >
-          <Layers className="size-4" aria-hidden="true" />
-          {t("view")}
-          <span className="flex items-center gap-1 border-l border-white/14 pl-2 text-sky-50/70">
-            <StateIcon className="size-3.5" aria-hidden="true" />
-            {groundMarkers === "auto" ? (
-              // The cone tool's icon: markers are drawn as standard cones.
-              <Triangle
-                className="size-3.5 fill-orange-400/80 text-orange-400"
-                aria-hidden="true"
-              />
-            ) : null}
-            <ChevronDown className="size-3.5" aria-hidden="true" />
-          </span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        side="bottom"
-        align="start"
-        sideOffset={8}
-        className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto rounded-xl border-sky-200/16 bg-slate-950/88 p-3 text-sky-50/92 shadow-[0_12px_32px_rgba(15,23,42,0.32)] backdrop-blur-md"
-      >
-        <p className="mb-2 text-xs font-medium text-sky-50/70">
-          {t("environment")}
-        </p>
-        <PreviewEnvironmentSwitch variant="overlay" readOnly />
-        <p className="mt-3.5 mb-2 text-xs font-medium text-sky-50/70">
-          {tMarkers("label")}
-        </p>
-        <GroundMarkerSettings variant="overlay" />
-      </PopoverContent>
-    </Popover>
   );
 }

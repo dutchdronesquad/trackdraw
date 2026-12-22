@@ -1,3 +1,8 @@
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "@/components/ui/popover";
 import { useHandleReading } from "@/store/handle-reading";
 import { formatHandleElevation } from "@/lib/track/units";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
@@ -421,7 +426,7 @@ export function EditorMobilePanels({
   studioHref = "/studio",
 }: EditorMobilePanelsProps) {
   const t = useTranslations("editor.mobilePanels.editorPanels");
-  const tStatusBar = useTranslations("editor.statusBar");
+
   const tShapes = useTranslations("shapes") as unknown as Translate;
   const mobileOverlaySurfaceClassName =
     "pointer-events-auto w-full max-w-sm rounded-[1.35rem] border border-white/10 bg-slate-950/86 p-2 text-white shadow-[0_18px_36px_rgba(15,23,42,0.32)] backdrop-blur";
@@ -484,10 +489,6 @@ export function EditorMobilePanels({
       t: tShapes,
       tab,
     });
-  const inspectorHint =
-    selectedCount > 0
-      ? tStatusBar("selected", { count: selectedCount })
-      : t("inspector.designSettingsHint");
   const handleMobileSelectButton = () => {
     if (mobileMultiSelectEnabled) {
       onExitMobileMultiSelect();
@@ -744,33 +745,34 @@ export function EditorMobilePanels({
       )}
 
       {!readOnly && (
-        <MobileDrawer
-          open={mobileViewOpen}
-          onOpenChange={onSetMobileViewOpen}
-          title={t("view.title")}
-          subtitle={t("view.subtitle")}
-          bodyClassName="space-y-5 pt-3 pb-4"
-        >
-          <ViewControls
-            splitView={splitView}
-            hasPath={hasPath}
-            inspectorHint={inspectorHint}
-            mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}
-            mobileRulersEnabled={mobileRulersEnabled}
-            onFitView={onFitView}
-            onSetMobileObstacleNumbersEnabled={
-              onSetMobileObstacleNumbersEnabled
-            }
-            onSetMobileRulersEnabled={onSetMobileRulersEnabled}
-            onStartFlyThrough={onStartFlyThrough}
-            onTabChange={onTabChange}
-            saveStatusLabel={saveStatusLabel}
-            snapEnabled={snapEnabled}
-            onToggleSnapEnabled={onToggleSnapEnabled}
-            closePanel={() => onSetMobileViewOpen(false)}
-            tab={tab}
-          />
-        </MobileDrawer>
+        <Popover open={mobileViewOpen} onOpenChange={onSetMobileViewOpen}>
+          <PopoverAnchor className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))]" />
+          <PopoverContent
+            side="top"
+            align="end"
+            collisionPadding={10}
+            aria-label={t("view.title")}
+            className="max-h-[var(--radix-popover-content-available-height)] w-64 overflow-y-auto rounded-xl p-2 motion-reduce:animate-none!"
+          >
+            <ViewControls
+              splitView={splitView}
+              hasPath={hasPath}
+              mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}
+              mobileRulersEnabled={mobileRulersEnabled}
+              onFitView={onFitView}
+              onSetMobileObstacleNumbersEnabled={
+                onSetMobileObstacleNumbersEnabled
+              }
+              onSetMobileRulersEnabled={onSetMobileRulersEnabled}
+              onStartFlyThrough={onStartFlyThrough}
+              saveStatusLabel={saveStatusLabel}
+              snapEnabled={snapEnabled}
+              onToggleSnapEnabled={onToggleSnapEnabled}
+              closePanel={() => onSetMobileViewOpen(false)}
+              tab={tab}
+            />
+          </PopoverContent>
+        </Popover>
       )}
 
       {readOnly && (
@@ -784,7 +786,6 @@ export function EditorMobilePanels({
           <ViewControls
             splitView={splitView}
             hasPath={hasPath}
-            inspectorHint=""
             mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}
             mobileRulersEnabled={mobileRulersEnabled}
             onFitView={onFitView}
@@ -794,7 +795,6 @@ export function EditorMobilePanels({
             onSetMobileRulersEnabled={onSetMobileRulersEnabled}
             onShare={onShare}
             onStartFlyThrough={onStartFlyThrough}
-            onTabChange={onTabChange}
             saveStatusLabel={saveStatusLabel}
             studioHref={studioHref}
             closePanel={() => onSetReadOnlyMenuOpen(false)}

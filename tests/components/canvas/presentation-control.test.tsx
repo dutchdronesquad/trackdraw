@@ -7,9 +7,36 @@ import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  PreviewEnvironmentSwitch,
-  PreviewViewControl,
+  EnvironmentOptions,
+  EnvironmentPicker,
 } from "@/components/canvas/preview3d/presentation-control";
+import { OverlayControls } from "@/components/canvas/preview3d/overlay-controls";
+import { TooltipProvider } from "@/components/AppTooltip";
+import { vi } from "vitest";
+import { toast } from "sonner";
+import { locations, type LocationDefinition } from "@/lib/track/locations";
+import * as locationRegistry from "@/lib/track/locations";
+import { onTestFinished } from "vitest";
+vi.mock("sonner", () => ({ toast: vi.fn() }));
+function Controls({
+  drawer,
+  readOnly = false,
+}: {
+  drawer: boolean;
+  readOnly?: boolean;
+}) {
+  return (
+    <TooltipProvider>
+      <EnvironmentPicker preview readOnly={readOnly} />
+      <OverlayControls
+        drawer={drawer}
+        preview
+        showNumbers
+        onShowNumbers={() => {}}
+      />
+    </TooltipProvider>
+  );
+}
 import { usePresentationStore } from "@/store/presentation";
 
 beforeEach(() => {
@@ -25,15 +52,16 @@ afterEach(() => {
 });
 
 describe("3D environment controls", () => {
-  it.each(["menu", "drawer", "overlay"] as const)(
+  it.each(["bar", "drawer"] as const)(
     "remembers the Sports hall grid independently of Daylight from the %s",
     async (variant) => {
-      render(<PreviewEnvironmentSwitch variant={variant} />);
+      render(<Controls drawer={variant === "drawer"} />);
+      fireEvent.click(screen.getByRole("button", { name: "Grid" }));
       fireEvent.click(screen.getByRole("button", { name: "Sports hall" }));
-      const grid = screen.getByRole("switch", {
+      const grid = screen.getByRole("button", {
         name: "Planning grid",
       });
-      const attr = "aria-checked";
+      const attr = "aria-pressed";
       expect(grid.getAttribute(attr)).toBe("false");
       fireEvent.click(grid);
       expect(grid.getAttribute(attr)).toBe("true");
@@ -49,22 +77,23 @@ describe("3D environment controls", () => {
     }
   );
 
-  it.each(["menu", "drawer", "overlay"] as const)(
+  it.each(["bar", "drawer"] as const)(
     "remembers net visibility for the venue in the %s",
     async (variant) => {
-      render(<PreviewEnvironmentSwitch variant={variant} />);
+      render(<Controls drawer={variant === "drawer"} />);
+      fireEvent.click(screen.getByRole("button", { name: "Grid" }));
       const venue = screen.getByRole("button", { name: "Sportpaleis Alkmaar" });
       fireEvent.click(venue);
       expect(venue.getAttribute("aria-pressed")).toBe("true");
       expect(useEditor.getState().track.design.location?.id).toBe("alkmaar");
-      const nets = screen.getByRole("switch", { name: "Safety nets" });
-      expect(nets.getAttribute("aria-checked")).toBe("true");
+      const nets = screen.getByRole("button", { name: "Safety nets" });
+      expect(nets.getAttribute("aria-pressed")).toBe("true");
       fireEvent.click(nets);
-      expect(nets.getAttribute("aria-checked")).toBe("false");
+      expect(nets.getAttribute("aria-pressed")).toBe("false");
       const saved = window.localStorage.getItem("trackdraw.presentation")!;
-      fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+      fireEvent.click(screen.getAllByRole("button", { name: "Grid" }).at(-1)!);
       expect(venue.getAttribute("aria-pressed")).toBe("false");
-      expect(screen.queryByRole("switch", { name: "Safety nets" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Safety nets" })).toBeNull();
       cleanup();
       usePresentationStore.getState().setSafetyNets(true);
       window.localStorage.setItem("trackdraw.presentation", saved);
@@ -101,27 +130,32 @@ describe("3D environment controls", () => {
       shared.location
     );
     editor.replaceDesign(shared);
-    render(<PreviewEnvironmentSwitch variant="drawer" readOnly />);
+    render(<Controls drawer readOnly />);
     expect(screen.queryByRole("button", { name: "Daylight" })).toBeNull();
-    fireEvent.click(screen.getByRole("switch", { name: "Safety nets" }));
+    fireEvent.click(screen.getByRole("button", { name: "Safety nets" }));
     expect(current().location).toEqual({ id: "alkmaar" });
     expect(usePresentationStore.getState().mode).toBe("outdoor");
   });
   it("keeps the daylight grid independent of environment and remembers it after reload", async () => {
-    render(<PreviewEnvironmentSwitch variant="drawer" />);
-    expect(screen.queryByRole("switch", { name: "Planning grid" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Daylight" }));
-    const grid = screen.getByRole("switch", { name: "Planning grid" });
-    expect(grid.getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(grid);
-    expect(grid.getAttribute("aria-checked")).toBe("true");
+    render(<Controls drawer />);
     fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(screen.queryByRole("button", { name: "Planning grid" })).toBeNull();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Daylight" }).at(-1)!
+    );
+    const grid = screen.getByRole("button", { name: "Planning grid" });
+    expect(grid.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(grid);
+    expect(grid.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getAllByRole("button", { name: "Grid" }).at(-1)!);
     expect(usePresentationStore.getState().outdoorGrid).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Daylight" }));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Daylight" }).at(-1)!
+    );
     expect(
       screen
-        .getByRole("switch", { name: "Planning grid" })
-        .getAttribute("aria-checked")
+        .getByRole("button", { name: "Planning grid" })
+        .getAttribute("aria-pressed")
     ).toBe("true");
     // Rehydrate from the exact stored preference, including the independent grid state.
     const saved = window.localStorage.getItem("trackdraw.presentation")!;
@@ -132,19 +166,25 @@ describe("3D environment controls", () => {
   });
 
   it("toggles the planning grid from the compact desktop menu", () => {
-    render(<PreviewEnvironmentSwitch variant="menu" />);
-    fireEvent.click(screen.getByRole("button", { name: "Daylight" }));
-    const grid = screen.getByRole("switch", { name: "Planning grid" });
-    fireEvent.click(grid);
-    expect(grid.getAttribute("aria-checked")).toBe("true");
+    render(<Controls drawer={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Grid" }));
-    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Daylight" }).at(-1)!
+    );
+    const grid = screen.getByRole("button", { name: "Planning grid" });
+    fireEvent.click(grid);
+    expect(grid.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getAllByRole("button", { name: "Grid" }).at(-1)!);
+    expect(screen.queryByRole("button", { name: "Planning grid" })).toBeNull();
   });
 
   it("switches between the design grid and daylight", () => {
-    render(<PreviewEnvironmentSwitch variant="drawer" />);
-    const grid = screen.getByRole("button", { name: "Grid" });
-    const daylight = screen.getByRole("button", { name: "Daylight" });
+    render(<Controls drawer />);
+    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    const grid = screen.getAllByRole("button", { name: "Grid" }).at(-1)!;
+    const daylight = screen
+      .getAllByRole("button", { name: "Daylight" })
+      .at(-1)!;
     expect(grid.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(daylight);
     expect(usePresentationStore.getState().mode).toBe("outdoor");
@@ -152,9 +192,9 @@ describe("3D environment controls", () => {
     expect(grid.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("opens the environment choice from the View menu", async () => {
-    render(<PreviewViewControl />);
-    fireEvent.click(screen.getByRole("button", { name: "View" }));
+  it("opens the environment choice from the active scene", async () => {
+    render(<EnvironmentPicker preview />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Grid" }).at(-1)!);
     fireEvent.click(await screen.findByRole("button", { name: "Daylight" }));
     expect(usePresentationStore.getState().mode).toBe("outdoor");
   });
@@ -194,4 +234,81 @@ describe("ground marker settings", () => {
     });
     usePresentationStore.getState().setGroundMarkers("off");
   });
+});
+
+it("offers only locations in 2D and undoes the location without undoing a later edit", () => {
+  const editor = useEditor.getState();
+  editor.updateField({ width: 29, height: 31 });
+  render(<EnvironmentPicker preview={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "Location" }));
+  expect(screen.queryByRole("group", { name: "Scenes" })).toBeNull();
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Sportpaleis Alkmaar" }));
+  const action = vi.mocked(toast).mock.calls.at(-1)?.[1]?.action;
+  if (!action || typeof action !== "object" || !("onClick" in action))
+    throw new Error("Missing Undo");
+  editor.updateField({ gridStep: 2 });
+  fireEvent.click(
+    render(<button onClick={action.onClick}>Undo</button>).getByText("Undo")
+  );
+  expect(useEditor.getState().track.design.field).toMatchObject({
+    width: 29,
+    height: 31,
+    gridStep: 2,
+  });
+});
+
+it("orders and searches thirty locations and offers feedback for missing venues", () => {
+  useEditor.getState().setLocation("alkmaar");
+  const close = vi.fn();
+  const catalog: LocationDefinition[] = Array.from(locations);
+  for (let i = 29; i > 0; i--)
+    catalog.push({
+      id: String(i),
+      name: "Arena " + String(i).padStart(2, "0"),
+      floor: { width: i, height: 10 },
+      ceilingHeight: 5,
+      aids: [],
+    });
+  const mocked = vi
+    .spyOn(locationRegistry, "locations", "get")
+    .mockReturnValue(catalog as unknown as typeof locations);
+  onTestFinished(() => mocked.mockRestore());
+  const { container } = render(
+    <EnvironmentOptions
+      preview
+      readOnly={false}
+      close={close}
+      onChoose={vi.fn()}
+    />
+  );
+  const list = screen.getByRole("group", { name: "Locations" });
+  expect(list.querySelectorAll("button")).toHaveLength(30);
+  expect(list.querySelector("button")?.textContent).toContain("Sportpaleis");
+  expect(list.querySelectorAll("button")[1].textContent).toContain("Arena 01");
+  expect(container.querySelectorAll("svg[viewBox^='-']")).toHaveLength(29);
+  const search = screen.getByRole("searchbox");
+  fireEvent.change(search, { target: { value: "ARENA 27" } });
+  expect(screen.queryByRole("group", { name: "Scenes" })).toBeNull();
+  expect(list.querySelectorAll("button")).toHaveLength(1);
+  fireEvent.keyDown(search, { key: "ArrowDown" });
+  expect(document.activeElement?.textContent).toContain("Arena 27");
+  fireEvent.change(search, { target: { value: "Moon" } });
+  fireEvent.click(screen.getByRole("button", { name: "Suggest it" }));
+  expect(close).toHaveBeenCalled();
+});
+
+it("keeps scene choices personal and disables markers without a Race Line", () => {
+  const design = useEditor.getState().track.design;
+  render(<Controls drawer readOnly />);
+  expect(
+    screen
+      .getByRole("button", { name: "Ground markers" })
+      .hasAttribute("disabled")
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+  expect(screen.queryByRole("group", { name: "Locations" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Daylight" }));
+  expect(useEditor.getState().track.design).toBe(design);
+  expect(usePresentationStore.getState().mode).toBe("outdoor");
 });

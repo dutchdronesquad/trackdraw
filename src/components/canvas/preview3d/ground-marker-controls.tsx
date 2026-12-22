@@ -1,8 +1,5 @@
-import {
-  segmentButton,
-  segmentGroup,
-  type PreviewControlVariant,
-} from "./control-styles";
+import { Triangle } from "lucide-react";
+import { OverlayToggle } from "./overlay-toggle";
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 import {
@@ -17,13 +14,10 @@ import {
   type GroundMarkerPreview,
 } from "@/lib/track/ground-markers";
 import type { FieldSpec, PolylineShape, Shape } from "@/lib/types";
-import { cn } from "@/lib/utils";
+
 import { useEditor } from "@/store/editor";
 import { selectDesignShapes } from "@/store/selectors";
-import {
-  usePresentationStore,
-  type GroundMarkerMode,
-} from "@/store/presentation";
+import { usePresentationStore } from "@/store/presentation";
 
 function useRaceLines(shapes: readonly Shape[]) {
   return useMemo(
@@ -73,20 +67,7 @@ function routeLabel(
     : t("route", { number: index + 1 });
 }
 
-const MODES: Array<{ mode: GroundMarkerMode; key: "off" | "auto" }> = [
-  { mode: "off", key: "off" },
-  { mode: "auto", key: "auto" },
-];
-
-/**
- * Off or Auto, with a Race Line choice when the course has several. Reads
- * the design itself, so the 3D View menu and the mobile View panel share it.
- */
-export function GroundMarkerSettings({
-  variant,
-}: {
-  variant: PreviewControlVariant;
-}) {
+export function GroundMarkerSettings({ drawer }: { drawer?: boolean }) {
   const t = useTranslations("editor.preview3dOverlay.groundMarkers");
   const shapes = useEditor(selectDesignShapes);
   const mode = usePresentationStore((state) => state.groundMarkers);
@@ -94,36 +75,16 @@ export function GroundMarkerSettings({
   const setRoute = usePresentationStore((state) => state.setGroundMarkerRoute);
   const routes = useRaceLines(shapes);
   const { designId, route } = useGroundMarkerRoute(routes);
-  const overlay = variant === "overlay";
-
   return (
-    <div className="space-y-2">
-      <div
-        role="group"
-        aria-label={t("label")}
-        className={cn("grid grid-cols-2 gap-0.5 p-0.5", segmentGroup[variant])}
-      >
-        {MODES.map(({ mode: option, key }) => {
-          const selected = mode === option;
-          const disabled = option === "auto" && routes.length === 0;
-          return (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={selected}
-              disabled={disabled}
-              onClick={() => setMode(option)}
-              className={cn(
-                "flex cursor-pointer items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45",
-                "text-xs focus-visible:ring-2",
-                segmentButton[variant]
-              )}
-            >
-              {t(key)}
-            </button>
-          );
-        })}
-      </div>
+    <div className={drawer ? "" : "flex items-center"}>
+      <OverlayToggle
+        drawer={drawer}
+        icon={Triangle}
+        label={t("label")}
+        disabled={!routes.length}
+        pressed={!!routes.length && mode === "auto"}
+        onChange={(on) => setMode(on ? "auto" : "off")}
+      />
       {mode === "auto" && routes.length > 1 && route ? (
         <Select
           value={route.id}
@@ -131,16 +92,11 @@ export function GroundMarkerSettings({
         >
           <SelectTrigger
             aria-label={t("raceLine")}
-            className={cn(
-              "w-full text-xs",
-              overlay
-                ? "h-8 border-white/12 bg-transparent text-sky-50/92"
-                : variant === "menu"
-                  ? "h-8 py-1"
-                  : "h-11"
-            )}
+            className={drawer ? "w-full" : "w-5 border-0 px-0 shadow-none"}
           >
-            <SelectValue />
+            <span className={drawer ? "" : "sr-only"}>
+              <SelectValue />
+            </span>
           </SelectTrigger>
           <SelectContent>
             {routes.map((item, index) => (

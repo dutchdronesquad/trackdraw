@@ -1,3 +1,5 @@
+import { ObstacleNumbersVisible } from "../preview3d/items/RaceLineElevation";
+import { ObstacleNumbers3D } from "../editor/ObstacleNumbers3D";
 import { CeilingOutline } from "@/components/canvas/preview3d/CeilingOutline";
 import { useFlyThrough } from "@/components/canvas/preview3d/useFlyThrough";
 import { useFpvSettings } from "@/store/fpv-settings";
@@ -29,7 +31,7 @@ import {
 } from "@/components/canvas/preview3d/OrbitCamera";
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
 import { useSceneryQuality } from "@/store/presentation";
-import { PreviewViewControl } from "@/components/canvas/preview3d/presentation-control";
+
 import { GroundMarkers3D } from "@/components/canvas/preview3d/GroundMarkers3D";
 import { useGroundMarkerPreview } from "@/components/canvas/preview3d/ground-marker-controls";
 import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
@@ -68,7 +70,11 @@ const DroneCamera = browserLazy<
 
 const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
   function TrackPreview3D(
-    { active = true, onFlyModeChange }: TrackPreview3DProps,
+    {
+      active = true,
+      onFlyModeChange,
+      showObstacleNumbers = false,
+    }: TrackPreview3DProps,
     ref
   ) {
     usePerfMetric("render:viewer/TrackPreview3D");
@@ -180,15 +186,21 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             />
           )}
           <PreviewEnvironment
+            flyMode={flyMode}
             field={field}
             theme={t}
             sceneryQuality={sceneryQuality}
             onGroundClick={clearPickedItem}
           />
 
-          <FlagMotion playing={active && (!flyMode || playing)}>
-            {shapeNodes}
-          </FlagMotion>
+          {active && !flyMode && showObstacleNumbers && (
+            <ObstacleNumbers3D shapes={shapes} draft={null} />
+          )}
+          <ObstacleNumbersVisible value={showObstacleNumbers && !flyMode}>
+            <FlagMotion playing={active && (!flyMode || playing)}>
+              {shapeNodes}
+            </FlagMotion>
+          </ObstacleNumbersVisible>
 
           {groundMarkers.preview && (
             <GroundMarkers3D markers={groundMarkers.preview.markers} />
@@ -237,7 +249,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             onFrame={frameCamera}
           />
         )}
-        {!flyMode && <PreviewViewControl />}
 
         <FlyThroughControlsOverlay
           flyMode={flyMode && !returning}

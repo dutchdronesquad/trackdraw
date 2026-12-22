@@ -14,7 +14,7 @@ import {
 import { flushSync } from "react-dom";
 import styles from "./EditorWorkspace.module.css";
 import { cn } from "@/lib/utils";
-import ViewModeSwitch from "./ViewModeSwitch";
+
 import { CanvasViewControl } from "./CanvasViewControl";
 import { DesktopInspectorPanel } from "./DesktopInspectorPanel";
 import { ElementPlacementControl } from "./ElementPlacementControl";
@@ -186,6 +186,7 @@ export function EditorWorkspace({
   const expand = (view: EditorView) =>
     isMobile && (split.active || (expandedPane && tab === view)) && !flyMode ? (
       <ExpandPane
+        belowBar={columns && view === "2d"}
         view={view}
         restore={expandedPane}
         onClick={
@@ -274,7 +275,9 @@ export function EditorWorkspace({
                   ref={preview3DRef}
                   active={show3D}
                   expandedPane={isMobile && expandedPane}
-                  mobileSplit={rows ? "rows" : columns ? "columns" : undefined}
+                  mobileSplit={
+                    isMobile && rows ? "rows" : columns ? "columns" : undefined
+                  }
                   showObstacleNumbers={showObstacleNumbers}
                   onFlyModeChange={onFlyModeChange}
                   readOnly={readOnly}
@@ -283,15 +286,6 @@ export function EditorWorkspace({
                 {expand("3d")}
               </div>
             ) : null}
-            {!readOnly && isMobile && !(show3D && flyMode) && (
-              <ViewModeSwitch
-                size="mobile"
-                value={tab}
-                onValueChange={onTabChange}
-                splitView={splitView}
-                className="absolute top-3 left-3 z-30 rounded-xl shadow-sm"
-              />
-            )}
           </div>
           {split.active && !columns && (
             <EditorViewDivider
@@ -300,11 +294,12 @@ export function EditorWorkspace({
               split={split}
             />
           )}
-          {!readOnly && !isMobile && !(show3D && flyMode) && (
+          {!(show3D && flyMode) && (
             <CanvasViewControl
               tab={tab}
-              onTabChange={changeView}
-              splitView={splitView}
+              onTabChange={isMobile ? onTabChange : changeView}
+              readOnly={readOnly}
+              splitView={readOnly ? undefined : splitView}
               showNumbers={showObstacleNumbers}
               onShowNumbers={onShowNumbers}
             />
@@ -328,10 +323,12 @@ export function EditorWorkspace({
 }
 
 function ExpandPane({
+  belowBar,
   restore,
   view,
   onClick,
 }: {
+  belowBar: boolean;
   restore?: boolean;
   view: EditorView;
   onClick: () => void;
@@ -346,7 +343,10 @@ function ExpandPane({
         restore ? "restoreSplit" : view === "2d" ? "expand2d" : "expand3d"
       )}
       onClick={onClick}
-      className="bg-background/90 absolute top-3 right-3 z-20 size-9 rounded-xl shadow-sm backdrop-blur"
+      className={cn(
+        "bg-background/90 absolute right-3 z-20 size-9 rounded-xl shadow-sm backdrop-blur",
+        belowBar ? "top-16" : "top-3"
+      )}
     >
       {restore ? (
         <Minimize2 className="size-4" />

@@ -1,4 +1,4 @@
-import { alkmaarStarter } from "@/lib/track/alkmaar";
+import { findLocation, locationDimensions } from "@/lib/track/locations";
 
 import type { NewProjectOptions } from "@/components/dialogs/NewProjectDialog";
 import { useCallback, useState } from "react";
@@ -92,20 +92,30 @@ export function useStarterExperience({
   const applyStarterDesign = useCallback(
     (options?: NewProjectOptions) => {
       const blankDesign = createBlankDesign();
-      const nextDesign =
-        options?.location === "alkmaar"
-          ? alkmaarStarter({ ...blankDesign, title: options.title })
-          : options
-            ? {
-                ...blankDesign,
-                title: options.title,
-                field: {
-                  ...blankDesign.field,
-                  width: options.width,
-                  height: options.height,
-                },
-              }
-            : blankDesign;
+      const nextDesign = options?.location
+        ? (findLocation(options.location)?.starter?.({
+            ...blankDesign,
+            title: options.title,
+          }) ?? {
+            ...blankDesign,
+            title: options.title,
+            location: { id: options.location },
+            field: {
+              ...blankDesign.field,
+              ...locationDimensions(options.location),
+            },
+          })
+        : options
+          ? {
+              ...blankDesign,
+              title: options.title,
+              field: {
+                ...blankDesign.field,
+                width: options.width,
+                height: options.height,
+              },
+            }
+          : blankDesign;
       replaceDesign(nextDesign);
       setStarterDismissed(true);
       handleTabChange("2d");

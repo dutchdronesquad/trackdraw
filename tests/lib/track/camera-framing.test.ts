@@ -16,7 +16,7 @@ describe("interactive perspective framing", () => {
   it("frames both turns without a Race Line in 2D and 3D", () => {
     for (const field of [alkmaarField, { width: 69, height: 21 }]) {
       const size = alkmaarViewSize;
-      const bounds = getCourseFramingBounds([], field, true);
+      const bounds = getCourseFramingBounds([], field, "alkmaar");
       for (let i = 0; i < 250; i++) {
         const point = bankPoint(i, 7.23);
         const x = point.x,

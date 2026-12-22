@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   bankPoint,
+  alkmaarNets,
   pillarOffset,
   straightAngle,
   concourseHeight,
@@ -462,16 +463,6 @@ export function createVelodrome(
   weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
   // One continuous run around the octagonal infield. World-sized UVs
   // keep mesh spacing constant on both the long and diagonal panels.
-  const corners = [
-    [24, -20.8],
-    [38, -10.5],
-    [38, 10.5],
-    [24, 20.8],
-    [-24, 20.8],
-    [-38, 10.5],
-    [-38, -10.5],
-    [-24, -20.8],
-  ];
   const vertices: number[] = [],
     texCoords: number[] = [],
     faces: number[] = [];
@@ -486,7 +477,7 @@ export function createVelodrome(
       const u = (distance + length * t) / 0.105;
       const px = x + (ex - x) * t,
         pz = z + (ez - z) * t;
-      vertices.push(px + fold, 0.025, pz + fold, px, 7.44, pz);
+      vertices.push(px + fold, 0.025, pz + fold, px, alkmaarNets.height, pz);
       texCoords.push(u, 0, u, 70);
       const k = start + j * 2;
       if (j < n) faces.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
@@ -495,12 +486,7 @@ export function createVelodrome(
     netParts.beam(0x19191c, [x, 0.04, z], [ex, 0.04, ez], 0.05, 0.075);
     netParts.beam(0x242735, [x, 7.43, z], [ex, 7.43, ez], 0.09);
   }
-  corners.forEach((corner, i) =>
-    panelBetween(corner, corners[(i + 1) % corners.length])
-  );
-  // Close the two ends of the court at the columns, inside the outer run.
-  for (const x of [-pillarOffset, pillarOffset])
-    panelBetween([x, -20.8], [x, 20.8]);
+  for (const [a, b] of alkmaarNets.panels) panelBetween(a, b);
   const panels = new THREE.BufferGeometry();
   panels.setAttribute(
     "position",

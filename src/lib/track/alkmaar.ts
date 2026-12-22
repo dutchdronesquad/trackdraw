@@ -7,6 +7,28 @@ export const alkmaarDimensions = { ...alkmaarField, ceilingHeight: 11 };
 // The outer rail fits inside 112 × 66 m at the published court size.
 export const alkmaarViewSize = { width: 112, height: 66 };
 export const pillarOffset = 24;
+const corners = [
+  [24, -20.8],
+  [38, -10.5],
+  [38, 10.5],
+  [24, 20.8],
+  [-24, 20.8],
+  [-38, 10.5],
+  [-38, -10.5],
+  [-24, -20.8],
+];
+
+export const alkmaarNets = {
+  height: 7.44,
+  panels: [
+    ...corners.map((corner, i) => [corner, corners[(i + 1) % corners.length]]),
+    // Close the two ends of the court at the columns, inside the outer run.
+    ...[-pillarOffset, pillarOffset].map((x) => [
+      [x, -20.8],
+      [x, 20.8],
+    ]),
+  ],
+};
 export const straightAngle = (16 * Math.PI) / 180;
 export const trackWidth = 8;
 export const concourseHeight = trackWidth * Math.sin(straightAngle);
