@@ -61,6 +61,36 @@ function setup(legacy = false) {
   return { design, line, linked, offer, pad, gate };
 }
 
+it("moves the approach, pads and closed lap together when choosing a smaller venue", () => {
+  const { design, linked } = setup();
+  design.shapeById[linked.id] = linked;
+  for (const item of Object.values(design.shapeById)) {
+    if (item.kind === "polyline") {
+      for (const point of [...item.points, ...(item.leadIn?.points ?? [])])
+        point.x += 70;
+    } else item.x += 70;
+  }
+  const editor = resetEditorStore();
+  editor.replaceDesign(design);
+  const before = useEditor.getState().track.design;
+  editor.setLocation("alkmaar");
+  const after = useEditor.getState().track.design;
+  const { x, y } = after.location!.courseOffset!;
+  const line = after.shapeById.lap as PolylineShape;
+  const original = before.shapeById.lap as PolylineShape;
+  expect(line.leadIn!.points).toEqual(
+    original.leadIn!.points.map((p) => ({ ...p, x: p.x + x, y: p.y + y }))
+  );
+  expect(line.leadIn!.points[0]).toMatchObject({
+    x: after.shapeById.pads.x,
+    y: after.shapeById.pads.y,
+  });
+  expect(line.points[0]).toMatchObject({
+    x: after.shapeById.gate.x,
+    y: after.shapeById.gate.y,
+  });
+});
+
 it("joins the lap tangentially with eased heights and keeps lap distance and numbering independent", () => {
   const { design, line, linked } = setup();
   expect(getLeadIn(linked)!.join).toEqual(getLeadIn(linked)!.gate);

@@ -316,6 +316,10 @@ export function normalizeDesign(
     ) {
       const { width, height, ceilingHeight } = previous;
       location.previousDimensions = { width, height };
+      const offset = rawLocation.courseOffset;
+      if (offset && Number.isFinite(offset.x) && Number.isFinite(offset.y)) {
+        location.courseOffset = { x: offset.x, y: offset.y };
+      }
       if (
         ceilingHeight !== undefined &&
         Number.isFinite(ceilingHeight) &&

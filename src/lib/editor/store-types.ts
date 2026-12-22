@@ -95,7 +95,10 @@ export interface EditorTrackActions {
   closePolyline: (id: string) => boolean;
   nudgeShapes: (ids: string[], dx: number, dy: number) => void;
   arrangeShapes: (ids: string[], mode: ArrangeShapesMode) => void;
-  setLocation: (id: LocationId | undefined) => void;
+  setLocation: (
+    id: LocationId | undefined,
+    restore?: TrackDesign["location"]
+  ) => "centered" | "oversized" | undefined;
   updateField: (patch: Partial<FieldSpec>) => void;
   updateDesignMeta: (
     patch: Partial<
