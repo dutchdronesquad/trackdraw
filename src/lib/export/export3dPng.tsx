@@ -65,6 +65,7 @@ function PresentationScene({
   transparent,
   sceneryQuality,
   showGrid,
+  safetyNets,
   hall,
   onReady,
   onError,
@@ -75,6 +76,7 @@ function PresentationScene({
   transparent: boolean;
   sceneryQuality: OutdoorQuality | null;
   showGrid: boolean;
+  safetyNets: boolean;
   hall: SceneryOptions["hall"];
   onReady: (url: string) => void;
   onError: (error: unknown) => void;
@@ -141,6 +143,7 @@ function PresentationScene({
     <>
       {sceneryQuality ? (
         <Scenery
+          safetyNets={safetyNets}
           hall={hall}
           ceilingHeight={design.field.ceilingHeight}
           width={design.field.width}
@@ -200,6 +203,7 @@ export async function renderTrack3dPng(
     quality: sceneryQuality = null,
     hall = false,
     showGrid = false,
+    safetyNets = true,
   } = scenery ?? {};
   let artworkTimer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -261,6 +265,7 @@ export async function renderTrack3dPng(
                   transparent={transparent}
                   sceneryQuality={transparent ? null : sceneryQuality}
                   showGrid={showGrid}
+                  safetyNets={safetyNets}
                   hall={hall}
                   onReady={resolve}
                   onError={reject}

@@ -34,10 +34,11 @@ export const wallSegments = perimeter.map(([x, z], i) => {
   };
 });
 
-export function alkmaarFloor() {
+export function alkmaarFloor(opening?: THREE.Path) {
   const shape = new THREE.Shape(
     perimeter.map(([x, z]) => new THREE.Vector2(x, -z))
   );
+  if (opening) shape.holes.push(opening);
   const geometry = new THREE.ShapeGeometry(shape);
   const { position, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++)
@@ -46,8 +47,10 @@ export function alkmaarFloor() {
 }
 
 type Point = THREE.Vector3Tuple;
-export const roofHeight = (z: number) => 11 - Math.abs(z) * 0.082;
-export const eave = 8.15;
+// Published clear height at the ridge. Eave and fold heights are estimates.
+export const ridgeHeight = 11;
+export const roofHeight = (z: number) => ridgeHeight - Math.abs(z) * 0.11;
+export const eave = 7.25;
 
 // A pitched central lantern and two fans of folded steel roof panels.
 // Valleys sit between the ridges radiating from each column. The outer
@@ -117,14 +120,14 @@ export function roofPanels(
         beam(0xa19995, at(-x, z), at(x, z), 0.075, 0.13);
       }
     for (const end of [-1, 1]) {
-      const peak: Point = [end * ridge, 11, 0];
+      const peak: Point = [end * ridge, ridgeHeight, 0];
       const inner = at(end * innerTip, 32);
       const outer: Point = [end * 41, tipHeight, side * 30];
       const nose: Point = [end * 58, tipHeight, 0];
       const corner: Point = [end * 42, eave, side * 32];
       const tip: Point = [end * 60, eave, 0];
-      const shoulder: Point = [end * 24, 8.57, side * 18];
-      const valley: Point = [end * 41, 8.6, side * 10];
+      const shoulder: Point = [end * 24, 8.18, side * 18];
+      const valley: Point = [end * 41, 8.14, side * 10];
       function wing(a: Point, v: Point, b: Point) {
         face(peak, a, v, 0x837d76, 0xf1f3f5);
         face(peak, v, b, 0x666163, 0xc0c7d1);

@@ -51,6 +51,8 @@ export function PreviewEnvironmentSwitch({
   const t = useTranslations("editor.preview3dOverlay");
   const mode = usePresentationStore((state) => state.mode);
   const setMode = usePresentationStore((state) => state.setMode);
+  const safetyNets = usePresentationStore((state) => state.safetyNets);
+  const setSafetyNets = usePresentationStore((state) => state.setSafetyNets);
   const showGrid = usePlanningGrid();
   const setShowGrid = usePresentationStore((state) =>
     state.mode === "hall" || state.mode === "alkmaar"
@@ -106,6 +108,22 @@ export function PreviewEnvironmentSwitch({
           {t("alkmaar")}
         </button>
       </div>
+      {mode === "alkmaar" && (
+        <label
+          className={cn(
+            "flex cursor-pointer items-center justify-between gap-2 font-medium",
+            overlay && "px-2 text-xs",
+            variant === "drawer" && "min-h-11 px-2"
+          )}
+        >
+          {t("safetyNets")}
+          <Switch
+            aria-label={t("safetyNets")}
+            checked={safetyNets}
+            onCheckedChange={setSafetyNets}
+          />
+        </label>
+      )}
       {mode !== "design" &&
         (variant === "menu" ? (
           <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">

@@ -365,6 +365,7 @@ export function exportFlythrough(
     quality: sceneryQuality = null,
     hall = false,
     showGrid = false,
+    safetyNets = true,
   } = scenery ?? {};
   return new Promise((resolve, reject) => {
     const shapes = getOrderedShapes(design);
@@ -435,7 +436,8 @@ export function exportFlythrough(
           design.field,
           sceneryQuality,
           hall,
-          showGrid
+          showGrid,
+          safetyNets
         );
       } catch {
         // Retain the original render if the optional presentation cannot be created.

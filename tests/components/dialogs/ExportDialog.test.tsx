@@ -319,6 +319,8 @@ describe("ExportDialog mobile workflow", () => {
     "exports the active %s quality in an opaque overview from 2D without switching views",
     async (mode) => {
       usePresentationStore.getState().setMode(mode);
+      if (mode === "alkmaar")
+        usePresentationStore.getState().setSafetyNets(false);
       if (mode !== "outdoor") usePresentationStore.getState().setHallGrid(true);
       else usePresentationStore.getState().setOutdoorGrid(true);
       const user = userEvent.setup();
@@ -359,6 +361,7 @@ describe("ExportDialog mobile workflow", () => {
             quality: "low",
             showGrid: true,
             hall: mode === "outdoor" ? false : mode,
+            ...(mode === "alkmaar" ? { safetyNets: false } : {}),
           }
         )
       );

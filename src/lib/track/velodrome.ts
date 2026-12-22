@@ -1,6 +1,12 @@
 import * as THREE from "three";
-import { bankPoint, pillarOffset } from "./alkmaar";
-import { roofHeight, roofPanels, eave } from "./alkmaar-shell";
+import {
+  bankPoint,
+  pillarOffset,
+  straightAngle,
+  concourseHeight,
+  trackWidth,
+} from "./alkmaar";
+import { roofHeight, roofPanels, eave, alkmaarFloor } from "./alkmaar-shell";
 import { structure } from "./hall-structure";
 
 export function paintInfield(ctx: CanvasRenderingContext2D, lines = false) {
@@ -91,40 +97,41 @@ export function alkmaarWall(
     step = length / bays;
   for (let i = 0; i < bays; i++) {
     const x = (i + 0.5) * step - length / 2;
-    box(0x655f59, x, 7, 0.1, step - 0.12, 1.9, 0.2);
-    box(0x363d43, x, 7, 0.23, step, 0.1, 0.07);
+    box(0x655f59, x, 6.2, 0.1, step - 0.12, 1.65, 0.2);
+    box(0x363d43, x, 6.2, 0.23, step, 0.1, 0.07);
     box(0x151f26, x - step / 2, eave / 2, 0.25, 0.24, eave, 0.45);
     box(0x776e62, x, 4, 0.2, step - 0.2, 4, 0.3);
   }
-  for (let row = 1; row < 8; row++)
+  for (let row = 1; row < 7; row++)
     box(0x433e3e, 0, row, 0.36, length, 0.05, 0.06);
   if (!stands)
     for (const side of [-1, 1]) {
       const x = side * length * 0.33;
-      box(0x34333a, x, 4.8, 0.45, 3, 6.6, 0.4);
-      box(0xfffdeb, x, 6.85, 0.7, 1.8, 2.1, 0.1);
-      box(0x58505a, x, 6.85, 0.82, 0.08, 2.2, 0.1);
+      box(0x34333a, x, 4.5, 0.45, 3, 5.3, 0.4);
+      box(0xfffdeb, x, 6.02, 0.7, 1.8, 2.1, 0.1);
+      box(0x58505a, x, 6.02, 0.82, 0.08, 2.2, 0.1);
       box(0x883448, x, 5, 0.86, 3, 0.18, 0.4);
     }
   if (clock) {
-    box(0x383538, 0, 7.05, 0.68, 5.9, 1.84, 0.46);
-    box(0x121419, 0, 7.05, 0.95, 5.55, 1.5, 0.1);
+    box(0x383538, 0, 6.24, 0.68, 5.9, 1.84, 0.46);
+    box(0x121419, 0, 6.24, 0.95, 5.55, 1.5, 0.1);
     for (const x of [-1.6, -0.65, 0.65, 1.6]) {
-      for (const y of [6.52, 7.58]) box(0xffc362, x, y, 1.02, 0.52, 0.08, 0.04);
+      for (const y of [5.71, 6.77]) box(0xffc362, x, y, 1.02, 0.52, 0.08, 0.04);
       for (const dx of [-0.3, 0.3])
-        box(0xffc362, x + dx, 7.05, 1.02, 0.08, 1.03, 0.04);
+        box(0xffc362, x + dx, 6.24, 1.02, 0.08, 1.03, 0.04);
     }
-    for (const y of [6.83, 7.27]) box(0xffc362, 0, y, 1.02, 0.12, 0.12, 0.04);
+    for (const y of [6.02, 6.46]) box(0xffc362, 0, y, 1.02, 0.12, 0.12, 0.04);
   }
   if (stands) {
-    box(0x3d393e, 0, 5.25, 0.62, 54, 0.96, 0.25);
-    box(0x242128, 0, 6, 0.83, 54, 0.38, 1.6);
+    const front = concourseHeight + 0.68;
+    box(0x3d393e, 0, 6.04, 0.62, 54, 0.96, 0.25);
+    box(0x242128, 0, 6.7, 0.83, 54, 0.38, 1.6);
     for (let i = -25; i <= 25; i++)
-      box(0x827268, i, 5.98, 1.66, 0.25, 0.25, 0.08);
+      box(0x827268, i, 6.68, 1.66, 0.25, 0.25, 0.08);
     for (const sign of [-1, 1]) {
       for (let row = 0; row < 5; row++) {
         const z = 5.8 - row * 0.86,
-          y = 1.65 + row * 0.43;
+          y = front + row * 0.43;
         box(0x46454a, sign * 15, y / 2, z, 24, y, 0.89);
         box(0xaaa79c, sign * 15, y, z + 0.38, 24, 0.055, 0.1);
         for (let i = 0; i < 40; i++) {
@@ -140,12 +147,12 @@ export function alkmaarWall(
     // Front aisle and stair handrails.
     for (const side of [-1, 1]) {
       for (const offset of [2.95, 15, 27]) {
-        box(0xb9bdc2, side * offset, 3.35, 4.1, 0.07, 0.07, 4.8, 0.46);
+        box(0xb9bdc2, side * offset, front + 1.7, 4.1, 0.07, 0.07, 4.8, 0.46);
         for (let step = 0; step < 5; step++)
           box(
             0x9a9993,
             side * offset,
-            2.1 + step * 0.43,
+            front + 0.45 + step * 0.43,
             5.8 - step * 0.86,
             0.06,
             1,
@@ -153,8 +160,8 @@ export function alkmaarWall(
           );
       }
     }
-    box(0x111921, 0, 2.1, 0.5, 5, 4.2, 0.3);
-    box(0x78edbb, 0, 4.4, 0.6, 1.2, 0.45, 0.12);
+    box(0x111921, 0, concourseHeight + 1.47, 0.5, 5, 2.94, 0.3);
+    box(0x78edbb, 0, concourseHeight + 3.18, 0.6, 1.2, 0.45, 0.12);
   }
   return build();
 }
@@ -221,10 +228,14 @@ export function createVelodrome(
     indices: number[] = [],
     colors: number[] = [];
   const { box, build } = structure("Track rail", true);
+  const netParts = structure("Net edging");
+  const opening = new THREE.Path();
   const braces = structure("Pillar braces", true);
   for (let i = 0; i <= count; i++) {
     const s = (250 * i) / count;
     const edge = bankPoint(s, 7.23);
+    if (i === 0) opening.moveTo(edge.x, -edge.y);
+    else if (i < count) opening.lineTo(edge.x, -edge.y);
     const inner = bankPoint(s, -0.77);
     for (const [p, h, v] of [
       [inner, -0.009, 1],
@@ -283,6 +294,15 @@ export function createVelodrome(
     if (i % (full ? 4 : 2) === 0)
       box(0x767a80, edge.x, edge.z + 0.89, edge.y, 0.055, 0.56, 0.055);
   }
+  // The spectator walkway stays level behind the inclining banks.
+  const concourse = new THREE.Mesh(
+    alkmaarFloor(opening),
+    new THREE.MeshLambertMaterial({ color: 0x817d76 })
+  );
+  concourse.name = "Raised concourse";
+  concourse.rotation.x = -Math.PI / 2;
+  concourse.position.y = concourseHeight;
+  group.add(concourse);
   const geometry = new THREE.BufferGeometry();
   geometry.setIndex(indices);
   geometry.setAttribute(
@@ -332,7 +352,7 @@ export function createVelodrome(
   for (const side of [-1, 1]) {
     for (let i = 0; i < 8; i++) {
       const x = (24.65 + i * 0.075) * side;
-      box(
+      netParts.box(
         i % 2 ? 0x1c1b22 : 0x343338,
         x,
         3.82,
@@ -350,38 +370,25 @@ export function createVelodrome(
       }
     }
   }
-  // Timing line across the home straight, and pursuit lines opposite the stands.
+  // Keep the timing stripes parallel to the planks on the straights.
+  const middle = bankPoint(0, trackWidth / 2 - 0.77);
   for (const side of [-1, 1]) {
-    box(
-      0xfaf7eb,
-      side * 16,
-      0.734,
-      side * 28.14,
-      0.66,
-      0.025,
-      7.88,
-      (-side * Math.PI) / 18
-    );
-    box(
-      0x251d1c,
-      side * 16,
-      0.75,
-      side * 28.14,
-      0.075,
-      0.026,
-      7.88,
-      (-side * Math.PI) / 18
-    );
-    box(
-      0xb23027,
-      0,
-      0.734,
-      side * 28.14,
-      0.085,
-      0.025,
-      7.88,
-      (-side * Math.PI) / 18
-    );
+    for (const [color, x, width, offset] of [
+      [0xfaf7eb, 16, 0.66, 0.006],
+      [0x251d1c, 16, 0.075, 0.014],
+      [0xb23027, 0, 0.085, 0.006],
+    ]) {
+      box(
+        color,
+        side * x,
+        middle.z + offset,
+        -side * middle.y,
+        width,
+        0.009,
+        trackWidth - 0.1,
+        -side * straightAngle
+      );
+    }
   }
   // Hanging mesh at the equipment bays, clear of the blue apron. Retract
   // with the roof in overview so the plan and route remain readable.
@@ -426,8 +433,8 @@ export function createVelodrome(
       if (j < n) faces.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
     }
     distance += length;
-    braces.beam(0x19191c, [x, 0.04, z], [ex, 0.04, ez], 0.05, 0.075);
-    braces.beam(0x242735, [x, 7.43, z], [ex, 7.43, ez], 0.09);
+    netParts.beam(0x19191c, [x, 0.04, z], [ex, 0.04, ez], 0.05, 0.075);
+    netParts.beam(0x242735, [x, 7.43, z], [ex, 7.43, ez], 0.09);
   });
   const panels = new THREE.BufferGeometry();
   panels.setAttribute(
@@ -453,7 +460,7 @@ export function createVelodrome(
     braces.box(0x343b49, side * 38, 7.72, 0, 0.32, 0.58, 21);
     for (const z of [-10.5, 10.5]) {
       for (let j = 0; j < 7; j++)
-        braces.box(
+        netParts.box(
           j % 2 ? 0x29272b : 0x151619,
           38 * side + j * 0.048,
           3.72,
@@ -482,8 +489,8 @@ export function createVelodrome(
       box(
         [0xe5e4d7, 0x53558a, 0xe6e1d6, 0xb5473c, 0xebe6d7][i % 5],
         x,
-        1.825,
-        side * 31.84,
+        concourseHeight + 0.42,
+        -side * (bankPoint(0, 7.23).y + 0.07),
         4.46,
         0.51,
         0.035
@@ -524,24 +531,40 @@ export function createVelodrome(
     new THREE.PlaneGeometry(10, 0.76),
     new THREE.MeshBasicMaterial({ map: label })
   );
-  panel.position.set(0, 2, -31.8);
+  panel.position.set(0, concourseHeight + 0.42, bankPoint(0, 7.23).y + 0.1);
   const opposite = panel.clone();
   opposite.position.z *= -1;
   opposite.rotation.y = Math.PI;
   group.add(panel, opposite);
   roof.add(deck.mesh);
   const glow = fixtureGlow();
-  roof.add(supports, glow);
+  const edging = netParts.build();
+  let netProgress = 1,
+    roofOpacity = 1;
+  function updateNets() {
+    const alpha = roofOpacity * netProgress;
+    net.visible = edging.visible = alpha > 0;
+    net.material.opacity = 0.6 * alpha;
+    edging.material.opacity = alpha;
+    edging.material.transparent = alpha < 1;
+    edging.material.depthWrite = alpha === 1;
+  }
+  roof.add(supports, glow, edging);
   group.add(bank, rail, posts);
   return {
     bank,
     roofAt: deck.heightAt,
+    setNetProgress(value: number) {
+      netProgress = value;
+      updateNets();
+    },
     fadeRoof(opacity: number) {
       deck.mesh.material.opacity = opacity;
       deck.mesh.material.transparent = opacity < 1;
       deck.mesh.material.depthWrite = opacity === 1;
       glow.material.uniforms.fade.value = opacity;
-      net.material.opacity = 0.6 * opacity;
+      roofOpacity = opacity;
+      updateNets();
       supports.material.opacity = opacity;
       supports.material.transparent = opacity < 1;
       supports.material.depthWrite = opacity === 1;
@@ -558,10 +581,12 @@ export function createVelodrome(
       label.dispose();
       panel.material.dispose();
       panel.geometry.dispose();
+      concourse.geometry.dispose();
+      concourse.material.dispose();
       map.dispose();
       geometry.dispose();
       bank.material.dispose();
-      for (const mesh of [posts, rail, supports]) {
+      for (const mesh of [posts, rail, supports, edging]) {
         mesh.dispose();
         mesh.material.dispose();
         mesh.geometry.dispose();
@@ -577,7 +602,7 @@ function fixtures(
     for (const z of [2.4, 7.1, 11.8])
       for (let x = -18; x <= 18; x += 3)
         place(x, roofHeight(z) - 0.56, side * z, true);
-    for (let x = -39; x <= 39; x += 3) place(x, 8.04, side * 23, false);
+    for (let x = -39; x <= 39; x += 3) place(x, 7.53, side * 23, false);
   }
 }
 
@@ -630,8 +655,8 @@ export function alkmaarRoof() {
   const white = 0xc6c5bf,
     red = 0x8d3436;
   for (const side of [-1, 1]) {
-    beam(red, [side * 24, 8.29, -18], [side * 24, 8.29, 18], 0.33, 0.68);
-    beam(0x56212b, [side * 24, 7.94, -18], [side * 24, 7.94, 18], 0.54, 0.06);
+    beam(red, [side * 24, 7.9, -18], [side * 24, 7.9, 18], 0.33, 0.68);
+    beam(0x56212b, [side * 24, 7.56, -18], [side * 24, 7.56, 18], 0.54, 0.06);
     box(0x343b49, 0, 7.72, side * 20.8, 48, 0.58, 0.32);
     box(0x171f2d, 0, 7.43, side * 20.8, 48, 0.055, 0.52);
     box(0x45495a, 0, 7.98, side * 20.8, 48, 0.06, 0.52);
@@ -650,12 +675,12 @@ export function alkmaarRoof() {
     for (const end of [-1, 1]) {
       beam(
         red,
-        [side * 24, 8.29, end * 18],
+        [side * 24, 7.9, end * 18],
         [side * 24, 7.72, end * 20.8],
         0.31,
         0.53
       );
-      beam(red, [side * 24, 10.72, 0], [side * 24, 8.29, end * 12], 0.16, 0.19);
+      beam(red, [side * 24, 10.72, 0], [side * 24, 7.9, end * 12], 0.16, 0.19);
       beam(
         0x3c4656,
         [side * 24, 7.72, end * 20.8],
@@ -668,18 +693,30 @@ export function alkmaarRoof() {
     for (const offset of [-0.09, 0.09])
       box(0x242732, 0, 8.57, side * 6.7 + offset, 48, 0.17, 0.08);
     for (let x = -16; x <= 16; x += 2) {
-      beam(0x646473, [x, 10.82, 0], [x, 9.86, side * 13], 0.075, 0.13);
+      beam(
+        0x646473,
+        [x, 10.82, 0],
+        [x, roofHeight(13) - 0.07, side * 13],
+        0.075,
+        0.13
+      );
       if (x % 8 === 0) {
-        beam(white, [x, 10.72, 0], [x, 9.75, side * 13], 0.23, 0.23);
+        beam(
+          white,
+          [x, 10.72, 0],
+          [x, roofHeight(13) - 0.18, side * 13],
+          0.23,
+          0.23
+        );
         box(0x272528, x, 8.7, side * 10, 0.3, 0.4, 0.32);
-        box(0x545365, x, 8.31, side * 20.8, 0.09, 0.73, 0.1);
+        box(0x545365, x, 8.06, side * 20.8, 0.09, 0.22, 0.1);
       }
     }
     for (const z of [2.4, 7.1, 11.8]) {
       const h = roofHeight(z) - 0.46;
       box(0x656671, 0, h + 0.09, side * z, 39, 0.14, 0.19);
     }
-    box(0x666569, 0, 8.37, side * 23, 80, 0.11, 0.21);
+    box(0x666569, 0, 7.84, side * 23, 80, 0.11, 0.21);
   }
   for (let x = -24; x < 24; x += 3) {
     beam(white, [x, 9.03, 0], [x + 1.5, 10.72, 0], 0.1);

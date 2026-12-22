@@ -11,11 +11,14 @@ type SavedPresentation = {
   groundMarkers?: unknown;
   outdoorGrid?: unknown;
   hallGrid?: unknown;
+  safetyNets?: unknown;
 };
 
 export const usePresentationStore = create<{
   outdoorGrid: boolean;
   hallGrid: boolean;
+  safetyNets: boolean;
+  setSafetyNets: (visible: boolean) => void;
   setHallGrid: (visible: boolean) => void;
   setOutdoorGrid: (visible: boolean) => void;
   mode: PresentationMode;
@@ -30,6 +33,8 @@ export const usePresentationStore = create<{
     (set) => ({
       outdoorGrid: false,
       hallGrid: false,
+      safetyNets: true,
+      setSafetyNets: (safetyNets) => set({ safetyNets }),
       setHallGrid: (hallGrid) => set({ hallGrid }),
       setOutdoorGrid: (outdoorGrid) => set({ outdoorGrid }),
       mode: "design",
@@ -42,11 +47,18 @@ export const usePresentationStore = create<{
     {
       name: "trackdraw.presentation",
       // A picked Race Line belongs to one design and session; the mode is a preference.
-      partialize: ({ mode, groundMarkers, outdoorGrid, hallGrid }) => ({
+      partialize: ({
         mode,
         groundMarkers,
         outdoorGrid,
         hallGrid,
+        safetyNets,
+      }) => ({
+        mode,
+        groundMarkers,
+        outdoorGrid,
+        hallGrid,
+        safetyNets,
       }),
       merge: (saved, current) => {
         const state = saved as SavedPresentation | undefined;
@@ -65,6 +77,7 @@ export const usePresentationStore = create<{
           ...current,
           mode,
           groundMarkers,
+          safetyNets: state?.safetyNets !== false,
           hallGrid: state?.hallGrid === true,
           outdoorGrid: state?.outdoorGrid === true,
         };

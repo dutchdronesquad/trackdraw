@@ -2,8 +2,11 @@ import type { Shape, TrackDesign } from "@/lib/types";
 
 // Metres, centred on the court. The lap and floor dimensions are published by
 // Sportpaleis. The radius, banking profile and building envelope are estimates.
-export const alkmaarField = { width: 112, height: 66 };
+export const alkmaarField = { width: 46, height: 42 };
 export const pillarOffset = 24;
+export const straightAngle = (16 * Math.PI) / 180;
+export const trackWidth = 8;
+export const concourseHeight = trackWidth * Math.sin(straightAngle);
 const radius = 25;
 const straight = 125 - Math.PI * radius;
 
@@ -16,8 +19,9 @@ export function bankPoint(distance: number, across: number) {
   const angle = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, t / radius));
   const transition = Math.max(0, Math.min(1, (Math.abs(t) - 17) / 34));
   const slope =
-    ((42 - 32 * transition * transition * (3 - 2 * transition)) * Math.PI) /
-    180;
+    straightAngle +
+    ((42 * Math.PI) / 180 - straightAngle) *
+      (1 - transition * transition * (3 - 2 * transition));
   const r = radius + (across - 0.2) * Math.cos(slope);
   return {
     x:
@@ -26,7 +30,7 @@ export function bankPoint(distance: number, across: number) {
         Math.cos(angle) * r -
         Math.max(0, Math.abs(t) - (Math.PI * radius) / 2)),
     y: side * Math.sin(angle) * r,
-    z: 0.14 + across * Math.sin(slope),
+    z: (across + 0.77) * Math.sin(slope),
   };
 }
 

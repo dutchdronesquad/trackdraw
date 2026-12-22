@@ -764,6 +764,8 @@ export default function ExportDialog({
     state.mode === "hall" || state.mode === "alkmaar" ? state.mode : false
   );
   const showGrid = usePlanningGrid();
+  const safetyNets = usePresentationStore((state) => state.safetyNets);
+  const venueOptions = hall === "alkmaar" ? { safetyNets } : {};
   const isTouch = useIsTouchDevice();
   const sceneryQuality = useSceneryQuality(
     isTouch,
@@ -1137,7 +1139,7 @@ export default function ExportDialog({
                   exportTheme,
                   camera ?? undefined,
                   transparent3d,
-                  { quality: sceneryQuality, showGrid, hall }
+                  { quality: sceneryQuality, showGrid, hall, ...venueOptions }
                 );
               } catch {
                 throw new Error(t("export.messages.presentationUnavailable"));
@@ -1228,7 +1230,7 @@ export default function ExportDialog({
                   );
                 },
                 useFpvSettings.getState().settings,
-                { quality: sceneryQuality, showGrid, hall },
+                { quality: sceneryQuality, showGrid, hall, ...venueOptions },
                 seamless
               );
             } finally {

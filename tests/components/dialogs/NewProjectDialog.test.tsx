@@ -36,8 +36,8 @@ describe("NewProjectDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create project" }));
     expect(props.onCreateProject).toHaveBeenCalledWith({
       location: "alkmaar",
-      width: 112,
-      height: 66,
+      width: 46,
+      height: 42,
       title: "Sportpaleis Alkmaar",
     });
   });

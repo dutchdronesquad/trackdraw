@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import { wallSegments } from "@/lib/track/alkmaar-shell";
 import { bankPoint, alkmaarStarter, alkmaarField } from "@/lib/track/alkmaar";
-import { createDefaultDesign, normalizeDesign } from "@/lib/track/design";
+
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSportsHall } from "@/lib/track/sports-hall";
 import {
   createDefaultDesign,
+  normalizeDesign,
   parseDesign,
   serializeDesign,
   serializeDesignForShare,
@@ -254,15 +255,39 @@ describe("Sports hall", () => {
         const dx = Math.max(0, Math.abs(points.getX(i)) - 23);
         expect(Math.hypot(dx, points.getZ(i))).toBeLessThan(24);
       }
-      hall.updateCamera(new THREE.Vector3(56, 2, 33));
+      hall.updateCamera(new THREE.Vector3(23, 2, 21));
       expect(mesh.material.opacity).toBeGreaterThan(0);
-      hall.updateCamera(new THREE.Vector3(56, 27, 33));
+      hall.updateCamera(new THREE.Vector3(23, 27, 21));
       expect(mesh.material.opacity).toBe(0);
       const release = vi.spyOn(mesh.material.map!, "dispose");
       hall.dispose();
       expect(release).toHaveBeenCalledOnce();
     }
   );
+  it("scales the surrounding venue with the court and keeps net visibility on camera changes", () => {
+    mockFloor();
+    const hall = createSportsHall({ width: 69, height: 21 }, "low", "alkmaar");
+    expect(hall.group.scale.toArray()).toEqual([1.5, 1, 0.5]);
+    const roof = hall.group.getObjectByName("Trusses")!;
+    const net = hall.group.getObjectByName("Infield netting") as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshBasicMaterial
+    >;
+    const edging = hall.group.getObjectByName("Net edging")!;
+    const outside = hall.group.getObjectByName("Raised concourse")!;
+    expect(outside.position.y).toBeCloseTo(2.205);
+    expect(outside.position.y).toBeCloseTo(bankPoint(0, 7.23).z);
+    hall.setNetProgress?.(0);
+    hall.updateCamera(new THREE.Vector3(34.5, 11, 10.5));
+    expect(roof.visible).toBe(false);
+    hall.updateCamera(new THREE.Vector3(34.5, 3, 10.5));
+    expect(roof.visible).toBe(true);
+    expect(net.visible || edging.visible).toBe(false);
+    hall.setNetProgress?.(0.5);
+    expect(net.material.opacity).toBeCloseTo(0.3);
+    expect(net.visible && edging.visible).toBe(true);
+    hall.dispose();
+  });
   it("keeps all ten walls outside the bank and cuts away at the local roof height", () => {
     mockFloor();
     const hall = createSportsHall(alkmaarField, "low", "alkmaar");
@@ -274,13 +299,13 @@ describe("Sports hall", () => {
         Math.min(...wallSegments.map((w) => w.clearance(p.x, p.y)))
       ).toBeGreaterThan(0);
     }
-    hall.updateCamera(new THREE.Vector3(56, 9.5, 33));
+    hall.updateCamera(new THREE.Vector3(23, 9.5, 21));
     expect(roof.visible).toBe(true);
-    hall.updateCamera(new THREE.Vector3(56, 9.5, 61));
+    hall.updateCamera(new THREE.Vector3(23, 9.5, 49));
     expect(roof.visible).toBe(false);
-    hall.updateCamera(new THREE.Vector3(108, 3, 56));
+    hall.updateCamera(new THREE.Vector3(75, 3, 44));
     expect(roof.visible).toBe(false);
-    hall.updateCamera(new THREE.Vector3(108, 3, 33));
+    hall.updateCamera(new THREE.Vector3(75, 3, 21));
     expect(roof.visible).toBe(true);
     hall.dispose();
   });

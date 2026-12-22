@@ -12,6 +12,7 @@ export type SceneryOptions = {
   quality: OutdoorQuality | null;
   hall: false | "hall" | "alkmaar";
   showGrid: boolean;
+  safetyNets?: boolean;
 };
 export function attachScenery(
   scene: THREE.Scene,
@@ -20,7 +21,8 @@ export function attachScenery(
   },
   quality: OutdoorQuality,
   hall: SceneryOptions["hall"],
-  showGrid = false
+  showGrid = false,
+  safetyNets = true
 ) {
   const indoor = hall ? createSportsHall(field, quality, hall) : null;
   const environment = indoor ?? createOutdoorPresentation(field, quality);
@@ -49,6 +51,8 @@ export function attachScenery(
         step,
         indoor?.bank ? alkmaarFloor() : undefined
       );
+      if (indoor?.bank)
+        grid.scale.set(indoor.group.scale.x, indoor.group.scale.z, 1);
       scene.add(grid);
       if (indoor?.bank) {
         // Reuse the same world-space grid on the bank, including its fade uniforms.
@@ -63,6 +67,8 @@ export function attachScenery(
       1
     );
   }
+  const setNetProgress = indoor?.setNetProgress;
+  setNetProgress?.(safetyNets ? 1 : 0);
   setGridProgress(showGrid ? 1 : 0, field.gridStep);
   const previousFog = scene.fog;
   const before = scene.onBeforeRender;
@@ -81,6 +87,7 @@ export function attachScenery(
   return {
     fog: environment.fog,
     setGridProgress,
+    setNetProgress,
     dispose() {
       if (scene.fog === environment.fog) scene.fog = previousFog;
       if (indoor) {

@@ -9,6 +9,7 @@ import {
 import { usePresentationStore } from "@/store/presentation";
 
 beforeEach(() => {
+  usePresentationStore.getState().setSafetyNets(true);
   usePresentationStore.getState().setMode("design");
   usePresentationStore.getState().setOutdoorGrid(false);
   usePresentationStore.getState().setHallGrid(false);
@@ -44,15 +45,26 @@ describe("3D environment controls", () => {
   );
 
   it.each(["menu", "drawer", "overlay"] as const)(
-    "selects the venue in the %s",
-    (variant) => {
+    "remembers net visibility for the venue in the %s",
+    async (variant) => {
       render(<PreviewEnvironmentSwitch variant={variant} />);
       const venue = screen.getByRole("button", { name: "Sportpaleis Alkmaar" });
       fireEvent.click(venue);
       expect(venue.getAttribute("aria-pressed")).toBe("true");
       expect(usePresentationStore.getState().mode).toBe("alkmaar");
+      const nets = screen.getByRole("switch", { name: "Safety nets" });
+      expect(nets.getAttribute("aria-checked")).toBe("true");
+      fireEvent.click(nets);
+      expect(nets.getAttribute("aria-checked")).toBe("false");
+      const saved = window.localStorage.getItem("trackdraw.presentation")!;
       fireEvent.click(screen.getByRole("button", { name: "Grid" }));
       expect(venue.getAttribute("aria-pressed")).toBe("false");
+      expect(screen.queryByRole("switch", { name: "Safety nets" })).toBeNull();
+      cleanup();
+      usePresentationStore.getState().setSafetyNets(true);
+      window.localStorage.setItem("trackdraw.presentation", saved);
+      await usePresentationStore.persist.rehydrate();
+      expect(usePresentationStore.getState().safetyNets).toBe(false);
     }
   );
   it("keeps the daylight grid independent of environment and remembers it after reload", async () => {
@@ -138,6 +150,7 @@ describe("ground marker settings", () => {
       groundMarkers: "auto",
       outdoorGrid: false,
       hallGrid: false,
+      safetyNets: true,
     });
     usePresentationStore.getState().setGroundMarkers("off");
   });

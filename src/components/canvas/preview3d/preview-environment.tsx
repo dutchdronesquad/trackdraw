@@ -24,6 +24,7 @@ export function PreviewEnvironment({
 }) {
   const mode = usePresentationStore((state) => state.mode);
   useEnvironmentTransition(sceneryQuality ? mode : "design");
+  const safetyNets = usePresentationStore((state) => state.safetyNets);
   const showGrid = usePlanningGrid();
   const { width, height } = field;
   const cx = width / 2;
@@ -76,6 +77,7 @@ export function PreviewEnvironment({
       width={width}
       height={height}
       gridStep={field.gridStep}
+      safetyNets={safetyNets}
       showGrid={showGrid}
       quality={sceneryQuality}
       onGroundClick={onGroundClick}
