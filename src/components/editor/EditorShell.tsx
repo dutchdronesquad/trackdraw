@@ -1,3 +1,4 @@
+import { ClearanceProvider } from "./Clearance";
 import { RouteSuggestionProvider } from "./RouteSuggestion";
 import { TrackCheckProvider } from "./TrackCheck";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
@@ -1266,7 +1267,15 @@ export default function EditorShell({
       showMap={showSuggestionMap}
       review={reviewSuggestion}
     >
-      {studio}
+      <ClearanceProvider
+        visible={tab === "3d" && !split.active}
+        show3D={() => {
+          setMobileInspectorOpen(false);
+          if (tab !== "3d" || split.active) handleTabChange("3d");
+        }}
+      >
+        {studio}
+      </ClearanceProvider>
     </RouteSuggestionProvider>
   );
 }

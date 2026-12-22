@@ -1,3 +1,4 @@
+import { useClearanceReview } from "../preview3d/ClearanceReview";
 import { ObstacleNumbersVisible } from "../preview3d/items/RaceLineElevation";
 import { ObstacleNumbers3D } from "../editor/ObstacleNumbers3D";
 import { CeilingOutline } from "@/components/canvas/preview3d/CeilingOutline";
@@ -108,6 +109,14 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const frameCamera = useCallback<FrameTrack>(
       (itemId, view) => frameTrackRef.current?.(itemId, view),
       []
+    );
+    const clearance = useClearanceReview(
+      shapes,
+      field,
+      hasLocation,
+      active && !flyMode && hasPath,
+      frameCamera,
+      true
     );
     const savedOrbitFrame = useRef<CameraFrame | null>(null);
 
@@ -239,7 +248,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             savedFrame={savedOrbitFrame}
             shapes={shapes}
           />
+          {clearance.overlay}
         </Canvas>
+        {clearance.panel}
 
         {!flyMode && (
           <CameraFramingOverlay
@@ -257,7 +268,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           setPlaying={setPlaying}
         />
 
-        {hasPath && !flyMode && !isMobile && (
+        {!clearance.open && hasPath && !flyMode && !isMobile && (
           <StartFlyThroughButton onClick={startFlyThrough} />
         )}
       </div>

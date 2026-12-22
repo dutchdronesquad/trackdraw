@@ -6,10 +6,12 @@ import {
   ChevronRight,
   CircleHelp,
   ClipboardCheck,
+  ScanLine,
   MoreHorizontal,
   TriangleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useClearance } from "@/components/editor/Clearance";
 import { useTrackCheck } from "@/components/editor/TrackCheck";
 import { useEditor } from "@/store/editor";
 import { useUndoRedo } from "@/hooks/editor/useUndoRedo";
@@ -222,6 +224,8 @@ function CheckRows({ rows }: { rows: Row[] }) {
 }
 
 export function TrackCheckPanel() {
+  const clearance = useClearance();
+  const clearanceText = useTranslations("editor.clearance");
   const { t, check, pass, measure } = useLabels();
   const drawing = useEditor((s) => s.ui.activeTool === "polyline");
   const { filter, report } = check;
@@ -295,6 +299,20 @@ export function TrackCheckPanel() {
             </strong>{" "}
             · {t("after")}
           </p>
+        )}
+        {clearance && active.route && !drawing && (
+          <button
+            type="button"
+            className={cn(
+              focus,
+              "hover:bg-muted flex w-full items-center gap-2 rounded-lg border px-3 py-2"
+            )}
+            onClick={clearance.start}
+          >
+            <ScanLine className="size-4" />
+            {clearanceText("title")}
+            <ChevronRight className="ml-auto size-4" />
+          </button>
         )}
         {drawing && <p>{t("drawing")}</p>}
         {(items.length > 0 || filter !== "all") && (

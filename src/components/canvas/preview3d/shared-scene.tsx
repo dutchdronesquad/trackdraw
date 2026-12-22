@@ -44,10 +44,21 @@ export function ScreenshotHelper({
 }: {
   onReady: (fn: () => string) => void;
 }) {
-  const { gl } = useThree();
+  const { gl, scene, camera } = useThree();
   useEffect(() => {
-    onReady(() => gl.domElement.toDataURL("image/png"));
-  }, [gl, onReady]);
+    onReady(() => {
+      const review = scene.getObjectByName("clearance-review");
+      if (!review?.visible) return gl.domElement.toDataURL("image/png");
+      review.visible = false;
+      try {
+        gl.render(scene, camera);
+        return gl.domElement.toDataURL("image/png");
+      } finally {
+        review.visible = true;
+        gl.render(scene, camera);
+      }
+    });
+  }, [gl, scene, camera, onReady]);
   return null;
 }
 

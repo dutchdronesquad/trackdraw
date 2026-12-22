@@ -1,3 +1,4 @@
+import { useClearanceReview } from "../preview3d/ClearanceReview";
 import { CeilingOutline } from "@/components/canvas/preview3d/CeilingOutline";
 import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
@@ -475,6 +476,13 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       (itemId, view) => frameTrackRef.current?.(itemId, view),
       []
     );
+    const clearance = useClearanceReview(
+      committed,
+      field,
+      hasLocation,
+      active && !flyMode,
+      frameCamera
+    );
     const savedOrbitFrame = useRef<CameraFrame | null>(null);
     const selectionRef = useRef(selection);
     const selectedIdSet = useMemo(() => new Set(selection), [selection]);
@@ -924,7 +932,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             savedFrame={savedOrbitFrame}
             shapes={shapes}
           />
+          {clearance.overlay}
         </Canvas>
+        {clearance.panel}
         {!ready && <Loading3D />}
         {selectedPoint && displayLine && (
           <RaceLinePointMenu
@@ -958,7 +968,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           setPlaying={setPlaying}
         />
 
-        {hasPath &&
+        {!clearance.open &&
+          hasPath &&
           !flyMode &&
           (mobileSplit === "columns" || (!mobileSplit && !isMobile)) && (
             <StartFlyThroughButton onClick={startFlyThrough} />

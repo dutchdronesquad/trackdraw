@@ -24,7 +24,7 @@ import {
   WheelBridge,
 } from "./shared-scene";
 
-export type CameraView = "top";
+export type CameraView = "top" | [number, number, number];
 export type FrameTrack = (itemId?: string, view?: CameraView) => void;
 
 // Straight down with a sliver of tilt, so the orbit keeps a stable heading and
@@ -111,6 +111,13 @@ export function OrbitCamera({
   const spherical = useMemo(() => new THREE.Spherical(), []);
 
   function targetFrame(itemId?: string, view?: CameraView) {
+    if (Array.isArray(view)) {
+      const target = new THREE.Vector3(...view);
+      return {
+        target,
+        position: target.clone().add(new THREE.Vector3(2.6, 1.9, 3.8)),
+      };
+    }
     const shape =
       itemId === undefined
         ? undefined

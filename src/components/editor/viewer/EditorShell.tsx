@@ -1,3 +1,4 @@
+import { ClearanceProvider } from "../Clearance";
 import { CanvasViewControl } from "../CanvasViewControl";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
@@ -201,7 +202,7 @@ export default function EditorShell({
   );
 
   return (
-    <>
+    <ClearanceProvider visible={tab === "3d"}>
       <div className="bg-background text-foreground relative flex h-full min-h-0 overflow-hidden">
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header
@@ -385,6 +386,6 @@ export default function EditorShell({
         />
       ) : null}
       <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
-    </>
+    </ClearanceProvider>
   );
 }
