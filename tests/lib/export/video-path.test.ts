@@ -31,7 +31,7 @@ const line: PolylineShape = {
   startFinishId: "gate",
 };
 
-describe("seamless WebM", () => {
+describe("seamless MP4", () => {
   it("skips takeoff and matches the camera across the seam without encoding the boundary twice", () => {
     const normal = createVideoPath(line, false)!;
     const loop = createVideoPath(line, true)!;

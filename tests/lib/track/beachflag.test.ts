@@ -117,7 +117,7 @@ describe("3D beachflags", () => {
     model.dispose();
   });
 
-  it("cycles the flag fabric smoothly at the WebM loop boundary", () => {
+  it("cycles the flag fabric smoothly at the MP4 loop boundary", () => {
     const model = addFlagSceneShapes({
       kind: "flag",
       id: "loop-flag",

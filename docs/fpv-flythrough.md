@@ -1,6 +1,6 @@
 # FPV flythrough
 
-Studio and TrackDraw's built-in read-only viewer use the same FPV camera and flight-path model as WebM export. Open **Fly-Through**, then the camera settings button (or the speed readout) in the fly-through bar. The Video export panel summarizes the same settings and opens them with **Edit**.
+Studio and TrackDraw's built-in read-only viewer use the same FPV camera and flight-path model as MP4 export. Open **Fly-Through**, then the camera settings button (or the speed readout) in the fly-through bar. The Video export panel summarizes the same settings and opens them with **Edit**.
 
 The fly-through bar shows the elapsed and total lap time at the chosen speed. On desktop the lap can be scrubbed, and **Esc** leaves the fly-through; on phones the settings open as a bottom sheet.
 
@@ -17,9 +17,11 @@ Uptilt rotates the camera upward around its local right axis after applying the 
 
 Changing settings also updates a paused preview without restarting it. Open routes stop at the endpoint; Play starts them again. Closed routes wrap. Replacing the route starts at its beginning, unavailable/stationary routes exit FPV, and exiting restores the orbit camera's position, orientation and lens while preserving its controls/target.
 
-These settings are functional preferences saved under `trackdraw.fpvSettings` in the current browser. Reset restores all four defaults. Storage failure leaves the controls usable for the current session. Settings are never written into project JSON, cloud projects or published snapshots. A read-only visitor changes only their own browser preferences. WebM export captures the settings when rendering starts and produces one traversal at 60 fps, with a shorter final frame if needed to preserve the intended duration.
+These settings are functional preferences saved under `trackdraw.fpvSettings` in the current browser. Reset restores all four defaults. Storage failure leaves the controls usable for the current session. Settings are never written into project JSON, cloud projects or published snapshots. A read-only visitor changes only their own browser preferences. MP4 export captures the settings when rendering starts and produces one traversal at 60 fps, with a shorter final frame if needed to preserve the intended duration.
 
-## Seamless WebM loops
+Cinematic FPV renders locally with anti-aliasing and saves an H.264 MP4 file. Choose Standard (720p, 8 Mbps), High (1080p, 20 Mbps, default) or Ultra (4K UHD, 50 Mbps). If the browser cannot encode the selected quality, try a lower resolution or another browser.
+
+## Seamless MP4 loops
 
 In **Export → Video**, turn on **Loop → Seamless** to skip the takeoff and repeat one closed lap from the start/finish gate or first waypoint. The video uses evenly spaced frames without repeating the first frame at the end. The duration estimate follows the selected mode. The switch defaults to off and is remembered in this browser. Open lines always use normal playback. The switch only affects video export.
 

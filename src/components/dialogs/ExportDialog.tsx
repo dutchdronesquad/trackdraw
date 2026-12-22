@@ -1,4 +1,11 @@
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   FpvExportCameraSettings,
   FpvExportDuration,
 } from "@/components/canvas/preview3d/fpv-settings-controls";
@@ -21,7 +28,13 @@ import { buildStoredSharePath } from "@/lib/share";
 import { serializeDesign } from "@/lib/track/design";
 import { downloadJsonFile } from "@/lib/export/download-json";
 import { useEditor } from "@/store/editor";
-import type { FlythroughProgress, FlythroughTheme } from "@/lib/export/shared";
+import {
+  DEFAULT_FLYTHROUGH_QUALITY,
+  FLYTHROUGH_QUALITIES,
+  type FlythroughProgress,
+  type FlythroughQuality,
+  type FlythroughTheme,
+} from "@/lib/export/shared";
 import { cn } from "@/lib/utils";
 import { usePersistentBoolean } from "@/hooks/usePersistentBoolean";
 import {
@@ -86,7 +99,7 @@ type ExportFormatId =
   | "render3d"
   | "racePack"
   | "json"
-  | "webm"
+  | "mp4"
   | "velocidrone"
   | "viewerSnapshot";
 
@@ -125,7 +138,7 @@ const DEFAULT_SELECTED_FORMAT_BY_CATEGORY: Record<
   visuals: "png",
   raceDay: "racePack",
   projectData: "json",
-  motion: "webm",
+  motion: "mp4",
   simulatorLab: "velocidrone",
 };
 
@@ -269,10 +282,12 @@ function ExportSettingsPanel({
   onThemeChange,
   onIncludeObstacleNumbersChange,
   onExport,
-  webmProgress,
-  webmStartedAt,
+  mp4Progress,
+  mp4StartedAt,
   showHeader = true,
   render3dOptions,
+  videoQuality,
+  onVideoQualityChange,
   flythroughRoute = null,
   loop,
   t,
@@ -287,10 +302,12 @@ function ExportSettingsPanel({
   onThemeChange: (theme: Theme) => void;
   onIncludeObstacleNumbersChange: (value: boolean) => void;
   onExport: () => void;
-  webmProgress: FlythroughProgress | null;
-  webmStartedAt: number | null;
+  mp4Progress: FlythroughProgress | null;
+  mp4StartedAt: number | null;
   showHeader?: boolean;
   render3dOptions?: React.ReactNode;
+  videoQuality: FlythroughQuality;
+  onVideoQualityChange: (quality: FlythroughQuality) => void;
   flythroughRoute?: PolylineShape | null;
   loop: LoopOption;
   t: ReturnType<typeof useTranslations>;
@@ -359,13 +376,46 @@ function ExportSettingsPanel({
         </div>
 
         {format.id === "render3d" ? render3dOptions : null}
-        {format.id === "webm" ? <FpvExportCameraSettings /> : null}
+        {format.id === "mp4" ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="export-video-quality"
+                className="text-sm font-medium"
+              >
+                {t("export.mp4.quality")}
+              </label>
+              <Select
+                value={videoQuality}
+                disabled={isBusy}
+                onValueChange={(value) =>
+                  onVideoQualityChange(value as FlythroughQuality)
+                }
+              >
+                <SelectTrigger
+                  id="export-video-quality"
+                  className="w-auto gap-3"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.keys(FLYTHROUGH_QUALITIES).map((quality) => (
+                    <SelectItem key={quality} value={quality}>
+                      {t(`export.mp4.qualities.${quality}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <FpvExportCameraSettings />
+          </>
+        ) : null}
 
         {hasOptions ? (
           <ExportOptionsStrip
             exportTheme={exportTheme}
             includeObstacleNumbers={includeObstacleNumbers}
-            loop={format.id === "webm" ? loop : undefined}
+            loop={format.id === "mp4" ? loop : undefined}
             showTheme={format.showTheme}
             showRouteNumbers={format.showRouteNumbers}
             onThemeChange={onThemeChange}
@@ -374,22 +424,22 @@ function ExportSettingsPanel({
           />
         ) : null}
 
-        {format.id === "webm" && webmProgress !== null && (
+        {format.id === "mp4" && mp4Progress !== null && (
           <div className="space-y-1.5">
             <div className="text-muted-foreground flex justify-between text-[10px]">
               <span>
                 {t("export.webm.progressLabel", {
-                  duration: formatDuration(webmProgress.videoDurationSeconds),
+                  duration: formatDuration(mp4Progress.videoDurationSeconds),
                 })}
               </span>
               <span>
-                {getFlythroughStatusText(webmProgress, webmStartedAt ?? null)}
+                {getFlythroughStatusText(mp4Progress, mp4StartedAt ?? null)}
               </span>
             </div>
             <div className="bg-border/30 h-1 w-full overflow-hidden rounded-full">
               <div
                 className="h-full rounded-full bg-violet-500 transition-all duration-100"
-                style={{ width: `${webmProgress.progress * 100}%` }}
+                style={{ width: `${mp4Progress.progress * 100}%` }}
               />
             </div>
           </div>
@@ -409,7 +459,7 @@ function ExportSettingsPanel({
           </div>
         ) : null}
 
-        {format.id === "webm" && webmProgress === null ? (
+        {format.id === "mp4" && mp4Progress === null ? (
           <FpvExportDuration route={flythroughRoute} seamless={loop.checked} />
         ) : null}
 
@@ -774,11 +824,14 @@ export default function ExportDialog({
     design.field
   );
   const [busy, setBusy] = useState<string | null>(null);
-  const [webmProgress, setWebmProgress] = useState<FlythroughProgress | null>(
+  const [videoQuality, setVideoQuality] = useState<FlythroughQuality>(
+    DEFAULT_FLYTHROUGH_QUALITY
+  );
+  const [mp4Progress, setMp4Progress] = useState<FlythroughProgress | null>(
     null
   );
-  const webmToastIdRef = useRef<string | number | null>(null);
-  const [webmStartedAt, setWebmStartedAt] = useState<number | null>(null);
+  const mp4ToastIdRef = useRef<string | number | null>(null);
+  const [mp4StartedAt, setMp4StartedAt] = useState<number | null>(null);
   const [exportThemeSelection, setExportThemeSelection] = useState(() => ({
     sourceTheme: currentTheme,
     theme: currentTheme,
@@ -900,9 +953,12 @@ export default function ExportDialog({
         });
       }
       const message = err instanceof Error ? err.message : String(err);
-      const description = t("export.errors.exportFailedDescription", {
-        message,
-      });
+      const description =
+        options?.eventFormat === "mp4" &&
+        err instanceof Error &&
+        err.name === "NotSupportedError"
+          ? t("export.mp4.unsupported")
+          : t("export.errors.exportFailedDescription", { message });
       if (options?.toastId !== undefined) {
         toast.error(t("export.errors.exportFailed"), {
           description,
@@ -999,15 +1055,15 @@ export default function ExportDialog({
       busyId: "viewerSnapshot",
     },
     {
-      id: "webm",
+      id: "mp4",
       category: "motion",
-      ext: "WebM",
-      fileExtension: "webm",
+      ext: "MP4",
+      fileExtension: "mp4",
       label: t("export.formats.cinematicFpv.label"),
       color: "bg-violet-500/15 text-violet-400",
       icon: <Video className="size-4" />,
       description: t("export.formats.cinematicFpv.descriptionFull"),
-      busyId: "webm",
+      busyId: "mp4",
       showTheme: true,
     },
     {
@@ -1046,7 +1102,7 @@ export default function ExportDialog({
         return [baseName, dateStamp].join("_");
       case "viewerSnapshot":
         return [baseName, "viewer_snapshot", dateStamp].join("_");
-      case "webm":
+      case "mp4":
         return [baseName, "flythrough", exportTheme, dateStamp].join("_");
     }
   };
@@ -1202,15 +1258,15 @@ export default function ExportDialog({
           },
           { eventFormat: formatId }
         );
-      case "webm":
+      case "mp4":
         return run(
-          "webm",
+          "mp4",
           async () => {
-            const toastId = webmToastIdRef.current ?? "webm-flythrough-export";
+            const toastId = mp4ToastIdRef.current ?? "mp4-flythrough-export";
             const startedAt = Date.now();
-            webmToastIdRef.current = toastId;
-            setWebmProgress(null);
-            setWebmStartedAt(startedAt);
+            mp4ToastIdRef.current = toastId;
+            setMp4Progress(null);
+            setMp4StartedAt(startedAt);
             toast.loading(t("export.webm.renderingBackground"), {
               id: toastId,
             });
@@ -1222,7 +1278,7 @@ export default function ExportDialog({
                 filenameFor(format),
                 exportTheme,
                 (progress) => {
-                  setWebmProgress(progress);
+                  setMp4Progress(progress);
                   toast.loading(
                     t("export.webm.renderingProgress", {
                       status: getFlythroughStatusText(progress, startedAt),
@@ -1232,19 +1288,20 @@ export default function ExportDialog({
                 },
                 useFpvSettings.getState().settings,
                 { quality: sceneryQuality, showGrid, hall, ...venueOptions },
-                seamless
+                seamless,
+                videoQuality
               );
             } finally {
-              setWebmProgress(null);
-              setWebmStartedAt(null);
-              webmToastIdRef.current = null;
+              setMp4Progress(null);
+              setMp4StartedAt(null);
+              mp4ToastIdRef.current = null;
             }
           },
           {
             closeOnStart: true,
             eventFormat: formatId,
             successMessage: t("export.webm.ready"),
-            toastId: "webm-flythrough-export",
+            toastId: "mp4-flythrough-export",
           }
         );
       case "velocidrone":
@@ -1330,7 +1387,7 @@ export default function ExportDialog({
           };
         }
         return undefined;
-      case "webm":
+      case "mp4":
         if (hasFlythroughRoute) return undefined;
         return {
           status: "blocked",
@@ -1427,13 +1484,15 @@ export default function ExportDialog({
           onThemeChange={setExportTheme}
           onIncludeObstacleNumbersChange={setIncludeObstacleNumbers}
           onExport={() => handleExport(selectedFormat.id)}
-          webmProgress={selectedFormat.id === "webm" ? webmProgress : null}
-          webmStartedAt={selectedFormat.id === "webm" ? webmStartedAt : null}
+          mp4Progress={selectedFormat.id === "mp4" ? mp4Progress : null}
+          mp4StartedAt={selectedFormat.id === "mp4" ? mp4StartedAt : null}
           loop={{
             allowed: canLoop,
             checked: seamless,
             onChange: setLoopPreference,
           }}
+          videoQuality={videoQuality}
+          onVideoQualityChange={setVideoQuality}
           flythroughRoute={flythroughRoute}
           t={t}
         />

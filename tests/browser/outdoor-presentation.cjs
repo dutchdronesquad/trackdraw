@@ -116,7 +116,7 @@ function movie(quality) {
   design.shapeById["race-line"].points = [
     {x:23,y:44,z:0.65},{x:23,y:33,z:0.65},{x:26,y:26,z:1.25},
   ];
-  return exportFlythrough(design, "outdoor-preview.webm", "dark", undefined, undefined, {quality, showGrid:usePresentationStore.getState().outdoorGrid,hall:false});
+  return exportFlythrough(design, "outdoor-preview.mp4", "dark", undefined, undefined, {quality, showGrid:usePresentationStore.getState().outdoorGrid,hall:false});
 }
 function snapshotId() {
   return toViewerDesignSnapshot(useEditor.getState().track.design).snapshotId;
@@ -342,7 +342,7 @@ async function savePng(page, name, method = "screenshot", quality) {
               await page.evaluate(() => window.movie("full"));
               await (
                 await download
-              ).saveAs(path.join(artifacts, "outdoor-preview.webm"));
+              ).saveAs(path.join(artifacts, "outdoor-preview.mp4"));
             }
           }
         }

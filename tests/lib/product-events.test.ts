@@ -73,7 +73,7 @@ describe("export failure classification", () => {
   it("maps known failures to closed privacy-safe reasons", () => {
     expect(
       classifyProductExportFailure(
-        "webm",
+        "mp4",
         new Error("No track path to fly through")
       )
     ).toEqual({ category: "validation", reason: "track_path_missing" });
@@ -97,7 +97,7 @@ describe("export failure classification", () => {
     ).toEqual({ category: "rendering", reason: "rendering_failed" });
     expect(
       classifyProductExportFailure(
-        "webm",
+        "mp4",
         new DOMException("private dynamic value", "NotSupportedError")
       )
     ).toEqual({ category: "unsupported", reason: "unsupported_browser" });
