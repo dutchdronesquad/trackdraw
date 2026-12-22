@@ -45,6 +45,8 @@ import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { MapReferenceLayer } from "@/components/canvas/renderers/map-reference-layer";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { TrackShapeNode } from "@/components/canvas/renderers/shape-node";
+import { alkmaarViewSize } from "@/lib/track/alkmaar";
+
 import { useTrackCanvasViewport } from "@/components/canvas/useTrackCanvasViewport";
 import { useHistorySession } from "@/hooks/account/useHistorySession";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
@@ -1259,11 +1261,18 @@ const TrackCanvas = memo(
       [removePolylinePoint, setVertexSel]
     );
 
+    const alkmaar = design.location?.id === "alkmaar";
     const fitFieldToViewport = useCallback(() => {
       const stage = stageRef.current;
       if (!stage || viewportSize.width <= 0 || viewportSize.height <= 0) return;
-      const scaleX = viewportSize.width / widthPx;
-      const scaleY = viewportSize.height / heightPx;
+      const view = alkmaar
+        ? {
+            width: alkmaarViewSize.width * design.field.ppm,
+            height: alkmaarViewSize.height * design.field.ppm,
+          }
+        : { width: widthPx, height: heightPx };
+      const scaleX = viewportSize.width / view.width;
+      const scaleY = viewportSize.height / view.height;
       const scale = Math.min(scaleX, scaleY) * 0.8; // leave room around field on infinite canvas
       const newX = (viewportSize.width - widthPx * scale) / 2;
       const newY = (viewportSize.height - heightPx * scale) / 2;
@@ -1272,6 +1281,8 @@ const TrackCanvas = memo(
       setZoom(scale);
       syncTransform();
     }, [
+      alkmaar,
+      design.field.ppm,
       heightPx,
       setZoom,
       syncTransform,
@@ -1370,6 +1381,7 @@ const TrackCanvas = memo(
     ]);
 
     useTrackCanvasViewport({
+      venueId: alkmaar ? design.id : undefined,
       containerRef,
       contentDragActiveRef,
       fitFieldToViewport,
@@ -2256,6 +2268,7 @@ const TrackCanvas = memo(
                   widthPx={widthPx}
                 />
                 <StableFieldContent
+                  ppm={design.field.ppm}
                   fieldLabel={fieldLabel}
                   grid={grid}
                   heightPx={heightPx}

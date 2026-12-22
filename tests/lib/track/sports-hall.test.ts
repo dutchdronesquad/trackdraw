@@ -1,10 +1,14 @@
 // @vitest-environment happy-dom
+import { wallSegments } from "@/lib/track/alkmaar-shell";
+import { bankPoint, alkmaarStarter, alkmaarField } from "@/lib/track/alkmaar";
+
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSportsHall } from "@/lib/track/sports-hall";
 import {
   createDefaultDesign,
+  normalizeDesign,
   parseDesign,
   serializeDesign,
   serializeDesignForShare,
@@ -18,6 +22,11 @@ afterEach(() => vi.restoreAllMocks());
 function mockFloor() {
   const strokes = vi.fn();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    createLinearGradient: () => ({ addColorStop: vi.fn() }),
+    roundRect: vi.fn(),
+    fill: vi.fn(),
+    fillText: vi.fn(),
+    setLineDash: vi.fn(),
     scale: vi.fn(),
     fillRect: vi.fn(),
     translate: vi.fn(),
@@ -156,7 +165,7 @@ describe("Sports hall", () => {
         scene,
         { width: 60, height: 40 },
         quality,
-        true
+        "hall"
       );
       const roof = scene.getObjectByName("Trusses");
       const lines = scene.getObjectByName("court-markings") as THREE.Mesh<
@@ -211,6 +220,160 @@ describe("Sports hall", () => {
     expect(dispose).toHaveBeenCalledOnce();
   });
 
+  it("keeps the measuring line at 250 m and the editable lap above both banks", () => {
+    let length = 0;
+    for (let i = 0; i < 1000; i++) {
+      const a = bankPoint(i / 4, 0.2),
+        b = bankPoint((i + 1) / 4, 0.2);
+      length += Math.hypot(a.x - b.x, a.y - b.y);
+    }
+    expect(length).toBeCloseTo(250, 2);
+    const d = normalizeDesign(alkmaarStarter(createDefaultDesign()));
+    const lap = d.shapeById[d.shapeOrder[0]];
+    if (lap.kind !== "polyline") throw new Error("Missing lap");
+    expect(lap.closed).toBe(true);
+    expect(lap.points).toHaveLength(40);
+    lap.points.forEach((p, i) => {
+      const edge = bankPoint(i * 6.25, 3.5);
+      expect(p.z).toBeGreaterThan(edge.z + 1.5);
+      expect(p.x).toBeCloseTo(edge.x + d.field.width / 2);
+      expect(p.y).toBeCloseTo(edge.y + d.field.height / 2);
+    });
+    expect(lap.points[10].z).toBeGreaterThan(lap.points[0].z! + 1.5);
+  });
+  it.each(["full", "low"] as const)(
+    "cuts the netting away with the roof and clears the cycling line in %s",
+    (quality) => {
+      mockFloor();
+      const hall = createSportsHall(alkmaarField, quality, "alkmaar");
+      const mesh = hall.group.getObjectByName("Infield netting") as THREE.Mesh<
+        THREE.BufferGeometry,
+        THREE.MeshBasicMaterial
+      >;
+      const points = mesh.geometry.getAttribute("position");
+      for (let i = 0; i < points.count; i++) {
+        const dx = Math.max(0, Math.abs(points.getX(i)) - 23);
+        expect(Math.hypot(dx, points.getZ(i))).toBeLessThan(24);
+      }
+      // Rays from the court must hit the pillar screens before the outer nets.
+      for (const side of [-1, 1]) {
+        for (const z of [-20, -10, 0, 10, 20]) {
+          const ray = new THREE.Raycaster(
+            new THREE.Vector3(0, 3, z),
+            new THREE.Vector3(side, 0, 0),
+            0,
+            25
+          );
+          const hit = ray.intersectObject(mesh)[0];
+          expect(Math.abs(hit.distance - 24)).toBeLessThan(0.1);
+        }
+      }
+      hall.updateCamera(new THREE.Vector3(23, 2, 21));
+      expect(mesh.material.opacity).toBeGreaterThan(0);
+      hall.updateCamera(new THREE.Vector3(23, 27, 21));
+      expect(mesh.material.opacity).toBe(0);
+      const release = vi.spyOn(mesh.material.map!, "dispose");
+      hall.dispose();
+      expect(release).toHaveBeenCalledOnce();
+    }
+  );
+  it("preserves real-world scale and keeps net visibility on camera changes", () => {
+    mockFloor();
+    const hall = createSportsHall({ width: 69, height: 21 }, "low", "alkmaar");
+    expect(hall.group.scale.toArray()).toEqual([1, 1, 1]);
+    const roof = hall.group.getObjectByName("Trusses")!;
+    const net = hall.group.getObjectByName("Infield netting") as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshBasicMaterial
+    >;
+    const edging = hall.group.getObjectByName("Net edging")!;
+    const outside = hall.group.getObjectByName("Raised concourse")!;
+    expect(outside.position.y).toBeCloseTo(2.205);
+    expect(outside.position.y).toBeCloseTo(bankPoint(0, 7.23).z);
+    hall.setNetProgress?.(0);
+    hall.updateCamera(new THREE.Vector3(34.5, 11, 10.5));
+    expect(roof.visible).toBe(false);
+    hall.updateCamera(new THREE.Vector3(34.5, 3, 10.5));
+    expect(roof.visible).toBe(true);
+    expect(net.visible || edging.visible).toBe(false);
+    hall.setNetProgress?.(0.5);
+    expect(net.material.opacity).toBeCloseTo(0.3);
+    expect(net.visible && edging.visible).toBe(true);
+    hall.dispose();
+  });
+  it.each(["full", "low"] as const)(
+    "raises the concourse to the level of each exit in %s",
+    (quality) => {
+      mockFloor();
+      const hall = createSportsHall(alkmaarField, quality, "alkmaar");
+      const floor = hall.group.getObjectByName("Raised concourse")!;
+      floor.updateMatrixWorld();
+      function heightAt(x: number, z: number) {
+        const ray = new THREE.Raycaster(
+          new THREE.Vector3(x, 10, z),
+          new THREE.Vector3(0, -1, 0)
+        );
+        return ray.intersectObject(floor)[0].point.y;
+      }
+      expect(heightAt(0, 32.5)).toBeCloseTo(2.205);
+      for (const side of [-1, 1]) expect(heightAt(side * 56, 0)).toBeCloseTo(5);
+      for (const wall of wallSegments.filter((w) => !w.stands)) {
+        const sample = (offset: number) =>
+          heightAt(
+            wall.centerX +
+              Math.cos(wall.yaw) * offset +
+              Math.sin(wall.yaw) * 0.86,
+            wall.centerZ -
+              Math.sin(wall.yaw) * offset +
+              Math.cos(wall.yaw) * 0.86
+          );
+        const exits = [
+          sample(-wall.length * 0.33),
+          sample(wall.length * 0.33),
+        ].sort((a, b) => a - b);
+        expect(exits[1]).toBeCloseTo(5);
+        if (Math.abs(wall.centerX) < 42) {
+          expect(exits[0]).toBeCloseTo(2.205);
+          expect(sample(0)).toBeGreaterThan(exits[0]);
+          expect(sample(0)).toBeLessThan(exits[1]);
+        } else expect(exits[0]).toBeCloseTo(5);
+      }
+      hall.dispose();
+    }
+  );
+  it("keeps all ten walls outside the bank and cuts away at the local roof height", () => {
+    mockFloor();
+    const hall = createSportsHall(alkmaarField, "low", "alkmaar");
+    const roof = hall.group.getObjectByName("Trusses")!;
+    expect(wallSegments).toHaveLength(10);
+    for (let i = 0; i < 500; i++) {
+      const p = bankPoint(i / 2, 7.23);
+      expect(
+        Math.min(...wallSegments.map((w) => w.clearance(p.x, p.y)))
+      ).toBeGreaterThan(0);
+    }
+    hall.updateCamera(new THREE.Vector3(23, 9.5, 21));
+    expect(roof.visible).toBe(true);
+    hall.updateCamera(new THREE.Vector3(23, 9.5, 49));
+    expect(roof.visible).toBe(false);
+    hall.updateCamera(new THREE.Vector3(75, 3, 44));
+    expect(roof.visible).toBe(false);
+    hall.updateCamera(new THREE.Vector3(75, 3, 21));
+    expect(roof.visible).toBe(true);
+    hall.dispose();
+  });
+  it("drapes the planning grid over the bank and releases it on toggle", () => {
+    mockFloor();
+    const scene = new THREE.Scene();
+    const s = attachScenery(scene, alkmaarField, "low", "alkmaar", true);
+    const bank = scene.getObjectByName("Sportpaleis Alkmaar") as THREE.Mesh;
+    const grid = scene.getObjectByName("outdoor-planning-grid") as THREE.Mesh;
+    expect((bank.children[0] as THREE.Mesh).material).toBe(grid.material);
+    s.setGridProgress(0);
+    expect(bank.children).toHaveLength(0);
+    s.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
   it("skips mobile shadows and releases the floor, instances and scene hooks", () => {
     mockFloor();
     const scene = new THREE.Scene();
@@ -219,7 +382,7 @@ describe("Sports hall", () => {
       scene,
       { width: 12, height: 8 },
       "low",
-      true,
+      "hall",
       true
     );
     const grid = scene.getObjectByName(

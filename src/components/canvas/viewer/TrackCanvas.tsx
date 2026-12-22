@@ -19,6 +19,8 @@ import {
 import { CanvasRuler, RULER_SIZE } from "@/components/canvas/CanvasRuler";
 import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
+import { alkmaarViewSize } from "@/lib/track/alkmaar";
+
 import { useTrackCanvasViewport } from "@/components/canvas/useTrackCanvasViewport";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
@@ -131,11 +133,18 @@ const TrackCanvas = memo(
       []
     );
 
+    const alkmaar = design.location?.id === "alkmaar";
     const fitFieldToViewport = useCallback(() => {
       const stage = stageRef.current;
       if (!stage || viewportSize.width <= 0 || viewportSize.height <= 0) return;
-      const scaleX = viewportSize.width / widthPx;
-      const scaleY = viewportSize.height / heightPx;
+      const view = alkmaar
+        ? {
+            width: alkmaarViewSize.width * design.field.ppm,
+            height: alkmaarViewSize.height * design.field.ppm,
+          }
+        : { width: widthPx, height: heightPx };
+      const scaleX = viewportSize.width / view.width;
+      const scaleY = viewportSize.height / view.height;
       const scale = Math.min(scaleX, scaleY) * 0.8;
       const newX = (viewportSize.width - widthPx * scale) / 2;
       const newY = (viewportSize.height - heightPx * scale) / 2;
@@ -143,6 +152,8 @@ const TrackCanvas = memo(
       stage.position({ x: newX, y: newY });
       syncTransform();
     }, [
+      alkmaar,
+      design.field.ppm,
       heightPx,
       syncTransform,
       viewportSize.height,
@@ -155,6 +166,7 @@ const TrackCanvas = memo(
     }, []);
 
     useTrackCanvasViewport({
+      venueId: alkmaar ? design.id : undefined,
       containerRef,
       contentDragActiveRef,
       fitFieldToViewport,
@@ -442,6 +454,7 @@ const TrackCanvas = memo(
         >
           <Layer listening={false}>
             <StableFieldContent
+              ppm={design.field.ppm}
               fieldLabel={fieldLabel}
               grid={grid}
               heightPx={heightPx}

@@ -65,7 +65,7 @@ export const CanvasViewControl = memo(function CanvasViewControl({
           align="start"
           sideOffset={8}
           aria-label={t("view")}
-          className="w-64 space-y-2.5 p-3 text-xs data-[state=closed]:duration-100 data-[state=open]:duration-[180ms] data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none!"
+          className="max-h-[var(--radix-popover-content-available-height)] w-72 space-y-2.5 overflow-y-auto p-3 text-xs data-[state=closed]:duration-100 data-[state=open]:duration-[180ms] data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none!"
         >
           <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">
             {numbers("label")}
@@ -75,12 +75,11 @@ export const CanvasViewControl = memo(function CanvasViewControl({
               onCheckedChange={onShowNumbers}
             />
           </label>
+          <div className="border-border border-t pt-2.5">
+            <PreviewEnvironmentSwitch variant="menu" />
+          </div>
           {(tab === "3d" || splitView.active) && (
             <>
-              <div className="border-border space-y-1.5 border-t pt-2.5">
-                <p className="font-medium">{t("environment")}</p>
-                <PreviewEnvironmentSwitch variant="menu" />
-              </div>
               <div className="space-y-1.5">
                 <p className="font-medium">{t("groundMarkers.label")}</p>
                 <GroundMarkerSettings variant="menu" />

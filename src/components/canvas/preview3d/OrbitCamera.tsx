@@ -1,3 +1,4 @@
+import { useEditor } from "@/store/editor";
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -76,9 +77,14 @@ export function OrbitCamera({
   shapes: readonly Shape[];
 }) {
   const { camera, gl, scene, size } = useThree();
+  const venueId = useEditor((s) =>
+    s.track.design.location ? s.track.design.id : undefined
+  );
+  const alkmaar = venueId !== undefined;
+  const previousVenue = useRef(venueId);
   const bounds = useMemo(
-    () => getCourseFramingBounds(shapes, field),
-    [shapes, field]
+    () => getCourseFramingBounds(shapes, field, alkmaar),
+    [shapes, field, alkmaar]
   );
   const range = useMemo(
     () => ({
@@ -215,6 +221,13 @@ export function OrbitCamera({
       return;
     if (!enabled) transition.current = null;
 
+    if (enabled && previousVenue.current !== venueId) {
+      previousVenue.current = venueId;
+      frameSize.current = "";
+      lastFraming.current = {};
+      wheelDistance.current = null;
+      restored.current = true;
+    }
     if (!restored.current && savedFrame.current) {
       applyFrame(savedFrame.current, controls);
       lastFraming.current = null;

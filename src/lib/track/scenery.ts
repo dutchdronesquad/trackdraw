@@ -5,12 +5,14 @@ import {
   createOutdoorPresentation,
   type OutdoorQuality,
 } from "./outdoor-presentation";
+import { alkmaarFloor } from "./alkmaar-shell";
 import { createSportsHall } from "./sports-hall";
 
 export type SceneryOptions = {
   quality: OutdoorQuality | null;
-  hall: boolean;
+  hall: false | "hall" | "alkmaar";
   showGrid: boolean;
+  safetyNets?: boolean;
 };
 export function attachScenery(
   scene: THREE.Scene,
@@ -18,14 +20,18 @@ export function attachScenery(
     gridStep?: number;
   },
   quality: OutdoorQuality,
-  hall: boolean,
-  showGrid = false
+  hall: SceneryOptions["hall"],
+  showGrid = false,
+  safetyNets = true
 ) {
-  const indoor = hall ? createSportsHall(field, quality) : null;
+  const indoor = hall ? createSportsHall(field, quality, hall) : null;
   const environment = indoor ?? createOutdoorPresentation(field, quality);
   let grid: ReturnType<typeof createOutdoorPlanningGrid> | undefined;
+  let bankGrid: THREE.Mesh | undefined;
   function removeGrid() {
     if (!grid) return;
+    bankGrid?.removeFromParent();
+    bankGrid = undefined;
     grid.removeFromParent();
     grid.geometry.dispose();
     grid.material.dispose();
@@ -39,8 +45,20 @@ export function attachScenery(
     if (progress === 0) return;
     if (!grid) {
       gridStep = step;
-      grid = createOutdoorPlanningGrid(field.width, field.height, step);
+      grid = createOutdoorPlanningGrid(
+        field.width,
+        field.height,
+        step,
+        indoor?.bank ? alkmaarFloor() : undefined
+      );
+
       scene.add(grid);
+      if (indoor?.bank) {
+        // Reuse the same world-space grid on the bank, including its fade uniforms.
+        bankGrid = new THREE.Mesh(indoor.bank.geometry, grid.material);
+        bankGrid.renderOrder = grid.renderOrder;
+        indoor.bank.add(bankGrid);
+      }
     }
     grid.material.uniforms.opacity.value = THREE.MathUtils.smoothstep(
       progress,
@@ -48,6 +66,8 @@ export function attachScenery(
       1
     );
   }
+  const setNetProgress = indoor?.setNetProgress;
+  setNetProgress?.(safetyNets ? 1 : 0);
   setGridProgress(showGrid ? 1 : 0, field.gridStep);
   const previousFog = scene.fog;
   const before = scene.onBeforeRender;
@@ -66,6 +86,7 @@ export function attachScenery(
   return {
     fog: environment.fog,
     setGridProgress,
+    setNetProgress,
     dispose() {
       if (scene.fog === environment.fog) scene.fog = previousFog;
       if (indoor) {

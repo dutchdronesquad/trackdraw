@@ -315,11 +315,14 @@ describe("ExportDialog mobile workflow", () => {
     );
   });
 
-  it.each(["outdoor", "hall"] as const)(
+  it.each(["outdoor", "hall", "alkmaar"] as const)(
     "exports the active %s quality in an opaque overview from 2D without switching views",
     async (mode) => {
-      usePresentationStore.getState().setMode(mode);
-      if (mode === "hall") usePresentationStore.getState().setHallGrid(true);
+      if (mode === "alkmaar") useEditor.getState().setLocation(mode);
+      else usePresentationStore.getState().setMode(mode);
+      if (mode === "alkmaar")
+        usePresentationStore.getState().setSafetyNets(false);
+      if (mode !== "outdoor") usePresentationStore.getState().setHallGrid(true);
       else usePresentationStore.getState().setOutdoorGrid(true);
       const user = userEvent.setup();
       const onRequest3DView = vi.fn();
@@ -355,7 +358,12 @@ describe("ExportDialog mobile workflow", () => {
           "dark",
           undefined,
           false,
-          { quality: "low", showGrid: true, hall: mode === "hall" }
+          {
+            quality: "low",
+            showGrid: true,
+            hall: mode === "outdoor" ? false : mode,
+            ...(mode === "alkmaar" ? { safetyNets: false } : {}),
+          }
         )
       );
       expect(onRequest3DView).not.toHaveBeenCalled();
@@ -920,7 +928,7 @@ describe("ExportDialog mobile workflow", () => {
           speedMps: 7,
           bankingEnabled: true,
         }),
-        { quality: "low", showGrid: false, hall: true },
+        { quality: "low", showGrid: false, hall: "hall" },
         false
       );
     });

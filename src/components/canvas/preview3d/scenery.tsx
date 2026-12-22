@@ -5,15 +5,16 @@ import {
   type OutdoorQuality,
 } from "@/lib/track/outdoor-presentation";
 
-import { attachScenery } from "@/lib/track/scenery";
+import { attachScenery, type SceneryOptions } from "@/lib/track/scenery";
 type Props = {
-  hall?: boolean;
+  hall?: SceneryOptions["hall"];
   ceilingHeight?: number;
   width: number;
   height: number;
   quality: OutdoorQuality;
   gridStep?: number;
   showGrid?: boolean;
+  safetyNets?: boolean;
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 };
 
@@ -25,6 +26,7 @@ function Surroundings({
   quality,
   gridStep = 1,
   showGrid = false,
+  safetyNets = true,
   onGroundClick,
 }: Props) {
   const scene = useThree((state) => state.scene);
@@ -32,6 +34,8 @@ function Surroundings({
   const host = useThree((state) => state.gl);
   const current = useRef<ReturnType<typeof attachScenery> | null>(null);
   const progress = useRef<number | null>(null);
+  const nets = useRef<number | null>(null);
+  const netTarget = safetyNets ? 1 : 0;
   const target = showGrid ? 1 : 0;
   // Only allocate after commit. Strict Mode and aborted renders must not retain resources.
   useLayoutEffect(() => {
@@ -43,6 +47,7 @@ function Surroundings({
     );
     current.current = scenery;
     progress.current = null;
+    nets.current = null;
     invalidate();
     return () => {
       current.current = null;
@@ -51,6 +56,28 @@ function Surroundings({
       invalidate();
     };
   }, [hall, ceilingHeight, width, height, quality, scene, invalidate, host]);
+
+  useLayoutEffect(() => {
+    if (!current.current?.setNetProgress) return;
+    if (
+      nets.current === null ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      nets.current = netTarget;
+      current.current.setNetProgress(netTarget);
+    }
+    invalidate();
+  }, [
+    hall,
+    ceilingHeight,
+    width,
+    height,
+    quality,
+    scene,
+    host,
+    invalidate,
+    netTarget,
+  ]);
 
   // Toggle the grid without rebuilding scenery or its GPU resources.
   useLayoutEffect(() => {
@@ -76,6 +103,14 @@ function Surroundings({
   ]);
 
   useFrame((_, delta) => {
+    if (nets.current !== null && nets.current !== netTarget) {
+      const step = Math.min(delta, 0.06) / 0.25;
+      nets.current = netTarget
+        ? Math.min(1, nets.current + step)
+        : Math.max(0, nets.current - step);
+      current.current?.setNetProgress?.(nets.current);
+      invalidate();
+    }
     const value = progress.current;
     if (value === null || value === target) return;
     // Reverse from the current opacity even when the switch is toggled rapidly.

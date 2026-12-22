@@ -3,6 +3,7 @@ import type { Stage as KonvaStage } from "konva/lib/Stage";
 import type { KonvaEventObject } from "konva/lib/Node";
 
 interface TrackCanvasViewportParams {
+  venueId?: string;
   containerRef: RefObject<HTMLDivElement | null>;
   contentDragActiveRef: RefObject<boolean>;
   fitFieldToViewport: () => void;
@@ -15,6 +16,7 @@ interface TrackCanvasViewportParams {
 }
 
 export function useTrackCanvasViewport({
+  venueId,
   containerRef,
   contentDragActiveRef,
   fitFieldToViewport,
@@ -81,10 +83,15 @@ export function useTrackCanvasViewport({
     return () => observer.disconnect();
   }, [containerRef, setManualView, setViewportSize]);
 
+  const previousVenue = useRef<string | undefined>(undefined);
   useEffect(() => {
+    if (venueId !== previousVenue.current) {
+      previousVenue.current = venueId;
+      setManualView(false);
+    }
     if (hasManualViewRef.current) return;
     fitFieldToViewport();
-  }, [fitFieldToViewport, hasManualViewRef]);
+  }, [fitFieldToViewport, hasManualViewRef, setManualView, venueId]);
 
   useEffect(() => {
     const element = containerRef.current;

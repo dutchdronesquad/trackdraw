@@ -53,6 +53,7 @@ export function publicTeamSnapshot(
     title: design.title,
     description: design.description,
     inventory: createDefaultDesign().inventory,
+    ...(design.location && { location: { id: design.location.id } }),
     field: {
       width: design.field.width,
       height: design.field.height,

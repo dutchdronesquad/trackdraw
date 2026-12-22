@@ -139,6 +139,12 @@
     "environment": "Environment",
     "environmentGrid": "Grid",
     "environmentDaylight": "Daylight",
+    "scenes": "Scenes",
+    "locations": "Real-world locations",
+    "locationHint": "Saved with the project and shared with viewers.",
+    "locationSize": "{size} floor · {height} peak",
+    "safetyNets": "Safety nets",
+    "alkmaar": "Sportpaleis Alkmaar",
     "environmentSportsHall": "Sports hall",
     "environmentPlanningGrid": "Planning grid"
   },

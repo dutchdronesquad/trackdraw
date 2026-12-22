@@ -1,10 +1,11 @@
 import * as THREE from "three";
 
-/** A bounded metre grid: decorative scenery never expands the project's field. */
+/** The supplied surface bounds the grid, including the cycling track outside the court. */
 export function createOutdoorPlanningGrid(
   width: number,
   height: number,
-  gridStep: number
+  gridStep: number,
+  geometry: THREE.BufferGeometry = new THREE.PlaneGeometry(width, height)
 ) {
   // Match the existing export guard against pathological sub-millimetre grids.
   const step = Math.max(
@@ -12,14 +13,17 @@ export function createOutdoorPlanningGrid(
     Math.max(width, height) / 4096
   );
   const grid = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
+    geometry,
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
-      uniforms: { cellSize: { value: step }, opacity: { value: 1 } },
+      uniforms: {
+        cellSize: { value: step },
+        opacity: { value: 1 },
+      },
       vertexShader: `
         varying vec2 fieldPosition;
         void main() {

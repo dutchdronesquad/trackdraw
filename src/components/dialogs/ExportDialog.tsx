@@ -52,6 +52,7 @@ import type { TrackPreview3DHandle } from "@/components/canvas/editor/TrackPrevi
 import {
   usePlanningGrid,
   usePresentationStore,
+  useEnvironmentMode,
   useSceneryQuality,
 } from "@/store/presentation";
 import { useIsTouchDevice } from "@/hooks/use-mobile";
@@ -760,8 +761,11 @@ export default function ExportDialog({
   const design = useEditor((s) => s.track.design);
   const { unitSystem } = useMeasurementUnitSystem();
   const currentTheme = useTheme();
-  const hall = usePresentationStore((state) => state.mode === "hall");
+  const mode = useEnvironmentMode();
+  const hall = mode === "hall" || mode === "alkmaar" ? mode : false;
   const showGrid = usePlanningGrid();
+  const safetyNets = usePresentationStore((state) => state.safetyNets);
+  const venueOptions = hall === "alkmaar" ? { safetyNets } : {};
   const isTouch = useIsTouchDevice();
   const sceneryQuality = useSceneryQuality(
     isTouch,
@@ -1135,7 +1139,7 @@ export default function ExportDialog({
                   exportTheme,
                   camera ?? undefined,
                   transparent3d,
-                  { quality: sceneryQuality, showGrid, hall }
+                  { quality: sceneryQuality, showGrid, hall, ...venueOptions }
                 );
               } catch {
                 throw new Error(t("export.messages.presentationUnavailable"));
@@ -1226,7 +1230,7 @@ export default function ExportDialog({
                   );
                 },
                 useFpvSettings.getState().settings,
-                { quality: sceneryQuality, showGrid, hall },
+                { quality: sceneryQuality, showGrid, hall, ...venueOptions },
                 seamless
               );
             } finally {

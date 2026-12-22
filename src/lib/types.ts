@@ -201,7 +201,13 @@ export interface MapReference {
   locked: boolean;
 }
 
+export interface ProjectLocation {
+  id: "alkmaar";
+  previousDimensions?: Pick<FieldSpec, "width" | "height" | "ceilingHeight">;
+}
+
 export interface TrackDesign {
+  location?: ProjectLocation;
   id: UUID;
   version: 2;
   title: string;
@@ -218,6 +224,7 @@ export interface TrackDesign {
 }
 
 export interface SerializedTrackDesign {
+  location?: ProjectLocation;
   id: UUID;
   version: 1 | 2;
   title: string;

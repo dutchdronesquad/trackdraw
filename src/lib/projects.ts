@@ -119,6 +119,7 @@ function removeKey(key: string): void {
 
 export function hasMeaningfulProjectContent(design: TrackDesign): boolean {
   return Boolean(
+    design.location ||
     design.shapeOrder.length > 0 ||
     design.title.trim() ||
     (design.description ?? "").trim() ||

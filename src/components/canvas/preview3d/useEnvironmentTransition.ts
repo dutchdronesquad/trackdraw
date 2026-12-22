@@ -1,3 +1,4 @@
+import { useEditor } from "@/store/editor";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import {
@@ -47,8 +48,7 @@ export function useEnvironmentTransition(mode: PresentationMode) {
     }
 
     // Capture before Fiber replaces the scenery or changes the pixel ratio.
-    const unsubscribe = usePresentationStore.subscribe((next, prev) => {
-      if (next.mode === prev.mode) return;
+    function capture() {
       if (
         !canvas.width ||
         !canvas.height ||
@@ -76,11 +76,23 @@ export function useEnvironmentTransition(mode: PresentationMode) {
           animation.oncancel = clear;
         });
       };
+    }
+    const unsubscribe = usePresentationStore.subscribe((next, prev) => {
+      if (
+        next.mode !== prev.mode &&
+        !useEditor.getState().track.design.location
+      )
+        capture();
+    });
+    const unsubscribeLocation = useEditor.subscribe((next, prev) => {
+      if (next.track.design.location?.id !== prev.track.design.location?.id)
+        capture();
     });
     canvas.addEventListener("pointerdown", clear, true);
     canvas.addEventListener("wheel", clear, true);
     return () => {
       unsubscribe();
+      unsubscribeLocation();
       canvas.removeEventListener("pointerdown", clear, true);
       canvas.removeEventListener("wheel", clear, true);
       clear();
@@ -89,7 +101,12 @@ export function useEnvironmentTransition(mode: PresentationMode) {
 
   // Start the fade after the next WebGL draw, including first-use shader compilation.
   useFrame(() => {
-    if (!pending.current || mode !== usePresentationStore.getState().mode)
+    if (
+      !pending.current ||
+      mode !==
+        (useEditor.getState().track.design.location?.id ??
+          usePresentationStore.getState().mode)
+    )
       return;
     pending.current();
     pending.current = null;

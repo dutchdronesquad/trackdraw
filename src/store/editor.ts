@@ -1,3 +1,4 @@
+import { alkmaarDimensions } from "@/lib/track/alkmaar";
 import { syncPassages } from "@/lib/track/passages";
 import { getShapeTimingMarker } from "@/lib/track/timing";
 import { connectStartPads } from "@/lib/track/lead-in";
@@ -84,6 +85,7 @@ interface EditorState {
   closePolyline: EditorTrackActions["closePolyline"];
   nudgeShapes: EditorTrackActions["nudgeShapes"];
   arrangeShapes: EditorTrackActions["arrangeShapes"];
+  setLocation: EditorTrackActions["setLocation"];
   updateField: EditorTrackActions["updateField"];
   updateDesignMeta: EditorTrackActions["updateDesignMeta"];
   setMapReference: EditorTrackActions["setMapReference"];
@@ -217,7 +219,7 @@ function clearPolylineEditSelections(state: EditorState, ids: string[]) {
 
 export const useEditor = create<EditorState>()(
   temporal(
-    immer<EditorState>((set) => ({
+    immer<EditorState>((set, get) => ({
       track: createDefaultEditorTrackState(
         typeof window === "undefined" ? "ssr-placeholder" : undefined
       ),
@@ -704,9 +706,32 @@ export const useEditor = create<EditorState>()(
           draft.ui.panOffset = offset;
         }),
 
+      setLocation: (id) => {
+        if (get().track.design.location?.id === id) return;
+        set((draft) => {
+          const design = draft.track.design;
+          const { width, height, ceilingHeight } = design.field;
+          if (id) {
+            design.location = {
+              id,
+              previousDimensions: { width, height, ceilingHeight },
+            };
+            Object.assign(design.field, alkmaarDimensions);
+          } else {
+            const previous = design.location?.previousDimensions;
+            delete design.field.ceilingHeight;
+            if (previous) Object.assign(design.field, previous);
+            delete design.location;
+          }
+          touchTrackDesign(draft);
+        });
+        trackMeaningfulEdit("layout");
+      },
       updateField: (patch) => {
         set((draft) => {
-          Object.assign(draft.track.design.field, patch);
+          const { field, location } = draft.track.design;
+          Object.assign(field, patch);
+          if (location) Object.assign(field, alkmaarDimensions);
           touchTrackDesign(draft);
         });
         trackMeaningfulEdit("layout");

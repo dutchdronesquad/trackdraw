@@ -1,3 +1,4 @@
+import { alkmaarDimensions } from "./alkmaar";
 import { resolveLine } from "./passages";
 import { normalizeFrameGateDimensions } from "@trackdraw/schema/geometry/frame-gate";
 import { normalizeTunnelDimensions } from "@trackdraw/schema/geometry/tunnel";
@@ -246,6 +247,7 @@ export function serializeDesign(
     tags: design.tags,
     authorName: design.authorName,
     inventory: normalizeInventoryProfile(design.inventory),
+    ...(design.location && { location: design.location }),
     field: design.field,
     mapReference:
       options.includeMapReference === false
@@ -260,7 +262,9 @@ export function serializeDesign(
 export function serializeDesignForShare(
   design: TrackDesign
 ): SerializedTrackDesign {
-  return serializeDesign(design, { includeMapReference: false });
+  const shared = serializeDesign(design, { includeMapReference: false });
+  if (design.location) shared.location = { id: design.location.id };
+  return shared;
 }
 
 function migrateV1ShapeRotations(
@@ -287,7 +291,30 @@ function migrateV1ShapeRotations(
 export function normalizeDesign(
   design: TrackDesign | SerializedTrackDesign
 ): TrackDesign {
+  const { location: rawLocation, ...base } = design;
+  let location: TrackDesign["location"];
   let field = design.field;
+  if (rawLocation?.id === "alkmaar") {
+    location = { id: "alkmaar" };
+    const previous = rawLocation.previousDimensions;
+    if (
+      previous &&
+      Number.isFinite(previous.width) &&
+      previous.width > 0 &&
+      Number.isFinite(previous.height) &&
+      previous.height > 0
+    ) {
+      const { width, height, ceilingHeight } = previous;
+      location.previousDimensions = { width, height };
+      if (
+        ceilingHeight !== undefined &&
+        Number.isFinite(ceilingHeight) &&
+        ceilingHeight > 0
+      )
+        location.previousDimensions.ceilingHeight = ceilingHeight;
+    }
+    field = { ...field, ...alkmaarDimensions };
+  }
   if (
     field?.ceilingHeight !== undefined &&
     (!Number.isFinite(field.ceilingHeight) || field.ceilingHeight <= 0)
@@ -302,7 +329,8 @@ export function normalizeDesign(
       ? migrateV1ShapeRotations(shapeById)
       : shapeById;
   return {
-    ...design,
+    ...base,
+    ...(location && { location }),
     field,
     version: 2,
     inventory: normalizeInventoryProfile(

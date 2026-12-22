@@ -1,3 +1,4 @@
+import { alkmaarField, bankPoint, alkmaarViewSize } from "@/lib/track/alkmaar";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import {
@@ -12,6 +13,28 @@ import {
 import type { Shape } from "@/lib/types";
 
 describe("interactive perspective framing", () => {
+  it("frames both turns without a Race Line in 2D and 3D", () => {
+    for (const field of [alkmaarField, { width: 69, height: 21 }]) {
+      const size = alkmaarViewSize;
+      const bounds = getCourseFramingBounds([], field, true);
+      for (let i = 0; i < 250; i++) {
+        const point = bankPoint(i, 7.23);
+        const x = point.x,
+          z = point.y;
+        expect(Math.abs(x)).toBeLessThan(size.width / 2);
+        expect(Math.abs(z)).toBeLessThan(size.height / 2);
+        expect(
+          bounds.containsPoint(
+            new THREE.Vector3(
+              field.width / 2 + x,
+              point.z + 1.1,
+              field.height / 2 + z
+            )
+          )
+        ).toBe(true);
+      }
+    }
+  });
   it.each([
     [0.15, 0.25, 0.3],
     [300, 2, 3],
