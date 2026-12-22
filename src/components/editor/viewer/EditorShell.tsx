@@ -1,3 +1,4 @@
+import { CanvasViewControl } from "../CanvasViewControl";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { browserLazy } from "@/lib/browser-lazy";
@@ -204,16 +205,10 @@ export default function EditorShell({
       <div className="bg-background text-foreground relative flex h-full min-h-0 overflow-hidden">
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header
-            tab={tab}
-            onTabChange={handleTabChange}
             embedMode={embedMode || privateProject}
             contextLabel={privateProject ? t("privateTeamPreview") : undefined}
             title={effectiveTitle}
             studioHref={studioHref}
-            showObstacleNumbers={showObstacleNumbers}
-            onToggleObstacleNumbers={() =>
-              setShowObstacleNumbers((current) => !current)
-            }
             onShare={privateProject ? undefined : () => setShareOpen(true)}
             onFeedback={() => setFeedbackOpen(true)}
             trackInfoOpen={showTrackInfoPanel ? trackInfoOpen : undefined}
@@ -275,6 +270,15 @@ export default function EditorShell({
             ) : null}
             <div className="flex min-h-0 flex-1 flex-col">
               <div className="bg-canvas relative min-h-0 flex-1 overflow-hidden">
+                {!mobileFlyModeActive && (
+                  <CanvasViewControl
+                    tab={tab}
+                    onTabChange={handleTabChange}
+                    showNumbers={showObstacleNumbers}
+                    onShowNumbers={setShowObstacleNumbers}
+                    readOnly
+                  />
+                )}
                 <div
                   className="absolute inset-0"
                   style={{
@@ -297,6 +301,7 @@ export default function EditorShell({
                       key={designLoadVersion}
                       ref={preview3DRef}
                       active={tab === "3d"}
+                      showObstacleNumbers={showObstacleNumbers}
                       onFlyModeChange={setMobileFlyModeActive}
                       readOnly
                     />
@@ -331,7 +336,7 @@ export default function EditorShell({
                 ? () => handleMobileTrackInfoChange(true)
                 : undefined
             }
-            onTabChange={handleTabChange}
+
             onSetReadOnlyMenuOpen={setReadOnlyMenuOpen}
             readOnlyMenuOpen={readOnlyMenuOpen}
             saveStatusLabel={

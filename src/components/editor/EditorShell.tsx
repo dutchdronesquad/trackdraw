@@ -736,13 +736,7 @@ export default function EditorShell({
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {readOnly ? (
             <SharedHeader
-              tab={tab}
-              onTabChange={handleTabChange}
               studioHref={studioHref}
-              showObstacleNumbers={showObstacleNumbers}
-              onToggleObstacleNumbers={() =>
-                setShowObstacleNumbers((current) => !current)
-              }
               onFeedback={() => {
                 setFeedbackOpen(true);
               }}
@@ -1038,7 +1032,7 @@ export default function EditorShell({
               handleTabChange("3d");
               setPendingFlyThroughStart(true);
             }}
-            onTabChange={handleTabChange}
+
             onSetReadOnlyMenuOpen={setReadOnlyMenuOpen}
             readOnlyMenuOpen={readOnlyMenuOpen}
             saveStatusLabel={managedProject?.statusLabel ?? saveStatusLabel}

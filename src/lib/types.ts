@@ -1,3 +1,4 @@
+import type { LocationId } from "./track/locations";
 import type { AppearanceReference } from "@trackdraw/schema/appearance/registry";
 export type UUID = string;
 
@@ -202,7 +203,7 @@ export interface MapReference {
 }
 
 export interface ProjectLocation {
-  id: "alkmaar";
+  id: LocationId;
   previousDimensions?: Pick<FieldSpec, "width" | "height" | "ceilingHeight">;
 }
 

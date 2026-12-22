@@ -78,13 +78,15 @@ export function OrbitCamera({
 }) {
   const { camera, gl, scene, size } = useThree();
   const venueId = useEditor((s) =>
-    s.track.design.location ? s.track.design.id : undefined
+    s.track.design.location
+      ? `${s.track.design.id}:${s.track.design.location.id}`
+      : undefined
   );
-  const alkmaar = venueId !== undefined;
+  const location = useEditor((s) => s.track.design.location?.id);
   const previousVenue = useRef(venueId);
   const bounds = useMemo(
-    () => getCourseFramingBounds(shapes, field, alkmaar),
-    [shapes, field, alkmaar]
+    () => getCourseFramingBounds(shapes, field, location),
+    [shapes, field, location]
   );
   const range = useMemo(
     () => ({

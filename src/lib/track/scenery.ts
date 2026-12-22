@@ -10,7 +10,7 @@ import { createSportsHall } from "./sports-hall";
 
 export type SceneryOptions = {
   quality: OutdoorQuality | null;
-  hall: false | "hall" | "alkmaar";
+  hall: false | "hall" | import("./locations").LocationId;
   showGrid: boolean;
   safetyNets?: boolean;
 };

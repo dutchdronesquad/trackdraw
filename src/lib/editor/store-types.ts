@@ -1,3 +1,4 @@
+import type { LocationId } from "@/lib/track/locations";
 import type {
   FieldSpec,
   MapReference,
@@ -94,7 +95,7 @@ export interface EditorTrackActions {
   closePolyline: (id: string) => boolean;
   nudgeShapes: (ids: string[], dx: number, dy: number) => void;
   arrangeShapes: (ids: string[], mode: ArrangeShapesMode) => void;
-  setLocation: (id: "alkmaar" | undefined) => void;
+  setLocation: (id: LocationId | undefined) => void;
   updateField: (patch: Partial<FieldSpec>) => void;
   updateDesignMeta: (
     patch: Partial<

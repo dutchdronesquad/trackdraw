@@ -59,17 +59,25 @@ vi.mock("@/components/ThemeToggle", () => ({
 }));
 
 vi.mock("@/components/ui/tooltip", () => ({
+  TooltipProvider: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
   Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   TooltipTrigger: ({
+    asChild,
     children,
     ...props
   }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    asChild?: boolean;
     children?: React.ReactNode;
-  }) => (
-    <button type="button" {...props}>
-      {children}
-    </button>
-  ),
+  }) =>
+    asChild ? (
+      <>{children}</>
+    ) : (
+      <button type="button" {...props}>
+        {children}
+      </button>
+    ),
   TooltipContent: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
@@ -147,9 +155,9 @@ describe("Header", () => {
         splitView={{ active: false, available: true, onSelect: vi.fn() }}
       />
     );
-    await user.click(screen.getByRole("button", { name: "View" }));
+    expect(screen.getByRole("button", { name: "Location" })).toBeTruthy();
     expect(screen.queryByText("Environment")).toBeNull();
-    await user.click(screen.getByRole("switch", { name: "Obstacle numbers" }));
+    await user.click(screen.getByRole("button", { name: "Obstacle numbers" }));
     expect(update).toHaveBeenCalledWith(true);
   });
 
@@ -213,6 +221,14 @@ describe("Header", () => {
     await user.keyboard("{Enter}");
 
     expect(onRenameTitle).not.toHaveBeenCalled();
+  });
+
+  it("links the mobile TrackDraw icon to the homepage", () => {
+    render(<Header title="Club practice" />);
+    const home = screen.getByRole("link", { name: "Go to homepage" });
+    expect(home.getAttribute("href")).toBe("/");
+    expect(home.querySelector("svg")).toBeTruthy();
+    expect(home.classList.contains("lg:hidden")).toBe(true);
   });
 
   it("opens the mobile project menu and renames from it", async () => {

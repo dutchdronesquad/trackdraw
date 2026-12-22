@@ -37,7 +37,7 @@ import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-enviro
 import { useSceneryQuality } from "@/store/presentation";
 import { ObstacleNumbersVisible } from "@/components/canvas/preview3d/items/RaceLineElevation";
 import { ObstacleNumbers3D } from "./ObstacleNumbers3D";
-import { PreviewViewControl } from "@/components/canvas/preview3d/presentation-control";
+
 import { GroundMarkers3D } from "@/components/canvas/preview3d/GroundMarkers3D";
 import { useGroundMarkerPreview } from "@/components/canvas/preview3d/ground-marker-controls";
 import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
@@ -641,6 +641,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             />
           )}
           <PreviewEnvironment
+            flyMode={flyMode}
             field={field}
             theme={t}
             sceneryQuality={sceneryQuality}
@@ -948,7 +949,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             onFrame={frameCamera}
           />
         )}
-        {!flyMode && readOnly && <PreviewViewControl />}
 
         <FlyThroughControlsOverlay
           compactPane={!!mobileSplit}

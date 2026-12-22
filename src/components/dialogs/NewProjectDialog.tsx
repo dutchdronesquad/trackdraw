@@ -1,4 +1,4 @@
-import { alkmaarField } from "@/lib/track/alkmaar";
+import { locations, type LocationId } from "@/lib/track/locations";
 import { AlertTriangle, Plus, X } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 import styles from "@/components/editor/StudioWelcomeDialog.module.css";
 
 export interface NewProjectOptions {
-  location?: "alkmaar";
+  location?: LocationId;
   title: string;
   width: number;
   height: number;
@@ -43,7 +43,7 @@ const FIELD_PRESETS = [
   { id: "outdoor", width: 60, height: 40 },
 ] as const;
 
-type FieldChoice = (typeof FIELD_PRESETS)[number]["id"] | "custom" | "alkmaar";
+type FieldChoice = (typeof FIELD_PRESETS)[number]["id"] | "custom" | LocationId;
 
 const MIN_FIELD_METERS = 5;
 const MAX_FIELD_METERS = 500;
@@ -158,18 +158,18 @@ export default function NewProjectDialog({
   const fieldUnit = unitSystem === "imperial" ? "ft" : "m";
   const [customSize, setCustomSize] = useState({ width: 30, height: 20 });
 
-  const size =
-    choice === "alkmaar"
-      ? alkmaarField
-      : choice === "custom"
-        ? customSize
-        : FIELD_PRESETS.find((preset) => preset.id === choice)!;
+  const venue = locations.find((l) => l.id === choice);
+  const size = venue
+    ? venue.floor
+    : choice === "custom"
+      ? customSize
+      : FIELD_PRESETS.find((preset) => preset.id === choice)!;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onCreateProject({
-      title: title.trim() || (choice === "alkmaar" ? t("fields.alkmaar") : ""),
-      ...(choice === "alkmaar" ? { location: "alkmaar" as const } : {}),
+      title: title.trim() || (venue?.name ?? ""),
+      ...(venue && { location: venue.id }),
       width: size.width,
       height: size.height,
     });
@@ -288,28 +288,31 @@ export default function NewProjectDialog({
               onSelect={() => setChoice("custom")}
             />
           </div>
-          <button
-            type="button"
-            aria-pressed={choice === "alkmaar"}
-            onClick={() => setChoice("alkmaar")}
-            className="bg-card hover:bg-muted/40 aria-pressed:border-foreground flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-left aria-pressed:shadow-[inset_0_0_0_1px_var(--foreground)]"
-          >
-            <span
-              aria-hidden="true"
-              className="h-6 w-11 shrink-0 rounded-full border-4 border-double border-current"
-            />
-            <span className="flex flex-col text-[13px] font-semibold">
-              {t("fields.alkmaar")}
-              <span className="text-muted-foreground text-xs font-normal">
-                {formatCompactFieldSize(
-                  alkmaarField.width,
-                  alkmaarField.height,
-                  unitSystem
-                )}{" "}
-                · {t("fields.lap")}
+          {locations.map((location) => (
+            <button
+              key={location.id}
+              type="button"
+              aria-pressed={choice === location.id}
+              onClick={() => setChoice(location.id)}
+              className="bg-card hover:bg-muted/40 aria-pressed:border-foreground flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-left aria-pressed:shadow-[inset_0_0_0_1px_var(--foreground)]"
+            >
+              <span
+                aria-hidden="true"
+                className="h-6 w-11 shrink-0 rounded-full border-4 border-double border-current"
+              />
+              <span className="flex flex-col text-[13px] font-semibold">
+                {location.name}
+                <span className="text-muted-foreground text-xs font-normal">
+                  {formatCompactFieldSize(
+                    location.floor.width,
+                    location.floor.height,
+                    unitSystem
+                  )}{" "}
+                  {location.lapLength && <>· {t("fields.lap")}</>}
+                </span>
               </span>
-            </span>
-          </button>
+            </button>
+          ))}
           {choice === "custom" ? (
             <div className="mt-1 flex gap-3">
               <SizeInput

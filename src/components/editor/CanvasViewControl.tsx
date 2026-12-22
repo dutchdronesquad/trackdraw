@@ -1,16 +1,9 @@
-import { cn } from "@/lib/utils";
-import { previewControlGroup } from "@/components/canvas/preview3d/control-styles";
-import { memo } from "react";
-import { Eye, ChevronDown } from "lucide-react";
-import { useTranslations } from "use-intl";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
-import { Switch } from "@/components/ui/switch";
-import { PreviewEnvironmentSwitch } from "@/components/canvas/preview3d/presentation-control";
-import { GroundMarkerSettings } from "@/components/canvas/preview3d/ground-marker-controls";
+import { TooltipProvider } from "@/components/AppTooltip";
+import { memo, useEffect } from "react";
+import { usePhoneBar } from "@/hooks/use-mobile";
+import { isTypingInInput } from "@/lib/canvas/shared";
+import { EnvironmentPicker } from "@/components/canvas/preview3d/presentation-control";
+import { OverlayControls } from "@/components/canvas/preview3d/overlay-controls";
 import ViewModeSwitch, { type SplitViewOption } from "./ViewModeSwitch";
 import type { EditorView } from "@/lib/editor/view";
 
@@ -20,74 +13,65 @@ export const CanvasViewControl = memo(function CanvasViewControl({
   splitView,
   showNumbers,
   onShowNumbers,
+  readOnly,
 }: {
   tab: EditorView;
   onTabChange: (value: EditorView) => void;
-  splitView: SplitViewOption;
+  splitView?: SplitViewOption;
   showNumbers: boolean;
   onShowNumbers: (value: boolean) => void;
+  readOnly?: boolean;
 }) {
-  const t = useTranslations("editor.preview3dOverlay");
-  const numbers = useTranslations(
-    "editor.mobilePanels.viewControls.controls.obstacleNumbers"
-  );
-  const inPreview = tab === "3d" && !splitView.active;
+  const phone = usePhoneBar();
+  const preview = tab === "3d" || !!splitView?.active;
+  useEffect(() => {
+    function switchView(event: KeyboardEvent) {
+      if (
+        !["1", "2", "3"].includes(event.key) ||
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (
+        isTypingInInput(target) ||
+        target?.closest("select,[role=dialog],[role=listbox],[role=menu]") ||
+        document.querySelector("[aria-modal=true]")
+      )
+        return;
+      if (event.key === "3") {
+        if (splitView?.available) splitView.onSelect();
+      } else onTabChange(event.key === "1" ? "2d" : "3d");
+    }
+    window.addEventListener("keydown", switchView);
+    return () => window.removeEventListener("keydown", switchView);
+  }, [onTabChange, splitView]);
   return (
-    <div
-      className={cn(
-        "absolute left-8 z-30 flex items-center gap-1 select-none motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.25,0.8,0.25,1)]",
-        inPreview
-          ? [
-              previewControlGroup,
-              "top-8 h-9 rounded-lg px-1 text-sky-50 [--background:rgb(255_255_255/0.18)] [--border:rgb(255_255_255/0.20)] [--foreground:var(--color-white)] [--muted-foreground:var(--color-sky-100)] [--muted:rgb(255_255_255/0.10)]",
-            ]
-          : "border-border bg-card top-8 h-9 rounded-lg border px-1 shadow-sm"
-      )}
-    >
+    <div className="bg-card text-card-foreground border-border absolute top-3 left-3 z-30 flex max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-xl border p-1 shadow-sm select-none lg:top-8 lg:left-8 lg:max-w-[calc(100%-6rem)]">
       <ViewModeSwitch
         value={tab}
         onValueChange={onTabChange}
         splitView={splitView}
-        size="desktop"
-        className={cn(
-          "hidden h-7 p-0 lg:flex",
-          inPreview && "bg-transparent backdrop-blur-none"
-        )}
+        phone={phone}
       />
-      <div className="bg-border hidden h-4 w-px lg:block" />
-      <Popover>
-        <PopoverTrigger className="group hover:bg-muted data-[state=open]:bg-muted focus-visible:ring-ring flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2">
-          <Eye className="size-3.5" />
-          {t("view")}
-          <ChevronDown className="size-3 group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200" />
-        </PopoverTrigger>
-        <PopoverContent
-          align="start"
-          sideOffset={8}
-          aria-label={t("view")}
-          className="max-h-[var(--radix-popover-content-available-height)] w-72 space-y-2.5 overflow-y-auto p-3 text-xs data-[state=closed]:duration-100 data-[state=open]:duration-[180ms] data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none!"
-        >
-          <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">
-            {numbers("label")}
-            <Switch
-              aria-label={numbers("label")}
-              checked={showNumbers}
-              onCheckedChange={onShowNumbers}
+      <div className="bg-border h-5 w-px shrink-0 [&:not(:has(+button))]:hidden" />
+      <EnvironmentPicker preview={preview} readOnly={readOnly} />
+      {!phone && (
+        <div className="border-border flex shrink-0 items-center border-l pl-1">
+          <TooltipProvider>
+            <OverlayControls
+              preview={preview}
+              showNumbers={showNumbers}
+              onShowNumbers={onShowNumbers}
             />
-          </label>
-          <div className="border-border border-t pt-2.5">
-            <PreviewEnvironmentSwitch variant="menu" />
-          </div>
-          {(tab === "3d" || splitView.active) && (
-            <>
-              <div className="space-y-1.5">
-                <p className="font-medium">{t("groundMarkers.label")}</p>
-                <GroundMarkerSettings variant="menu" />
-              </div>
-            </>
-          )}
-        </PopoverContent>
-      </Popover>
+          </TooltipProvider>
+        </div>
+      )}
     </div>
   );
 });

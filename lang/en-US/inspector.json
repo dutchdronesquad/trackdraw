@@ -287,7 +287,6 @@
       "length": "Length ({unit})",
       "ceiling": "Ceiling (indoor, {unit})",
       "unlimited": "Unlimited",
-      "locationDimensions": "Sportpaleis Alkmaar sets the floor dimensions and peak height. Choose a scene in View to edit them.",
       "unitsLabel": "Units",
       "renderScaleLabel": "Render scale",
       "renderScaleTooltip": "Internal canvas density in pixels per meter",

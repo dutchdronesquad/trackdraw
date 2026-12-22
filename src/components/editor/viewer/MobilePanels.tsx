@@ -21,7 +21,6 @@ export interface MobilePanelsProps {
   onStartFlyThrough: () => void;
   /** Shows an Info button in place of Feedback, which stays in the View drawer. */
   onOpenTrackInfo?: () => void;
-  onTabChange: (tab: "2d" | "3d") => void;
   onSetReadOnlyMenuOpen: (open: boolean) => void;
   readOnlyMenuOpen: boolean;
   saveStatusLabel: string;
@@ -42,7 +41,6 @@ export default function MobilePanels({
   onFeedback,
   onStartFlyThrough,
   onOpenTrackInfo,
-  onTabChange,
   onSetReadOnlyMenuOpen,
   readOnlyMenuOpen,
   saveStatusLabel,
@@ -133,7 +131,6 @@ export default function MobilePanels({
       >
         <ViewControls
           hasPath={hasPath}
-          inspectorHint=""
           mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}
           mobileRulersEnabled={mobileRulersEnabled}
           onFitView={onFitView}
@@ -142,7 +139,6 @@ export default function MobilePanels({
           onShare={onShare}
           onFeedback={onFeedback}
           onStartFlyThrough={onStartFlyThrough}
-          onTabChange={onTabChange}
           saveStatusLabel={saveStatusLabel}
           studioHref={studioHref}
           closePanel={() => onSetReadOnlyMenuOpen(false)}

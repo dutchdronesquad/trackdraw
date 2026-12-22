@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useEditor } from "@/store/editor";
 import { useUiActions } from "@/store/actions";
 import { selectShapeRecordMap } from "@/store/selectors";
@@ -32,6 +33,26 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
   const activeTool = useEditor((state) => state.ui.activeTool);
   const activePresetId = useEditor((state) => state.ui.activePresetId);
   const snapEnabled = useEditor((state) => state.ui.snapEnabled);
+  const [highlight, setHighlight] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const unsubscribe = useEditor.subscribe(
+      ({ track }, { track: previous }) => {
+        if (
+          track.design.id !== previous.design.id ||
+          track.design.location?.id === previous.design.location?.id
+        )
+          return;
+        clearTimeout(timer);
+        setHighlight(true);
+        timer = setTimeout(() => setHighlight(false), 1800);
+      }
+    );
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+    };
+  }, []);
   const field = useEditor((state) => state.track.design.field);
   const selection = useEditor((state) => state.session.selection);
   const selectionCount = selection.length;
@@ -176,7 +197,14 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
 
       {/* Field size — desktop only */}
       <span className="hidden @min-[660px]:contents">
-        <span>{formatFieldSize(field.width, field.height, unitSystem)}</span>
+        <span
+          className={cn(
+            "rounded px-1 motion-safe:transition-colors",
+            highlight && "bg-brand-primary/30 text-foreground"
+          )}
+        >
+          {formatFieldSize(field.width, field.height, unitSystem)}
+        </span>
         <span className="text-muted-foreground/45">·</span>
       </span>
 

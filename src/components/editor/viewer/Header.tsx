@@ -1,7 +1,7 @@
 import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { Link } from "@tanstack/react-router";
-import { CircleHelp, Hash, Share2, Tag } from "lucide-react";
+import { CircleHelp, Share2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import {
   Tooltip,
@@ -10,17 +10,12 @@ import {
 } from "@/components/AppTooltip";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/useTheme";
-import ViewModeSwitch from "@/components/editor/ViewModeSwitch";
 
 interface HeaderProps {
-  tab: "2d" | "3d";
-  onTabChange: (tab: "2d" | "3d") => void;
   embedMode?: boolean;
   title?: string;
   contextLabel?: string;
   studioHref?: string;
-  showObstacleNumbers?: boolean;
-  onToggleObstacleNumbers?: () => void;
   onShare?: () => void;
   onFeedback: () => void;
   /** The share track info panel is open, so it shows the title and copy action. */
@@ -28,14 +23,10 @@ interface HeaderProps {
 }
 
 export default function Header({
-  tab,
-  onTabChange,
   embedMode = false,
   title,
   contextLabel,
   studioHref = "/studio",
-  showObstacleNumbers = false,
-  onToggleObstacleNumbers,
   onShare,
   onFeedback,
   trackInfoOpen,
@@ -57,7 +48,6 @@ export default function Header({
             <img
               src={`/assets/brand/trackdraw-logo-mono-${theme === "dark" ? "darkbg" : "lightbg"}.svg`}
               alt="TrackDraw"
-
               style={{
                 position: "absolute",
                 inset: 0,
@@ -69,13 +59,6 @@ export default function Header({
             />
           </span>
         </Link>
-
-        <ViewModeSwitch
-          value={tab}
-          onValueChange={onTabChange}
-          size="mobile"
-          className="lg:hidden"
-        />
       </div>
 
       <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
@@ -126,46 +109,6 @@ export default function Header({
       </div>
 
       <div className="ml-auto flex h-full shrink-0 items-center gap-1">
-        <div className="mr-1 hidden lg:flex">
-          <ViewModeSwitch
-            value={tab}
-            onValueChange={onTabChange}
-            size="desktop"
-          />
-        </div>
-
-        <div className="bg-border/80 mx-1 hidden h-4 w-px lg:block" />
-
-        {onToggleObstacleNumbers ? (
-          <Tooltip>
-            <TooltipTrigger
-              onClick={onToggleObstacleNumbers}
-              className={cn(
-                "text-muted-foreground hidden size-7 items-center justify-center rounded-md transition-colors lg:flex",
-                showObstacleNumbers
-                  ? "text-foreground hover:bg-muted"
-                  : "hover:text-foreground hover:bg-muted"
-              )}
-              aria-label={
-                showObstacleNumbers
-                  ? t("header.hideObstacleNumbers")
-                  : t("header.showObstacleNumbers")
-              }
-            >
-              {showObstacleNumbers ? (
-                <Hash className="size-3.5" />
-              ) : (
-                <Tag className="size-3.5" />
-              )}
-            </TooltipTrigger>
-            <TooltipContent>
-              {showObstacleNumbers
-                ? t("header.hideObstacleNumbers")
-                : t("header.showObstacleNumbers")}
-            </TooltipContent>
-          </Tooltip>
-        ) : null}
-
         {!embedMode ? (
           <>
             <div className="bg-border/80 mx-1 hidden h-4 w-px sm:block" />

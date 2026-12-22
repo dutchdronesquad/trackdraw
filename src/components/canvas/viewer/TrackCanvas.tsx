@@ -19,7 +19,7 @@ import {
 import { CanvasRuler, RULER_SIZE } from "@/components/canvas/CanvasRuler";
 import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
-import { alkmaarViewSize } from "@/lib/track/alkmaar";
+import { findLocation } from "@/lib/track/locations";
 
 import { useTrackCanvasViewport } from "@/components/canvas/useTrackCanvasViewport";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -133,14 +133,14 @@ const TrackCanvas = memo(
       []
     );
 
-    const alkmaar = design.location?.id === "alkmaar";
+    const viewSize = findLocation(design.location?.id)?.viewSize;
     const fitFieldToViewport = useCallback(() => {
       const stage = stageRef.current;
       if (!stage || viewportSize.width <= 0 || viewportSize.height <= 0) return;
-      const view = alkmaar
+      const view = viewSize
         ? {
-            width: alkmaarViewSize.width * design.field.ppm,
-            height: alkmaarViewSize.height * design.field.ppm,
+            width: viewSize.width * design.field.ppm,
+            height: viewSize.height * design.field.ppm,
           }
         : { width: widthPx, height: heightPx };
       const scaleX = viewportSize.width / view.width;
@@ -152,7 +152,7 @@ const TrackCanvas = memo(
       stage.position({ x: newX, y: newY });
       syncTransform();
     }, [
-      alkmaar,
+      viewSize,
       design.field.ppm,
       heightPx,
       syncTransform,
@@ -166,7 +166,7 @@ const TrackCanvas = memo(
     }, []);
 
     useTrackCanvasViewport({
-      venueId: alkmaar ? design.id : undefined,
+      venueId: viewSize ? `${design.id}:${design.location?.id}` : undefined,
       containerRef,
       contentDragActiveRef,
       fitFieldToViewport,

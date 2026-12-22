@@ -20,14 +20,12 @@ const toolProps: React.ComponentProps<typeof ToolsControls> = {
 
 const viewProps: React.ComponentProps<typeof ViewControls> = {
   hasPath: true,
-  inspectorHint: "1 selected",
   mobileObstacleNumbersEnabled: true,
   mobileRulersEnabled: false,
   onFitView: vi.fn(),
   onSetMobileObstacleNumbersEnabled: vi.fn(),
   onSetMobileRulersEnabled: vi.fn(),
   onStartFlyThrough: vi.fn(),
-  onTabChange: vi.fn(),
   onToggleSnapEnabled: vi.fn(),
   saveStatusLabel: "Saved",
   snapEnabled: true,

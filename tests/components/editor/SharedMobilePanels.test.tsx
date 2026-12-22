@@ -37,7 +37,6 @@ function renderMobilePanels(
     onShare: vi.fn(),
     onFeedback: vi.fn(),
     onStartFlyThrough: vi.fn(),
-    onTabChange: vi.fn(),
     onSetReadOnlyMenuOpen: vi.fn(),
     readOnlyMenuOpen: false,
     saveStatusLabel: "Embedded track",

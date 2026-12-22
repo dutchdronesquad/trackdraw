@@ -165,7 +165,12 @@ export function useTrackCanvasShortcuts({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (event.defaultPrevented || isTypingInInput(target)) return;
+      if (
+        event.defaultPrevented ||
+        isTypingInInput(target) ||
+        target?.closest("[data-environment-picker]")
+      )
+        return;
 
       const hasSelectedText =
         typeof window !== "undefined"

@@ -372,7 +372,7 @@ function createFloorReflection(geometry: THREE.BufferGeometry, matte: boolean) {
 export function createSportsHall(
   { width, height, ceilingHeight }: HallField,
   quality: OutdoorQuality,
-  venue: "hall" | "alkmaar" = "hall"
+  venue: "hall" | import("./locations").LocationId = "hall"
 ) {
   const alkmaar = venue === "alkmaar";
   const full = quality === "full";
