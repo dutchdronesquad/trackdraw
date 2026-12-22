@@ -4,6 +4,24 @@ All notable shipped changes to TrackDraw should be documented in this file.
 
 This changelog is intentionally concise. GitHub Releases and Release Drafter can continue to carry the fuller change list.
 
+## [2.0.0]
+
+### Design and check your track in Studio
+
+Switch between 2D, 3D and Split right on the canvas. On phones and foldables, drag the divider to give either view more room. Select an obstacle to open its properties in the Inspector, then go back without losing your filters or scroll position.
+
+Track Check brings Race Line, layout, timing and inventory warnings together. Jump to the affected obstacle, apply a suggested fix or make your own adjustment, then pick up where you left off.
+
+### Shape your Race Line and fly it
+
+Preview a suggested Race Line, reorder obstacles and flip flight directions before accepting it. Shape turns as you draw, drag waypoints in 2D or 3D and fine-tune heights in the elevation profile. Colours show where the line climbs and dips.
+
+Shape the approach from the start pad to the start/finish gate without adding to your lap distance. The FPV camera follows powerloops and dives through the full manoeuvre. Turn on Seamless when exporting a closed lap to make a looping video without the takeoff.
+
+### Build an indoor course
+
+Choose **New project → Tiny Whoop gym** for a ready-to-fly circuit or build your own with adjustable gym benches and vaulting boxes. Choose the Sports hall scene or set Sportpaleis Alkmaar as your project location so others can fly there from your shared link. Set a ceiling height to see how much room your Race Line leaves overhead.
+
 ## [1.21.0]
 
 ### Build and organise your track
