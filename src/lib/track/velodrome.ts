@@ -416,8 +416,7 @@ export function createVelodrome(
     texCoords: number[] = [],
     faces: number[] = [];
   let distance = 0;
-  corners.forEach(([x, z], i) => {
-    const [ex, ez] = corners[(i + 1) % corners.length];
+  function panelBetween([x, z]: number[], [ex, ez]: number[]) {
     const length = Math.hypot(ex - x, ez - z);
     const n = full ? Math.ceil(length * 3) : 1;
     const start = vertices.length / 3;
@@ -435,7 +434,13 @@ export function createVelodrome(
     distance += length;
     netParts.beam(0x19191c, [x, 0.04, z], [ex, 0.04, ez], 0.05, 0.075);
     netParts.beam(0x242735, [x, 7.43, z], [ex, 7.43, ez], 0.09);
-  });
+  }
+  corners.forEach((corner, i) =>
+    panelBetween(corner, corners[(i + 1) % corners.length])
+  );
+  // Close the two ends of the court at the columns, inside the outer run.
+  for (const x of [-pillarOffset, pillarOffset])
+    panelBetween([x, -20.8], [x, 20.8]);
   const panels = new THREE.BufferGeometry();
   panels.setAttribute(
     "position",

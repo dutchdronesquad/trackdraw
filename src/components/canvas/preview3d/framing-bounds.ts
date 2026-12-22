@@ -1,3 +1,4 @@
+import { alkmaarViewSize } from "@/lib/track/alkmaar";
 import * as THREE from "three";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
@@ -82,11 +83,21 @@ export function getItemFramingBounds(shape: Shape): THREE.Box3 {
 
 export function getCourseFramingBounds(
   shapes: readonly Shape[],
-  field: { width: number; height: number }
+  field: { width: number; height: number },
+  alkmaar = false
 ) {
   const bounds = new THREE.Box3();
   for (const shape of shapes) {
     if (shape.kind !== "label") bounds.union(getItemFramingBounds(shape));
+  }
+  if (alkmaar) {
+    const view = alkmaarViewSize(field.width, field.height);
+    const x = (field.width - view.width) / 2,
+      z = (field.height - view.height) / 2;
+    bounds.expandByPoint(new THREE.Vector3(x, 0, z));
+    bounds.expandByPoint(
+      new THREE.Vector3(field.width - x, 7, field.height - z)
+    );
   }
   if (bounds.isEmpty()) {
     bounds.min.set(0, 0, 0);

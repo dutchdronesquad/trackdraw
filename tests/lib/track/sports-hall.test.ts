@@ -255,6 +255,19 @@ describe("Sports hall", () => {
         const dx = Math.max(0, Math.abs(points.getX(i)) - 23);
         expect(Math.hypot(dx, points.getZ(i))).toBeLessThan(24);
       }
+      // Rays from the court must hit the pillar screens before the outer nets.
+      for (const side of [-1, 1]) {
+        for (const z of [-20, -10, 0, 10, 20]) {
+          const ray = new THREE.Raycaster(
+            new THREE.Vector3(0, 3, z),
+            new THREE.Vector3(side, 0, 0),
+            0,
+            25
+          );
+          const hit = ray.intersectObject(mesh)[0];
+          expect(Math.abs(hit.distance - 24)).toBeLessThan(0.1);
+        }
+      }
       hall.updateCamera(new THREE.Vector3(23, 2, 21));
       expect(mesh.material.opacity).toBeGreaterThan(0);
       hall.updateCamera(new THREE.Vector3(23, 27, 21));
