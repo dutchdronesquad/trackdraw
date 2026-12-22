@@ -885,6 +885,7 @@ describe("ExportDialog mobile workflow", () => {
     await waitFor(() =>
       expect(mocks.exportFlythrough.mock.calls[0]?.[6]).toBe(true)
     );
+    expect(mocks.exportFlythrough.mock.calls[0]?.[5].quality).toBeNull();
     second.view.unmount();
     editor.updateShape(id, { closed: false });
     const third = await openVideo();
@@ -895,14 +896,21 @@ describe("ExportDialog mobile workflow", () => {
   });
 
   it.each([
-    ["high", "High · 1080p · 60 fps"],
-    ["standard", "Standard · 720p · 60 fps"],
-    ["ultra", "Ultra · 4K · 60 fps"],
-  ])(
-    "exports %s quality with the selected theme in the MP4 filename",
-    async (quality, label) => {
+    ["high", "High · 1080p · 60 fps", "hall"],
+    ["standard", "Standard · 720p · 60 fps", "outdoor"],
+    ["ultra", "Ultra · 4K · 60 fps", "alkmaar"],
+  ] as const)(
+    "exports %s MP4 with full scenery on touch devices and the selected theme in the filename",
+    async (quality, label, mode) => {
       const user = userEvent.setup();
-      usePresentationStore.getState().setMode("hall");
+      const presentation = usePresentationStore.getState();
+      if (mode === "alkmaar") {
+        useEditor.getState().setLocation(mode);
+        presentation.setSafetyNets(false);
+      } else {
+        presentation.setMode(mode);
+      }
+      if (mode === "outdoor") presentation.setOutdoorGrid(true);
       addRaceLine();
 
       render(
@@ -942,7 +950,12 @@ describe("ExportDialog mobile workflow", () => {
             speedMps: 7,
             bankingEnabled: true,
           }),
-          { quality: "low", showGrid: false, hall: "hall" },
+          {
+            quality: "full",
+            showGrid: mode === "outdoor",
+            hall: mode === "outdoor" ? false : mode,
+            ...(mode === "alkmaar" ? { safetyNets: false } : {}),
+          },
           false,
           quality
         );

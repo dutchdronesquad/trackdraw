@@ -366,7 +366,7 @@ export async function exportFlythrough(
   themeName: FlythroughTheme,
   onProgress?: (progress: FlythroughProgress) => void,
   options?: Partial<FpvSettings>,
-  scenery?: SceneryOptions,
+  scenery?: SceneryOptions & { quality: "full" | null },
   seamless = false,
   quality: FlythroughQuality = DEFAULT_FLYTHROUGH_QUALITY
 ): Promise<void> {
@@ -450,13 +450,18 @@ export async function exportFlythrough(
         scenery = attachScenery(
           scene,
           design.field,
-          sceneryQuality,
+          "full",
           hall,
           showGrid,
           safetyNets
         );
-      } catch {
-        // Retain the original render if the optional presentation cannot be created.
+      } catch (error) {
+        // Never silently replace the selected venue with the design surface.
+        skySphere.geometry.dispose();
+        skySphere.material.dispose();
+        renderer.dispose();
+        canvas.remove();
+        return reject(error);
       }
     }
     const camera = new THREE.PerspectiveCamera(
@@ -468,7 +473,7 @@ export async function exportFlythrough(
     const ownedTextures = new Set<THREE.Texture>();
     if (scenery) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.shadowMap.enabled = sceneryQuality === "full";
+      renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       // The course and lighting stay fixed for every frame of the recording.
       renderer.shadowMap.autoUpdate = false;

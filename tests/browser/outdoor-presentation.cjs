@@ -109,14 +109,14 @@ async function png(quality) {
   const design = createPresentationCourse();
   return renderTrack3dPng(design, "dark", camera, false, {quality, showGrid:usePresentationStore.getState().outdoorGrid,hall:false});
 }
-function movie(quality) {
+function movie() {
   const design = createPresentationCourse();
   // Shorten playback for the encoder check without changing the fixed scene.
   design.shapeById["race-line"].closed = false;
   design.shapeById["race-line"].points = [
     {x:23,y:44,z:0.65},{x:23,y:33,z:0.65},{x:26,y:26,z:1.25},
   ];
-  return exportFlythrough(design, "outdoor-preview.mp4", "dark", undefined, undefined, {quality, showGrid:usePresentationStore.getState().outdoorGrid,hall:false});
+  return exportFlythrough(design, "outdoor-preview.mp4", "dark", undefined, undefined, {quality:"full", showGrid:usePresentationStore.getState().outdoorGrid,hall:false});
 }
 function snapshotId() {
   return toViewerDesignSnapshot(useEditor.getState().track.design).snapshotId;
@@ -339,7 +339,7 @@ async function savePng(page, name, method = "screenshot", quality) {
             await savePng(page, "outdoor-grid-export", "png", "full");
             if (process.env.RECORD_FLYTHROUGH) {
               const download = page.waitForEvent("download");
-              await page.evaluate(() => window.movie("full"));
+              await page.evaluate(() => window.movie());
               await (
                 await download
               ).saveAs(path.join(artifacts, "outdoor-preview.mp4"));
