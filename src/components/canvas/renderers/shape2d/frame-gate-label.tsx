@@ -9,6 +9,7 @@ import type { GateShape } from "@/lib/types";
 import { SizeTag } from "./size-tag";
 
 interface FrameGateSizeTagProps {
+  clearance?: number;
   viewportScale?: number;
   isDark: boolean;
   ppm: number;
@@ -23,6 +24,7 @@ interface FrameGateSizeTagProps {
  */
 export function FrameGateSizeTag({
   isDark,
+  clearance = 0,
   viewportScale = 1,
   ppm,
   rotation,
@@ -37,6 +39,7 @@ export function FrameGateSizeTag({
 
   return (
     <SizeTag
+      clearance={clearance}
       isDark={isDark}
       viewportScale={viewportScale}
       ppm={ppm}

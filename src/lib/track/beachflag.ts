@@ -28,7 +28,7 @@ function sampleProfile(profile: readonly number[], t: number) {
   return THREE.MathUtils.lerp(profile[index], profile[index + 1], fraction);
 }
 
-function getFlagProfile(height: number) {
+export function getFlagProfile(height: number) {
   const bottom = height * CATALOG_BOTTOM;
   const width = Math.max(height * 0.18, (height - bottom) * CATALOG_ASPECT);
   const radius = 0.03;

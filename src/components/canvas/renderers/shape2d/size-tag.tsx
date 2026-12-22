@@ -9,6 +9,7 @@ export type SizeTagGlyph = (props: {
 }) => ReactNode;
 
 interface SizeTagProps {
+  clearance?: number;
   viewportScale?: number;
   glyph: SizeTagGlyph;
   /** Half the item's local footprint across and along, in canvas pixels. */
@@ -24,6 +25,7 @@ interface SizeTagProps {
 /** Level pill with a small glyph and a measurement, placed above an item. */
 export function SizeTag({
   glyph,
+  clearance = 0,
   viewportScale = 1,
   halfDepth,
   halfWidth,
@@ -52,7 +54,9 @@ export function SizeTag({
 
   return (
     <Group rotation={-rotation} listening={false}>
-      <Group y={-(halfExtentY + fontSize * 0.8 + height / 2)}>
+      <Group
+        y={-(Math.max(halfExtentY, clearance) + fontSize * 0.8 + height / 2)}
+      >
         <Rect
           x={-width / 2}
           y={-height / 2}

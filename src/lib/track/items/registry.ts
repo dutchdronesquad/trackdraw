@@ -726,7 +726,12 @@ export function isSetupHardObstacle(shape: Shape): boolean {
   return getTrackItemAdapterForShape(shape).setupHardObstacle === true;
 }
 
-export function has3dRotateHandle(shape: Shape): boolean {
+export function has3dRotateHandle(
+  shape: Shape
+): shape is Exclude<
+  Shape,
+  { kind: "cone" | "polyline" | "startfinish" | "label" }
+> {
   return getTrackItemAdapterForShape(shape).rotateHandle3d === true;
 }
 

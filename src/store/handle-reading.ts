@@ -37,3 +37,6 @@ export function useHandleValue(
     r?.id === id && r.kind === kind ? r.value : fallback
   );
 }
+
+// Hover must not look like a drag to the other handles or mobile controls.
+export const useRotationHint = create<string | null>(() => null);
