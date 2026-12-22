@@ -20,6 +20,14 @@ Sketch the path you want to fly. With Snap on, TrackDraw adds editable points wh
 
 Drag as you place a point to tighten or widen the turn and see the curve change as you draw. You can reshape a bend later without moving its waypoints. Follow the colours along the line to spot climbs and dives, then adjust heights directly in the elevation profile.
 
+### New indoor environments, gym equipment and seamless video loops
+
+Design a course in the Sports hall scene or fly around the banked cycling track at Sportpaleis Alkmaar. Set a ceiling height to check how much room you have above the highest point of your Race Line.
+
+Add gym benches and vaulting boxes from the Catalog and adjust their dimensions and colours to match your venue. For a flying start, choose **New project → Tiny Whoop gym** and adapt a circuit with five gates, a tunnel and a complete Race Line.
+
+The FPV camera now follows you through powerloops and dives. Turn on **Seamless** in **Export → Video** to export one closed lap without the takeoff, ready to play on repeat.
+
 ## [1.21.0]
 
 ### Build and organise your track
