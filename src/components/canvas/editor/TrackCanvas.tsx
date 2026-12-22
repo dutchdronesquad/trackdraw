@@ -45,6 +45,7 @@ import {
 import { useTrackCanvasInteractions } from "@/components/canvas/editor/useTrackCanvasInteractions";
 import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { MapReferenceLayer } from "@/components/canvas/renderers/map-reference-layer";
+import { footprintRadius } from "./rotation-ring-display";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { TrackShapeNode } from "@/components/canvas/renderers/shape-node";
 import { findLocation } from "@/lib/track/locations";
@@ -486,6 +487,10 @@ const TrackCanvas = memo(
 
       return {
         id: singleSelectedShape.id,
+        footprint: footprintRadius(
+          displaySingleSelectedShape,
+          design.field.ppm
+        ),
         offset:
           getCanvasRotationGuideAngleDeg(displaySingleSelectedShape) -
           displaySingleSelectedShape.rotation,

@@ -14,6 +14,7 @@ import type {
 import { useHandleReading, useRotationHint } from "@/store/handle-reading";
 import {
   drawRotationDial,
+  footprintRadius,
   ringRadiusPx,
   rotationDelta,
 } from "./rotation-ring-display";
@@ -56,6 +57,8 @@ export function GateRotateHandle3D({
   hideLabel,
 }: Props) {
   const { id, x, y, rotation } = shape;
+  // Sample at high resolution so minimum stroke widths do not inflate metres.
+  const footprint = footprintRadius(shape, 100) / 100;
   const offset = getPreviewRotationGuideDegrees(shape) - rotation;
   const group = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
@@ -133,12 +136,17 @@ export function GateRotateHandle3D({
     }
     const pixels =
       (size.height * camera.projectionMatrix.elements[5]) / (2 * depth);
-    const radius = ringRadiusPx(size.width, size.height) / pixels;
+    const radius = ringRadiusPx(footprint * pixels, touch) / pixels;
     group.current.scale.setScalar(radius);
     dial.update(camera, size.width, size.height, x, y, offset, radius, heading);
 
     const { grip, center } = dial;
-    const span = detail ? Math.ceil((radius * pixels) / 32) * 64 + 320 : 104;
+    const span = detail
+      ? Math.min(
+          Math.ceil((radius * pixels) / 32) * 64 + 320,
+          2 * Math.max(size.width, size.height)
+        )
+      : 104;
     const anchor = detail ? center : grip;
     const left = Math.round(anchor.x - span / 2),
       top = Math.round(anchor.y - span / 2);

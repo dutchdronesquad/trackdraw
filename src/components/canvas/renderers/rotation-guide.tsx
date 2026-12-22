@@ -14,6 +14,7 @@ import {
 export interface RotationGuide {
   id: string;
   center: { x: number; y: number };
+  footprint: number;
   offset: number;
   initialRotation: number;
   touch: boolean;
@@ -51,7 +52,7 @@ export function RotationGuideOverlay({
     };
   }, [hint, id]);
 
-  // Keep zoom out of the hit geometry, including the first frame of a pinch.
+  // Use the same live scale for drawing and picking, including the first frame of a pinch.
   function layout(node: KonvaShape) {
     const stage = node.getStage();
     if (!stage) return null;
@@ -65,7 +66,7 @@ export function RotationGuideOverlay({
       x: stage.x() + center.x * scale,
       y: stage.y() + center.y * scale,
     };
-    const radius = ringRadiusPx(frame.width, frame.height);
+    const radius = ringRadiusPx(guide.footprint * scale, touch);
     return {
       frame,
       left: stage.x(),

@@ -2,6 +2,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import {
   drawRotationDial,
+  footprintRadius,
   ringRadiusPx,
   flatDial,
   valuePosition,
@@ -31,11 +32,29 @@ describe("rotation ring", () => {
     expect(rotationDelta(start, end)).toBe(expected);
   });
   it.each([
-    [1440, 900, 112],
-    [390, 844, 89.7],
-    [200, 320, 74],
-  ])("uses a screen radius for a %d × %d pane", (w, h, r) => {
-    expect(ringRadiusPx(w, h)).toBeCloseTo(r);
+    [2, 32, 44],
+    [40, 58, 66],
+    [200, 218, 226],
+  ])(
+    "fits a %d px footprint with room for the grip",
+    (radius, mouse, touch) => {
+      expect(ringRadiusPx(radius, false)).toBe(mouse);
+      expect(ringRadiusPx(radius, true)).toBe(touch);
+    }
+  );
+  it("uses the farthest corner from the pivot for asymmetric flags", () => {
+    const flag = {
+      id: "flag",
+      kind: "flag",
+      radius: 0.2,
+      x: 0,
+      y: 0,
+      rotation: 0,
+    } as const;
+    expect(footprintRadius(flag, 100)).toBeCloseTo(Math.hypot(95 + 8.4, 38));
+    expect(footprintRadius({ ...flag, rotation: 45 }, 200)).toBeCloseTo(
+      2 * footprintRadius(flag, 100)
+    );
   });
   it.each([
     [4, 4, -1, 0],
