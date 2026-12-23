@@ -20,7 +20,7 @@ import {
   setFov,
   type CameraPose,
 } from "./camera-pose";
-import { drawNextPreview } from "./fly-player/previews";
+import { drawNextPreview, usePausedFrames } from "./fly-player/previews";
 import type { Handoff } from "./RaceSimulation";
 
 /** Progress updates for the controls; the camera itself still moves every frame. */
@@ -82,7 +82,10 @@ export function DroneCamera({
   onFinish: () => void;
   onUnavailable: () => void;
 }) {
-  const { camera, scene, gl, size } = useThree();
+  const { camera, scene, gl, size, invalidate } = useThree();
+  const paused = !playing && !returning && !video;
+  const refresh = usePausedFrames(paused, invalidate);
+  useEffect(() => refresh(), [refresh, settings, lineId]);
   const orbit = useRef<CameraPose | null>(null);
   const motion = useRef<{
     from: CameraPose;
@@ -203,8 +206,17 @@ export function DroneCamera({
         state.clearSeek();
         applyPose(0);
         publish();
+        refresh();
       }),
-    [applyPose, durationSeconds, flightPath, publish, returning, toRoute]
+    [
+      applyPose,
+      durationSeconds,
+      flightPath,
+      publish,
+      refresh,
+      returning,
+      toRoute,
+    ]
   );
 
   // A change of direction always starts at the currently displayed pose.
@@ -339,21 +351,31 @@ export function DroneCamera({
     if (
       flightPath &&
       !returning &&
-      ++frame.current % 2 === 0 &&
+      (paused || ++frame.current % 2 === 0) &&
       scene instanceof THREE.Scene
-    )
-      drawNextPreview(gl, scene, spy, size, (preview) => {
-        const pose = flightPath.poseAt(toRoute(preview.at()), 0, 0, settings);
-        spy.position.copy(pose.position);
-        spy.up.copy(pose.up);
-        spy.lookAt(pose.lookTarget);
-      });
+    ) {
+      const drawn = drawNextPreview(
+        gl,
+        scene,
+        spy,
+        size,
+        (preview) => {
+          const pose = flightPath.poseAt(toRoute(preview.at()), 0, 0, settings);
+          spy.position.copy(pose.position);
+          spy.up.copy(pose.up);
+          spy.lookAt(pose.lookTarget);
+        },
+        paused
+      );
+      if (drawn && paused) invalidate();
+    }
     const move = motion.current;
     if (!move) {
       if (!returning) advanceFlight(delta);
       return;
     }
     const { duration, overlap, elapsed } = move;
+    if (paused) invalidate();
     move.elapsed += Math.min(delta, 0.08);
     if (move.live) {
       advanceFlight(delta);

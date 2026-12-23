@@ -9,7 +9,13 @@ import {
 import type { Camera } from "three";
 import type { LapVideo } from "@/lib/export/exportRace";
 import type { CameraFrame } from "@/lib/track/camera-framing";
-import { createRace, raceColors, type Race } from "@/lib/track/race-simulation";
+import { lapMarks } from "@/lib/track/lap-marks";
+import {
+  createRace,
+  raceLineLength,
+  raceColors,
+  type Race,
+} from "@/lib/track/race-simulation";
 import type { FieldSpec, PolylineShape, Shape } from "@/lib/types";
 import { playhead, useFlythroughPlayback } from "@/store/flythrough-playback";
 import { cameraPose } from "../camera-pose";
@@ -96,10 +102,8 @@ export function useFlyPlayer({
   const lines = useMemo(
     () =>
       routes.flatMap((route) => {
-        const race = createRace(route, 1);
-        return race
-          ? [{ id: route.id, name: route.name, length: race.length }]
-          : [];
+        const length = raceLineLength(route);
+        return length ? [{ id: route.id, name: route.name, length }] : [];
       }),
     [routes]
   );
@@ -107,7 +111,14 @@ export function useFlyPlayer({
   const line = routes.find(({ id }) => id === lineId);
   const course = useMemo(() => {
     const race = line && createRace(line, speed, shapes);
-    return race ? { line, race, shots: planRaceShots(race, field) } : null;
+    return race
+      ? {
+          line,
+          race,
+          marks: lapMarks(race, shapes),
+          shots: planRaceShots(race, field),
+        }
+      : null;
   }, [line, speed, shapes, field]);
 
   const { setPlaying: setFlying, startFlyThrough, releaseCamera } = flight;

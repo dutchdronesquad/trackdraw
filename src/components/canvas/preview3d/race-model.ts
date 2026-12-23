@@ -149,9 +149,15 @@ function tailLamp(accent: string) {
 function lightTrail(accent: string, segments: number) {
   const geometry = new THREE.BufferGeometry();
   const sides = 6;
+  const ring = Array.from({ length: sides }, (_, j) => {
+    const angle = (j * 2 * Math.PI) / sides;
+    return { x: Math.cos(angle), y: Math.sin(angle) };
+  });
   const vertices = (segments + 1) * sides;
   const position = new THREE.BufferAttribute(new Float32Array(vertices * 3), 3);
   const normals = new THREE.BufferAttribute(new Float32Array(vertices * 3), 3);
+  position.setUsage(THREE.DynamicDrawUsage);
+  normals.setUsage(THREE.DynamicDrawUsage);
   const fades = new THREE.BufferAttribute(new Float32Array(vertices), 1);
   const color = new THREE.Color(accent);
   const indices: number[] = [];
@@ -236,20 +242,16 @@ function lightTrail(accent: string, segments: number) {
       }
       const radius = width * (1 - i / segments);
       for (let j = 0; j < sides; j++) {
-        const angle = (j * 2 * Math.PI) / sides;
-        const x = Math.cos(angle),
-          y = Math.sin(angle);
-        normals.setXYZ(
-          i * sides + j,
-          right.x * x + up.x * y,
-          right.y * x + up.y * y,
-          right.z * x + up.z * y
-        );
+        const { x, y } = ring[j];
+        const nx = right.x * x + up.x * y;
+        const ny = right.y * x + up.y * y;
+        const nz = right.z * x + up.z * y;
+        normals.setXYZ(i * sides + j, nx, ny, nz);
         position.setXYZ(
           i * sides + j,
-          point.x + radius * (right.x * x + up.x * y),
-          point.y + radius * (right.y * x + up.y * y),
-          point.z + radius * (right.z * x + up.z * y)
+          point.x + radius * nx,
+          point.y + radius * ny,
+          point.z + radius * nz
         );
       }
       point = next;

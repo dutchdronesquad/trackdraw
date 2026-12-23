@@ -7,7 +7,7 @@ import { createPresentationCourse } from "../../fixtures/presentation-course";
 import { describe, expect, it, vi } from "vitest";
 import type { PolylineShape, RoutePassage } from "@/lib/types";
 import { intersectsFlight } from "@/lib/track/race-pilots";
-import { createRace } from "@/lib/track/race-simulation";
+import { createRace, raceLineLength } from "@/lib/track/race-simulation";
 import { frameRace } from "@/components/canvas/preview3d/race-camera";
 import { createRacer } from "@/components/canvas/preview3d/race-model";
 import { PerspectiveCamera, Mesh, Vector3 } from "three";
@@ -32,6 +32,22 @@ describe("Race Simulation", () => {
       [line.points[0], { x: 1, y: NaN }],
     ])
       expect(createRace({ ...line, points }, 5)).toBeNull();
+  });
+  it("lists the same lap length as the player without planning each pilot", () => {
+    for (const closed of [false, true]) {
+      const route = {
+        ...line,
+        closed,
+        points: [...line.points, { x: 10, y: 15, z: 4 }],
+      };
+      expect(raceLineLength(route)).toEqual(createRace(route, 10)?.length);
+    }
+    expect(
+      raceLineLength({ ...line, points: [line.points[0], line.points[0]] })
+    ).toBeNull();
+    expect(
+      raceLineLength({ ...line, points: [...line.points, { x: NaN, y: 0 }] })
+    ).toBeNull();
   });
   it("staggers starts, samples metres and never joins open ends", () => {
     const race = createRace(line, 5)!;

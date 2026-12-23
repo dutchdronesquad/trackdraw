@@ -94,6 +94,7 @@ window.measure=()=>{
  };
  window.readyToPause=()=>frames.size>255;
 };
+window.rendered=()=>fiber().gl.info.render.frame;
 window.inspect=()=>{
  const state=_roots.get(document.querySelector("canvas"))?.store.getState();
  if(!state?.controls)return null;
@@ -220,6 +221,17 @@ const built = (extension) =>
         await click("Close");
       };
       const inspect = () => page.evaluate(() => window.inspect());
+      const expectRest = async () => {
+        await page.waitForTimeout(300);
+        const frame = await page.evaluate(() => window.rendered());
+        await page.waitForTimeout(180);
+        assert.equal(
+          await page.evaluate(() => window.rendered()),
+          frame,
+          "paused canvas stays idle"
+        );
+        return frame;
+      };
       const shot = (label) =>
         page.screenshot({
           path: path.join(
@@ -269,7 +281,7 @@ const built = (extension) =>
       await shot("follow");
       const paused = await inspect();
       assert.equal(paused.enabled, false);
-      await page.waitForTimeout(160);
+      await expectRest();
       assert.deepEqual((await inspect()).camera, paused.camera);
       if (!mobile && !process.env.SKIP_EXPORT) {
         await page.evaluate(() => window.beginExport());
@@ -281,7 +293,9 @@ const built = (extension) =>
       }
       const slider = page.getByRole("slider", { name: "Lap progress" });
       const previous = await slider.getAttribute("aria-valuenow");
+      const beforeSeek = await page.evaluate(() => window.rendered());
       await slider.press("Home");
+      await page.waitForFunction((n) => window.rendered() > n, beforeSeek);
       await page.waitForFunction(
         () =>
           document
@@ -296,7 +310,15 @@ const built = (extension) =>
         .waitFor();
       await camera("Free orbit");
       await page.waitForFunction(() => window.inspect().enabled);
+      // Allow the 750 ms camera handoff to settle before checking idle rendering.
+      await page.waitForTimeout(900);
       await shot("orbit");
+      if (!mobile) {
+        const idle = await expectRest();
+        await page.mouse.move(400, 200);
+        await page.mouse.wheel(0, 30);
+        await page.waitForFunction((n) => window.rendered() > n, idle);
+      }
       if (!mobile && process.env.EXTRA_VIEWS) {
         await page.evaluate(() => window.trackside());
         await shot("trackside");
@@ -343,6 +365,11 @@ const built = (extension) =>
       });
       await click("FPV");
       await page.locator("[data-fly-player]").waitFor();
+      await click("Pause");
+      const idleFpv = await expectRest();
+      await slider.press("Home");
+      await page.waitForFunction((n) => window.rendered() > n, idleFpv);
+      await click("Play");
       await click("Cinematic race");
       await page.getByRole("button", { name: "Pause", exact: true }).waitFor();
       await close();

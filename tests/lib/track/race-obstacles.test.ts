@@ -44,6 +44,20 @@ describe("race obstacle clearance", () => {
     expect(obscured(eye, new Vector3(11, 1, 0))).toBe(false);
     expect(obscured(eye, new Vector3(19, 5, 0))).toBe(false);
   });
+  it("checks all batches of a subdivided wall and avoids hits outside it", () => {
+    const { scene, root } = setup();
+    root.add(new Mesh(new PlaneGeometry(16, 4, 16, 8).toNonIndexed()));
+    const clear = raceObstacles(scene);
+    for (const x of [5.1, 13, 20.9, 5.1]) {
+      expect(clear(new Vector3(x, 1, 0.3))).toBeCloseTo(0.3);
+      expect(clear.obscured(new Vector3(x, 1, -9), new Vector3(x, 1, 9))).toBe(
+        true
+      );
+      expect(
+        clear.obscured(new Vector3(x, 3.01, -9), new Vector3(x, 3.01, 9))
+      ).toBe(false);
+    }
+  });
   it("keeps all four lines inside the rotated gate, then lets the pack spread out", () => {
     const { root, scene } = setup();
     root.rotation.y = Math.PI / 6;

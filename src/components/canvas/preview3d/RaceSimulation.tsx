@@ -32,7 +32,7 @@ import {
   setFov,
   type CameraPose,
 } from "./camera-pose";
-import { drawNextPreview } from "./fly-player/previews";
+import { drawNextPreview, usePausedFrames } from "./fly-player/previews";
 import { getCourseFramingBounds } from "./framing-bounds";
 import { frameRace, type FlyCamera, type RaceView } from "./race-camera";
 import {
@@ -88,7 +88,16 @@ export function RaceSimulation({
 }) {
   const { race, shots, lineId, count, trails, view, playing, restart, video } =
     simulation;
-  const { camera, scene, gl, size } = useThree();
+  const { camera, scene, gl, size, invalidate } = useThree();
+  const paused = !playing && !video;
+  const refresh = usePausedFrames(paused, invalidate);
+  useEffect(() => refresh(), [refresh, view, count, race, trails, restart]);
+  useEffect(() => {
+    if (!paused) return;
+    return useFlythroughPlayback.subscribe(({ seekRequest, nudgeRequest }) => {
+      if (seekRequest !== null || nudgeRequest !== null) refresh();
+    });
+  }, [paused, refresh]);
   const field = useEditor((state) => state.track.design.field);
   const location = useEditor((state) => state.track.design.location?.id);
   const bounds = useMemo(
@@ -298,18 +307,27 @@ export function RaceSimulation({
     }
 
     if (
-      ++frame.current % 2 === 0 &&
+      (paused || ++frame.current % 2 === 0) &&
       scene instanceof THREE.Scene &&
       shown.current
-    )
-      drawNextPreview(gl, scene, spy, size, (preview) => {
-        const seconds = Math.max(
-          -openingOf(preview.camera),
-          timeAt(preview.at(), preview.camera, current)
-        );
-        place(spy, preview.camera, seconds);
-        drawRacers(spy, preview.camera, seconds);
-      });
+    ) {
+      const drawn = drawNextPreview(
+        gl,
+        scene,
+        spy,
+        size,
+        (preview) => {
+          const seconds = Math.max(
+            -openingOf(preview.camera),
+            timeAt(preview.at(), preview.camera, current)
+          );
+          place(spy, preview.camera, seconds);
+          drawRacers(spy, preview.camera, seconds);
+        },
+        paused
+      );
+      if (drawn && paused) invalidate();
+    }
 
     place(camera, view, now);
     const move = blend.current;
@@ -326,6 +344,8 @@ export function RaceSimulation({
     }
     drawRacers(camera, view, now, strength.current);
     shown.current = cameraPose(camera);
+    if (paused && (blend.current || strength.current !== Number(trails)))
+      invalidate();
 
     // Share a small frame budget between the pilots and the director. Never
     // plan another lap for a paused preview, a scrub, an export or an open line.

@@ -614,7 +614,13 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           // react-use-measure also applies the scroll debounce to its resize observer.
           resize={syncSplitView ? { debounce: 0 } : undefined}
           shadows="percentage"
-          frameloop={mobileLayout && !active ? "never" : "always"}
+          frameloop={
+            (mobileLayout && !active) || player.video
+              ? "never"
+              : player.open && !player.playing
+                ? "demand"
+                : "always"
+          }
           dpr={sceneryQuality === "low" ? 1 : [1, mobileSplit ? 1.5 : 2]}
           camera={PREVIEW_CAMERA}
           gl={{ antialias: true, preserveDrawingBuffer: true }}

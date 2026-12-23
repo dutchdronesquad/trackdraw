@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
-import { lapMarks, type LapMark } from "@/lib/track/lap-marks";
+import { type LapMark } from "@/lib/track/lap-marks";
 import { raceLinePalette } from "@/lib/track/race-line-color";
 import type { Race } from "@/lib/track/race-simulation";
 import type { PolylineShape } from "@/lib/types";
@@ -13,13 +13,20 @@ import type { ShotName } from "../race-director";
 import { s, useFly } from "./context";
 import { showPreview } from "./previews";
 
-/** Run on every painted frame while mounted. */
-export function useTick(tick: () => void) {
+/** Follow the live clock, waking only for input while paused. */
+function useTick(tick: () => void, visible = true) {
+  const { player } = useFly();
+  const running = player.playing || !!player.video;
   const latest = useRef(tick);
   useEffect(() => {
     latest.current = tick;
+    if (!running && visible) tick();
   });
   useEffect(() => {
+    if (!visible) return;
+    if (!running) {
+      return useFlythroughPlayback.subscribe(() => latest.current());
+    }
     let raf = 0;
     function loop() {
       latest.current();
@@ -27,15 +34,12 @@ export function useTick(tick: () => void) {
     }
     loop();
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [running, visible]);
 }
 
 export function useMarks() {
   const { course } = useFly().player;
-  return useMemo(
-    () => (course ? lapMarks(course.race, course.race.shapes) : []),
-    [course]
-  );
+  return course?.marks ?? [];
 }
 
 /** The director's shots of the lap that is on, once the pilots are planned. */
@@ -90,7 +94,7 @@ export function LapLine() {
 function Profile({ line, race }: { line: PolylineShape; race: Race }) {
   const t = useTranslations("editor.preview3dOverlay");
   const kinds = useTranslations("shapes.kindLabels");
-  const { player } = useFly();
+  const { player, panel } = useFly();
   const { video } = player;
   const host = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 600, h: 46 });
@@ -154,18 +158,24 @@ function Profile({ line, race }: { line: PolylineShape; race: Race }) {
       : kinds(mark.shape.kind));
   useTick(() => {
     const at = playhead.progress;
-    const x = toX(at) * w;
-    played.current?.setAttribute("width", String(Math.max(0, x)));
-    head.current?.setAttribute("transform", `translate(${x.toFixed(2)} 0)`);
-    const i = Math.max(0, Math.min(1, at)) * 160;
-    const a = heights[Math.floor(i)];
-    const b = heights[Math.min(160, Math.floor(i) + 1)];
-    knob.current?.setAttribute(
-      "cy",
-      (at < 0 ? base - 1 : yOf(a + (b - a) * (i % 1))).toFixed(2)
-    );
+    if (panel.awake && !panel.hidden) {
+      const x = toX(at) * w;
+      played.current?.setAttribute("width", String(Math.max(0, x)));
+      head.current?.setAttribute("transform", `translate(${x.toFixed(2)} 0)`);
+      const i = Math.max(0, Math.min(1, at)) * 160;
+      const a = heights[Math.floor(i)];
+      const b = heights[Math.min(160, Math.floor(i) + 1)];
+      knob.current?.setAttribute(
+        "cy",
+        (at < 0 ? base - 1 : yOf(a + (b - a) * (i % 1))).toFixed(2)
+      );
+    }
     // Often enough to read out, without flooding a screen reader.
-    if (performance.now() - spoken.current < 500 || !host.current) return;
+    if (
+      (player.playing && performance.now() - spoken.current < 500) ||
+      !host.current
+    )
+      return;
     spoken.current = performance.now();
     const last = marks.filter((mark) => mark.at <= at).at(-1);
     const elapsed = formatFlythroughTime(Math.max(0, at) * race.duration);
@@ -378,12 +388,15 @@ function Peek({
   label: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+
+  const { camera, playing } = useFly().player;
   const latest = useRef(at);
-  const { camera } = useFly().player;
-  const { tray } = useFly().panel;
   useEffect(() => {
     latest.current = at;
   }, [at]);
+  const pausedAt = playing ? undefined : at;
+  const { tray } = useFly().panel;
+
   // The tray stands where the picture would go.
   const picture = tray === null;
   useEffect(() => {
@@ -391,10 +404,10 @@ function Peek({
     return showPreview({
       canvas: canvas.current,
       camera,
-      at: () => latest.current,
+      at: () => pausedAt ?? latest.current,
       every: 60,
     });
-  }, [camera, picture]);
+  }, [camera, picture, pausedAt]);
   const half = 84;
   return (
     <div
@@ -411,11 +424,12 @@ function Peek({
 
 /** What stays while the controls rest: where you are in the lap. */
 export function Hairline() {
+  const { panel } = useFly();
   const bar = useRef<HTMLElement>(null);
   useTick(() => {
     if (bar.current)
       bar.current.style.scale = `${Math.max(0, playhead.progress)} 1`;
-  });
+  }, !panel.awake && !panel.hidden);
   return (
     <div className={s("hairline")} aria-hidden="true">
       <i ref={bar} />

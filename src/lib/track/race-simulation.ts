@@ -3,25 +3,42 @@ import { POLYLINE_3D_HEIGHT_OFFSET } from "./constants";
 import type { Clearance } from "./race-obstacles";
 import { planPack } from "./race-pack";
 import type { PolylineShape, Shape } from "../types";
+import { getPolylineCurve3Derived } from "./polyline-derived-3d";
 import { createFpvFlightPath } from "./fpvCamera";
 
 export const raceColors = ["#05eaff", "#ff7625", "#b864ff", "#9dff4a"];
+
+function validLine(line: PolylineShape) {
+  return (
+    line.points.length >= 2 &&
+    line.points.every(
+      (p) =>
+        Number.isFinite(p.x) &&
+        Number.isFinite(p.y) &&
+        Number.isFinite(p.z ?? 0)
+    )
+  );
+}
+
+// The picker only needs the cached lap curve. Computing bank, orientation
+// and maneuver samples for every unselected line can block the first frame.
+export function raceLineLength(line: PolylineShape) {
+  if (!validLine(line)) return null;
+  const length = getPolylineCurve3Derived(line, {
+    seamless: line.closed,
+    heightOffset: POLYLINE_3D_HEIGHT_OFFSET,
+  })?.curve.getLength();
+  return length !== undefined && length >= 1e-6 && Number.isFinite(length)
+    ? length
+    : null;
+}
 
 export function createRace(
   line: PolylineShape,
   speed: number,
   shapes: readonly Shape[] = []
 ) {
-  if (
-    line.points.length < 2 ||
-    !line.points.every(
-      (p) =>
-        Number.isFinite(p.x) &&
-        Number.isFinite(p.y) &&
-        Number.isFinite(p.z ?? 0)
-    )
-  )
-    return null;
+  if (!validLine(line)) return null;
   const path = createFpvFlightPath(line, {
     lapOnly: true,
     heightOffset: POLYLINE_3D_HEIGHT_OFFSET,

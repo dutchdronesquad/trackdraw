@@ -177,6 +177,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       >
         <Canvas
           onPointerMissed={() => setPickedItemId(undefined)}
+          frameloop={player.open && !playing ? "demand" : "always"}
           shadows="percentage"
           dpr={sceneryQuality === "low" ? 1 : [1, 2]}
           camera={PREVIEW_CAMERA}

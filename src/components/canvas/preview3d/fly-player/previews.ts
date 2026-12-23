@@ -1,3 +1,4 @@
+import { useEffect, useCallback } from "react";
 import type { PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import type { FlyCamera } from "../race-camera";
 
@@ -12,11 +13,31 @@ type Preview = {
 };
 
 const previews = new Set<Preview>();
+const wake = new Set<() => void>();
+
+// A paused player uses Fiber's demand loop. Requests from the DOM timeline
+// and camera tray need a frame even though nothing in the 3D tree changed.
+export function usePausedFrames(paused: boolean, invalidate: () => void) {
+  const refresh = useCallback(() => {
+    if (!paused) return;
+    for (const preview of previews) preview.drawn = -Infinity;
+    invalidate();
+  }, [paused, invalidate]);
+  useEffect(() => {
+    if (!paused) return;
+    wake.add(invalidate);
+    return () => {
+      wake.delete(invalidate);
+    };
+  }, [paused, invalidate]);
+  return refresh;
+}
 
 /** Keep a small canvas filled with the real scene from another camera or moment. */
 export function showPreview(options: Omit<Preview, "drawn">) {
   const preview = { ...options, drawn: -Infinity };
   previews.add(preview);
+  for (const request of wake) request();
   return () => void previews.delete(preview);
 }
 
@@ -30,13 +51,16 @@ export function drawNextPreview(
   scene: Scene,
   camera: PerspectiveCamera,
   size: { width: number; height: number },
-  place: (preview: Preview) => void
+  place: (preview: Preview) => void,
+  paused = false
 ) {
   const now = performance.now();
   let next: Preview | undefined;
   for (const preview of previews)
     if (
-      now - preview.drawn > preview.every &&
+      (paused
+        ? preview.drawn === -Infinity
+        : now - preview.drawn > preview.every) &&
       (!next || preview.drawn < next.drawn)
     )
       next = preview;

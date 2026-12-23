@@ -14,23 +14,49 @@ import {
 // Snapshot only physical track items, excluding the hall, helpers and labels.
 // Bucket triangles in world space so queries never walk the whole scene.
 export function raceObstacles(scene: Object3D) {
-  const decks = new WeakMap<Triangle, string>();
-  const grid = new Map<number, Map<number, Triangle[]>>();
-  const large: Triangle[] = [];
+  // Keep contiguous faces together. The same batch can occupy multiple
+  // grid cells, but a sight line needs to test it only once.
+  type Batch = {
+    bounds: Box3;
+    faces: Triangle[];
+    deck?: string;
+    lastRay: number;
+  };
+  const grid = new Map<number, Map<number, Batch[]>>();
+  const large: Batch[] = [];
   const cell = (x: number) => Math.floor(x / 2);
   const box = new Box3();
   function add(geometry: BufferGeometry, matrix: Matrix4, deck?: string) {
     const vertices = geometry.getAttribute("position");
     const index = geometry.index;
     if (!vertices) return;
-    const vertex = (i: number) =>
-      new Vector3()
-        .fromBufferAttribute(vertices, index ? index.getX(i) : i)
-        .applyMatrix4(matrix);
-    for (let i = 0; i + 2 < (index?.count ?? vertices.count); i += 3) {
-      const tri = new Triangle(vertex(i), vertex(i + 1), vertex(i + 2));
-      if (deck) decks.set(tri, deck);
-      box.setFromPoints([tri.a, tri.b, tri.c]).expandByScalar(0.9);
+    const transformed: Vector3[] = [];
+    function vertex(i: number) {
+      const key = index ? index.getX(i) : i;
+      return (transformed[key] ??= new Vector3()
+        .fromBufferAttribute(vertices, key)
+        .applyMatrix4(matrix));
+    }
+    const count = index?.count ?? vertices.count;
+    const stride = 24 * 3;
+    for (let start = 0; start + 2 < count; start += stride) {
+      const bounds = new Box3();
+      const faces: Triangle[] = [];
+      for (let i = start; i + 2 < Math.min(start + stride, count); i += 3) {
+        const face = new Triangle(vertex(i), vertex(i + 1), vertex(i + 2));
+        faces.push(face);
+        bounds
+          .expandByPoint(face.a)
+          .expandByPoint(face.b)
+          .expandByPoint(face.c);
+      }
+      const batch = {
+        bounds: bounds.expandByScalar(1e-7),
+        faces,
+        deck,
+        lastRay: 0,
+      };
+      box.copy(bounds).expandByScalar(0.9);
       const left = cell(box.min.x),
         right = cell(box.max.x),
         near = cell(box.min.z),
@@ -42,7 +68,7 @@ export function raceObstacles(scene: Object3D) {
         !Number.isSafeInteger(far) ||
         (right - left + 1) * (far - near + 1) > 64
       ) {
-        large.push(tri);
+        large.push(batch);
         continue;
       }
       for (let x = left; x <= right; x++) {
@@ -53,8 +79,8 @@ export function raceObstacles(scene: Object3D) {
         }
         for (let z = near; z <= far; z++) {
           const list = row.get(z);
-          if (list) list.push(tri);
-          else row.set(z, [tri]);
+          if (list) list.push(batch);
+          else row.set(z, [batch]);
         }
       }
     }
@@ -78,30 +104,34 @@ export function raceObstacles(scene: Object3D) {
     });
   });
   const closest = new Vector3();
-  const empty: Triangle[] = [];
+  const empty: Batch[] = [];
   // Test sight lines against the same physical geometry used by the pilots.
   // Cells include a 0.9 m pad, so samples at most 1.6 m apart cover the ray.
   const ray = new Ray();
   const hit = new Vector3();
   const sample = new Vector3();
+  let query = 0;
   function obscured(eye: Vector3, target: Vector3) {
     ray.origin.copy(eye);
     ray.direction.subVectors(target, eye).normalize();
     const length = eye.distanceTo(target);
-    function blocks(triangle: Triangle) {
-      return (
-        ray.intersectTriangle(
-          triangle.a,
-          triangle.b,
-          triangle.c,
-          false,
-          hit
-        ) !== null && hit.distanceToSquared(eye) < length * length
-      );
+    query++;
+    function blocks(batch: Batch) {
+      if (batch.lastRay === query) return false;
+      batch.lastRay = query;
+      if (!ray.intersectsBox(batch.bounds)) return false;
+      for (const { a, b, c } of batch.faces) {
+        if (
+          ray.intersectTriangle(a, b, c, false, hit) &&
+          hit.distanceToSquared(eye) < length * length
+        )
+          return true;
+      }
+      return false;
     }
     if (large.some(blocks)) return true;
     const steps = Math.min(128, Math.ceil(length / 1.6));
-    let previous: Triangle[] | undefined;
+    let previous: Batch[] | undefined;
     for (let i = 0; i <= steps && steps > 0; i++) {
       sample.lerpVectors(eye, target, i / steps);
       const nearby = grid.get(cell(sample.x))?.get(cell(sample.z));
@@ -114,13 +144,17 @@ export function raceObstacles(scene: Object3D) {
     let best = 0.9 ** 2;
     const nearby = grid.get(cell(point.x))?.get(cell(point.z)) ?? empty;
     for (const list of [large, nearby])
-      for (const tri of list) {
-        if (ignoreDeck && decks.get(tri) === ignoreDeck) continue;
-        tri.closestPointToPoint(point, closest);
-        const squared = closest.distanceToSquared(point);
-        if (squared < best) {
-          best = squared;
-          away?.subVectors(point, closest).normalize();
+      for (const { bounds, faces, deck } of list) {
+        if (ignoreDeck && deck === ignoreDeck) continue;
+        if (bounds.clampPoint(point, closest).distanceToSquared(point) >= best)
+          continue;
+        for (const tri of faces) {
+          tri.closestPointToPoint(point, closest);
+          const squared = closest.distanceToSquared(point);
+          if (squared < best) {
+            best = squared;
+            away?.subVectors(point, closest).normalize();
+          }
         }
       }
     return Math.sqrt(best);

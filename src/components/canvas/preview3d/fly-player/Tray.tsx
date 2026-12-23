@@ -302,7 +302,10 @@ function ExportVideo() {
   const { player, panel, setPanel } = useFly();
   const touch = useIsTouchDevice();
   const { shape, quality, exported } = panel;
-  const { durationSeconds, openingSeconds } = useFlythroughPlayback();
+  const durationSeconds = useFlythroughPlayback(
+    (state) => state.durationSeconds
+  );
+  const openingSeconds = useFlythroughPlayback((state) => state.openingSeconds);
   const size = videoSize(shape, quality);
   const fps = touch ? 30 : 60;
   return (
