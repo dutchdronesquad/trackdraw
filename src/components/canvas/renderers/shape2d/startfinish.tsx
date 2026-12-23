@@ -1,4 +1,4 @@
-import { Group, Rect, Text } from "react-konva";
+import { Group, Rect, Text, Line, Circle } from "react-konva";
 import {
   getStartFinish2DShape,
   START_PAD_TEXT_COLOR,
@@ -39,8 +39,29 @@ export function renderStartFinish(
               height={padDepth}
               offsetX={padWidth / 2}
               offsetY={padDepth / 2}
-              fill={color}
-              cornerRadius={padWidth * 0.18}
+              fill="#263448"
+              stroke={color}
+              strokeWidth={padWidth * 0.075}
+              cornerRadius={padWidth * 0.1}
+            />
+            <Circle
+              radius={padWidth * 0.335}
+              stroke="#d7e5ef"
+              strokeWidth={padWidth * 0.03}
+              listening={false}
+            />
+            <Line
+              points={[
+                -padWidth * 0.24,
+                -padDepth * 0.36,
+                0,
+                -padDepth * 0.44,
+                padWidth * 0.24,
+                -padDepth * 0.36,
+              ]}
+              stroke={color}
+              strokeWidth={padWidth * 0.065}
+              listening={false}
             />
             <Text
               text={String(index + 1)}

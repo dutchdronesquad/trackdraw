@@ -12,6 +12,20 @@ export function frameRace(
   shots: ReturnType<typeof planRaceShots> | null
 ) {
   if (shots) return directCamera(camera, race, seconds, count, shots);
+  if (race.takeoff && seconds < 0) {
+    const d = race.takeoff.distanceAt(seconds, 0, count) ?? 0;
+    const target = race.racerPoint(d, 0);
+    const direction = race
+      .racerPoint(Math.min(0, d + 1), 0)
+      .sub(race.racerPoint(Math.max(-race.takeoff.distance, d - 1), 0))
+      .setY(0)
+      .normalize();
+    camera.position.copy(target).addScaledVector(direction, -3.3);
+    camera.position.y += 1.3;
+    camera.up.set(0, 1, 0);
+    camera.lookAt(target);
+    return;
+  }
   const samples = Array.from({ length: count }, (_, i) =>
     race.distanceAt(seconds, i, count)
   );

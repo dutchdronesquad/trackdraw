@@ -14,11 +14,12 @@ import {
 // Snapshot only physical track items, excluding the hall, helpers and labels.
 // Bucket triangles in world space so queries never walk the whole scene.
 export function raceObstacles(scene: Object3D) {
+  const decks = new WeakMap<Triangle, string>();
   const grid = new Map<number, Map<number, Triangle[]>>();
   const large: Triangle[] = [];
   const cell = (x: number) => Math.floor(x / 2);
   const box = new Box3();
-  function add(geometry: BufferGeometry, matrix: Matrix4) {
+  function add(geometry: BufferGeometry, matrix: Matrix4, deck?: string) {
     const vertices = geometry.getAttribute("position");
     const index = geometry.index;
     if (!vertices) return;
@@ -28,6 +29,7 @@ export function raceObstacles(scene: Object3D) {
         .applyMatrix4(matrix);
     for (let i = 0; i + 2 < (index?.count ?? vertices.count); i += 3) {
       const tri = new Triangle(vertex(i), vertex(i + 1), vertex(i + 2));
+      if (deck) decks.set(tri, deck);
       box.setFromPoints([tri.a, tri.b, tri.c]).expandByScalar(0.9);
       const left = cell(box.min.x),
         right = cell(box.max.x),
@@ -72,7 +74,7 @@ export function raceObstacles(scene: Object3D) {
           mesh.getMatrixAt(i, transform);
           add(mesh.geometry, transform.premultiply(mesh.matrixWorld));
         }
-      } else add(mesh.geometry, mesh.matrixWorld);
+      } else add(mesh.geometry, mesh.matrixWorld, root.userData.startPadId);
     });
   });
   const closest = new Vector3();
@@ -108,11 +110,12 @@ export function raceObstacles(scene: Object3D) {
     }
     return false;
   }
-  const clearance = (point: Vector3, away?: Vector3) => {
+  const clearance = (point: Vector3, away?: Vector3, ignoreDeck?: string) => {
     let best = 0.9 ** 2;
     const nearby = grid.get(cell(point.x))?.get(cell(point.z)) ?? empty;
     for (const list of [large, nearby])
       for (const tri of list) {
+        if (ignoreDeck && decks.get(tri) === ignoreDeck) continue;
         tri.closestPointToPoint(point, closest);
         const squared = closest.distanceToSquared(point);
         if (squared < best) {

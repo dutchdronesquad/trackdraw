@@ -213,15 +213,17 @@ function lightTrail(accent: string, segments: number) {
     width: number,
     index: number
   ) {
+    const origin =
+      race.takeoff && distance < race.length ? -race.takeoff.distance : 0;
     const length = Math.min(
       5 + Math.min(width * 15, 6),
-      distance,
+      distance - origin,
       race.length * 0.4
     );
     let point = race.racerPoint(distance, index);
     for (let i = 0; i <= segments; i++) {
       const next = race.racerPoint(
-        Math.max(0, distance - (length * (i + 1)) / segments),
+        Math.max(origin, distance - (length * (i + 1)) / segments),
         index
       );
       if (i < segments) {
@@ -292,7 +294,10 @@ export function createRacer(accent: string, reduced: boolean) {
     drone.position.copy(pose.position);
     drone.up.copy(pose.up);
     drone.lookAt(pose.position.clone().add(pose.forward));
-    drone.rotateX(0.21);
+    const lift = race.takeoff
+      ? THREE.MathUtils.smoothstep(distance + race.takeoff.distance, 0, 1.3)
+      : 1;
+    drone.rotateX(0.21 * lift);
     if (!reduced) props.spin(seconds);
     const range = camera.position.distanceTo(pose.position);
     lamp.position
@@ -304,7 +309,9 @@ export function createRacer(accent: string, reduced: boolean) {
     light.position.copy(pose.position);
     light.scale.setScalar(range * 0.005);
     light.visible = range > 16;
-    trail.mesh.visible = trails && distance > 0;
+    trail.mesh.visible =
+      trails &&
+      (race.takeoff ? distance + race.takeoff.distance > 0.03 : distance > 0);
     if (trail.mesh.visible)
       trail.draw(race, distance, Math.max(0.075, range * 0.006), index);
   }

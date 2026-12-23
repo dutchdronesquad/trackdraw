@@ -15,6 +15,7 @@ export type RacePass = {
 export interface RacePlayback {
   readonly source: "simulation" | "recorded";
   readonly obscured?: (eye: Vector3, target: Vector3) => boolean;
+  readonly takeoff?: ReturnType<typeof import("./race-start").planStart>;
   readonly shapes?: readonly Shape[];
   readonly length: number;
   readonly closed: boolean;

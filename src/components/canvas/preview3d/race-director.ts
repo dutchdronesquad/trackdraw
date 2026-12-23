@@ -19,7 +19,9 @@ const { clamp, lerp } = MathUtils;
 function positions(race: RacePlayback, time: number, count: number) {
   const result: Vector3[] = [];
   for (let i = 0; i < count; i++) {
-    const distance = race.distanceAt(time, i, count);
+    const distance =
+      race.takeoff?.distanceAt(time, i, count) ??
+      race.distanceAt(time, i, count);
     if (distance !== null) result.push(race.racerPoint(distance, i));
   }
   return result;
@@ -263,9 +265,12 @@ function planLap(
   // Approach along the starting straight so posts at the sides of the
   // opening do not obscure the grid. Stay near the first camera's side.
   const side = shots[0].eye(0).sub(at(0)).setY(0).normalize();
-  const heading = race.pose(0).forward.clone().setY(0).normalize();
+  const heading = (race.takeoff?.heading ?? race.pose(0).forward)
+    .clone()
+    .setY(0)
+    .normalize();
   if (heading.dot(side) < 0) heading.negate();
-  heading.lerp(side, 0.3);
+  heading.lerp(side, race.takeoff?.heading ? 0.51 : 0.3);
   const gridYaw = Math.atan2(heading.x, heading.z);
   return { shots, at, bounds, gridYaw };
 }
@@ -293,7 +298,9 @@ export function gridDistance(
   index: number,
   count: number
 ) {
-  const d = race.distanceAt(Math.max(0, time), index, count);
+  const d =
+    race.takeoff?.distanceAt(time, index, count) ??
+    race.distanceAt(Math.max(0, time), index, count);
   if (d !== null || time >= index * race.startGap) return d;
   const start = race.racerPoint(0, index);
   for (let i = 0; i < index; i++) {
@@ -313,7 +320,8 @@ function launch(
   focus: Vector3,
   seconds: number,
   blend: number,
-  shotFov: number
+  shotFov: number,
+  pads: boolean
 ) {
   const u = MathUtils.smootherstep(seconds, -raceIntroSeconds + 0.25, 0);
   const end = camera.position.clone().sub(focus);
@@ -328,7 +336,7 @@ function launch(
   );
   const pitch = lerp(
     1.13,
-    lerp(0.52, Math.atan2(end.y, Math.hypot(end.x, end.z)), blend),
+    lerp(pads ? 0.3 : 0.52, Math.atan2(end.y, Math.hypot(end.x, end.z)), blend),
     u
   );
   const fov = lerp(48, lerp(40, shotFov, blend), u);
@@ -386,7 +394,22 @@ export function directCamera(
     shot === shots[0]
   ) {
     const blend = MathUtils.smootherstep(time, 0, opening);
-    const start = at(time);
+    const flight = race.takeoff;
+    const pilots = positions(race, seconds, count);
+    const start =
+      flight && seconds < 0 && pilots.length
+        ? pilots
+            .reduce((sum, p) => sum.add(p), new Vector3())
+            .divideScalar(pilots.length)
+        : at(time);
+    if (flight && seconds < 0) {
+      const merge = MathUtils.smootherstep(
+        seconds,
+        -Math.min(0.3, flight.duration * 0.35),
+        0
+      );
+      start.lerp(at(0), merge);
+    }
     start.y += 0.08;
     fov = launch(
       camera,
@@ -394,9 +417,10 @@ export function directCamera(
       gridYaw,
       start,
       focus,
-      seconds,
+      seconds + (flight?.duration ?? 0),
       blend,
-      shot.fov
+      shot.fov,
+      !!flight
     );
   }
   camera.up.copy(up);
@@ -412,7 +436,7 @@ export function directCamera(
   const half =
     Math.tan(MathUtils.degToRad(camera.getEffectiveFOV() / 2)) * 0.82;
   let extra = 0;
-  for (const p of positions(race, time, count)) {
+  for (const p of positions(race, race.takeoff ? seconds : time, count)) {
     const q = p.clone().sub(focus).applyQuaternion(inverse);
     const span = Math.max(
       (Math.abs(q.x) + 0.24) / camera.aspect,

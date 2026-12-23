@@ -1,3 +1,4 @@
+import { planStart } from "./race-start";
 import { POLYLINE_3D_HEIGHT_OFFSET } from "./constants";
 import type { Clearance } from "./race-obstacles";
 import { planPack } from "./race-pack";
@@ -33,33 +34,60 @@ export function createRace(
   }
   const lapTime = length / speed;
 
+  let takeoff: ReturnType<typeof planStart> = null;
   let obscured: Clearance["obscured"] | undefined;
   let plan: ReturnType<typeof planPack> | undefined;
   function pack() {
     return (plan ??= planPack(length, closed, point, sampleUp, shapes));
   }
   function racerPoint(distance: number, index: number) {
+    if (distance < 0 && takeoff) return takeoff.point(distance, index);
     return !plan && index === 0
       ? point(distance)
       : pack().position(distance, index);
   }
-  const span = Math.min(0.55, length / 10);
-  function pose(distance: number, index = 0) {
-    const sample = (d: number) => racerPoint(d, index);
+  // Smooth attitude in metres along the path. Keep the centre position exact
+  // so bank filtering never cuts through a gate or changes pilot separation.
+  const span = Math.min(0.82, length / 10);
+  function pose(
+    distance: number,
+    index = 0
+  ): ReturnType<import("./race-playback").RacePlayback["pose"]> {
+    // When the lap starts directly above the pads, climb vertically while
+    // facing the first straight instead of pitching the frame upwards.
+    const shortLift = takeoff && takeoff.distance < 2;
+    const sample = (d: number) =>
+      shortLift && d < 0 ? pack().position(d, index) : racerPoint(d, index);
+    if (takeoff && shortLift && distance < 0) {
+      const end = pose(0, index);
+      const u = Math.min(1, -distance / takeoff.distance);
+      return {
+        position: racerPoint(distance, index),
+        forward: end.forward.lerp(takeoff.heading, u).normalize(),
+        up: end.up.lerp(takeoff.normal, u).normalize(),
+      };
+    }
     const position = sample(distance);
-    const incoming = position
-      .clone()
-      .sub(sample(distance - span))
-      .normalize();
-    const outgoing = sample(distance + span)
-      .sub(position)
-      .normalize();
-    const forward = sample(distance + span * 0.55)
-      .sub(sample(distance - span * 0.55))
-      .normalize();
-    const up = sampleUp(distance / length);
-    const bank = Math.atan(2.2 * incoming.cross(outgoing).dot(up));
+    const smooth = (d: number) =>
+      sample(d)
+        .multiplyScalar(0.5)
+        .addScaledVector(sample(d - span * 0.42), 0.25)
+        .addScaledVector(sample(d + span * 0.42), 0.25);
+    const mid = smooth(distance);
+    const before = smooth(distance - span),
+      after = smooth(distance + span);
+    const forward = after.clone().sub(before).normalize();
+    const up = sampleUp(Math.max(0, distance) / length);
+    const incoming = mid.clone().sub(before).normalize();
+    const outgoing = after.clone().sub(mid).normalize();
+    const bank = Math.atan(1.7 * incoming.cross(outgoing).dot(up));
     up.applyAxisAngle(forward, -bank);
+    if (distance < 0 && takeoff) {
+      const launch = distance + takeoff.distance;
+      const rest = 1 - Math.min(1, launch / Math.min(1.25, takeoff.distance));
+      forward.lerp(takeoff.heading, rest).normalize();
+      up.lerp(takeoff.normal, rest).normalize();
+    }
     return { position, forward, up };
   }
   function distanceAt(seconds: number, index: number, count = 3) {
@@ -69,6 +97,9 @@ export function createRace(
   }
   return {
     shapes,
+    get takeoff() {
+      return takeoff;
+    },
     get obscured() {
       return obscured;
     },
@@ -76,6 +107,17 @@ export function createRace(
     prepare(clearance: Clearance) {
       obscured = clearance.obscured;
       plan = planPack(length, closed, point, sampleUp, shapes, clearance);
+      takeoff = plan.blocked
+        ? null
+        : planStart(
+            line,
+            shapes,
+            speed,
+            plan.position,
+            plan.startFraction * lapTime,
+            distanceAt,
+            clearance
+          );
       return !plan.blocked;
     },
     racerPoint,

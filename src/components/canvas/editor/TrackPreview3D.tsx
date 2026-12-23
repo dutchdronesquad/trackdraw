@@ -692,6 +692,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                     <Suspense key={shape.id} fallback={null}>
                       <group
                         userData={{
+                          startPadId:
+                            shape.kind === "startfinish" ? shape.id : undefined,
                           raceObstacle:
                             shape.kind !== "label" ? shape.kind : null,
                         }}

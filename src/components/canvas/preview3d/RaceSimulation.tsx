@@ -15,6 +15,7 @@ import { raceColors } from "@/lib/track/race-simulation";
 import { frameRace, type RaceView } from "./race-camera";
 import { useEditor } from "@/store/editor";
 import { gridDistance, planRaceShots, raceIntroSeconds } from "./race-director";
+import { RaceGuide } from "./RaceGuide";
 import { createRacer } from "./race-model";
 
 export type Simulation = {
@@ -62,7 +63,7 @@ export function RaceSimulation({
       camera.updateProjectionMatrix();
     };
   }, [camera, shots]);
-  const intro = shots ? raceIntroSeconds : 0;
+  const opening = shots ? raceIntroSeconds : 0;
   const time = useRef(0);
   const lastPublish = useRef(-1);
   const duration = race.duration;
@@ -76,13 +77,13 @@ export function RaceSimulation({
   );
   useEffect(() => () => racers.forEach((racer) => racer.dispose()), [racers]);
   useLayoutEffect(() => {
-    time.current = -raceIntroSeconds;
+    time.current = -raceIntroSeconds - (race.takeoff?.duration ?? 0);
     lastPublish.current = -1;
     useFlythroughPlayback.getState().reset();
   }, [race, restart]);
   useLayoutEffect(() => {
     lastPublish.current = -Infinity;
-  }, [intro]);
+  }, [opening]);
   // Keep the user's external view while switching into and out of chase.
   useLayoutEffect(() => {
     if (!follow) return;
@@ -101,7 +102,7 @@ export function RaceSimulation({
       racers.forEach((racer, index) =>
         racer.draw(
           race,
-          shots
+          shots || race.takeoff
             ? gridDistance(race, seconds, index, count)
             : race.distanceAt(seconds, index, count),
           trails,
@@ -120,6 +121,7 @@ export function RaceSimulation({
     }
     if (exporting) return;
     // A view change may skip the opening, but must never restart the lap.
+    const intro = opening + (race.takeoff?.duration ?? 0);
     time.current = Math.max(-intro, time.current);
     const timeline = useFlythroughPlayback.getState();
     const lap = race.closed
@@ -161,6 +163,7 @@ export function RaceSimulation({
   });
   useEffect(() => {
     if (!exporting || blocked.current) return;
+    const intro = opening + (race.takeoff?.duration ?? 0);
     const abort = new AbortController();
     const signal = abort.signal;
     void import("@/lib/export/exportRace")
@@ -190,7 +193,7 @@ export function RaceSimulation({
     draw,
     exporting,
     gl,
-    intro,
+    opening,
     label,
     onProgress,
     race,
@@ -199,6 +202,7 @@ export function RaceSimulation({
   ]);
   return (
     <>
+      <RaceGuide race={race} />
       {racers.map((racer, i) => (
         <primitive key={i} object={racer.group} />
       ))}
