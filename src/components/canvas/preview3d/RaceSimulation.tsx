@@ -238,6 +238,7 @@ export function RaceSimulation({
     []
   );
   const frame = useRef(0);
+  const cadence = useRef(1 / 30);
   useFrame((_, delta) => {
     if (blocked.current) {
       racers.forEach((racer) => racer.draw(race, null, false, camera));
@@ -246,6 +247,11 @@ export function RaceSimulation({
     if (video) return;
     // These controls affect live playback only. Export always samples the
     // selected end state, independent of the most recent preview frame.
+    // A cold shader or a suspended tab can cost hundreds of milliseconds.
+    // Skip the stall, while adapting to a sustained lower frame rate.
+    const limit = Math.max(1 / 20, cadence.current * 2);
+    cadence.current += (Math.min(delta, 0.2) - cadence.current) * 0.1;
+    if (view === "director") delta = Math.min(delta, limit);
     const step = reduceMotion ? 1 : delta / 0.18;
     strength.current = trails
       ? Math.min(1, strength.current + step)

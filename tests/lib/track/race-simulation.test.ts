@@ -113,7 +113,10 @@ describe("Race Simulation", () => {
         expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(0.95);
       }
       const close = frame(0);
-      expect(close.distanceTo(race.point(0))).toBeLessThan(4);
+      // Allow room for all four pilots, including their first acceleration.
+      const distance = close.distanceTo(race.point(0));
+      expect(distance).toBeGreaterThan(3.5);
+      expect(distance).toBeLessThan(aspect < 1 ? 7 : 5);
       expect(frame(-0.0001).distanceTo(close)).toBeLessThan(0.01);
       expect(frame(0.0001).distanceTo(close)).toBeLessThan(0.01);
       expect(frame(-raceIntroSeconds)).toEqual(wide);
@@ -138,6 +141,26 @@ describe("Race Simulation", () => {
     expect(shots.every((s) => s.end - s.start >= 1.2)).toBe(true);
     expect(shots[0].start).toBe(0);
     expect(shots.at(-1)?.end).toBeCloseTo(race.duration);
+  });
+  it("keeps the ladder in view without whipping around on a reversal", () => {
+    const design = createPresentationCourse();
+    const shapes = Object.values(design.shapeById);
+    const race = createRace(
+      shapes.find((s) => s.kind === "polyline")!,
+      10,
+      shapes
+    )!;
+    const plan = planRaceShots(race, design.field);
+    const ladder = plan(0, 4).shots.find((s) => s.name === "ladder")!;
+    const camera = new PerspectiveCamera(46, 16 / 9);
+    frameRace(camera, race, ladder.start, 4, plan);
+    let pan = 0;
+    for (let t = ladder.start + 1 / 60; t < ladder.end; t += 1 / 60) {
+      const previous = camera.quaternion.clone();
+      frameRace(camera, race, t, 4, plan);
+      pan = Math.max(pan, previous.angleTo(camera.quaternion));
+    }
+    expect(pan).toBeLessThan(Math.PI / 90);
   });
   it("holds a steep, stable view across a bend without rotating with the pilots", () => {
     const race = createRace(
