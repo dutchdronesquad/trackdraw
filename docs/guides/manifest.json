@@ -1,0 +1,163 @@
+{
+  "first-track": {
+    "group": "get-started",
+    "sections": [
+      "start-a-project",
+      "place-gates",
+      "close-a-lap",
+      "preview-and-save"
+    ],
+    "related": ["studio", "race-line", "video"],
+    "links": {
+      "start-a-project": "studio"
+    }
+  },
+  "studio": {
+    "group": "get-started",
+    "sections": [
+      "find-the-inspector",
+      "split-the-canvas",
+      "pan-and-zoom",
+      "shortcuts-and-touch-controls"
+    ],
+    "related": ["venue", "obstacles"]
+  },
+  "save-and-restore": {
+    "group": "get-started",
+    "sections": [
+      "autosave-on-this-device",
+      "save-a-snapshot",
+      "restore-a-version",
+      "import-a-json-backup"
+    ],
+    "related": ["race-pack", "cloud-projects"]
+  },
+  "venue": {
+    "group": "design-the-course",
+    "sections": [
+      "dimensions-and-units",
+      "map-reference",
+      "ceiling-height",
+      "scenes-and-saved-locations"
+    ],
+    "related": ["first-track", "track-check"]
+  },
+  "obstacles": {
+    "group": "design-the-course",
+    "sections": [
+      "search-the-catalog",
+      "place-and-rotate",
+      "adjust-height-and-tilt",
+      "change-artwork"
+    ],
+    "related": ["studio", "layout"]
+  },
+  "layout": {
+    "group": "design-the-course",
+    "sections": [
+      "select-and-lock",
+      "align-and-duplicate",
+      "number-obstacles",
+      "save-a-section"
+    ],
+    "related": ["obstacles", "race-line", "teams"]
+  },
+  "race-line": {
+    "group": "plan-and-check",
+    "sections": [
+      "draw-or-suggest",
+      "review-passages",
+      "start-from-pads",
+      "finish-or-close-the-loop"
+    ],
+    "related": ["layout", "edit-race-line", "track-check"]
+  },
+  "edit-race-line": {
+    "group": "plan-and-check",
+    "sections": [
+      "select-a-passage",
+      "shape-a-bend",
+      "change-height",
+      "check-clearance"
+    ],
+    "related": ["venue", "race-line", "track-check"]
+  },
+  "track-check": {
+    "group": "plan-and-check",
+    "sections": [
+      "open-track-check",
+      "review-a-finding",
+      "check-timing-and-inventory",
+      "recheck-the-course"
+    ],
+    "related": ["edit-race-line", "race-pack"]
+  },
+  "video": {
+    "group": "preview-and-share",
+    "sections": [
+      "fly-in-fpv",
+      "watch-a-cinematic-race",
+      "frame-and-export",
+      "fix-encoding-problems"
+    ],
+    "related": ["race-line", "race-pack"]
+  },
+  "race-pack": {
+    "group": "preview-and-share",
+    "sections": [
+      "compare-stock",
+      "read-setup-estimates",
+      "export-the-pdf",
+      "choose-another-format"
+    ],
+    "related": ["save-and-restore", "track-check", "share"]
+  },
+  "share": {
+    "group": "preview-and-share",
+    "sections": [
+      "create-a-link",
+      "review-track-info",
+      "embed-a-track",
+      "update-or-revoke",
+      "take-a-copy-offline"
+    ],
+    "related": ["race-pack", "cloud-projects", "teams"],
+    "links": {
+      "embed-a-track": "developers"
+    }
+  },
+  "cloud-projects": {
+    "group": "work-together",
+    "sections": [
+      "save-to-your-account",
+      "resolve-competing-versions",
+      "archive-a-project"
+    ],
+    "related": ["save-and-restore", "share"]
+  },
+  "teams": {
+    "group": "work-together",
+    "sections": [
+      "invite-a-member",
+      "move-a-project",
+      "take-turns-editing",
+      "publish-a-team-snapshot",
+      "transfer-ownership"
+    ],
+    "related": ["share", "cloud-projects"]
+  },
+  "connected-apps": {
+    "group": "work-together",
+    "sections": [
+      "prepare-a-cloud-project",
+      "review-permissions",
+      "try-a-material-list",
+      "disconnect"
+    ],
+    "related": ["cloud-projects", "teams"],
+    "links": {
+      "prepare-a-cloud-project": "assistantSetup",
+      "disconnect": "connections"
+    }
+  }
+}

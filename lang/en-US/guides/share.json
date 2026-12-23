@@ -1,0 +1,33 @@
+{
+  "nav": "Share a track",
+  "title": "Share the course with pilots and put it on your club website",
+  "intro": "Send pilots a read-only link for a quick review. Publish from your account to keep a stable link or embed the course on an event page.",
+  "aliases": "copy iframe, embed, temporary link, revoke, offline ZIP",
+  "sections": {
+    "create-a-link": {
+      "heading": "Create a link",
+      "body": "Open Share → Link. As a guest, choose an expiry and create a temporary link. Signed in, create a published link for the saved project. Choose Copy link and open it in a separate tab to check what recipients will see."
+    },
+    "review-track-info": {
+      "heading": "Review Track info",
+      "body": "Open Track info on the shared page to review dimensions, lap length and the obstacle list. A recipient can inspect the published version without signing in. Add a Race Line to the source project and update the link if pilots need FPV. For an editable handoff, send a Project File separately."
+    },
+    "embed-a-track": {
+      "heading": "Embed a track",
+      "steps": [
+        "Open the editable project in Studio and choose Share. Create a published link or update the existing one if your changes are still private.",
+        "Open Embed. Choose whether visitors see the 2D layout or 3D preview first.",
+        "Select Copy code. Paste it into your website’s HTML block. If copying is blocked, select the visible code and copy it manually."
+      ],
+      "tip": "Temporary links cannot be embedded. If Embed is missing, sign in and open the editable project. For custom viewer controls, visit Developers."
+    },
+    "update-or-revoke": {
+      "heading": "Update or revoke",
+      "body": "After editing, update the published link to show the new snapshot at the same address. To stop sharing, open Projects → Shares, revoke the link and check the original address. The embed depends on that link. Revocation cannot recall copies recipients have downloaded."
+    },
+    "take-a-copy-offline": {
+      "heading": "Take a copy offline",
+      "body": "Choose Export → Viewer Snapshot. Open the ZIP in a compatible external viewer before leaving for the venue. If artwork is unavailable or cannot be packaged, retry its download or choose compatible artwork and export again. Keep the Project File too if you need to edit the course later."
+    }
+  }
+}
