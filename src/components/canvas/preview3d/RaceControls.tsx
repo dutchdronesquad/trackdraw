@@ -59,7 +59,7 @@ export function useRaceControls(
       open
         ? shapes.flatMap((shape) => {
             if (shape.kind !== "polyline") return [];
-            const race = createRace(shape, speed);
+            const race = createRace(shape, speed, shapes);
             return race ? [{ id: shape.id, name: shape.name, race }] : [];
           })
         : [],
@@ -243,7 +243,13 @@ export function RaceControls({
               }
             />
             <Action
-              label={view !== "orbit" ? t("race.orbit") : t("race.follow")}
+              label={
+                view !== "orbit"
+                  ? t("race.orbit")
+                  : count === 3
+                    ? t("race.followPack")
+                    : t("race.follow")
+              }
               icon={view !== "orbit" ? Orbit : Camera}
               onClick={() =>
                 set({ ...state, view: view === "orbit" ? "follow" : "orbit" })

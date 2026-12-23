@@ -78,10 +78,11 @@ export function RaceSimulation({
       racers.forEach((racer, index) =>
         racer.draw(
           race,
-          race.distanceAt(seconds, index),
+          race.distanceAt(seconds, index, count),
           trails,
           camera,
-          seconds
+          seconds,
+          index
         )
       );
     },
@@ -113,7 +114,8 @@ export function RaceSimulation({
             gl.render(scene, camera);
           },
           onProgress,
-          signal
+          signal,
+          reduced ? 30 : 60
         )
       )
       .then(() => {
@@ -123,7 +125,18 @@ export function RaceSimulation({
         if (!signal.aborted) onProgress(-1);
       });
     return () => abort.abort();
-  }, [camera, count, draw, exporting, gl, label, onProgress, race, scene]);
+  }, [
+    camera,
+    count,
+    draw,
+    exporting,
+    gl,
+    label,
+    onProgress,
+    race,
+    reduced,
+    scene,
+  ]);
   return (
     <>
       {trace && <primitive object={trace.mesh} />}

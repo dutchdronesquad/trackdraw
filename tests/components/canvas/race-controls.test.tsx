@@ -58,7 +58,7 @@ describe("Race controls", () => {
     expect(button("Cinematic camera").getAttribute("aria-pressed")).toBe(
       "false"
     );
-    fireEvent.click(button("Follow leader"));
+    fireEvent.click(button("Follow pack"));
     fireEvent.click(button("Play"));
     fireEvent.click(button("Pause"));
     fireEvent.click(button("One drone"));

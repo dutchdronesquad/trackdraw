@@ -79,7 +79,7 @@ window.measure=()=>{
     window.matches=0;
     CanvasRenderingContext2D.prototype.drawImage=function(...args){
       if(args[0]===gl.domElement){
-        if([3,30,85,155,249].includes(frame)){
+        if([6,60,170,310,498].includes(frame)){
           const key=scene.getObjectByName("Race drone #05eaff").children[0].position.toArray().map(n=>n.toFixed(5)).join();
           if(JSON.stringify(snapshot())===JSON.stringify(frames.get(key)))window.matches++;
         }
@@ -202,7 +202,7 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
         await (await download).saveAs(path.join(out, "lap.mp4"));
         assert.equal(await page.evaluate(() => window.matches), 5);
         console.log(
-          "Matched camera, drones and trail vertices at frames 3, 30, 85, 155 and 249"
+          "Matched camera, drones and trail vertices at frames 6, 60, 170, 310 and 498"
         );
       }
       await click("Free orbit");

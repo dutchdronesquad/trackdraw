@@ -35,10 +35,92 @@ describe("Race Simulation", () => {
   it("staggers starts, samples metres and never joins open ends", () => {
     const race = createRace(line, 5)!;
     expect(race.distanceAt(0, 1)).toBeNull();
-    expect(race.distanceAt(0.42, 1)).toBe(0);
-    expect(race.point(race.distanceAt(1, 0)!).x).toBeCloseTo(5);
+    expect(race.distanceAt(race.startGap, 1)).toBe(0);
+    expect(race.point(race.distanceAt(1, 0, 1)!).x).toBeCloseTo(5);
     expect(race.distanceAt(race.duration(3), 0)).toBeNull();
     expect(race.distanceAt(race.duration(3), 2)).toBeCloseTo(12);
+  });
+  it("trades the lead on separate lines without reversing or jumping at a lap boundary", () => {
+    const race = createRace(
+      {
+        ...line,
+        closed: true,
+        points: [...line.points, { x: 12, y: 14, z: 1 }, { x: 0, y: 14, z: 1 }],
+      },
+      6
+    )!;
+    const lap = race.duration(3);
+    const leaders = new Set<number>();
+    const last = [-1, -1, -1];
+    for (let i = 0; i <= 500; i++) {
+      const time = (lap * i) / 500;
+      const d = last.map((previous, index) => {
+        const value = race.distanceAt(time, index);
+        if (value === null) return -1;
+        expect(value).toBeGreaterThan(previous);
+        last[index] = value;
+        return value;
+      });
+      leaders.add(d.indexOf(Math.max(...d)));
+    }
+    expect(leaders).toEqual(new Set([0, 1, 2]));
+    expect(race.distanceAt(lap, 1)!).toBeGreaterThan(race.length);
+    expect(race.distanceAt(2 * lap, 2)!).toBeGreaterThan(2 * race.length);
+    for (const i of [1, 2]) {
+      const seam = i * lap + i * race.startGap;
+      expect(
+        race.distanceAt(seam + 0.0001, i)! - race.distanceAt(seam - 0.0001, i)!
+      ).toBeLessThan(0.005);
+    }
+    for (const index of [1, 2]) {
+      expect(
+        race.racerPoint(6, index).distanceTo(race.point(6))
+      ).toBeGreaterThan(0.3);
+      expect(
+        race
+          .racerPoint(race.length - 0.001, index)
+          .distanceTo(race.racerPoint(race.length + 0.001, index))
+      ).toBeLessThan(0.01);
+      const time = lap * 0.37;
+      expect(
+        race.distanceAt(time + lap, index)! - race.distanceAt(time, index)!
+      ).toBeCloseTo(race.length);
+    }
+  });
+  it("narrows the passing lines through a small opening and widens again", () => {
+    const race = createRace(line, 5, [
+      {
+        kind: "gate",
+        id: "small",
+        x: 6,
+        y: 0,
+        rotation: 90,
+        width: 0.6,
+        height: 1,
+      },
+    ])!;
+    for (const index of [1, 2]) {
+      expect(Math.abs(race.racerPoint(6, index).z)).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(race.racerPoint(11, index).z)).toBeGreaterThan(0.2);
+    }
+  });
+  it("brakes into bends while solo stays at the requested speed", () => {
+    const race = createRace(
+      {
+        ...line,
+        points: [
+          { x: 0, y: 0 },
+          { x: 20, y: 0 },
+          { x: 20, y: 20 },
+        ],
+      },
+      8
+    )!;
+    const lap = race.duration(1);
+    const pace = (t: number) =>
+      race.distanceAt(t + 0.05, 0)! - race.distanceAt(t - 0.05, 0)!;
+    expect(pace(lap / 2)).toBeLessThan(pace(lap / 4));
+    expect(race.distanceAt(1, 0, 1)).toBeCloseTo(8);
   });
   it("banks through a tight turn, recovers and wraps with a continuous pose", () => {
     const race = createRace(
@@ -160,12 +242,13 @@ describe("Race Simulation", () => {
     const pack = frame(0.3);
     expect(frame(0.3, 1)).not.toEqual(pack);
     frame(0.55);
-    const focus = race
-      .point(race.length * 0.55)
-      .lerp(race.point(race.distanceAt(0.55 * race.duration(3), 2)!), 0.4);
-    expect(camera.position.distanceTo(focus)).toBeCloseTo(
-      Math.hypot(shots.side.length(), 1.25)
-    );
+    const pos = camera.position.clone();
+    frame(0.5501);
+    expect(camera.position.distanceTo(pos)).toBeLessThan(0.05);
+    frame(0.67999);
+    const beforeLift = camera.position.clone();
+    frame(0.68001);
+    expect(camera.position.distanceTo(beforeLift)).toBeLessThan(0.01);
     frame(0.98);
     expect(trace.mesh.geometry.drawRange.count).toBe(
       trace.mesh.geometry.index?.count

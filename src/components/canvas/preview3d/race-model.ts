@@ -207,16 +207,17 @@ function lightTrail(accent: string, segments: number) {
   const axis = new THREE.Vector3(),
     right = new THREE.Vector3(),
     up = new THREE.Vector3();
-  function draw(race: Race, distance: number, width: number) {
+  function draw(race: Race, distance: number, width: number, index: number) {
     const length = Math.min(
       5 + Math.min(width * 15, 6),
       distance,
       race.length * 0.4
     );
-    let point = race.point(distance);
+    let point = race.racerPoint(distance, index);
     for (let i = 0; i <= segments; i++) {
-      const next = race.point(
-        Math.max(0, distance - (length * (i + 1)) / segments)
+      const next = race.racerPoint(
+        Math.max(0, distance - (length * (i + 1)) / segments),
+        index
       );
       if (i < segments) {
         axis.copy(point).sub(next).normalize();
@@ -277,11 +278,12 @@ export function createRacer(accent: string, reduced: boolean) {
     distance: number | null,
     trails: boolean,
     camera: THREE.Camera,
-    seconds = 0
+    seconds = 0,
+    index = 0
   ) {
     group.visible = distance !== null;
     if (distance === null) return;
-    const pose = race.pose(distance);
+    const pose = race.pose(distance, index);
     drone.position.copy(pose.position);
     drone.up.copy(pose.up);
     drone.lookAt(pose.position.clone().add(pose.forward));
@@ -299,7 +301,7 @@ export function createRacer(accent: string, reduced: boolean) {
     light.visible = range > 16;
     trail.mesh.visible = trails && distance > 0;
     if (trail.mesh.visible)
-      trail.draw(race, distance, Math.max(0.096, range * 0.009));
+      trail.draw(race, distance, Math.max(0.075, range * 0.006), index);
   }
   function dispose() {
     lamp.material.map?.dispose();

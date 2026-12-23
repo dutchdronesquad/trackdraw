@@ -6,7 +6,8 @@ export async function exportRace(
   label: string,
   render: (time: number) => void,
   progress: (fraction: number) => void,
-  signal: AbortSignal
+  signal: AbortSignal,
+  fps: 30 | 60 = 60
 ) {
   const { Output, Mp4OutputFormat, CanvasSource, BufferTarget } =
     await import("mediabunny");
@@ -28,11 +29,11 @@ export async function exportRace(
   const output = new Output({ format: new Mp4OutputFormat(), target });
   const video = new CanvasSource(canvas, {
     codec: "avc",
-    bitrate: 6_000_000,
+    bitrate: fps * 200_000,
     keyFrameInterval: 1,
   });
   output.addVideoTrack(video);
-  const fps = 30;
+
   const frames = Math.ceil(duration * fps);
   try {
     await output.start();

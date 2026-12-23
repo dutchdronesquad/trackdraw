@@ -31,28 +31,37 @@ export function frameRace(
   count: number,
   shots: ReturnType<typeof planRaceShots> | null
 ) {
-  const distance = race.distanceAt(seconds, 0) ?? race.length;
-  const progress = race.closed
-    ? (distance / race.length) % 1
-    : distance / race.length;
-  const chase =
-    shots && count > 1 && progress >= 0.21 && progress < 0.43
-      ? race.distanceAt(seconds, count - 1)
-      : null;
-  const targetDistance = chase ?? distance;
-  const { position, forward, up } = race.pose(targetDistance);
-  if (shots && progress >= 0.43) {
-    camera.up.set(0, 1, 0);
-    if (progress < 0.68) {
-      const tail = race.distanceAt(seconds, count - 1) ?? distance;
-      const focus = position.lerp(race.point(tail), 0.4);
-      camera.position.copy(focus).add(shots.side);
-      camera.position.y += 1.25;
-      camera.lookAt(focus);
-      return progress;
+  // Keep the camera on a smooth rail. Changing the lead must never switch
+  // instantly between two lateral lines, even in a three-way pass.
+  const distances = Array.from(
+    { length: count },
+    (_, i) =>
+      race.distanceAt(seconds, i, count) ??
+      (seconds < i * race.startGap ? 0 : race.length)
+  );
+  const front = Math.max(...distances);
+  const rear = Math.min(...distances);
+  const elapsed = seconds / race.duration(count);
+  const progress = race.closed ? elapsed % 1 : Math.min(1, elapsed);
+  const middle = (front + rear) / 2;
+  const spread = front - rear;
+  const span = Math.min(1.15, race.length * 0.055);
+  function rail(d: number) {
+    const p = race.point(d).multiplyScalar(0.5);
+    for (const delta of [-span, span]) {
+      const at = d + delta;
+      const sample = race.point(at);
+      if (!race.closed && (at < 0 || at > race.length)) {
+        const end = at < 0 ? 0 : race.length;
+        sample.addScaledVector(race.pose(end).forward, at - end);
+      }
+      p.addScaledVector(sample, 0.25);
     }
+    return p;
+  }
+  if (shots && progress >= 0.43) {
     const lift = THREE.MathUtils.smootherstep(progress, 0.68, 0.97);
-    const angle = (progress - 0.68) * 2.8;
+    const focus = rail(middle).lerp(shots.center, lift);
     const halfFov =
       camera instanceof THREE.PerspectiveCamera
         ? Math.atan(
@@ -60,13 +69,24 @@ export function frameRace(
               Math.min(1, camera.aspect)
           )
         : Math.PI / 6;
+    const side = shots.side
+      .clone()
+      .setLength(
+        Math.max(shots.side.length(), (spread / 2 + 0.65) / Math.tan(halfFov))
+      );
+    side.y = 1.25;
+    // Continue the same tracking shot into the overhead reveal.
     const range = THREE.MathUtils.lerp(
-      Math.min(7, shots.radius),
+      side.length(),
       shots.radius / Math.sin(halfFov),
       lift
     );
-    const target = position.lerp(shots.center, lift);
-    const elevation = 0.32 + lift * 0.89;
+    const angle = Math.atan2(side.x, side.z) + lift * 0.85;
+    const elevation = THREE.MathUtils.lerp(
+      Math.atan2(side.y, Math.hypot(side.x, side.z)),
+      1.21,
+      lift
+    );
     camera.position
       .set(
         Math.sin(angle) * Math.cos(elevation),
@@ -74,20 +94,24 @@ export function frameRace(
         Math.cos(angle) * Math.cos(elevation)
       )
       .multiplyScalar(range)
-      .add(target);
-    camera.lookAt(target);
+      .add(focus);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(focus);
     return progress;
   }
-  // Follow the bend instead of swinging the camera outside the racing line.
-  const gap = Math.min(1.65, race.length * 0.12);
-  const behind = race.point(targetDistance - gap);
-  if (!race.closed && targetDistance < gap)
-    behind.addScaledVector(race.pose(0).forward, targetDistance - gap);
-  camera.position.copy(behind).addScaledVector(up, 0.43);
-  if (chase !== null)
-    camera.position.addScaledVector(forward.clone().cross(up), 0.32);
+  const pack = count > 1 && (!shots || progress >= 0.21);
+  const target = pack ? middle : front;
+  const gap = Math.min(pack ? 2.45 : 1.75, race.length * 0.14);
+  const behind = rail((pack ? rear : front) - gap);
+  const { up } = race.pose(target);
+  up.multiplyScalar(2)
+    .add(race.pose(target - span * 0.6).up)
+    .add(race.pose(target + span * 0.6).up)
+    .normalize();
+  const focus = rail(target + Math.min(0.42, span));
+  camera.position.copy(behind).addScaledVector(up, pack ? 0.76 : 0.45);
   camera.position.y = Math.max(0.15, camera.position.y);
   camera.up.copy(up);
-  camera.lookAt(position.addScaledVector(forward, 0.32));
+  camera.lookAt(focus);
   return progress;
 }
