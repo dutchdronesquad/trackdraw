@@ -45,7 +45,7 @@ import {
 import { useTrackCanvasInteractions } from "@/components/canvas/editor/useTrackCanvasInteractions";
 import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { MapReferenceLayer } from "@/components/canvas/renderers/map-reference-layer";
-import { selectionRadius, ringRadiusPx } from "./rotation-ring-size";
+import { selectionRingRadius } from "./rotation-ring-size";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { TrackShapeNode } from "@/components/canvas/renderers/shape-node";
 import { findLocation } from "@/lib/track/locations";
@@ -487,7 +487,7 @@ const TrackCanvas = memo(
 
       return {
         id: singleSelectedShape.id,
-        footprint: selectionRadius(
+        radius: selectionRingRadius(
           displaySingleSelectedShape,
           design.field.ppm
         ),
@@ -1981,13 +1981,7 @@ const TrackCanvas = memo(
       (singleSelectedShape?.kind === "tunnel" ||
         (singleSelectedShape?.kind === "gate" &&
           singleSelectedShape.frameProfile))
-        ? (ringRadiusPx(
-            rotationGuide.footprint * stageTransform.scale,
-            rotationGuide.touch,
-            viewportSize
-          ) +
-            32) /
-          stageTransform.scale
+        ? rotationGuide.radius + 32 / stageTransform.scale
         : undefined;
     const tagScale =
       tagClearance === undefined ? undefined : stageTransform.scale;
@@ -2414,7 +2408,7 @@ const TrackCanvas = memo(
               {!readOnly ? (
                 <TrackCanvasEditorOverlays
                   activeTool={activeTool}
-                  cursor={drawing ? null : cursor}
+                  cursor={drawing || rotationSession ? null : cursor}
                   designPpm={design.field.ppm}
                   closing={!!draftCloseTarget}
                   preview={preview}

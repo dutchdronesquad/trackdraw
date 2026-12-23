@@ -36,27 +36,18 @@ export function selectionRadius(shape: Shape, ppm: number) {
   );
 }
 
-// The pointer hit area and a small gap must fit between object and grip.
-// At overview scale, allow about one CSS pixel per degree of movement.
-// Blend continuously into object-relative sizing as the selection grows.
-export function ringRadiusPx(
-  occupied: number,
-  touch: boolean,
-  pane: { width: number; height: number },
-  focalPx?: number
-) {
-  const gripHalf = touch ? 26 : 20;
-  const gap = gripHalf + 8;
-  const lever = touch ? 48 : 32;
-  const preferred = gap + Math.hypot(occupied, lever);
-  const limit = Math.max(
-    gripHalf + 8,
-    Math.min(pane.width, pane.height) / 2 - gripHalf - 8
-  );
-  // A ground circle projects inside the silhouette of its bounding sphere.
-  // Reserve space for the near side even at steep perspective.
-  const projectedLimit = focalPx
-    ? limit / Math.hypot(1, limit / focalPx)
-    : limit;
-  return Math.min(preferred, projectedLimit);
+// Add clearance in track coordinates before applying zoom or perspective.
+export const RING_MARGIN_METRES = 1;
+
+export function selectionRingRadius(shape: Shape, ppm: number) {
+  return selectionRadius(shape, ppm) + RING_MARGIN_METRES * ppm;
+}
+
+// Shift only the hit box outward when it would cover the item centre.
+export function gripHitBox(dx: number, dy: number, touch: boolean) {
+  const half = touch ? 26 : 20;
+  const extent = Math.max(Math.abs(dx), Math.abs(dy));
+  const clearance = Math.min(8, extent / 2);
+  const shift = extent ? Math.max(1, (half + clearance) / extent) : 1;
+  return { x: dx * shift, y: dy * shift, half };
 }

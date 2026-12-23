@@ -97,6 +97,7 @@ export function drawRotationDial(
 ) {
   const { grip, center } = p;
   const tangent = p.project(heading + 0.1);
+  const speed = Math.hypot(tangent.x - grip.x, tangent.y - grip.y) / 0.1;
   const angle = Math.atan2(tangent.y - grip.y, tangent.x - grip.x);
   const nx = Math.sin(angle),
     ny = -Math.cos(angle);
@@ -175,36 +176,62 @@ export function drawRotationDial(
           false
         );
   }
-  ctx.save();
-  ctx.translate(grip.x, grip.y);
-  ctx.rotate(angle);
-  ctx.scale(size, size);
+  // Follow the projected ring, including its curvature at overview zoom.
+  const span = Math.min(34, ((fine ? 10 : 17) * size) / Math.max(speed, 0.01));
+  const color = dragging ? amber : "#1689ea";
+  ctx.globalAlpha = 1;
+  function strokeGripArc(inkColor: string, width: number) {
+    ctx.beginPath();
+    for (let i = -8; i <= 8; i++) {
+      const v = p.project(heading + (span * i) / 8);
+      ctx.lineTo(v.x, v.y);
+    }
+    ctx.strokeStyle = inkColor;
+    ctx.lineWidth = width * size;
+    ctx.stroke();
+  }
+  strokeGripArc(light, 7);
+
+  // In perspective the radial direction can differ from the screen normal.
+  const dx = grip.x - center.x,
+    dy = grip.y - center.y;
+  const radius = Math.max(1, Math.hypot(dx, dy));
+  const tip = Math.min(16 * size, Math.max(8, radius * 0.42));
+  const left = p.project(heading - span / 2);
+  ctx.beginPath();
+  ctx.moveTo(left.x, left.y);
+  ctx.lineTo(grip.x + (dx / radius) * tip, grip.y + (dy / radius) * tip);
+  const right = p.project(heading + span / 2);
+  ctx.lineTo(right.x, right.y);
+  ctx.strokeStyle = light;
+  ctx.lineWidth = 2 * size;
+  ctx.stroke();
+  ctx.lineTo(grip.x, grip.y);
+  ctx.fillStyle = color;
+  ctx.fill();
+  strokeGripArc(color, 5);
+
   if (chevrons > 0) {
     ctx.globalAlpha = chevrons;
     for (const sign of [-1, 1]) {
+      const a = heading + sign * span * 1.52;
+      const v = p.project(a);
+      const x = v.x,
+        y = v.y;
+      const prev = p.project(a - sign * 0.1);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(y - prev.y, x - prev.x));
+      ctx.scale(size, size);
       ctx.beginPath();
-      ctx.moveTo(sign * 21, -5);
-      ctx.lineTo(sign * 26, 0);
-      ctx.lineTo(sign * 21, 5);
-      stroke(light, 1.8);
+      ctx.moveTo(-3, -4);
+      ctx.lineTo(1, 0);
+      ctx.lineTo(-3, 4);
+      stroke(light, 1.6);
+      ctx.restore();
     }
+    ctx.globalAlpha = 1;
   }
-  ctx.globalAlpha = 1;
-  const half = fine ? 9 : 15;
-  ctx.beginPath();
-  ctx.moveTo(-half, 6);
-  ctx.quadraticCurveTo(0, 2, half, 6);
-  ctx.quadraticCurveTo(half + 6, 3, half, -2);
-  ctx.lineTo(9, -3);
-  ctx.lineTo(0, -20);
-  ctx.lineTo(-9, -3);
-  ctx.lineTo(-half, -2);
-  ctx.quadraticCurveTo(-half - 6, 3, -half, 6);
-  ctx.closePath();
-  stroke("#fff", 2.4);
-  ctx.fillStyle = dragging ? amber : "#2699ff";
-  ctx.fill();
-  ctx.restore();
   if (hideLabel || !detail) return;
   ctx.globalAlpha = detail;
   const value = heading + "°",

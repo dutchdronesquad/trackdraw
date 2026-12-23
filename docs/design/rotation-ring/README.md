@@ -23,7 +23,7 @@ The scene is drawn for the prototype and is not a capture of Studio. The "Now" p
 - Selected shows a thin ring and one grip. Hover adds nearby ticks and the angle. Only rotating shows the full dial.
 - The pointer on the grip shows the fly-through direction. There is no separate needle or knob.
 - The change is an amber band along the ring, never a filled wedge, so the ground stays visible.
-- The ring has a minimum and maximum size on screen. The grip has a fixed screen size.
+- The ring extends one metre beyond the item’s footprint and zooms with the track. The blue grip follows the arc and points outwards from the pivot. Its hit area stays the same size on screen.
 - In 3D the grip shows through the obstacle when it is behind it.
 - In 2D the 0°, 90°, 180° and 270° numbers sit outside the ring, and the pointer replaces the "Front" label.
 - In 2D the value moves along the ring when there is no room beyond the pointer.
@@ -32,3 +32,7 @@ The scene is drawn for the prototype and is not a capture of Studio. The "Now" p
 Not in these screens: the ring next to the height and tilt handles of a dive gate, environments other than Grid, and a 2D field with a map reference.
 
 Behaviour, implementation notes and acceptance criteria are in #1297 and #1303.
+
+## Studio zoom comparison
+
+The [2D canvas](zoom-2d.webp) and [3D preview](zoom-3d.webp) show the same three-metre gate at three zoom levels in Chrome. Each image shows the original screen-dependent ring above the item-relative ring. The 2D views use 50%, 150% and 350% zoom. The 3D views move the camera closer along the same line of sight.
