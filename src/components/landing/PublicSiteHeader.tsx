@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 import { useState } from "react";
 import {
   ArrowRight,
+  BookOpen,
   Compass,
   Home,
   ListChecks,
@@ -25,11 +26,33 @@ type PublicSiteHeaderProps = {
 };
 
 type NavItem = {
-  key: "home" | "features" | "faq" | "contact";
+  key: "home" | "features" | "faq" | "docs" | "contact";
   label: string;
+  description: string;
+  icon: React.ReactNode;
   homeHref: string;
   fallbackHref: string;
 };
+
+function SiteLink({
+  href,
+  children,
+  ...props
+}: Pick<React.ComponentProps<"a">, "className" | "children" | "onClick"> & {
+  href: string;
+}) {
+  if (href === "/docs")
+    return (
+      <Link to="/docs" preload="intent" {...props}>
+        {children}
+      </Link>
+    );
+  return (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  );
+}
 
 function MenuRow({
   href,
@@ -50,10 +73,8 @@ function MenuRow({
   isLast: boolean;
   onClick: () => void;
 }) {
-  const MenuLink = "a";
-
   return (
-    <MenuLink
+    <SiteLink
       href={href}
 
       onClick={onClick}
@@ -81,7 +102,7 @@ function MenuRow({
           {description}
         </span>
       </span>
-    </MenuLink>
+    </SiteLink>
   );
 }
 
@@ -164,24 +185,40 @@ export function PublicSiteHeader({
   const navItems: NavItem[] = [
     {
       key: "home",
+      description: t("header.homeTooltip"),
+      icon: <Home className="size-4" />,
       label: t("header.homeAriaLabel"),
       homeHref: "#top",
       fallbackHref: "/",
     },
     {
       key: "features",
+      description: t("header.featuresTooltip"),
+      icon: <Compass className="size-4" />,
       label: t("header.featuresNav"),
       homeHref: "#features",
       fallbackHref: "/#features",
     },
     {
+      key: "docs",
+      label: t("docs.name"),
+      description: t("header.docsTooltip"),
+      icon: <BookOpen className="size-4" />,
+      homeHref: "/docs",
+      fallbackHref: "/docs",
+    },
+    {
       key: "faq",
+      description: t("header.faqTooltip"),
+      icon: <ListChecks className="size-4" />,
       label: t("header.faqNav"),
       homeHref: "#faq",
       fallbackHref: "/#faq",
     },
     {
       key: "contact",
+      description: t("header.contactTooltip"),
+      icon: <Mail className="size-4" />,
       label: t("header.contactNav"),
       homeHref: "/contact",
       fallbackHref: "/contact",
@@ -194,24 +231,6 @@ export function PublicSiteHeader({
     isActive:
       (currentPage === "home" && item.key === "home") ||
       (currentPage === "contact" && item.key === "contact"),
-    description:
-      item.key === "home"
-        ? t("header.homeTooltip")
-        : item.key === "features"
-          ? t("header.featuresTooltip")
-          : item.key === "contact"
-            ? t("header.contactTooltip")
-            : t("header.faqTooltip"),
-    icon:
-      item.key === "home" ? (
-        <Home className="size-4" />
-      ) : item.key === "features" ? (
-        <Compass className="size-4" />
-      ) : item.key === "contact" ? (
-        <Mail className="size-4" />
-      ) : (
-        <ListChecks className="size-4" />
-      ),
   }));
 
   return (
@@ -226,7 +245,7 @@ export function PublicSiteHeader({
           <BrandLogo className="h-8 w-auto sm:h-9" />
         </Link>
 
-        <div className="text-muted-foreground hidden items-center gap-7 text-sm sm:flex">
+        <div className="text-muted-foreground hidden items-center gap-4 text-sm min-[896px]:flex lg:gap-7">
           {navItems.map((item) => {
             const href =
               currentPage === "home" ? item.homeHref : item.fallbackHref;
@@ -235,7 +254,7 @@ export function PublicSiteHeader({
               (currentPage === "contact" && item.key === "contact");
 
             return (
-              <a
+              <SiteLink
                 key={item.key}
                 href={href}
 
@@ -245,13 +264,13 @@ export function PublicSiteHeader({
                 )}
               >
                 {item.label}
-              </a>
+              </SiteLink>
             );
           })}
         </div>
 
         <div className="flex items-center">
-          <div className="hidden items-center gap-3 sm:flex">
+          <div className="hidden items-center gap-3 min-[896px]:flex">
             <div className="flex items-center gap-1">
               <LanguagePicker />
               <div className="flex h-8 w-10 items-center justify-center">
@@ -294,7 +313,7 @@ export function PublicSiteHeader({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:hidden">
+          <div className="flex items-center gap-2 min-[896px]:hidden">
             {user ? (
               <Link<RegisteredRouter, string, string>
                 href={accountHref}

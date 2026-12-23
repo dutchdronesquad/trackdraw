@@ -12,6 +12,7 @@
   "header": {
     "homeAriaLabel": "Home",
     "homeTooltip": "Back to the main landing page",
+    "docsTooltip": "Learn how to use TrackDraw",
     "featuresNav": "Features",
     "featuresTooltip": "Jump to the product overview",
     "galleryNav": "Gallery",

@@ -117,18 +117,16 @@ export function Footer({ developersUrl }: { developersUrl?: string } = {}) {
                     {t("footer.openStudio")}
                   </Link>
                 </li>
-                {developersUrl && (
-                  <li>
-                    <Link
-                      to="/docs"
-                      preload={false}
-                      className="text-muted-foreground hover:text-foreground flex items-center gap-2"
-                    >
-                      <BookOpen className="size-4" />
-                      {t("docs.name")}
-                    </Link>
-                  </li>
-                )}
+                <li>
+                  <Link
+                    to="/docs"
+                    preload={false}
+                    className="text-muted-foreground hover:text-foreground flex items-center gap-2"
+                  >
+                    <BookOpen className="size-4" />
+                    {t("docs.name")}
+                  </Link>
+                </li>
                 <li>
                   <a
                     href="https://designer.trackdraw.app"
