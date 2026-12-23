@@ -240,11 +240,7 @@ Typical flow:
 2. upload the asset under a stable path such as `landing/video-demo.webm`
 3. expose the bucket through the public/custom domain `media.trackdraw.app`
 
-Example URL shape used by the site code:
-
-- base URL: `https://media.trackdraw.app`
-- asset path: `/landing/video-demo.webm`
-- resolved asset URL: `https://media.trackdraw.app/landing/video-demo.webm`
+The current [Studio demo and guide images](../guides/media.md) ship as static assets with the site. The previous R2 demo is independent of these files. Publish replacements under new filenames because the website caches `/assets/*` as immutable.
 
 The retired gallery used `MEDIA_BUCKET` for preview images. Keep that R2 binding until `account_deletion_media` is empty; the scheduled owner still retries deletion of its queued preview objects. The application no longer uploads or serves gallery media.
 

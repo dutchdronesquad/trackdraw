@@ -1,6 +1,8 @@
+import figures from "@/app/docs/figures.json";
+import landing from "@lang/en-US/landing.json";
 import { expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { findSections, slugs, type Catalog } from "@/app/docs/catalog";
+import { existsSync, readFileSync } from "node:fs";
+import { findSections, pages, slugs, type Catalog } from "@/app/docs/catalog";
 import { getRouteNamespaces } from "@/i18n/route-namespaces";
 
 const guides = Object.fromEntries(
@@ -39,4 +41,32 @@ it("limits results and indexes only user guides", () => {
     "/embed/token",
   ])
     expect(getRouteNamespaces(path)).not.toContain("guides");
+});
+
+it("places guide images inside existing sections and ships every theme and phone variant", () => {
+  for (const [slug, page] of Object.entries(pages)) {
+    for (const [anchor, { id, after }] of Object.entries(page.images ?? {})) {
+      const section = guides[slug].sections[anchor];
+      expect(section).toBeDefined();
+      expect(after).toBeLessThanOrEqual(
+        section.body?.split("\n\n").length ?? 0
+      );
+      if (id === "clearance") continue;
+      const frame = figures[id as keyof typeof figures];
+      const copy =
+        landing.docs.figures[id as keyof typeof landing.docs.figures];
+      expect(copy.alt).toMatch(/\S/);
+      const names = [frame.base];
+      if ("phone" in frame) names.push(...frame.phone.map(({ base }) => base));
+      if ("pair" in frame) names.push(frame.pair);
+      for (const name of names) {
+        for (const suffix of "themed" in frame && frame.themed
+          ? ["-light", "-dark"]
+          : [""]) {
+          const path = `public/assets/guides/${name}${suffix}.webp`;
+          expect(existsSync(path), path).toBe(true);
+        }
+      }
+    }
+  }
 });

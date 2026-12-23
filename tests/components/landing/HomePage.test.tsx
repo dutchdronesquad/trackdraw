@@ -41,6 +41,20 @@ it("links each Studio task to a guide and separates developer resources", () => 
   ).toBe("Developers");
   expect(page.querySelector("video")?.getAttribute("preload")).toBe("none");
   expect(page.querySelector("video[autoplay]")).toBeNull();
+  const video = page.querySelector("video")!;
+  const metadata = JSON.parse(
+    page.querySelector("#video-object-jsonld")!.textContent!
+  );
+  expect(new URL(metadata.contentUrl).pathname).toBe(
+    video.querySelector("source")?.getAttribute("src")
+  );
+  expect(new URL(metadata.thumbnailUrl[0]).pathname).toBe(
+    video.getAttribute("poster")
+  );
+  expect(page.querySelector("#studio-demo-description")?.textContent).toContain(
+    metadata.description
+  );
+  expect(video.querySelector('source[type="video/mp4"]')).toBeTruthy();
   const faq = JSON.parse(page.querySelector("#faq-page-jsonld")!.textContent!);
   expect(faq.mainEntity.map((item: { name: string }) => item.name)).toEqual(
     Array.from(

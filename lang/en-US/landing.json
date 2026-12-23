@@ -46,8 +46,9 @@
     "feature2": "Desktop and mobile",
     "feature3": "2D and 3D split view",
     "feature4": "Race Pack PDF",
-    "videoAlt": "TrackDraw drone race track builder demo",
-    "videoDescription": "A quick product demo showing how TrackDraw helps FPV race directors build a drone race track layout, review it in 3D, and share it with pilots and crew."
+    "videoAlt": "Friday practice in TrackDraw Studio",
+    "videoDescription": "A race director checks the height of a three-gate Race Line, compares the plan with the 3D hall, flies in FPV, follows four drones in Cinematic race and prepares a Race Pack PDF.",
+    "videoUnavailable": "Video unavailable. Follow the Studio walkthrough below."
   },
   "features": {
     "sectionTitle": "Features",
@@ -547,6 +548,38 @@
       "race-pack": {
         "alt": "The Export dialog on Race Day with the Race Pack PDF selected.",
         "caption": "The Race Pack is under **Race Day** in the Export dialog."
+      },
+      "phone-plus": {
+        "alt": "A selected Race Line on a phone with a blue plus between two waypoints.",
+        "caption": "Tap the blue plus to insert a point, or drag it to bend the line."
+      },
+      "track-info": {
+        "alt": "Friday practice in the shared viewer with the field dimensions, lap length and three gates.",
+        "caption": "Open **Track info** to check what the crew needs to bring."
+      },
+      "share-embed": {
+        "alt": "Embed options with 2D layout selected, a 3D preview option and the Copy code button.",
+        "caption": "Choose the initial view before copying the code. Your published link will have its own address."
+      },
+      "versions": {
+        "alt": "Two versions of Friday practice with different last change times on the device and in the account.",
+        "caption": "Check both timestamps before choosing the version to keep on this device."
+      },
+      "team": {
+        "alt": "The Friday Flyers workspace shows Sam editing Friday practice while a teammate views the saved track.",
+        "caption": "The top bar shows who is editing. Other team members can still export the saved version."
+      },
+      "consent": {
+        "alt": "The example Practice Assistant requests permission to read saved projects. The connection can be declined or allowed.",
+        "caption": "This example grants read access to all saved cloud projects. Check the app name and scope before connecting."
+      },
+      "cinematic": {
+        "alt": "Four drones racing through the sports hall with coloured trails, the director camera and the lap timeline.",
+        "caption": "Switch from **FPV** to **Cinematic race** to watch the same lap from outside the drone."
+      },
+      "daylight": {
+        "alt": "The three gates of Friday practice on an outdoor field in Daylight.",
+        "caption": "Select **Daylight** to review the course outdoors. Changing the scene keeps the same field dimensions."
       }
     },
     "brand": "TrackDraw",

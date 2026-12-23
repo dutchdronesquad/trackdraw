@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useTranslations } from "use-intl";
 import {
   DEFAULT_LANDING_DEMO_POSTER,
   SITE_AUTHOR,
   SITE_NAME,
-  getLandingDemoVideoUrl,
+  LANDING_DEMO_VIDEO_PATH,
+  LANDING_DEMO_MOBILE_PATH,
   getSiteUrl,
   serializeJsonLd,
 } from "@/lib/seo";
@@ -57,7 +59,6 @@ function Eyebrow({
 
 // ── Data ────────────────────────────────────────────────────────
 
-const landingDemoVideoSrc = getLandingDemoVideoUrl();
 const landingDemoPosterSrc = DEFAULT_LANDING_DEMO_POSTER;
 const landingPageUrl = getSiteUrl();
 
@@ -84,34 +85,62 @@ const softwareApplicationJsonLd = {
 const videoObjectJsonLd = {
   "@context": "https://schema.org",
   "@type": "VideoObject",
-
   thumbnailUrl: [new URL(landingDemoPosterSrc, landingPageUrl).toString()],
-  contentUrl: landingDemoVideoSrc,
+  contentUrl: new URL(LANDING_DEMO_VIDEO_PATH, landingPageUrl).toString(),
   embedUrl: landingPageUrl,
 };
 
 function LandingVideo({ className = "" }: { className?: string }) {
   const t = useTranslations("landing.hero");
+  const [unavailable, setUnavailable] = useState(false);
   return (
-    <div className={className}>
+    <figure className={className}>
       <ScreenFrame>
-        <video
-          aria-label={t("videoAlt")}
-          aria-description={t("videoDescription")}
-          muted
-          loop
-          playsInline
-          controls
-          controlsList="nodownload"
-          disablePictureInPicture
-          preload="none"
-          poster={landingDemoPosterSrc}
-          className="block aspect-[8/5] w-full bg-black object-contain"
-        >
-          <source src={landingDemoVideoSrc} type="video/webm" />
-        </video>
+        {unavailable ? (
+          <img
+            src={landingDemoPosterSrc}
+            width={1280}
+            height={704}
+            alt={t("videoAlt")}
+            className="block h-auto w-full"
+          />
+        ) : (
+          <video
+            aria-label={t("videoAlt")}
+            aria-describedby="studio-demo-description"
+            muted
+            playsInline
+            controls
+            preload="none"
+            poster={landingDemoPosterSrc}
+            width={1280}
+            height={704}
+            className="block aspect-[20/11] h-auto w-full bg-black object-contain"
+            onError={() => setUnavailable(true)}
+          >
+            <source
+              media="(min-width: 768px)"
+              src={LANDING_DEMO_VIDEO_PATH}
+              type="video/webm"
+            />
+            <source
+              src={LANDING_DEMO_MOBILE_PATH}
+              type="video/mp4"
+              onError={() => setUnavailable(true)}
+            />
+          </video>
+        )}
       </ScreenFrame>
-    </div>
+      <figcaption
+        id="studio-demo-description"
+        className={
+          unavailable ? "text-muted-foreground mt-3 text-sm" : "sr-only"
+        }
+      >
+        {t("videoDescription")}
+        {unavailable && <span role="status"> {t("videoUnavailable")}</span>}
+      </figcaption>
+    </figure>
   );
 }
 

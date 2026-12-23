@@ -48,8 +48,8 @@
   },
   "split": {
     "themed": true,
-    "base": "split-view",
-    "w": 1192,
+    "base": "friday-split",
+    "w": 1384,
     "h": 800
   },
   "projects": {
@@ -80,8 +80,8 @@
     "w": 390,
     "h": 844,
     "width": 270,
-    "pair": "phone-finding",
-    "base": "phone-check"
+    "pair": "friday-finding",
+    "base": "friday-check"
   },
   "fpv": {
     "base": "fpv",
@@ -93,5 +93,61 @@
     "w": 896,
     "h": 544,
     "base": "race-pack"
+  },
+  "phone-plus": {
+    "base": "phone-plus",
+    "w": 390,
+    "h": 844,
+    "themed": true,
+    "width": 270
+  },
+  "track-info": {
+    "base": "track-info",
+    "w": 1120,
+    "h": 740,
+    "themed": true,
+    "phone": [
+      {
+        "base": "track-phone",
+        "w": 390,
+        "h": 844
+      }
+    ]
+  },
+  "share-embed": {
+    "base": "share-embed",
+    "w": 590,
+    "h": 470,
+    "themed": true
+  },
+  "versions": {
+    "base": "versions",
+    "w": 448,
+    "h": 384,
+    "themed": true,
+    "width": 448
+  },
+  "team": {
+    "base": "team",
+    "w": 1280,
+    "h": 800,
+    "themed": true
+  },
+  "consent": {
+    "base": "consent",
+    "w": 540,
+    "h": 986,
+    "themed": true,
+    "width": 460
+  },
+  "cinematic": {
+    "base": "cinematic",
+    "w": 1168,
+    "h": 722
+  },
+  "daylight": {
+    "base": "daylight",
+    "w": 1328,
+    "h": 832
   }
 }

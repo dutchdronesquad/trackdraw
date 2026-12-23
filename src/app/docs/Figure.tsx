@@ -42,6 +42,8 @@ function Capture({
   width?: number;
 }) {
   const t = useTranslations("landing.docs");
+  // Keep the version and consent choices at the bottom of the dialogs readable.
+  const zoomAtTop = frame.base === "versions" || frame.base === "consent";
   const picture = (
     <>
       {(themed ? ["light", "dark"] : [""]).map((mode) => (
@@ -83,7 +85,7 @@ function Capture({
           </span>
         ))}
         <Maximize2
-          className="absolute right-2 bottom-2 rounded-lg bg-black/70 p-2 text-white"
+          className={`absolute right-2 rounded-lg bg-black/70 p-2 text-white ${zoomAtTop ? "top-2" : "bottom-2"}`}
           size={34}
         />
       </DialogTrigger>

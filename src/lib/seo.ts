@@ -16,16 +16,15 @@ export const SITE_AUTHOR = {
   name: "Dutch Drone Squad",
   url: "https://dutchdronesquad.nl",
 };
-export const DEFAULT_SOCIAL_IMAGE_PATH =
-  "/assets/screenshots/studio-daylight-overview.jpg";
-export const DEFAULT_SOCIAL_IMAGE_WIDTH = 1600;
-export const DEFAULT_SOCIAL_IMAGE_HEIGHT = 1000;
+export const DEFAULT_SOCIAL_IMAGE_PATH = "/assets/landing/friday-field.jpg";
+export const DEFAULT_SOCIAL_IMAGE_WIDTH = 1200;
+export const DEFAULT_SOCIAL_IMAGE_HEIGHT = 630;
 export const DEFAULT_OG_IMAGE_ALT =
-  "TrackDraw interface for planning FPV race tracks";
-export const SITE_MEDIA_BASE_URL = "https://media.trackdraw.app";
+  "Friday practice in TrackDraw with three gates and a Race Line on a Daylight field";
 export const DEFAULT_LANDING_DEMO_POSTER =
-  "/assets/screenshots/studio-daylight-overview.jpg";
-export const LANDING_DEMO_VIDEO_PATH = "/landing/video-demo.webm";
+  "/assets/landing/friday-practice.webp";
+export const LANDING_DEMO_VIDEO_PATH = "/assets/landing/friday-practice.webm";
+export const LANDING_DEMO_MOBILE_PATH = "/assets/landing/friday-practice.mp4";
 
 const JSON_LD_ESCAPE_LOOKUP: Record<string, string> = {
   "<": "\\u003c",
@@ -37,18 +36,6 @@ const JSON_LD_ESCAPE_LOOKUP: Record<string, string> = {
 
 export function getSiteUrl() {
   return process.env.NEXT_PUBLIC_SITE_URL ?? "https://trackdraw.app";
-}
-
-export function getSiteMediaUrl(path: string) {
-  const normalizedBase = SITE_MEDIA_BASE_URL.endsWith("/")
-    ? SITE_MEDIA_BASE_URL.slice(0, -1)
-    : SITE_MEDIA_BASE_URL;
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${normalizedBase}${normalizedPath}`;
-}
-
-export function getLandingDemoVideoUrl() {
-  return getSiteMediaUrl(LANDING_DEMO_VIDEO_PATH);
 }
 
 export function serializeJsonLd(value: unknown) {

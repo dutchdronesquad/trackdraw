@@ -14,3 +14,5 @@ Resolve section actions separately from translated prose.
 | connections    | [Connected apps](https://trackdraw.app/mcp/connections)                                                              |
 
 Keep reference material, implementation notes and developer examples outside the guide index. Crowdin owns translated guide files. The asset sync includes only manifest entries in the guides catalog. Each incomplete article falls back to English as a whole. Use double newlines for paragraphs and **bold** markers for Studio labels. Figure positions count preceding paragraphs after any numbered steps. Keep illustrations in `public/assets/guides/`, dimensions in `src/app/docs/figures.json` and descriptions in the English landing catalog. Run `npm run test -- tests/i18n/user-guides.test.ts` when editing the manifest or articles.
+
+See the [media inventory](media.md) for shared captures, sample data and playback checks.
