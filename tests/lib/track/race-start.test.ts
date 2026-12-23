@@ -51,8 +51,8 @@ describe("launch from the grid", () => {
     const flight = race.takeoff!;
     const { slots, normal, heading } = startPads(pad);
     const used = new Set<number>();
-    for (let i = 0; i < 3; i++) {
-      const d = gridDistance(race, -flight.duration - 1, i, 3)!;
+    for (let i = 0; i < 4; i++) {
+      const d = gridDistance(race, -flight.duration - 1, i, 4)!;
       const pose = race.pose(d, i);
       expect(pose.forward.dot(heading)).toBeCloseTo(1);
       expect(pose.forward.y).toBeCloseTo(-Math.sin(padPitch));
@@ -62,16 +62,16 @@ describe("launch from the grid", () => {
       expect(deck).toBeGreaterThanOrEqual(0);
       used.add(deck);
       const arrival = race.startGap * i;
-      const a = race.pose(gridDistance(race, arrival - 0.00001, i, 3)!, i);
-      const b = race.pose(gridDistance(race, arrival + 0.00001, i, 3)!, i);
+      const a = race.pose(gridDistance(race, arrival - 0.00001, i, 4)!, i);
+      const b = race.pose(gridDistance(race, arrival + 0.00001, i, 4)!, i);
       expect(a.position.distanceTo(b.position)).toBeLessThan(0.001);
       expect(a.forward.dot(b.forward)).toBeGreaterThan(0.999);
       expect(a.up.dot(b.up)).toBeGreaterThan(0.999);
     }
-    expect(used.size).toBe(3);
+    expect(used.size).toBe(4);
     expect(flight.point(-flight.distance * 0.5, 0).y).toBeGreaterThan(1);
     expect(gridDistance(race, 0, 0, 1)).toBe(0);
-    expect(flight.distanceAt(race.duration, 0, 3)).toBeNull();
+    expect(flight.distanceAt(race.duration, 0, 4)).toBeNull();
   });
   it("skips a detached or obstructed approach without moving the lap", () => {
     const scene = setup();
@@ -97,7 +97,7 @@ describe("launch from the grid", () => {
     )!;
     expect(race.prepare(raceObstacles(new Scene()))).toBe(true);
     const flight = race.takeoff!;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       for (let j = 0; j <= 20; j++) {
         const pose = race.pose((-flight.distance * j) / 20, i);
         expect(Math.abs(pose.forward.y)).toBeLessThan(0.55);

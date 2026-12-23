@@ -19,6 +19,7 @@ const profiles = [
   { drive: 1, corner: 1.07, boost: 0.19, reach: 3.1 },
   { drive: 1.035, corner: 0.96, boost: 0.24, reach: 3.6 },
   { drive: 0.99, corner: 1.1, boost: 0.21, reach: 4.2 },
+  { drive: 1.02, corner: 1.02, boost: 0.23, reach: 3.8 },
 ];
 
 // A fixed spatial tick keeps the race independent of playback FPS. Cache
@@ -73,7 +74,9 @@ export function simulateTraffic(
     const finish = (lap + 1) * length;
 
     for (let frame = 1; frame <= size * 10; frame++) {
-      const order = [0, 1, 2].sort((a, b) => pilots[b].d - pilots[a].d);
+      const order = pilots
+        .map((_, i) => i)
+        .sort((a, b) => pilots[b].d - pilots[a].d);
       const next = pilots.map((p) => p.d);
       const positions = pilots.map((p, i) => at(i, p.d));
       const projected = positions.slice();

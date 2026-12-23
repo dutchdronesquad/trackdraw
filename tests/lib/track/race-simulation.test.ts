@@ -38,7 +38,7 @@ describe("Race Simulation", () => {
     expect(race.distanceAt(0, 1)).toBeNull();
     expect(race.distanceAt(race.startGap, 1)).toBe(0);
     expect(race.point(race.distanceAt(1, 0, 1)!).x).toBeCloseTo(5);
-    const finish = [0, 1, 2]
+    const finish = [0, 1, 2, 3]
       .map((i) => race.distanceAt(race.duration, i))
       .filter((d) => d !== null);
     expect(finish.length).toBeGreaterThan(0);
@@ -78,13 +78,16 @@ describe("Race Simulation", () => {
     expect(narrow.passes(0)[0].distance).toBeGreaterThan(24);
     expect(run(2).passes(0)[0].distance).toBeLessThan(12);
     for (let i = 20; i < 450; i++) {
-      const positions = [0, 1, 2].map((n) =>
+      const positions = [0, 1, 2, 3].map((n) =>
         narrow.racerPoint(narrow.distanceAt(i / 100, n)!, n)
       );
       for (const [a, b] of [
         [0, 1],
         [0, 2],
         [1, 2],
+        [0, 3],
+        [1, 3],
+        [2, 3],
       ])
         expect(positions[a].distanceTo(positions[b])).toBeGreaterThanOrEqual(
           0.42
@@ -100,7 +103,7 @@ describe("Race Simulation", () => {
     for (const aspect of [16 / 9, 9 / 16]) {
       const camera = new PerspectiveCamera(46, aspect);
       const frame = (time: number) => {
-        frameRace(camera, race, time, 3, plan);
+        frameRace(camera, race, time, 4, plan);
         camera.updateMatrixWorld();
         return camera.position.clone();
       };
@@ -115,17 +118,17 @@ describe("Race Simulation", () => {
       expect(frame(0.0001).distanceTo(close)).toBeLessThan(0.01);
       expect(frame(-raceIntroSeconds)).toEqual(wide);
     }
-    for (const i of [0, 1, 2]) expect(gridDistance(race, -1, i, 3)).toBe(0);
-    expect(gridDistance(race, 1, 1, 3)).toBe(race.distanceAt(1, 1, 3));
+    for (const i of [0, 1, 2, 3]) expect(gridDistance(race, -1, i, 4)).toBe(0);
+    expect(gridDistance(race, 1, 1, 4)).toBe(race.distanceAt(1, 1, 4));
     const narrow = createRace(line, 5)!;
-    expect(gridDistance(narrow, -1, 1, 3)).toBeNull();
+    expect(gridDistance(narrow, -1, 1, 4)).toBeNull();
   });
   it("recognizes the actual dive and ladder on a rotated presentation track", () => {
     const design = createPresentationCourse();
     const shapes = Object.values(design.shapeById);
     const route = shapes.find((s) => s.kind === "polyline")!;
     const race = createRace(route, 15, shapes)!;
-    const { shots } = planRaceShots(race, design.field)(0, 3);
+    const { shots } = planRaceShots(race, design.field)(0, 4);
     expect(shots.flatMap((s) => (s.feature ? [s.feature.kind] : []))).toEqual([
       "ladder",
       "divegate",
@@ -146,10 +149,10 @@ describe("Race Simulation", () => {
       6
     )!;
     const plan = planRaceShots(race);
-    const shot = plan(0, 3).shots.find((s) => s.aerialFocus)!;
+    const shot = plan(0, 4).shots.find((s) => s.aerialFocus)!;
     const camera = new PerspectiveCamera(46, 16 / 9);
     const heading = (t: number) => {
-      frameRace(camera, race, t, 3, plan);
+      frameRace(camera, race, t, 4, plan);
       return camera.getWorldDirection(new Vector3());
     };
     const first = heading(shot.start + 0.01);
@@ -180,9 +183,9 @@ describe("Race Simulation", () => {
         const camera = new PerspectiveCamera(46, aspect);
         for (let i = 0; i <= 100; i++) {
           const t = (race.duration * i) / 100;
-          frameRace(camera, race, t, 3, shots);
+          frameRace(camera, race, t, 4, shots);
           camera.updateMatrixWorld();
-          for (let j = 0; j < 3; j++) {
+          for (let j = 0; j < 4; j++) {
             const d = race.distanceAt(t, j);
             if (d === null) continue;
             const p = race.racerPoint(d, j).project(camera);
@@ -204,7 +207,7 @@ describe("Race Simulation", () => {
     )!;
     const lap = race.duration;
     const leaders = new Set<number>();
-    const last = [-1, -1, -1];
+    const last = [-1, -1, -1, -1];
     for (let i = 0; i <= 500; i++) {
       const time = (lap * i) / 500;
       const d = last.map((previous, index) => {
@@ -218,13 +221,13 @@ describe("Race Simulation", () => {
     }
     expect(leaders.size).toBeGreaterThan(1);
     expect(race.passes(0).some((p) => p.lead)).toBe(true);
-    for (const i of [1, 2]) {
+    for (const i of [1, 2, 3]) {
       const seam = i * lap;
       expect(
         race.distanceAt(seam + 0.0001, i)! - race.distanceAt(seam - 0.0001, i)!
       ).toBeLessThan(0.005);
     }
-    for (const index of [1, 2]) {
+    for (const index of [1, 2, 3]) {
       expect(
         race.racerPoint(6, index).distanceTo(race.point(6))
       ).toBeGreaterThan(0.3);
@@ -383,7 +386,7 @@ describe("Race Simulation", () => {
     const shots = planRaceShots(race);
 
     const camera = new PerspectiveCamera(55, 9 / 16);
-    const frame = (fraction: number, count = 3) => {
+    const frame = (fraction: number, count = 4) => {
       frameRace(camera, race, race.duration * fraction, count, shots);
       camera.updateMatrixWorld();
       return camera.matrixWorld.toArray();

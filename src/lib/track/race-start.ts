@@ -41,21 +41,34 @@ export function planStart(
   const via = (line.leadIn?.points.slice(1, -1) ?? []).map(
     (p) => new Vector3(p.x, (p.z ?? 0) + POLYLINE_3D_HEIGHT_OFFSET, p.y)
   );
-  const order = [0, 1, 2].sort((a, b) =>
-    position(0, a).sub(position(0, b)).dot(axis)
+  const grid = slots.map((_, i) => i);
+  const rises = grid.map((i) => Math.max(0, position(0, i).y - join.y));
+  // Lanes beside the line keep their order across the pads. The pilot in the
+  // upper lane takes the outer pad, so nobody climbs through that lane.
+  const order = [...grid].sort(
+    (a, b) =>
+      Number(rises[b] > 0.1) - Number(rises[a] > 0.1) ||
+      position(0, a).sub(position(0, b)).dot(axis)
   );
-  const paths = [0, 1, 2].map((i) => {
+  const paths = grid.map((i) => {
     const slot = slots[order.indexOf(i)].clone();
     slot.addScaledVector(normal, 0.035);
     const target = position(0, i);
     const lift = slot.clone();
     lift.addScaledVector(normal, 0.23);
     const offset = slot.clone().sub(center).setY(0);
-    const turns = via.map((v, j) =>
-      v.clone().addScaledVector(offset, 1 - (j + 1) / (via.length + 1))
-    );
-    const middle = slot.clone().lerp(target, 0.52);
-    middle.y = Math.max(0.43, middle.y);
+    // The pilot in the upper lane climbs first, then slides in over the pack.
+    const rise = rises[i];
+    const upper = rise > 0.1;
+    const turns = via.map((v, j) => {
+      const turn = v
+        .clone()
+        .addScaledVector(offset, 1 - (j + 1) / (via.length + 1));
+      turn.y += rise;
+      return turn;
+    });
+    const middle = slot.clone().lerp(target, upper ? 0.15 : 0.52);
+    middle.y = Math.max(0.43, upper ? target.y + 0.15 : middle.y);
     const points = [slot, lift, ...(turns.length ? turns : [middle]), target];
     return new CatmullRomCurve3(points);
   });
@@ -71,13 +84,14 @@ export function planStart(
     return (u * u * (2 - u) - 1) * distance;
   }
   // Reject obstructed approaches, including crossings between adjacent lanes.
-  const steps = Math.ceil((duration + 2 * gap) * Math.max(30, speed * 12));
+  const last = grid.length - 1;
+  const steps = Math.ceil((duration + last * gap) * Math.max(30, speed * 12));
   if (steps > 4096) return null;
   let previous = paths.map((p) => p.getPoint(0));
   for (let k = 0; k <= steps; k++) {
-    const t = -duration + ((duration + 2 * gap) * k) / steps;
+    const t = -duration + ((duration + last * gap) * k) / steps;
     const next = paths.map((_, i) => {
-      const d = distanceAt(t, i, 3);
+      const d = distanceAt(t, i, grid.length);
       return d === null ? position(lapDistance(t, i) ?? 0, i) : point(d, i);
     });
     for (const [i, p] of next.entries()) {
@@ -88,5 +102,7 @@ export function planStart(
     }
     previous = next;
   }
-  return { duration, distance, point, distanceAt, normal, heading };
+  // The line starts directly above the pads: a climb, not an approach.
+  const vertical = paths.every((p, i) => rises[i] > 0.1 || p.getLength() < 2);
+  return { duration, distance, vertical, point, distanceAt, normal, heading };
 }

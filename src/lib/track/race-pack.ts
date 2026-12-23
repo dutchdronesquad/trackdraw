@@ -36,6 +36,7 @@ export function planPack(
     ];
   });
   const lanes: Vector3[] = [];
+  const headings: Vector3[] = [];
   const costs: number[] = [];
   for (let i = 0; i <= size; i++) {
     const d = i * step;
@@ -49,10 +50,9 @@ export function planPack(
     costs.push(1 + 0.98 * bend);
     // Transport the lateral axis through dives and rolls instead of flipping
     // left and right when the direction becomes vertical.
-    const side = after
-      .sub(before)
-      .normalize()
-      .cross(up(i / size));
+    const heading = after.sub(before).normalize();
+    headings.push(heading);
+    const side = heading.clone().cross(up(i / size));
     let width = Math.min(0.54, length * 0.024) * (1 - 0.29 * bend);
     // Ease back towards the authored line near small openings. This is a
     // conservative plan-view envelope, not a collision solver.
@@ -93,17 +93,25 @@ export function planPack(
   const blocked = clearance
     ? fitRaceCorridor(centers, offsets, step, closed, clearance)
     : false;
-  const paths = [0, 1, 2].map((index) =>
+  // The fourth pilot flies above the line. The corridor limits travel in every
+  // direction, so this lane has the same clearance as the ones beside it.
+  const above = offsets.map((side, i) => {
+    const rise = side.clone().cross(headings[i]);
+    const room = Math.max(0, centers[i].y - 0.21);
+    if (-rise.y > room) rise.multiplyScalar(room / -rise.y);
+    return rise;
+  });
+  const lines = [
+    null,
+    { lane: offsets, side: 0.95, turns: 3 },
+    { lane: offsets, side: -0.95, turns: 2 },
+    { lane: above, side: 0.95, turns: 2 },
+  ];
+  const paths = lines.map((line) =>
     centers.map((p, i) => {
-      const wave = Math.sin((i / size) * Math.PI * 2 * (index === 1 ? 3 : 2));
-      return index === 0
-        ? p
-        : p
-            .clone()
-            .addScaledVector(
-              offsets[i],
-              (index === 1 ? 0.95 : -0.95) + wave * 0.05
-            );
+      if (!line) return p;
+      const wave = Math.sin((i / size) * Math.PI * 2 * line.turns);
+      return p.clone().addScaledVector(line.lane[i], line.side + wave * 0.05);
     })
   );
   const travel = paths.map((path, index) =>

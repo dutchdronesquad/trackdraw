@@ -44,7 +44,7 @@ describe("race obstacle clearance", () => {
     expect(obscured(eye, new Vector3(11, 1, 0))).toBe(false);
     expect(obscured(eye, new Vector3(19, 5, 0))).toBe(false);
   });
-  it("keeps all three lines inside the rotated gate, then lets the pack spread out", () => {
+  it("keeps all four lines inside the rotated gate, then lets the pack spread out", () => {
     const { root, scene } = setup();
     root.rotation.y = Math.PI / 6;
     const posts = new InstancedMesh(
@@ -59,7 +59,7 @@ describe("race obstacle clearance", () => {
     const clearance = raceObstacles(scene);
     const race = createRace(line, 6)!;
     expect(race.prepare(clearance)).toBe(true);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       for (let d = 11; d <= 15; d += 0.01) {
         const p = race.racerPoint(d, i);
         expect(clearance(p)).toBeGreaterThanOrEqual(0.21);
@@ -78,7 +78,7 @@ describe("race obstacle clearance", () => {
     const clearance = raceObstacles(scene);
     expect(race.prepare(clearance)).toBe(true);
     expect(race.point(13)).toEqual(original);
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 4; i++)
       expect(race.racerPoint(13, i).y).toBeLessThan(0.94);
   });
   it("ignores hidden click targets but blocks an impassable thin wall between samples", () => {

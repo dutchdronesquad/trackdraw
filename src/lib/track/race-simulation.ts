@@ -5,7 +5,7 @@ import { planPack } from "./race-pack";
 import type { PolylineShape, Shape } from "../types";
 import { createFpvFlightPath } from "./fpvCamera";
 
-export const raceColors = ["#05eaff", "#ff7625", "#b864ff"];
+export const raceColors = ["#05eaff", "#ff7625", "#b864ff", "#9dff4a"];
 
 export function createRace(
   line: PolylineShape,
@@ -55,7 +55,7 @@ export function createRace(
   ): ReturnType<import("./race-playback").RacePlayback["pose"]> {
     // When the lap starts directly above the pads, climb vertically while
     // facing the first straight instead of pitching the frame upwards.
-    const shortLift = takeoff && takeoff.distance < 2;
+    const shortLift = takeoff?.vertical;
     const sample = (d: number) =>
       shortLift && d < 0 ? pack().position(d, index) : racerPoint(d, index);
     if (takeoff && shortLift && distance < 0) {
@@ -90,7 +90,7 @@ export function createRace(
     }
     return { position, forward, up };
   }
-  function distanceAt(seconds: number, index: number, count = 3) {
+  function distanceAt(seconds: number, index: number, count = raceColors.length) {
     if (seconds < 0 || (!closed && seconds > lapTime + 1e-8)) return null;
     if (count === 1) return seconds * speed;
     return pack().distance(seconds / lapTime, index);
