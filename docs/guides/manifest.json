@@ -10,6 +10,20 @@
     "related": ["studio", "race-line", "video"],
     "links": {
       "start-a-project": "studio"
+    },
+    "images": {
+      "start-a-project": {
+        "id": "new-project",
+        "after": 0
+      },
+      "close-a-lap": {
+        "id": "lap-2d",
+        "after": 0
+      },
+      "preview-and-save": {
+        "id": "first-lap",
+        "after": 0
+      }
     }
   },
   "studio": {
@@ -20,7 +34,13 @@
       "pan-and-zoom",
       "shortcuts-and-touch-controls"
     ],
-    "related": ["venue", "obstacles"]
+    "related": ["venue", "obstacles"],
+    "images": {
+      "split-the-canvas": {
+        "id": "split",
+        "after": 2
+      }
+    }
   },
   "save-and-restore": {
     "group": "get-started",
@@ -30,7 +50,13 @@
       "restore-a-version",
       "import-a-json-backup"
     ],
-    "related": ["race-pack", "cloud-projects"]
+    "related": ["race-pack", "cloud-projects"],
+    "images": {
+      "autosave-on-this-device": {
+        "id": "projects",
+        "after": 1
+      }
+    }
   },
   "venue": {
     "group": "design-the-course",
@@ -40,7 +66,13 @@
       "ceiling-height",
       "scenes-and-saved-locations"
     ],
-    "related": ["first-track", "track-check"]
+    "related": ["first-track", "track-check"],
+    "images": {
+      "scenes-and-saved-locations": {
+        "id": "hall",
+        "after": 1
+      }
+    }
   },
   "obstacles": {
     "group": "design-the-course",
@@ -50,7 +82,13 @@
       "adjust-height-and-tilt",
       "change-artwork"
     ],
-    "related": ["studio", "layout"]
+    "related": ["studio", "layout"],
+    "images": {
+      "search-the-catalog": {
+        "id": "catalog",
+        "after": 1
+      }
+    }
   },
   "layout": {
     "group": "design-the-course",
@@ -70,7 +108,13 @@
       "start-from-pads",
       "finish-or-close-the-loop"
     ],
-    "related": ["layout", "edit-race-line", "track-check"]
+    "related": ["layout", "edit-race-line", "track-check"],
+    "images": {
+      "review-passages": {
+        "id": "review-route",
+        "after": 0
+      }
+    }
   },
   "edit-race-line": {
     "group": "plan-and-check",
@@ -80,7 +124,17 @@
       "change-height",
       "check-clearance"
     ],
-    "related": ["venue", "race-line", "track-check"]
+    "related": ["venue", "race-line", "track-check"],
+    "images": {
+      "change-height": {
+        "id": "height",
+        "after": 0
+      },
+      "check-clearance": {
+        "id": "clearance",
+        "after": 1
+      }
+    }
   },
   "track-check": {
     "group": "plan-and-check",
@@ -90,7 +144,13 @@
       "check-timing-and-inventory",
       "recheck-the-course"
     ],
-    "related": ["edit-race-line", "race-pack"]
+    "related": ["edit-race-line", "race-pack"],
+    "images": {
+      "open-track-check": {
+        "id": "phone-check",
+        "after": 1
+      }
+    }
   },
   "video": {
     "group": "preview-and-share",
@@ -100,7 +160,13 @@
       "frame-and-export",
       "fix-encoding-problems"
     ],
-    "related": ["race-line", "race-pack"]
+    "related": ["race-line", "race-pack"],
+    "images": {
+      "fly-in-fpv": {
+        "id": "fpv",
+        "after": 1
+      }
+    }
   },
   "race-pack": {
     "group": "preview-and-share",
@@ -110,7 +176,13 @@
       "export-the-pdf",
       "choose-another-format"
     ],
-    "related": ["save-and-restore", "track-check", "share"]
+    "related": ["save-and-restore", "track-check", "share"],
+    "images": {
+      "export-the-pdf": {
+        "id": "race-pack",
+        "after": 1
+      }
+    }
   },
   "share": {
     "group": "preview-and-share",

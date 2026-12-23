@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+  BookOpen,
   Bug,
   Coffee,
   CodeXml,
@@ -54,7 +55,7 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 import VersionTag from "@/components/VersionTag";
 
-export function Footer() {
+export function Footer({ developersUrl }: { developersUrl?: string } = {}) {
   const t = useTranslations("landing");
   const currentYear = useNow().getUTCFullYear();
   return (
@@ -116,6 +117,18 @@ export function Footer() {
                     {t("footer.openStudio")}
                   </Link>
                 </li>
+                {developersUrl && (
+                  <li>
+                    <Link
+                      to="/docs"
+                      preload={false}
+                      className="text-muted-foreground hover:text-foreground flex items-center gap-2"
+                    >
+                      <BookOpen className="size-4" />
+                      {t("docs.name")}
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <a
                     href="https://designer.trackdraw.app"
@@ -129,13 +142,13 @@ export function Footer() {
                 </li>
                 <li>
                   <a
-                    href="https://viewer.trackdraw.app"
+                    href={developersUrl ?? "https://viewer.trackdraw.app"}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
                   >
                     <CodeXml aria-hidden="true" className="size-4 shrink-0" />
-                    {t("footer.viewer")}
+                    {developersUrl ? t("docs.developers") : t("footer.viewer")}
                   </a>
                 </li>
                 <li>

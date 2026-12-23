@@ -32,7 +32,7 @@ export type CatalogValue =
   | CatalogValue[]
   | { [key: string]: CatalogValue };
 
-export type MessageNamespace = (typeof catalogNamespaces)[number];
+export type MessageNamespace = "guides" | (typeof catalogNamespaces)[number];
 
 type AssetsBinding = {
   fetch(input: Request): Promise<Response>;

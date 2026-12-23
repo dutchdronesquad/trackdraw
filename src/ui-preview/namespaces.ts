@@ -2,6 +2,7 @@
 export const uiPreviewNamespaces = [
   "common",
   "landing",
+  "guides",
   "legal",
   "dialogs",
   "editor",

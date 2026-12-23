@@ -104,7 +104,11 @@ function MenuSection({
   );
 }
 
-function BrandLogo({ className = "h-8 w-auto" }: { className?: string }) {
+export function BrandLogo({
+  className = "h-8 w-auto",
+}: {
+  className?: string;
+}) {
   return (
     <span className={cn("inline-flex", className)}>
       <span className="relative block aspect-17/4 h-full dark:hidden">

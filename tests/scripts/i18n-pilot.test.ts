@@ -76,6 +76,36 @@ describe("Crowdin pilot catalog scripts", () => {
     });
   });
 
+  it("publishes only listed guides and falls back per article until complete", () => {
+    const docs = join(fixtureRoot, "docs", "guides");
+    mkdirSync(docs, { recursive: true });
+    writeJson(join(docs, "manifest.json"), { first: {}, second: {} });
+    for (const dir of ["en-US", "nl-NL"]) {
+      const folder = join(fixtureRoot, "lang", dir, "guides");
+      mkdirSync(folder);
+      writeJson(join(folder, "groups.json"), { start: "Start" });
+      writeJson(join(folder, "draft.json"), { title: "Draft" });
+      writeJson(join(folder, "first.json"), { title: dir });
+      writeJson(join(folder, "second.json"), {
+        title: dir,
+        steps: dir === "en-US" ? ["Place", "Turn"] : ["Plaats"],
+      });
+    }
+    const result = runScript("i18n_sync_assets.mjs");
+    expect(result.status, result.stderr).toBe(0);
+    const guides = JSON.parse(
+      readFileSync(
+        join(fixtureRoot, "public/locales/nl-NL/guides.json"),
+        "utf8"
+      )
+    );
+    expect(guides).toEqual({
+      groups: { start: "Start" },
+      first: { title: "nl-NL", language: "nl-NL" },
+      second: { title: "en-US", steps: ["Place", "Turn"], language: "en-US" },
+    });
+  });
+
   it("allows missing target keys while reporting their English fallbacks", () => {
     const result = runScript("i18n_check.mjs");
 

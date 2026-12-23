@@ -6,20 +6,22 @@
   "sections": {
     "fly-in-fpv": {
       "heading": "Fly in FPV",
-      "body": "Open the 3D view in Studio and choose FPV. If playback is unavailable, add a Race Line first. Choose the line you want and drag the timeline to a gate. Adjust speed, field of view, camera uptilt and banking. Tap the scene on touch screens to reveal the controls. Shared read-only tracks offer FPV."
+      "body": "Open the 3D view in Studio and choose **FPV**. If playback is unavailable, add a Race Line first.\n\nChoose the line you want and drag the timeline to a gate. Adjust speed, field of view, camera uptilt and banking.\n\nTap the scene on touch screens to reveal the controls. Shared read-only tracks offer **FPV**."
     },
     "watch-a-cinematic-race": {
       "heading": "Watch a Cinematic race",
-      "body": "In Studio choose Cinematic race to follow four drones with automatic camera cuts. Switching from FPV keeps your place in the lap. Drag the scene to take over and choose Back to director to resume automatic shots. Use Settings to adjust drones and trails.",
+      "body": "In Studio choose **Cinematic race** to follow four drones with automatic camera cuts. Switching from **FPV** keeps your place in the lap.\n\nDrag the scene to take over and choose **Back to director** to resume automatic shots. Use **Settings** to adjust drones and trails.",
       "tip": "If a race cannot start, inspect the line near each frame. Move the line through the opening or select a different line and try again. The race checks visible obstacles, so review the scenery separately."
     },
     "frame-and-export": {
       "heading": "Frame and export",
-      "body": "Choose Export video in the player. Frame the shot in 16:9, 1:1 or 9:16. In free orbit, position the camera before starting. The player renders one lap from the beginning with the selected camera, drones and trails. Expect a local MP4 at 60 fps on desktop or 30 fps on touch devices. The separate Cinematic FPV option in the Export dialog has its own settings. For a closed lap without the takeoff, enable Seamless in the dialog’s loop settings."
+      "body": "Choose **Export video** in the player. Frame the shot in 16:9, 1:1 or 9:16.\n\nIn free orbit, position the camera before starting. The player renders one lap from the beginning with the selected camera, drones and trails.\n\nExpect a local MP4 at 60 fps on desktop or 30 fps on touch devices. The separate Cinematic **FPV** option in the Export dialog has its own settings. For a closed lap without the takeoff, enable **Seamless** in the dialog’s loop settings.",
+      "hints": "4K MP4"
     },
     "fix-encoding-problems": {
       "heading": "Fix encoding problems",
-      "body": "Try 720p if your browser cannot encode H.264 at the chosen resolution. The player offers up to 1080p on touch devices and up to 4K on desktop. If encoding still fails, try another browser. Leave the player open until the file is ready. Closing it cancels the export."
+      "body": "Try 720p if your browser cannot encode H.264 at the chosen resolution. The player offers up to 1080p on touch devices and up to 4K on desktop.\n\nIf encoding still fails, try another browser. Leave the player open until the file is ready. Closing it cancels the export."
     }
-  }
+  },
+  "outcome": "Preview a lap and save it as MP4."
 }

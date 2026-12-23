@@ -81,7 +81,14 @@ function listLocales() {
 
 function listNamespaces(locale) {
   if (!existsSync(join(langDir, localeDirectories[locale]))) return [];
-  return readdirSync(join(langDir, localeDirectories[locale]))
+  const dir = join(langDir, localeDirectories[locale]);
+  const guides = join(dir, "guides");
+  return [
+    ...readdirSync(dir),
+    ...(existsSync(guides)
+      ? readdirSync(guides).map((name) => "guides/" + name)
+      : []),
+  ]
     .filter((name) => name.endsWith(".json"))
     .map((name) => name.replace(/\.json$/, ""));
 }

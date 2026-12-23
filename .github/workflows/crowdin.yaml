@@ -9,6 +9,7 @@ on:
     paths:
       - crowdin.yml
       - lang/en-US/*.json
+      - lang/en-US/guides/*.json
   workflow_dispatch:
 
 permissions:
@@ -69,9 +70,13 @@ jobs:
           base: main
           add-paths: |
             lang/nl-NL/*.json
+            lang/nl-NL/guides/*.json
             lang/de-DE/*.json
+            lang/de-DE/guides/*.json
             lang/zh-CN/*.json
+            lang/zh-CN/guides/*.json
             lang/es-ES/*.json
+            lang/es-ES/guides/*.json
             lang/i18n-policy.json
           title: "chore(i18n): sync Crowdin translations"
           body: >-

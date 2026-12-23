@@ -446,5 +446,107 @@
       "description": "Know another language? Join the translation project on Crowdin and help more FPV clubs use TrackDraw.",
       "action": "Translate on Crowdin"
     }
+  },
+  "docs": {
+    "name": "Docs",
+    "title": "TrackDraw documentation",
+    "word": "documentation",
+    "intro": "Design your first track, check a Race Line or get a plan ready for your crew.",
+    "search": "Search docs",
+    "skip": "Skip to content",
+    "menu": "Menu",
+    "close": "Close",
+    "contents": "On this page",
+    "related": "Related pages",
+    "previous": "Previous",
+    "next": "Next",
+    "popular": "Popular pages",
+    "empty": "No results for “{query}”",
+    "retry": "Try a shorter phrase or browse all pages.",
+    "clear": "Clear search",
+    "browse": "Browse docs",
+    "results": "{count, plural, one {# result} other {# results}}",
+    "move": "to move",
+    "enter": "to open",
+    "escape": "to close",
+    "missing": "Page not found",
+    "missingIntro": "We couldn’t find this page. Search the documentation or try one of these pages.",
+    "fallback": "This page is available in English.",
+    "studio": "Studio",
+    "developers": "Developers",
+    "assistantSetup": "Connection guide",
+    "connections": "Connected apps",
+    "zoom": "Enlarge image",
+    "ceiling": "Ceiling",
+    "gap": "0.3 m free",
+    "highest": "Highest point 5.2 m",
+    "warning": "Warning zone, 0.5 m",
+    "gate": "Gate",
+    "groups": {
+      "get-started": "Your first lap, and a project you can find again.",
+      "design-the-course": "Match the venue and place obstacles to scale.",
+      "plan-and-check": "Connect the course and fix what a pilot would run into.",
+      "preview-and-share": "Fly it, print it or send it to your crew.",
+      "work-together": "Projects across devices, teams and assistants."
+    },
+    "figures": {
+      "new-project": {
+        "alt": "New project dialog with the name Friday practice and Indoor hall selected.",
+        "caption": "Name the project and choose **Indoor hall**, 40 × 20 m."
+      },
+      "lap-2d": {
+        "alt": "Three gates on the 2D plan with a closed Race Line through all three openings.",
+        "caption": "A closed lap through three gates. The arrows show the flying direction."
+      },
+      "first-lap": {
+        "alt": "Three blue gates in 3D, joined by a closed Race Line.",
+        "caption": "The same lap in 3D. **FPV** is below the course."
+      },
+      "height": {
+        "alt": "The line rises after the gate and reaches 5.2 m beneath a 5.5 m ceiling.",
+        "legend": [
+          "Selected pass in the profile",
+          "Matching opening in 3D",
+          "Remaining space under **Hall**"
+        ]
+      },
+      "split": {
+        "alt": "Studio in split view: the 2D plan on the left, the course in 3D in the middle and the inspector on the right.",
+        "caption": "Split view on a desktop, with the inspector open on **Race Line**."
+      },
+      "projects": {
+        "alt": "The Projects dialog listing Friday practice under On this device.",
+        "caption": "Projects on this device. Earlier versions are under **Snapshots**."
+      },
+      "hall": {
+        "alt": "Friday practice in the Sports hall scene, with the 5.5 m ceiling marked.",
+        "caption": "Friday practice in the Sports hall scene. The court matches the field size."
+      },
+      "catalog": {
+        "alt": "The Catalog with obstacle types on the left and gates with their dimensions on the right.",
+        "caption": "Every item shows its real dimensions before you place it."
+      },
+      "review-route": {
+        "alt": "A suggested route through six obstacles. The tunnel has an amber number and asks to be checked.",
+        "caption": "The amber number marks a passage to check yourself."
+      },
+      "phone-check": {
+        "alt": "Track Check on a phone with three findings.",
+        "caption": "The list under **Inspect → Check**, and a finding opened on the course.",
+        "pairAlt": "The ceiling finding opened on the canvas, with All checks below it."
+      },
+      "fpv": {
+        "alt": "FPV view climbing through a hexagon gate towards the hall roof.",
+        "caption": "The player in **FPV**. The timeline shows the height of the lap."
+      },
+      "race-pack": {
+        "alt": "The Export dialog on Race Day with the Race Pack PDF selected.",
+        "caption": "The Race Pack is under **Race Day** in the Export dialog."
+      }
+    },
+    "brand": "TrackDraw",
+    "ceilingValue": "5.5 m",
+    "escKey": "Esc",
+    "enterKey": "Enter"
   }
 }
