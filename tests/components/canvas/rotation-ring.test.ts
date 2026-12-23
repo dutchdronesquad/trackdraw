@@ -168,6 +168,7 @@ describe("rotation ring", () => {
   );
   it("keeps the dial quiet at rest, shows the inspector heading on hover and leaves phone values to the bottom bar", () => {
     const { dial } = project(375);
+    const lineTo = vi.fn();
     const fillText = vi.fn(),
       strokeText = vi.fn(),
       noop = () => {};
@@ -176,7 +177,7 @@ describe("rotation ring", () => {
       strokeText,
       beginPath: noop,
       moveTo: noop,
-      lineTo: noop,
+      lineTo,
       stroke: noop,
       arc: noop,
       fill: noop,
@@ -204,6 +205,16 @@ describe("rotation ring", () => {
     };
     drawRotationDial(ctx, dial, idle);
     expect(fillText).not.toHaveBeenCalled();
+    // The blue arc runs through the grip and its tip points away from the pivot.
+    const { grip, center } = dial;
+    expect(lineTo).toHaveBeenCalledWith(grip.x, grip.y);
+    const dx = grip.x - center.x;
+    const dy = grip.y - center.y;
+    const scale = 16 / Math.hypot(dx, dy);
+    expect(lineTo).toHaveBeenCalledWith(
+      expect.closeTo(grip.x + dx * scale),
+      expect.closeTo(grip.y + dy * scale)
+    );
     drawRotationDial(ctx, dial, { ...idle, detail: 1 });
     expect(fillText.mock.calls[0][0]).toBe("375°");
     expect(strokeText).not.toHaveBeenCalled();

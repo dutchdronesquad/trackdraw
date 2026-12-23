@@ -2408,7 +2408,7 @@ const TrackCanvas = memo(
               {!readOnly ? (
                 <TrackCanvasEditorOverlays
                   activeTool={activeTool}
-                  cursor={drawing ? null : cursor}
+                  cursor={drawing || rotationSession ? null : cursor}
                   designPpm={design.field.ppm}
                   closing={!!draftCloseTarget}
                   preview={preview}
