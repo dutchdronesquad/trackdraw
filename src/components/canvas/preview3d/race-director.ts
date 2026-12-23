@@ -1,5 +1,13 @@
-import { MathUtils, Vector3, PerspectiveCamera, type Camera } from "three";
+import {
+  Box3,
+  MathUtils,
+  Vector3,
+  PerspectiveCamera,
+  type Camera,
+} from "three";
+import { isPassageTarget } from "@/lib/track/passages";
 import { getOpeningElevations } from "@/lib/track/items/registry";
+import type { Race } from "@/lib/track/race-simulation";
 import type { RacePlayback } from "@/lib/track/race-playback";
 import type { FieldSpec, Shape } from "@/lib/types";
 
@@ -233,7 +241,33 @@ function planLap(
       fov: aerial ? 50 : feature ? 43 : high ? 30 : 34,
     };
   });
-  return { shots, at };
+  const bounds = new Box3().setFromPoints(path);
+  for (const item of race.shapes ?? []) {
+    if (
+      !isPassageTarget(item) &&
+      item.kind !== "startfinish" &&
+      item.kind !== "tunnel"
+    )
+      continue;
+    const half = item.kind === "flag" ? item.radius : item.width / 2;
+    const height =
+      item.kind === "flag"
+        ? (item.poleHeight ?? 3.5)
+        : "height" in item
+          ? (item.height ?? 0)
+          : 0;
+    const y = ("elevation" in item ? (item.elevation ?? 0) : 0) + height;
+    bounds.expandByPoint(new Vector3(item.x - half, 0, item.y - half));
+    bounds.expandByPoint(new Vector3(item.x + half, y, item.y + half));
+  }
+  // Approach along the starting straight so posts at the sides of the
+  // opening do not obscure the grid. Stay near the first camera's side.
+  const side = shots[0].eye(0).sub(at(0)).setY(0).normalize();
+  const heading = race.pose(0).forward.clone().setY(0).normalize();
+  if (heading.dot(side) < 0) heading.negate();
+  heading.lerp(side, 0.3);
+  const gridYaw = Math.atan2(heading.x, heading.z);
+  return { shots, at, bounds, gridYaw };
 }
 
 // Lazy because the physical scene prepares the collision-safe trajectories
@@ -249,6 +283,79 @@ export function planRaceShots(race: RacePlayback, field?: FieldSpec) {
   };
 }
 
+export const raceIntroSeconds = 3.5;
+
+// Hold pilots on their own lanes until their staggered starts. For a narrow
+// opening, keep the regular stagger if there isn't room to line up safely.
+export function gridDistance(
+  race: Race,
+  time: number,
+  index: number,
+  count: number
+) {
+  const d = race.distanceAt(Math.max(0, time), index, count);
+  if (d !== null || time >= index * race.startGap) return d;
+  const start = race.racerPoint(0, index);
+  for (let i = 0; i < index; i++) {
+    const other = race.racerPoint(0, i);
+    if (other.distanceTo(start) < 0.42) return null;
+  }
+  return 0;
+}
+
+// Fit the whole course in the opening view. Move along a descending arc
+// with an exponential change of range so the last few metres feel gradual.
+function launch(
+  camera: PerspectiveCamera,
+  bounds: Box3,
+  gridYaw: number,
+  start: Vector3,
+  focus: Vector3,
+  seconds: number,
+  blend: number,
+  shotFov: number
+) {
+  const u = MathUtils.smootherstep(seconds, -raceIntroSeconds + 0.25, 0);
+  const end = camera.position.clone().sub(focus);
+  const azimuth = Math.atan2(end.x, end.z);
+  const turn =
+    MathUtils.euclideanModulo(azimuth - gridYaw + Math.PI, 2 * Math.PI) -
+    Math.PI;
+  const yaw = lerp(
+    Math.round(gridYaw / Math.PI) * Math.PI,
+    gridYaw + turn * blend,
+    u
+  );
+  const pitch = lerp(
+    1.13,
+    lerp(0.52, Math.atan2(end.y, Math.hypot(end.x, end.z)), blend),
+    u
+  );
+  const fov = lerp(48, lerp(40, shotFov, blend), u);
+  const size = bounds.getSize(new Vector3());
+  const slope = Math.tan(MathUtils.degToRad(24)) / camera.zoom;
+  const reach = Math.max(
+    size.x / camera.aspect,
+    size.z * Math.sin(1.13) + size.y * Math.cos(1.13)
+  );
+  const wide = Math.max(
+    6,
+    reach / (1.65 * slope) +
+      (size.z * Math.cos(1.13) + size.y * Math.sin(1.13)) / 2
+  );
+  const near = lerp(3.1, end.length(), blend);
+  const distance = wide * Math.pow(near / wide, u);
+  focus.lerpVectors(
+    bounds.getCenter(new Vector3()),
+    start.clone().lerp(focus, blend),
+    1 - (1 - u) ** 1.55
+  );
+  camera.position
+    .setFromSphericalCoords(distance, Math.PI / 2 - pitch, yaw)
+    .add(focus);
+  return fov;
+}
+
 export function directCamera(
   camera: Camera,
   race: RacePlayback,
@@ -256,9 +363,10 @@ export function directCamera(
   count: number,
   plan: ReturnType<typeof planRaceShots>
 ) {
-  const lap = race.closed ? Math.floor(seconds / race.duration) : 0;
-  const t = seconds - lap * race.duration;
-  const { shots, at } = plan(lap, count);
+  const time = Math.max(seconds, 0);
+  const lap = race.closed ? Math.floor(time / race.duration) : 0;
+  const t = time - lap * race.duration;
+  const { shots, at, bounds, gridYaw } = plan(lap, count);
   const shot = shots.find((s) => t < s.end) ?? shots[shots.length - 1];
   const u = clamp((t - shot.start) / (shot.end - shot.start), 0, 1);
   const focus = shot.aerialFocus?.(t) ?? new Vector3();
@@ -269,11 +377,33 @@ export function directCamera(
     focus.y += 0.13;
   }
   camera.position.copy(shot.eye(u));
+  let fov = shot.fov;
+  const opening = Math.min(0.95, shot.end * 0.78);
+  if (
+    camera instanceof PerspectiveCamera &&
+    race.source === "simulation" &&
+    seconds < opening &&
+    shot === shots[0]
+  ) {
+    const blend = MathUtils.smootherstep(time, 0, opening);
+    const start = at(time);
+    start.y += 0.08;
+    fov = launch(
+      camera,
+      bounds,
+      gridYaw,
+      start,
+      focus,
+      seconds,
+      blend,
+      shot.fov
+    );
+  }
   camera.up.copy(up);
   camera.lookAt(focus);
   if (!(camera instanceof PerspectiveCamera)) return;
-  if (camera.fov !== shot.fov) {
-    camera.fov = shot.fov;
+  if (camera.fov !== fov) {
+    camera.fov = fov;
     camera.updateProjectionMatrix();
   }
   // Back up along the optical axis only when a spread-out pack or a narrow
@@ -282,7 +412,7 @@ export function directCamera(
   const half =
     Math.tan(MathUtils.degToRad(camera.getEffectiveFOV() / 2)) * 0.82;
   let extra = 0;
-  for (const p of positions(race, seconds, count)) {
+  for (const p of positions(race, time, count)) {
     const q = p.clone().sub(focus).applyQuaternion(inverse);
     const span = Math.max(
       (Math.abs(q.x) + 0.24) / camera.aspect,

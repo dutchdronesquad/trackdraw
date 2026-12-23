@@ -1,4 +1,8 @@
-import { planRaceShots } from "@/components/canvas/preview3d/race-director";
+import {
+  gridDistance,
+  planRaceShots,
+  raceIntroSeconds,
+} from "@/components/canvas/preview3d/race-director";
 import { createPresentationCourse } from "../../fixtures/presentation-course";
 import { describe, expect, it } from "vitest";
 import type { PolylineShape, RoutePassage } from "@/lib/types";
@@ -86,6 +90,35 @@ describe("Race Simulation", () => {
           0.42
         );
     }
+  });
+  it("frames the course, stages pilots and joins the first shot without a cut", () => {
+    const design = createPresentationCourse();
+    const shapes = Object.values(design.shapeById);
+    const route = shapes.find((s) => s.kind === "polyline")!;
+    const race = createRace(route, 15, shapes)!;
+    const plan = planRaceShots(race, design.field);
+    for (const aspect of [16 / 9, 9 / 16]) {
+      const camera = new PerspectiveCamera(46, aspect);
+      const frame = (time: number) => {
+        frameRace(camera, race, time, 3, plan);
+        camera.updateMatrixWorld();
+        return camera.position.clone();
+      };
+      const wide = frame(-raceIntroSeconds);
+      for (let i = 0; i < 100; i++) {
+        const p = race.point((i * race.length) / 100).project(camera);
+        expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(0.95);
+      }
+      const close = frame(0);
+      expect(close.distanceTo(race.point(0))).toBeLessThan(4);
+      expect(frame(-0.0001).distanceTo(close)).toBeLessThan(0.01);
+      expect(frame(0.0001).distanceTo(close)).toBeLessThan(0.01);
+      expect(frame(-raceIntroSeconds)).toEqual(wide);
+    }
+    for (const i of [0, 1, 2]) expect(gridDistance(race, -1, i, 3)).toBe(0);
+    expect(gridDistance(race, 1, 1, 3)).toBe(race.distanceAt(1, 1, 3));
+    const narrow = createRace(line, 5)!;
+    expect(gridDistance(narrow, -1, 1, 3)).toBeNull();
   });
   it("recognizes the actual dive and ladder on a rotated presentation track", () => {
     const design = createPresentationCourse();

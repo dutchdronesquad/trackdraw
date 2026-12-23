@@ -71,7 +71,7 @@ window.measure=()=>{
     if(s===scene && c===camera) {
       const group=scene.getObjectByName("Race drone #05eaff");
       if(group&&frames.size<280) {
-       const key=group.children[0].position.toArray().map(n=>n.toFixed(5)).join();
+       const key=[...group.children[0].position.toArray(),...camera.position.toArray()].map(n=>n.toFixed(5)).join();
        frames.set(key,snapshot());
       }
     }
@@ -84,7 +84,7 @@ window.measure=()=>{
     CanvasRenderingContext2D.prototype.drawImage=function(...args){
       if(args[0]===gl.domElement){
         if([6,60,170,310,498].includes(frame)){
-          const key=scene.getObjectByName("Race drone #05eaff").children[0].position.toArray().map(n=>n.toFixed(5)).join();
+          const key=[...scene.getObjectByName("Race drone #05eaff").children[0].position.toArray(),...camera.position.toArray()].map(n=>n.toFixed(5)).join();
           if(JSON.stringify(snapshot())===JSON.stringify(frames.get(key)))window.matches++;
         }
         frame++;
@@ -178,6 +178,8 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
       await page.waitForTimeout(600);
       // Prime the interior and floor reflection, hidden in the initial roof cutaway.
       await click("Cinematic race");
+      // Wait until the opening has actually descended below the roof.
+      await page.waitForFunction(() => window.inspect().camera[1] < 8);
       await page.waitForTimeout(500);
       await click("Stop simulation");
       await page.waitForTimeout(500);

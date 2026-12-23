@@ -14,7 +14,7 @@ import type { Race } from "@/lib/track/race-simulation";
 import { raceColors } from "@/lib/track/race-simulation";
 import { frameRace, type RaceView } from "./race-camera";
 import { useEditor } from "@/store/editor";
-import { planRaceShots } from "./race-director";
+import { gridDistance, planRaceShots, raceIntroSeconds } from "./race-director";
 import { createRacer } from "./race-model";
 
 export type Simulation = {
@@ -62,6 +62,7 @@ export function RaceSimulation({
       camera.updateProjectionMatrix();
     };
   }, [camera, shots]);
+  const intro = shots ? raceIntroSeconds : 0;
   const time = useRef(0);
   const lastPublish = useRef(-1);
   const duration = race.duration;
@@ -75,10 +76,13 @@ export function RaceSimulation({
   );
   useEffect(() => () => racers.forEach((racer) => racer.dispose()), [racers]);
   useLayoutEffect(() => {
-    time.current = 0;
+    time.current = -raceIntroSeconds;
     lastPublish.current = -1;
     useFlythroughPlayback.getState().reset();
   }, [race, restart]);
+  useLayoutEffect(() => {
+    lastPublish.current = -Infinity;
+  }, [intro]);
   // Keep the user's external view while switching into and out of chase.
   useLayoutEffect(() => {
     if (!follow) return;
@@ -97,7 +101,9 @@ export function RaceSimulation({
       racers.forEach((racer, index) =>
         racer.draw(
           race,
-          race.distanceAt(seconds, index, count),
+          shots
+            ? gridDistance(race, seconds, index, count)
+            : race.distanceAt(seconds, index, count),
           trails,
           camera,
           seconds,
@@ -113,12 +119,19 @@ export function RaceSimulation({
       return;
     }
     if (exporting) return;
+    // A view change may skip the opening, but must never restart the lap.
+    time.current = Math.max(-intro, time.current);
     const timeline = useFlythroughPlayback.getState();
+    const lap = race.closed
+      ? Math.floor(Math.max(0, time.current) / duration)
+      : 0;
+    const lead = lap === 0 ? intro : 0;
     if (timeline.seekRequest !== null) {
-      const lap = race.closed ? Math.floor(time.current / duration) : 0;
       time.current =
-        (lap + Math.min(race.closed ? 0.999999 : 1, timeline.seekRequest)) *
-        duration;
+        lap * duration -
+        lead +
+        Math.min(race.closed ? 0.999999 : 1, timeline.seekRequest) *
+          (duration + lead);
       timeline.clearSeek();
       lastPublish.current = -1;
     } else if (playing) {
@@ -135,8 +148,14 @@ export function RaceSimulation({
         lastPublish.current !== duration)
     ) {
       lastPublish.current = time.current;
-      const progress = time.current / duration;
-      timeline.publish(race.closed ? progress % 1 : progress, duration);
+      const first = time.current < duration || !race.closed;
+      const span = duration + (first ? intro : 0);
+      timeline.publish(
+        first
+          ? (time.current + intro) / span
+          : (time.current % duration) / duration,
+        span
+      );
     }
     draw(time.current);
   });
@@ -148,10 +167,10 @@ export function RaceSimulation({
       .then(({ exportRace }) =>
         exportRace(
           gl.domElement,
-          race.duration,
+          race.duration + intro,
           label,
           (seconds) => {
-            draw(seconds);
+            draw(seconds - intro);
             gl.render(scene, camera);
           },
           onProgress,
@@ -166,7 +185,18 @@ export function RaceSimulation({
         if (!signal.aborted) onProgress(-1);
       });
     return () => abort.abort();
-  }, [camera, draw, exporting, gl, label, onProgress, race, reduced, scene]);
+  }, [
+    camera,
+    draw,
+    exporting,
+    gl,
+    intro,
+    label,
+    onProgress,
+    race,
+    reduced,
+    scene,
+  ]);
   return (
     <>
       {racers.map((racer, i) => (
