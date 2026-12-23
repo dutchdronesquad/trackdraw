@@ -10,15 +10,15 @@
     },
     "shape-a-bend": {
       "heading": "Shape a bend",
-      "body": "Drag a segment to reshape the turn while keeping the waypoints in place.\n\nDrag the purple grip at a bend to adjust both sides. If the requested radius does not fit, move the adjacent points farther apart or reduce the radius.",
+      "body": "Click the blue plus to insert a waypoint. Drag a segment to reshape the turn while keeping the waypoints in place.\n\nDrag the purple grip at a bend to adjust both sides. For a fixed radius, enter a value and fine-tune with the blue grip. Drag back below 0.5 m to restore **Auto** smoothing.\n\nStudio keeps the requested radius and applies the largest one that fits. If the requested radius does not fit, move the adjacent points farther apart or reduce the radius.",
       "phone": "On a phone, tap the line first and drag the blue plus to bend it. Tapping the plus inserts a point instead."
     },
     "change-height": {
       "heading": "Change height",
       "steps": [
-        "Drag the point in the elevation profile. In 3D, use the vertical grip to aim for the opening.",
-        "Enter a precise height in the bottom bar. Changing a linked point’s height makes that point independent. Check it again if you move the gate.",
-        "Compare the approach and exit in split view. Follow the line from blue at its lowest point to orange at its highest. A flat line stays blue."
+        "Drag the point in the elevation profile. Adjust the selected point in 0.1 m steps or hold Shift for 0.5 m steps. In 3D, drag the vertical grip to snap to a nearby opening.",
+        "Enter a precise height in the bottom bar. You can also drag the Height or Radius label sideways. Moving a linked point or changing its height makes that point independent. Check it again if you move the gate.",
+        "Compare the approach and exit in split view. Follow the line from blue at its lowest point to orange at its highest. A flat line stays blue. Toggle **Race Line curtain** in the canvas controls or **View** on phones to see the ground trace alone with the line. Fly-throughs and transparent PNGs always hide the curtain."
       ]
     },
     "check-clearance": {

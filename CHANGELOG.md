@@ -4,6 +4,12 @@ All notable shipped changes to TrackDraw should be documented in this file.
 
 This changelog is intentionally concise. GitHub Releases and Release Drafter can continue to carry the fuller change list.
 
+## [Unreleased]
+
+### Watch a Cinematic race
+
+Follow four drones around your Race Line. Let the director choose the shots or drag the scene to take control. Switch between FPV and Cinematic race without losing your place on the timeline, then export a lap as a landscape, square or portrait MP4.
+
 ## [1.21.0]
 
 ### Build and organise your track
@@ -15,8 +21,6 @@ Build compact Tiny Whoop tracks with adjustable frame gates, straight tunnels, f
 ### Explore and present your track in 3D
 
 Explore the outdoor Daylight field with an optional planning grid and ground cones along the Race Line. Fit the whole course, focus on a selection or use Top view to look straight down. Adjust FPV speed, field of view, camera uptilt and banking for playback and video export. Check lap progress and estimated video duration, then return to your previous orbit view.
-
-Watch four drones race your Race Line in a cinematic race. A director picks the shots, or you take the camera by dragging the scene. FPV and race share one player: a timeline that shows the height and obstacles of the lap, live camera pictures, keyboard shortcuts and video export in landscape, square or portrait. Switch between them without losing your place.
 
 ### Sharing and support
 
