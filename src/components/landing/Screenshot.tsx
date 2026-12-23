@@ -2,6 +2,7 @@ import { motion, useInView } from "framer-motion";
 import { useTranslations } from "use-intl";
 import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import figures from "@/app/docs/figures.json";
 import styles from "./Screenshot.module.css";
 
 type ScreenAccent = "blue" | "purple" | "green" | "orange";
@@ -44,41 +45,41 @@ export function ScreenFrame({
 }
 
 export function Screenshot({
-  src,
+  image,
   alt,
-  presentation = "screen",
-  accent = "blue",
-  imageClassName,
+  presentation,
+  accent,
   className,
 }: {
-  src: string;
+  image: keyof typeof figures;
   alt: string;
-  presentation?: "screen" | "phone";
-  accent?: ScreenAccent;
-  imageClassName?: string;
-  className?: string;
+  presentation: "screen" | "phone";
+  accent: ScreenAccent;
+  className: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-
+  const frame = figures[image];
   return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 20 }}
-      animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+    <ScreenFrame
+      presentation={presentation}
+      accent={accent}
       className={className}
     >
-      <ScreenFrame presentation={presentation} accent={accent}>
+      {(["light", "dark"] as const).map((mode) => (
         <img
-          src={src}
+          key={mode}
+          src={`/assets/guides/${frame.base}-${mode}.webp`}
           alt={alt}
           loading="lazy"
           decoding="async"
-          className={cn("block h-auto w-full", imageClassName)}
+          width={frame.w}
+          height={frame.h}
+          className={cn(
+            "h-auto w-full",
+            mode === "dark" ? "hidden dark:block" : "block dark:hidden"
+          )}
         />
-      </ScreenFrame>
-    </motion.div>
+      ))}
+    </ScreenFrame>
   );
 }
 

@@ -15,7 +15,7 @@ export function Reveal({
   return (
     <motion.div
       ref={ref}
-      className={className}
+      className={`motion-reduce:transform-none! motion-reduce:opacity-100! ${className}`}
       initial={{ opacity: 0, y: 24 }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay }}
@@ -37,7 +37,7 @@ export function RevealStagger({
   return (
     <motion.div
       ref={ref}
-      className={className}
+      className={`motion-reduce:transform-none! motion-reduce:opacity-100! ${className}`}
       initial="hidden"
       animate={inView ? "visible" : "hidden"}
       variants={{
@@ -59,7 +59,7 @@ export function RevealStaggerItem({
 }) {
   return (
     <motion.div
-      className={className}
+      className={`motion-reduce:transform-none! motion-reduce:opacity-100! ${className}`}
       variants={{
         hidden: { opacity: 0, y: 16 },
         visible: {

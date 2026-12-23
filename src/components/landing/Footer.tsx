@@ -1,3 +1,4 @@
+import { developersUrl } from "@/lib/developers-url";
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen,
@@ -55,7 +56,7 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 import VersionTag from "@/components/VersionTag";
 
-export function Footer({ developersUrl }: { developersUrl?: string } = {}) {
+export function Footer() {
   const t = useTranslations("landing");
   const currentYear = useNow().getUTCFullYear();
   return (
@@ -140,13 +141,13 @@ export function Footer({ developersUrl }: { developersUrl?: string } = {}) {
                 </li>
                 <li>
                   <a
-                    href={developersUrl ?? "https://viewer.trackdraw.app"}
+                    href={developersUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
                   >
                     <CodeXml aria-hidden="true" className="size-4 shrink-0" />
-                    {developersUrl ? t("docs.developers") : t("footer.viewer")}
+                    {t("docs.developers")}
                   </a>
                 </li>
                 <li>

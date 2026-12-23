@@ -42,7 +42,6 @@ export const popular = [
   "first-track",
   "edit-race-line",
 ];
-export const developersUrl = "https://viewer.trackdraw.app/develop";
 export function useGuides() {
   return useMessages().guides as unknown as Catalog;
 }

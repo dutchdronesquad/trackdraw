@@ -29,14 +29,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { BrandLogo } from "@/components/landing/PublicSiteHeader";
 import { Footer } from "@/components/landing/Footer";
 import { Action, GuideLink, Studio } from "./links";
-import {
-  developersUrl,
-  groups,
-  pages,
-  popular,
-  slugs,
-  useGuides,
-} from "./catalog";
+import { groups, pages, popular, slugs, useGuides } from "./catalog";
 import { SearchDialog, SearchButton } from "./Search";
 import { ArticleView } from "./Article";
 import "./docs.css";
@@ -291,7 +284,7 @@ export function DocsPage({
           <Home missing={missing} open={open} />
         )}
       </main>
-      <Footer developersUrl={developersUrl} />
+      <Footer />
       <SearchDialog open={search} setOpen={setSearch} />
     </div>
   );
