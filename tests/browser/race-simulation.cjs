@@ -56,7 +56,7 @@ window.measure=()=>{
  const frames=new Map();
  let frame=0;
  const snapshot=()=>{
-   const all=[...camera.position.toArray(),...camera.quaternion.toArray()];
+   const all=[camera.fov,...camera.position.toArray(),...camera.quaternion.toArray()];
    for(const color of ["#05eaff","#ff7625","#b864ff"]){
     const group=scene.getObjectByName("Race drone "+color);
     if(!group?.visible) continue;
@@ -97,7 +97,7 @@ window.measure=()=>{
 window.inspect=()=>{
  const state=_roots.get(document.querySelector("canvas"))?.store.getState();
  if(!state?.controls)return null;
- return {camera:state.camera.position.toArray(),target:state.controls.target.toArray(),enabled:state.controls.enabled,geometry:state.gl.info.memory.geometries};
+ return {fov:state.camera.fov,camera:state.camera.position.toArray(),target:state.controls.target.toArray(),enabled:state.controls.enabled,geometry:state.gl.info.memory.geometries};
 };
 createRoot(document.getElementById("host")).render(<IntlProvider locale="en" messages={messages}><Preview/></IntlProvider>);
 `,
@@ -253,6 +253,7 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
       const after = await inspect();
       console.log("after", after);
       assert.equal(after.enabled, true);
+      assert.equal(after.fov, before.fov);
       assert.equal(after.geometry, before.geometry);
       for (const key of ["camera", "target"])
         assert.ok(

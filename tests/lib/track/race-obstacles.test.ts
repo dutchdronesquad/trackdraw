@@ -35,6 +35,15 @@ function setup() {
 }
 
 describe("race obstacle clearance", () => {
+  it("rejects sight lines through obstacles but ignores surfaces behind the subject", () => {
+    const { scene, root } = setup();
+    root.add(new Mesh(new BoxGeometry(0.1, 2, 2)));
+    const { obscured } = raceObstacles(scene);
+    const eye = new Vector3(3, 1, 0);
+    expect(obscured(eye, new Vector3(19, 1, 0))).toBe(true);
+    expect(obscured(eye, new Vector3(11, 1, 0))).toBe(false);
+    expect(obscured(eye, new Vector3(19, 5, 0))).toBe(false);
+  });
   it("keeps all three lines inside the rotated gate, then lets the pack spread out", () => {
     const { root, scene } = setup();
     root.rotation.y = Math.PI / 6;

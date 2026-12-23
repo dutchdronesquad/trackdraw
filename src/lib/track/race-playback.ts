@@ -1,3 +1,4 @@
+import type { Shape } from "../types";
 import type { Curve, Vector3 } from "three";
 
 export type RacePass = {
@@ -13,6 +14,8 @@ export type RacePass = {
 // keep the measured clock and never invoke the simulation planner.
 export interface RacePlayback {
   readonly source: "simulation" | "recorded";
+  readonly obscured?: (eye: Vector3, target: Vector3) => boolean;
+  readonly shapes?: readonly Shape[];
   readonly length: number;
   readonly closed: boolean;
   readonly curve: Curve<Vector3>;

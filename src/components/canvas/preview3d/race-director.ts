@@ -1,0 +1,254 @@
+import { MathUtils, Vector3, PerspectiveCamera, type Camera } from "three";
+import { getOpeningElevations } from "@/lib/track/items/registry";
+import type { RacePlayback } from "@/lib/track/race-playback";
+import type { FieldSpec, Shape } from "@/lib/types";
+
+type Feature = Extract<Shape, { kind: "ladder" | "divegate" }>;
+type Segment = { start: number; end: number; feature?: Feature };
+const up = new Vector3(0, 1, 0);
+const { clamp, lerp } = MathUtils;
+
+function positions(race: RacePlayback, time: number, count: number) {
+  const result: Vector3[] = [];
+  for (let i = 0; i < count; i++) {
+    const distance = race.distanceAt(time, i, count);
+    if (distance !== null) result.push(race.racerPoint(distance, i));
+  }
+  return result;
+}
+
+// Keep consecutive rungs in one shot. Ignore unused props and combine short gaps
+// with adjacent coverage so dense layouts never trigger a flurry of cuts.
+function segments(path: Vector3[], duration: number, shapes: readonly Shape[]) {
+  const cues: Segment[] = [];
+  const dt = duration / (path.length - 1);
+  for (const feature of shapes) {
+    if (feature.kind !== "ladder" && feature.kind !== "divegate") continue;
+    const heights = getOpeningElevations(feature);
+    const radius = clamp(feature.width * 0.65, 0.45, 2);
+    for (let i = 0; i < path.length; i++) {
+      const p = path[i];
+      if (
+        Math.hypot(p.x - feature.x, p.z - feature.y) > radius ||
+        !heights.some((y) => Math.abs(p.y - y) < radius)
+      )
+        continue;
+      const t = i * dt;
+      const previous = cues.at(-1);
+      if (
+        previous?.feature === feature &&
+        t - previous.end < (feature.kind === "ladder" ? 1.5 : 0.35) &&
+        t - previous.start < 3.2
+      ) {
+        previous.end = t;
+      } else cues.push({ start: t, end: t, feature });
+    }
+  }
+  const result: Segment[] = [];
+  let cursor = 0;
+  function fill(end: number) {
+    const n = clamp(Math.round((end - cursor) / 2.35), 1, 128);
+    const step = (end - cursor) / n;
+    for (let i = 0; i < n; i++)
+      result.push({ start: cursor + i * step, end: cursor + (i + 1) * step });
+  }
+  for (const cue of cues.sort((a, b) => a.start - b.start)) {
+    if (cue.start < cursor) continue;
+    const dive = cue.feature?.kind === "divegate";
+    let start = Math.max(cursor, cue.start - (dive ? 1.12 : 0.45));
+    let end = Math.min(
+      duration,
+      Math.max(start + 1.65, cue.end + (dive ? 0.9 : 0.35))
+    );
+    if (start - cursor < 1.25) start = cursor;
+    if (duration - end < 1.25) end = duration;
+    if (end - start < 1.2 && result.length) continue;
+    if (start > cursor) fill(start);
+    result.push({ ...cue, start, end });
+    cursor = end;
+  }
+  if (cursor < duration) fill(duration);
+  return result;
+}
+
+function planLap(
+  race: RacePlayback,
+  lap: number,
+  count: number,
+  field?: FieldSpec
+) {
+  const { duration } = race;
+  const steps = clamp(
+    Math.ceil(Math.max(duration * 18, race.length * 2)),
+    32,
+    4096
+  );
+  const path = Array.from({ length: steps + 1 }, (_, i) => {
+    const fraction = i / steps;
+    const points = positions(
+      race,
+      (lap + Math.min(fraction, 0.99999999)) * duration,
+      count
+    );
+    if (!points.length) return race.point(fraction * race.length);
+    return points
+      .reduce((v, p) => v.add(p), new Vector3())
+      .divideScalar(points.length);
+  });
+  function at(t: number) {
+    const f = clamp(t / duration, 0, 1) * steps;
+    const i = Math.min(steps - 1, Math.floor(f));
+    return path[i].clone().lerp(path[i + 1], f - i);
+  }
+  const shots = segments(path, duration, race.shapes ?? []).map(
+    ({ start, end, feature }, index) => {
+      const samples = Array.from({ length: 13 }, (_, i) =>
+        at(lerp(start, end, i / 12))
+      );
+      const center = samples
+        .reduce((v, p) => v.add(p), new Vector3())
+        .divideScalar(samples.length);
+      const direction = samples[12].clone().sub(samples[0]).setY(0).normalize();
+      if (direction.lengthSq() < 0.01) direction.set(1, 0, 0);
+      const ladder = feature?.kind === "ladder";
+      const axis = ladder
+        ? MathUtils.degToRad(feature.rotation)
+        : Math.atan2(direction.x, direction.z) + Math.PI / 2;
+      const scale = clamp(
+        Math.max(...samples.map((p) => p.distanceTo(center))) / 9,
+        0.37,
+        1.3
+      );
+      const radius = ladder
+        ? clamp(feature.width * 3.2, 5, 9)
+        : feature
+          ? 7.8
+          : Math.max(4.5, 9 * scale);
+      const high = index % 3 === 0;
+      const rise = feature ? 3 : scale * (high ? 5.7 : 2.6);
+      const travel = feature ? 0 : radius * 0.52;
+      // Try both sides of the action. Penalize positions outside the venue, close
+      // fly-bys and large changes of subject distance throughout the shot.
+      function eye(angle: number, u: number) {
+        const yaw = angle + (ladder ? (u - 0.5) * 1.58 : 0);
+        const camera = center
+          .clone()
+          .addScaledVector(direction, (u - 0.5) * travel);
+        camera.x += radius * Math.sin(yaw);
+        camera.z += radius * Math.cos(yaw);
+        camera.y += ladder ? 4 - 3 * u : rise;
+        if (field?.ceilingHeight)
+          camera.y = Math.min(
+            camera.y,
+            Math.max(0.3, field.ceilingHeight - 0.35)
+          );
+        return camera;
+      }
+      let best = axis,
+        score = Infinity;
+      for (let k = 0; k < 12; k++) {
+        const angle = axis + (k * Math.PI) / 6;
+        let penalty = 0;
+        const ranges = samples.map((point, i) => {
+          const p = eye(angle, i / 12);
+          if (race.obscured?.(p, point))
+            penalty += i === 0 || i === 12 ? 4 : 1.5;
+          // A banner near the lens can fill the frame even when its edge
+          // only briefly crosses the line to the pack between samples.
+          if (race.obscured && i % 2 === 0) {
+            const foreground = p.clone().lerp(point, 0.45);
+            foreground.y += 0.65;
+            if (race.obscured(p, foreground)) penalty += 3;
+          }
+          if (field)
+            penalty += Math.max(
+              0,
+              0.35 - p.x,
+              0.35 - p.z,
+              p.x - field.width + 0.35,
+              p.z - field.height + 0.35
+            );
+          return p.distanceTo(point);
+        });
+        const near = Math.min(...ranges);
+        const cost =
+          penalty * 3 +
+          Math.max(...ranges) -
+          near +
+          Math.max(0, 0.73 * radius - near) * 6 +
+          Math.abs(Math.sin(angle - axis)) * (ladder ? 16 : 1);
+        if (cost < score) {
+          score = cost;
+          best = angle;
+        }
+      }
+      return {
+        start,
+        end,
+        feature,
+        center,
+        eye: (u: number) => eye(best, u),
+        fov: feature ? 43 : high ? 30 : 34,
+      };
+    }
+  );
+  return { shots, at };
+}
+
+// Lazy because the physical scene prepares the collision-safe trajectories
+// after React render. Keep just the active lap, including during export/seek.
+export function planRaceShots(race: RacePlayback, field?: FieldSpec) {
+  let cache:
+    | { lap: number; count: number; plan: ReturnType<typeof planLap> }
+    | undefined;
+  return (lap: number, count: number) => {
+    if (!cache || cache.lap !== lap || cache.count !== count)
+      cache = { lap, count, plan: planLap(race, lap, count, field) };
+    return cache.plan;
+  };
+}
+
+export function directCamera(
+  camera: Camera,
+  race: RacePlayback,
+  seconds: number,
+  count: number,
+  plan: ReturnType<typeof planRaceShots>
+) {
+  const lap = race.closed ? Math.floor(seconds / race.duration) : 0;
+  const t = seconds - lap * race.duration;
+  const { shots, at } = plan(lap, count);
+  const shot = shots.find((s) => t < s.end) ?? shots[shots.length - 1];
+  const u = clamp((t - shot.start) / (shot.end - shot.start), 0, 1);
+  const focus = new Vector3();
+  for (let i = -4; i <= 4; i++)
+    focus.addScaledVector(at(t + i * 0.045 + 0.035), (5 - Math.abs(i)) / 25);
+  focus.lerp(shot.center, shot.feature?.kind === "ladder" ? 0.32 : 0.12);
+  focus.y += 0.13;
+  camera.position.copy(shot.eye(u));
+  camera.up.copy(up);
+  camera.lookAt(focus);
+  if (!(camera instanceof PerspectiveCamera)) return;
+  if (camera.fov !== shot.fov) {
+    camera.fov = shot.fov;
+    camera.updateProjectionMatrix();
+  }
+  // Back up along the optical axis only when a spread-out pack or a narrow
+  // viewport needs extra room. This leaves the horizon and aim unchanged.
+  const inverse = camera.quaternion.clone().invert();
+  const half =
+    Math.tan(MathUtils.degToRad(camera.getEffectiveFOV() / 2)) * 0.82;
+  let extra = 0;
+  for (const p of positions(race, seconds, count)) {
+    const q = p.clone().sub(focus).applyQuaternion(inverse);
+    const span = Math.max(
+      (Math.abs(q.x) + 0.24) / camera.aspect,
+      Math.abs(q.y) + 0.24
+    );
+    extra = Math.max(
+      extra,
+      span / half + q.z - camera.position.distanceTo(focus)
+    );
+  }
+  camera.translateZ(extra);
+}

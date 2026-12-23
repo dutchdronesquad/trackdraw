@@ -1,16 +1,11 @@
+import { planRaceShots } from "@/components/canvas/preview3d/race-director";
+import { createPresentationCourse } from "../../fixtures/presentation-course";
 import { describe, expect, it } from "vitest";
 import type { PolylineShape, RoutePassage } from "@/lib/types";
 import { intersectsFlight } from "@/lib/track/race-pilots";
 import { createRace } from "@/lib/track/race-simulation";
-import {
-  cinematicTime,
-  frameRace,
-  planRaceShots,
-} from "@/components/canvas/preview3d/race-camera";
-import {
-  createLapTrace,
-  createRacer,
-} from "@/components/canvas/preview3d/race-model";
+import { frameRace } from "@/components/canvas/preview3d/race-camera";
+import { createRacer } from "@/components/canvas/preview3d/race-model";
 import { PerspectiveCamera, Mesh, Vector3 } from "three";
 
 const line: PolylineShape = {
@@ -92,28 +87,53 @@ describe("Race Simulation", () => {
         );
     }
   });
-  it("directs slow motion around a real pass without changing the lap duration", () => {
-    const race = createRace(
-      { ...line, points: [line.points[0], { x: 48, y: 0, z: 1 }] },
-      5
-    )!;
-    const shots = planRaceShots(race);
-    const duration = race.duration;
-    const duel = shots.duels(0)[0];
-    const t = duel.progress * duration;
-    expect(race.passes(0).some((p) => p.progress === duel.progress)).toBe(true);
-    expect(cinematicTime(race, t, shots)).toBeCloseTo(t);
-    expect(cinematicTime(race, t + 0.01, shots) - t).toBeLessThan(0.007);
-    const recorded = { ...race, source: "recorded" as const };
-    expect(cinematicTime(recorded, t + 0.01, planRaceShots(recorded))).toBe(
-      t + 0.01
-    );
-    expect(cinematicTime(race, duration, shots)).toBe(duration);
-    let last = -1;
-    for (let i = 0; i <= 500; i++) {
-      const now = cinematicTime(race, (duration * i) / 500, shots);
-      expect(now).toBeGreaterThan(last);
-      last = now;
+  it("recognizes the actual dive and ladder on a rotated presentation track", () => {
+    const design = createPresentationCourse();
+    const shapes = Object.values(design.shapeById);
+    const route = shapes.find((s) => s.kind === "polyline")!;
+    const race = createRace(route, 15, shapes)!;
+    const { shots } = planRaceShots(race, design.field)(0, 3);
+    expect(shots.flatMap((s) => (s.feature ? [s.feature.kind] : []))).toEqual([
+      "ladder",
+      "divegate",
+    ]);
+    expect(shots.every((s) => s.end - s.start >= 1.2)).toBe(true);
+    expect(shots[0].start).toBe(0);
+    expect(shots.at(-1)?.end).toBeCloseTo(race.duration);
+  });
+  it("keeps all active pilots in frame across aspect ratios, speeds and scales", () => {
+    for (const route of [
+      line,
+      {
+        ...line,
+        points: [
+          { x: 2, y: 1, z: 1 },
+          { x: 2, y: 1, z: 4 },
+        ],
+      },
+      {
+        ...line,
+        closed: true,
+        points: [...line.points, { x: 65, y: 30, z: 6 }, { x: 2, y: 45, z: 1 }],
+      },
+    ]) {
+      const race = createRace(route, route.closed ? 18 : 4)!;
+      const shots = planRaceShots(race);
+      for (const aspect of [16 / 9, 9 / 16]) {
+        const camera = new PerspectiveCamera(46, aspect);
+        for (let i = 0; i <= 100; i++) {
+          const t = (race.duration * i) / 100;
+          frameRace(camera, race, t, 3, shots);
+          camera.updateMatrixWorld();
+          for (let j = 0; j < 3; j++) {
+            const d = race.distanceAt(t, j);
+            if (d === null) continue;
+            const p = race.racerPoint(d, j).project(camera);
+            expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(0.83);
+            expect(Math.abs(p.z)).toBeLessThan(1);
+          }
+        }
+      }
     }
   });
   it("trades the lead on separate lines without reversing or jumping at a lap boundary", () => {
@@ -294,7 +314,7 @@ describe("Race Simulation", () => {
       camera.position.clone().sub(pose.position).dot(pose.forward)
     ).toBeLessThan(0);
   });
-  it("reproduces cinematic cuts, framing and the line reveal after seeking", () => {
+  it("reproduces cinematic cuts, framing at the selected speed after seeking", () => {
     const race = createRace(
       {
         ...line,
@@ -304,12 +324,10 @@ describe("Race Simulation", () => {
       6
     )!;
     const shots = planRaceShots(race);
-    const trace = createLapTrace(race, false);
+
     const camera = new PerspectiveCamera(55, 9 / 16);
     const frame = (fraction: number, count = 3) => {
-      trace.draw(
-        frameRace(camera, race, race.duration * fraction, count, shots)
-      );
+      frameRace(camera, race, race.duration * fraction, count, shots);
       camera.updateMatrixWorld();
       return camera.matrixWorld.toArray();
     };
@@ -319,22 +337,8 @@ describe("Race Simulation", () => {
     const pos = camera.position.clone();
     frame(0.5501);
     expect(camera.position.distanceTo(pos)).toBeLessThan(0.05);
-    frame(0.67999);
-    const beforeLift = camera.position.clone();
-    frame(0.68001);
-    expect(camera.position.distanceTo(beforeLift)).toBeLessThan(0.01);
     frame(0.98);
-    expect(trace.mesh.geometry.drawRange.count).toBe(
-      trace.mesh.geometry.index?.count
-    );
-    for (let i = 0; i < 32; i++) {
-      const point = race.point((race.length * i) / 32).project(camera);
-      expect(Math.max(Math.abs(point.x), Math.abs(point.y))).toBeLessThan(1);
-    }
     expect(frame(0.3)).toEqual(pack);
-    expect(trace.mesh.visible).toBe(false);
-    expect(trace.mesh.geometry.drawRange.count).toBe(0);
-    trace.dispose();
   });
   it("recreates identical poses and trails after a seek or restart", () => {
     const race = createRace(line, 5)!;

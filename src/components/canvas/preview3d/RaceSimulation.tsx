@@ -6,18 +6,16 @@ import {
   useMemo,
   useRef,
 } from "react";
+import { PerspectiveCamera } from "three";
 import { useTranslations } from "use-intl";
 import { useFlythroughPlayback } from "@/store/flythrough-playback";
 import { raceObstacles } from "@/lib/track/race-obstacles";
 import type { Race } from "@/lib/track/race-simulation";
 import { raceColors } from "@/lib/track/race-simulation";
-import {
-  cinematicTime,
-  frameRace,
-  planRaceShots,
-  type RaceView,
-} from "./race-camera";
-import { createLapTrace, createRacer } from "./race-model";
+import { frameRace, type RaceView } from "./race-camera";
+import { useEditor } from "@/store/editor";
+import { planRaceShots } from "./race-director";
+import { createRacer } from "./race-model";
 
 export type Simulation = {
   race: Race;
@@ -51,15 +49,19 @@ export function RaceSimulation({
     onBlocked(blocked.current);
   }, [race, scene, onBlocked]);
   const follow = view !== "orbit";
+  const field = useEditor((state) => state.track.design.field);
   const shots = useMemo(
-    () => (view === "director" ? planRaceShots(race) : null),
-    [race, view]
+    () => (view === "director" ? planRaceShots(race, field) : null),
+    [race, view, field]
   );
-  const trace = useMemo(
-    () => (shots && trails ? createLapTrace(race, reduced) : null),
-    [race, reduced, shots, trails]
-  );
-  useEffect(() => () => trace?.dispose(), [trace]);
+  useLayoutEffect(() => {
+    if (!shots || !(camera instanceof PerspectiveCamera)) return;
+    const fov = camera.fov;
+    return () => {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    };
+  }, [camera, shots]);
   const time = useRef(0);
   const lastPublish = useRef(-1);
   const duration = race.duration;
@@ -90,13 +92,8 @@ export function RaceSimulation({
     };
   }, [camera, follow]);
   const draw = useCallback(
-    (time: number) => {
-      const seconds =
-        shots && count === 3 ? cinematicTime(race, time, shots) : time;
-      if (follow) {
-        const progress = frameRace(camera, race, seconds, count, shots);
-        trace?.draw(progress);
-      }
+    (seconds: number) => {
+      if (follow) frameRace(camera, race, seconds, count, shots);
       racers.forEach((racer, index) =>
         racer.draw(
           race,
@@ -108,12 +105,11 @@ export function RaceSimulation({
         )
       );
     },
-    [camera, count, follow, race, racers, shots, trace, trails]
+    [camera, count, follow, race, racers, shots, trails]
   );
   useFrame((_, delta) => {
     if (blocked.current) {
       racers.forEach((racer) => racer.draw(race, null, false, camera));
-      trace?.draw(0);
       return;
     }
     if (exporting) return;
@@ -173,7 +169,6 @@ export function RaceSimulation({
   }, [camera, draw, exporting, gl, label, onProgress, race, reduced, scene]);
   return (
     <>
-      {trace && <primitive object={trace.mesh} />}
       {racers.map((racer, i) => (
         <primitive key={i} object={racer.group} />
       ))}

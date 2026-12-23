@@ -3,6 +3,7 @@ import {
   Box3,
   InstancedMesh,
   Matrix4,
+  Ray,
   Mesh,
   Triangle,
   Vector3,
@@ -76,7 +77,38 @@ export function raceObstacles(scene: Object3D) {
   });
   const closest = new Vector3();
   const empty: Triangle[] = [];
-  return (point: Vector3, away?: Vector3) => {
+  // Test sight lines against the same physical geometry used by the pilots.
+  // Cells include a 0.9 m pad, so samples at most 1.6 m apart cover the ray.
+  const ray = new Ray();
+  const hit = new Vector3();
+  const sample = new Vector3();
+  function obscured(eye: Vector3, target: Vector3) {
+    ray.origin.copy(eye);
+    ray.direction.subVectors(target, eye).normalize();
+    const length = eye.distanceTo(target);
+    function blocks(triangle: Triangle) {
+      return (
+        ray.intersectTriangle(
+          triangle.a,
+          triangle.b,
+          triangle.c,
+          false,
+          hit
+        ) !== null && hit.distanceToSquared(eye) < length * length
+      );
+    }
+    if (large.some(blocks)) return true;
+    const steps = Math.min(128, Math.ceil(length / 1.6));
+    let previous: Triangle[] | undefined;
+    for (let i = 0; i <= steps && steps > 0; i++) {
+      sample.lerpVectors(eye, target, i / steps);
+      const nearby = grid.get(cell(sample.x))?.get(cell(sample.z));
+      if (nearby !== previous && nearby?.some(blocks)) return true;
+      previous = nearby;
+    }
+    return false;
+  }
+  const clearance = (point: Vector3, away?: Vector3) => {
     let best = 0.9 ** 2;
     const nearby = grid.get(cell(point.x))?.get(cell(point.z)) ?? empty;
     for (const list of [large, nearby])
@@ -90,6 +122,7 @@ export function raceObstacles(scene: Object3D) {
       }
     return Math.sqrt(best);
   };
+  return Object.assign(clearance, { obscured });
 }
 
 export type Clearance = ReturnType<typeof raceObstacles>;

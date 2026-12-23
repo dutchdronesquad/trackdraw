@@ -33,6 +33,7 @@ export function createRace(
   }
   const lapTime = length / speed;
 
+  let obscured: Clearance["obscured"] | undefined;
   let plan: ReturnType<typeof planPack> | undefined;
   function pack() {
     return (plan ??= planPack(length, closed, point, sampleUp, shapes));
@@ -67,8 +68,13 @@ export function createRace(
     return pack().distance(seconds / lapTime, index);
   }
   return {
+    shapes,
+    get obscured() {
+      return obscured;
+    },
     source: "simulation" as const,
     prepare(clearance: Clearance) {
+      obscured = clearance.obscured;
       plan = planPack(length, closed, point, sampleUp, shapes, clearance);
       return !plan.blocked;
     },
