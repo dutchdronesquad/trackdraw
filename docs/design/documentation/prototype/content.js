@@ -24,13 +24,13 @@ window.GROUPS = [
     id: "preview-and-share",
     intro: "Fly it, print it or send it to your crew.",
     icon: "share-2",
-    tone: "teal",
+    tone: "green",
   },
   {
     id: "work-together",
     intro: "Projects across devices, teams and assistants.",
     icon: "users",
-    tone: "slate",
+    tone: "rose",
   },
 ].map((group) => ({ ...group, title: window.SOURCE.groups[group.id] }));
 

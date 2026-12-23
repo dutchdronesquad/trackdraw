@@ -33,27 +33,29 @@ Search and the guide menu are layers over these pages and have no route of their
 
 Breakpoints match Tailwind `md` 768, `lg` 1024 and `xl` 1280. The prototype uses container queries so the widths can be previewed on one screen. Use the normal breakpoints in the app.
 
-| Width        | Guide page                                                                    | Navigation                                           |
-| ------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 1280 and up  | Guide list 248, article, contents 208, gaps of 56. Container 1360, padding 32 | Guide list and contents both stay in view            |
-| 1024 to 1279 | Guide list 240, article, gap 48                                               | Contents become an "On this page" bar above the text |
-| 768 to 1023  | One column, padding 32                                                        | Menu button opens a 400 px drawer on the right       |
-| Below 768    | One column, padding 20                                                        | Menu and search fill the screen                      |
+| Width        | Guide page                                                            | Navigation                                           |
+| ------------ | --------------------------------------------------------------------- | ---------------------------------------------------- |
+| 1280 and up  | Guide list 216, article 640, contents 168, gaps of 40. Container 1152 | Guide list and contents both stay in view            |
+| 1024 to 1279 | Guide list 216, article up to 704, gap 40                             | Contents become an "On this page" bar above the text |
+| 768 to 1023  | One column, padding 24                                                | Menu button opens a 400 px drawer on the right       |
+| Below 768    | One column, padding 20                                                | Menu and search fill the screen                      |
+
+The container is the `max-w-6xl px-6` of the public site, so logo, content and footer stay in place when a visitor moves between the site and the guides.
 
 - Header: 64 px, 56 px below 768. Sticky. Below 768 it holds the mark, Guides, search, Studio and the menu.
-- Article: 704 px at most, centred in its column. Images use the full article width, tall dialogs 400 px, code dialogs 576 px.
-- Home: container 1200. Each group is a 288 px label column with three guides beside it. Below 1024 the label sits above its guides, below 768 the guides stack.
+- Article: 640 px beside both side columns, 704 px when the contents move into the bar. Images use the full article width, tall dialogs 400 px, code dialogs 576 px.
+- Home: the hero uses the column ratio of the homepage (1 to 1.45) with text and search left and a framed Studio image right. Below 768 the image follows the text. Each group is a 288 px label column with three guides beside it. Below 1024 the label sits above its guides, below 768 the guides stack.
 - Sticky guide list and contents scroll on their own when they are taller than the window.
 - "On this page" bar: 48 px, sticky under the header, shows the current section.
 
 ## Type, colour and spacing
 
-System font stack, as on the site. Weights 400, 500 and 600.
+Follows the public site: system font stack, weights 400, 500 and 600, tight headings.
 
 | Style              | Desktop    | Phone      |
 | ------------------ | ---------- | ---------- |
-| Home title         | 48 / 1.08  | 36         |
-| Guide title        | 38 / 1.14  | 29 / 1.18  |
+| Home title         | 58 / 1.08  | 40 / 1.04  |
+| Guide title        | 36 / 1.14  | 29 / 1.18  |
 | Lead               | 19 / 1.55  | 18         |
 | Section heading    | 24 / 1.25  | 22         |
 | Body               | 16 / 1.65  | 16 / 1.65  |
@@ -61,13 +63,15 @@ System font stack, as on the site. Weights 400, 500 and 600.
 | Caption and legend | 14 / 20 px | 14 / 20 px |
 
 - Colours are the existing tokens in `src/app/globals.css`: `background`, `foreground`, `muted`, `muted-foreground`, `border`, `popover`, `primary`. Copies are at the top of `prototype/docs.css`.
-- Buttons use `primary`, not the brighter brand blue of the marketing buttons. White on `#1e93db` is about 3.4:1, which is too low for a 14 px label.
-- New values: warning background, text and line (`--warn-*`), and the dark hero `rgb(16 28 44)`, which is the same in both themes.
-- Group icons reuse the solid tile style of the Catalog: blue, violet, orange, teal and slate.
+- Taken over from the public site: the `#1e93db` pill with its soft shadow, the outline pill, the blue gradient word in the home title, the faint blue glow behind the hero, the image frame with 13 px radius from `Screenshot.module.css`, and the tinted icon tiles of the feature cards.
+- Text links, step numbers and the focus ring use a darker shade of the same blue, `#0d6fad`, because `#1e93db` on the page background is only 3.2:1. In dark they use `#63b8ea`.
+- White on the `#1e93db` pill is 3.4:1, below the 4.5:1 for small text. The guides keep it to match the site. Changing it is a decision for the whole site.
+- New values: warning background, text and line (`--warn-*`).
+- Group icons use the accents of the homepage: blue, violet, orange, green and rose.
 - Space between sections 48 (40 on phones), between blocks 16, between steps 16. Radius 12 for images, warnings and previous/next, 8 for list items.
 - Cards are limited to the warning and previous/next. Groups and lists are separated by space and one line.
 
-Measured contrast, light and dark: body 19.9 and 17.4, secondary text 7.1 and 7.9, links 5.7 and 10.2, buttons 5.8 and 9.2, warning text 18.5 and 13.0, search field border 3.5 and 4.0.
+Measured contrast, light and dark: body 19.9 and 17.4, secondary text 7.1 and 7.9, links 5.2 and 10.2, warning text 18.5 and 13.0, search field border 3.5 and 4.0.
 
 ## Components
 
@@ -75,7 +79,7 @@ Measured contrast, light and dark: body 19.9 and 17.4, secondary text 7.1 and 7.
 | ------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | Header             | `landing/PublicSiteHeader`, with a guides variant that has search instead of site links | Default, menu open, language menu open         |
 | Theme and language | `ThemeToggle`, `LanguagePicker`                                                         | Existing                                       |
-| Footer             | `landing/Footer`, add Guides and Developers                                             | Existing                                       |
+| Footer             | `landing/Footer` as it is, with Guides and Developers in Product                        | Existing                                       |
 | Search             | `ui/dialog`, `ui/input`, `ui/kbd`. New result list                                      | Suggestions, results, selected, no results     |
 | Guide menu         | `ui/drawer` with `MobileDrawerHeader`, `ui/collapsible` per group                       | Current group open, current guide marked       |
 | Guide list         | New                                                                                     | Default, hover, current, focus                 |
@@ -113,7 +117,7 @@ Each image has a light and a dark capture and follows the theme. Use `loading="l
 
 - Focus order: skip link, header, guide list, article, contents. The "On this page" bar comes before the article on narrow screens.
 - Opening a page moves focus to its title, opening a section link to that heading. Closing search, menu or image returns focus to the button that opened it. Focus stays inside an open layer.
-- Focus ring: 2 px `primary` with 2 px offset.
+- Focus ring: 2 px in the link blue with 2 px offset.
 - Touch targets on phones and tablets are at least 44 px. The Studio button is 36 px high with an invisible 44 px target.
 - Reduced motion turns off the menu slide, the fade and the heading mark. Nothing depends on motion.
 - Marks A, B and C repeat in the legend as text. Every image has alt text. The clearance drawing has a full text description.

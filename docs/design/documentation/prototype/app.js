@@ -78,14 +78,65 @@
           `<button role="menuitemradio" aria-checked="${state.lang === k}" data-lang="${k}">${l}</button>`
       )
       .join("")}</div>`;
-  const footer = () =>
-    `<footer class="foot"><div class="foot-in"><p>© 2026 TrackDraw, by Dutch Drone Squad</p><a href="https://trackdraw.app/">Home</a><a href="https://trackdraw.app/contact">Contact</a><a href="https://github.com/dutchdronesquad/trackdraw/releases" target="_blank" rel="noreferrer">Release notes</a><a href="https://trackdraw.app/privacy">Privacy</a><a href="https://trackdraw.app/terms">Terms</a>${dev("")}</div></footer>`;
+  // The footer of the public site, with Guides and Developers added to Product.
+  const REPO = "https://github.com/dutchdronesquad/trackdraw";
+  const FOOTER = [
+    [
+      "Product",
+      [
+        ["pencil", "Open Studio", "https://trackdraw.app/studio"],
+        ["book-open", "Guides", "#/docs"],
+        ["palette", "Artwork designer", "https://designer.trackdraw.app"],
+        ["code-xml", "Developers", DEVELOPERS],
+        ["scroll-text", "Release notes", REPO + "/releases"],
+        ["bug", "Report an issue", REPO + "/issues"],
+      ],
+    ],
+    [
+      "Legal",
+      [
+        ["shield-check", "Privacy Policy", "https://trackdraw.app/privacy"],
+        ["file-text", "Terms of Service", "https://trackdraw.app/terms"],
+      ],
+    ],
+    [
+      "Community",
+      [
+        ["mail", "Contact", "https://trackdraw.app/contact"],
+        ["github", "GitHub", REPO],
+        [
+          "languages",
+          "Help translate",
+          "https://crowdin.com/project/trackdraw",
+        ],
+        ["facebook", "Facebook", "https://www.facebook.com/trackdraw"],
+        ["instagram", "Instagram", "https://www.instagram.com/trackdraw.app/"],
+      ],
+    ],
+    [
+      "Support",
+      [
+        [
+          "heart",
+          "GitHub Sponsors",
+          "https://github.com/sponsors/klaasnicolaas",
+        ],
+        ["coffee", "Ko-fi", "https://ko-fi.com/klaasnicolaas"],
+      ],
+    ],
+  ];
+  const logo = (kind) =>
+    `<img class="only-light" src="img/trackdraw-logo-${kind}-lightbg.svg" alt="TrackDraw" width="144" height="34"><img class="only-dark" src="img/trackdraw-logo-${kind}-darkbg.svg" alt="TrackDraw" width="144" height="34">`;
+  const footer =
+    () => `<footer class="foot"><div class="foot-in"><div class="foot-top"><div class="foot-brand">${logo("mono")}<p>Browser-based track designer for FPV race directors. Draw to scale, preview in 3D, share a read-only link, and keep quick edits moving on mobile.</p></div>
+    <div class="foot-cols">${FOOTER.map(([title, links]) => `<div><h3>${title}</h3><ul>${links.map(([i, label, url]) => `<li><a href="${url}"${url.startsWith("#") || url.startsWith("https://trackdraw.app") ? "" : ' target="_blank" rel="noreferrer"'}>${icon(i)}${label}</a></li>`).join("")}</ul></div>`).join("")}</div></div>
+    <div class="foot-end"><p>© 2026 Dutch Drone Squad. Open source project.</p><p>Made with ${icon("heart")} for the FPV community</p></div></div></footer>`;
 
   const home = () => `<main id="content">
-    <div class="hero on-hall"><img class="hero-img" src="img/hall.webp" alt="" width="2000" height="882">
-      <div class="hero-in"><div class="hero-copy"><h1>TrackDraw guides</h1><p class="lead">Design your first track, check a Race Line or get a plan ready for your crew.</p>
+    <div class="hero"><div class="hero-in"><div class="hero-copy"><h1>TrackDraw <span>guides</span></h1><p class="lead">Design your first track, check a Race Line or get a plan ready for your crew.</p>
         <button class="hero-search" data-act="search">${icon("search")}<span>${t("Search guides")}</span><kbd>/</kbd></button>
-        <div class="hero-actions"><a class="pill" href="${href("first-track")}">${nav(bySlug["first-track"])}</a>${studio("pill quiet")}</div></div></div></div>
+        <div class="hero-actions"><a class="pill" href="${href("first-track")}">${nav(bySlug["first-track"])}</a>${studio("pill quiet")}</div></div>
+      <div class="hero-shot"><img src="img/hall.webp" alt="Friday practice in a sports hall, with the Race Line below the 5.5 m ceiling." width="2000" height="1250"></div></div></div>
     <nav class="quick" aria-label="Popular guides"><div class="quick-in">${["track-check", "video", "share"].map((s) => `<a href="${href(s)}">${nav(bySlug[s])}${icon("arrow-right")}</a>`).join("")}</div></nav>
     <div class="groups">${GROUPS.map(
       (g) =>
