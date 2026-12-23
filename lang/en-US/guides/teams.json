@@ -1,0 +1,29 @@
+{
+  "nav": "Work with a team",
+  "title": "Work on a track with your team",
+  "intro": "Give builders access to the shared plan and let editors take turns without exposing unfinished changes to pilots.",
+  "aliases": "invite member, team viewer, editor, transfer ownership, locked project",
+  "sections": {
+    "invite-a-member": {
+      "heading": "Invite a member",
+      "body": "As the owner, open Teams in your account, create or select a team and choose Invite member. Choose Viewer for review and export or Editor for design work. Send the invitation. If joining fails, check that the recipient signed in with the invited address and that the invitation is still valid."
+    },
+    "move-a-project": {
+      "heading": "Move a project",
+      "body": "As an owner or editor, open the personal cloud project’s actions, choose Move to team and check the destination. Confirm the move, then find the project in the team library. Existing published links remain available.",
+      "warning": "The team takes ownership. Current and future members can view the project. Moving it back is unsupported. Export a backup first because the personal device copy and snapshots are removed."
+    },
+    "take-turns-editing": {
+      "heading": "Take turns editing",
+      "body": "Open the team project and choose Edit project. Only one person edits at a time. If someone else is editing, review or export the saved version while you wait. When your changes are saved, choose Finish editing so the next editor can start."
+    },
+    "publish-a-team-snapshot": {
+      "heading": "Publish a team snapshot",
+      "body": "After editing ends, an owner or editor can publish the saved team project or update its existing link. Check the public view before sending it. Map references and private stock details stay out of the team publication. Removing a member does not revoke a public link."
+    },
+    "transfer-ownership": {
+      "heading": "Transfer ownership",
+      "body": "As owner, select an accepted, verified member and choose Transfer ownership. Check the name before confirming. The new owner controls membership and you become an editor. If a team loses its owner, eligible editors can check Ownership recovery for the request option and deadline."
+    }
+  }
+}

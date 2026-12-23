@@ -1,0 +1,24 @@
+{
+  "nav": "Build your first track",
+  "title": "Build your first track",
+  "intro": "Start with three gates. By the end of this guide you’ll have a lap you can fly in 3D and a project you can reopen in this browser. You can do this without an account.",
+  "aliases": "beginner, new project, first lap",
+  "sections": {
+    "start-a-project": {
+      "heading": "Start a project",
+      "body": "Open Studio and choose Start designing if the introduction appears. If you already have a track open, export a Project File before replacing it. Open New project, choose Indoor hall, name the project Friday practice and select Create project."
+    },
+    "place-gates": {
+      "heading": "Place gates",
+      "body": "Search the Catalog for a gate. Select it, then click or tap the field to place it. Add two more from your recent choices in a wide triangle. Turn each opening towards the approaching pilot. Leave room both before and after each gate."
+    },
+    "close-a-lap": {
+      "heading": "Close a lap",
+      "body": "Open Race Line. With Snap on, place a point before the first gate and another beyond it. Continue through the other two gates. Select the first point or choose Close loop to join the last leg. Check that the line passes through all three openings. For timing, select the first gate and set its Race timing role to start/finish. If you miss a gate, move the approach point and check the crossing again."
+    },
+    "preview-and-save": {
+      "heading": "Preview and save",
+      "body": "Switch to 3D and choose FPV. Follow the lap back to the first gate. If a turn feels abrupt, return to the canvas and move the bend farther from the gate. Open Track Check to review the passages and compare the three gates with your stock in Project → Inventory. Check the save status beside Friday practice before leaving. To reopen the track here, look in Projects on this device."
+    }
+  }
+}
