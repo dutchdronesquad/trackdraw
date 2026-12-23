@@ -1,7 +1,9 @@
 import { RaceLineOverlays } from "../preview3d/RaceLineOverlays";
 import { ObstacleNumbers3D } from "../editor/ObstacleNumbers3D";
 import { CeilingOutline } from "@/components/canvas/preview3d/CeilingOutline";
-import { useFlyThrough } from "@/components/canvas/preview3d/useFlyThrough";
+import { FlyPlayer } from "@/components/canvas/preview3d/fly-player/FlyPlayer";
+import { FlyPlayerLauncher } from "@/components/canvas/preview3d/fly-player/Launcher";
+import { useFlyPlayer } from "@/components/canvas/preview3d/fly-player/useFlyPlayer";
 import { useFpvSettings } from "@/store/fpv-settings";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
@@ -45,8 +47,6 @@ import {
 import {
   CameraFramingOverlay,
   FieldWatermark,
-  FlyThroughControlsOverlay,
-  StartFlyThroughButton,
 } from "@/components/canvas/preview3d/overlays";
 import type {
   TrackPreview3DHandle,
@@ -91,17 +91,17 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const sceneryQuality = useSceneryQuality(isMobile, shapes.length, field);
     const t = SCENE_3D_THEME[theme];
 
-    const {
-      flyMode,
-      returning,
-      playing,
-      setPlaying,
-      startFlyThrough,
-      stopFlyThrough,
-      releaseCamera,
-      finishFlyThrough,
-    } = useFlyThrough(hasPath, active);
     const fpvSettings = useFpvSettings((state) => state.settings);
+    const player = useFlyPlayer({
+      shapes,
+      field,
+      speedMps: fpvSettings.speedMps,
+      hasPath,
+      active,
+      cinematic: false,
+    });
+    const { flyMode, returning, playing, releaseCamera } = player.flight;
+    const containerRef = useRef<HTMLDivElement | null>(null);
     const screenshotFnRef = useRef<(() => string) | null>(null);
     const orbitControlsRef = useRef<OrbitControlsImpl | null>(null);
     const frameTrackRef = useRef<FrameTrack | null>(null);
@@ -122,8 +122,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         orbitControlsRef.current?.object instanceof THREE.PerspectiveCamera
           ? orbitControlsRef.current.object.clone()
           : null,
-      startFlyThrough,
-      stopFlyThrough,
+      startFlyThrough: player.startFpv,
+      stopFlyThrough: player.close,
     }));
 
     const handleScreenshotReady = useCallback((fn: () => string) => {
@@ -137,9 +137,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const handleShapeSelect = useCallback(
       (event: ThreeEvent<MouseEvent>, shapeId: string) => {
         event.stopPropagation();
-        if (event.delta <= 3) setPickedItemId(shapeId);
+        if (!flyMode && event.delta <= 3) setPickedItemId(shapeId);
       },
-      []
+      [flyMode]
     );
     const clearPickedItem = useCallback((event: ThreeEvent<MouseEvent>) => {
       if (event.delta <= 3) setPickedItemId(undefined);
@@ -147,21 +147,26 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
 
     const shapeNodes = useMemo(
       () =>
-        shapes.map((shape) => (
-          <Suspense key={shape.id} fallback={null}>
-            <MemoShape3D
-              isSelected={focusItemId === shape.id}
-              onSelect={handleShapeSelect}
-              shape={shape}
-              theme={t}
-            />
-          </Suspense>
-        )),
-      [focusItemId, handleShapeSelect, shapes, t]
+        shapes
+          .filter(
+            (shape) => !flyMode || player.guide || shape.kind !== "polyline"
+          )
+          .map((shape) => (
+            <Suspense key={shape.id} fallback={null}>
+              <MemoShape3D
+                isSelected={focusItemId === shape.id}
+                onSelect={handleShapeSelect}
+                shape={shape}
+                theme={t}
+              />
+            </Suspense>
+          )),
+      [flyMode, focusItemId, handleShapeSelect, player.guide, shapes, t]
     );
 
     return (
       <div
+        ref={containerRef}
         className="relative h-full w-full"
         style={{
           background: t.bg,
@@ -172,6 +177,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       >
         <Canvas
           onPointerMissed={() => setPickedItemId(undefined)}
+          frameloop={player.open && !playing ? "demand" : "always"}
           shadows="percentage"
           dpr={sceneryQuality === "low" ? 1 : [1, 2]}
           camera={PREVIEW_CAMERA}
@@ -224,7 +230,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                 shapes={shapes}
                 playing={playing}
                 settings={fpvSettings}
-                onFinish={finishFlyThrough}
+                lineId={player.course?.line.id}
+                rate={player.rate}
+                onFinish={player.flight.finishFlyThrough}
                 returning={returning}
                 onReturned={releaseCamera}
                 onUnavailable={releaseCamera}
@@ -253,15 +261,21 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           />
         )}
 
-        <FlyThroughControlsOverlay
-          flyMode={flyMode && !returning}
-          playing={playing}
-          onExit={stopFlyThrough}
-          setPlaying={setPlaying}
-        />
+        {player.open && (
+          <FlyPlayer
+            player={player}
+            host={containerRef}
+            active={active}
+            onExit={player.close}
+          />
+        )}
 
         {hasPath && !flyMode && !isMobile && (
-          <StartFlyThroughButton onClick={startFlyThrough} />
+          <FlyPlayerLauncher
+            hasPath
+            raised={mobileLayout}
+            onFpv={player.startFpv}
+          />
         )}
       </div>
     );

@@ -145,12 +145,12 @@ export function getInitialFpvCameraPose(
 export const FPV_PATH_HEIGHT_OFFSET = 0.6;
 export function createFpvFlightPath(
   path: PolylineShape,
-  options?: { lapOnly?: boolean }
+  options?: { lapOnly?: boolean; heightOffset?: number }
 ) {
   const lapOnly = options?.lapOnly && path.closed;
   const derived = getPolylineCurve3Derived(path, {
     seamless: lapOnly,
-    heightOffset: FPV_PATH_HEIGHT_OFFSET,
+    heightOffset: options?.heightOffset ?? FPV_PATH_HEIGHT_OFFSET,
     samplesPerSegment: 18,
     density: 12,
   });
@@ -163,7 +163,8 @@ export function createFpvFlightPath(
       (p) =>
         new THREE.Vector3(
           p.x,
-          Math.max(0, p.z ?? 0) + FPV_PATH_HEIGHT_OFFSET,
+          Math.max(0, p.z ?? 0) +
+            (options?.heightOffset ?? FPV_PATH_HEIGHT_OFFSET),
           p.y
         )
     );
@@ -279,6 +280,8 @@ export function createFpvFlightPath(
     lap,
     length,
     playbackLength,
+    /** Part of the playback length before the lap starts, 0 without a lead-in. */
+    leadLength: branch ? playbackLength - lapLength : 0,
     poseAt,
     closed,
     samplePoint,

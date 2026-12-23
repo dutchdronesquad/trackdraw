@@ -165,7 +165,7 @@ export function getCone2DShape(shape: ConeShape, ppm: number) {
 }
 
 /** Dark, because white is hard to read on the amber pads. */
-export const START_PAD_TEXT_COLOR = "#1f2937";
+export const START_PAD_TEXT_COLOR = "#ffffff";
 
 export function getStartFinish2DShape(shape: StartFinishShape, ppm: number) {
   const totalWidth = m2px(shape.width ?? 3, ppm);

@@ -16,6 +16,8 @@ Build compact Tiny Whoop tracks with adjustable frame gates, straight tunnels, f
 
 Explore the outdoor Daylight field with an optional planning grid and ground cones along the Race Line. Fit the whole course, focus on a selection or use Top view to look straight down. Adjust FPV speed, field of view, camera uptilt and banking for playback and video export. Check lap progress and estimated video duration, then return to your previous orbit view.
 
+Watch four drones race your Race Line in a cinematic race. A director picks the shots, or you take the camera by dragging the scene. FPV and race share one player: a timeline that shows the height and obstacles of the lap, live camera pictures, keyboard shortcuts and video export in landscape, square or portrait. Switch between them without losing your place.
+
 ### Sharing and support
 
 The Share dialog groups options into Link, Embed and Actions tabs. On shared tracks, open Track info to check field dimensions, lap length and the list of obstacles needed to build the course. The public gallery and showcase publishing have been removed. Existing share links and embeds still work.

@@ -132,8 +132,10 @@ vi.mock("@/components/canvas/preview3d/shared-scene", () => ({
 vi.mock("@/components/canvas/preview3d/overlays", () => ({
   CameraFramingOverlay: () => <div data-testid="camera-framing" />,
   FieldWatermark: () => <div data-testid="field-watermark" />,
-  FlyThroughControlsOverlay: () => <div data-testid="fly-controls" />,
-  StartFlyThroughButton: () => (
+}));
+
+vi.mock("@/components/canvas/preview3d/fly-player/Launcher", () => ({
+  FlyPlayerLauncher: () => (
     <button data-testid="start-fly-through">Fly-Through</button>
   ),
 }));

@@ -300,7 +300,7 @@ export function WheelBridge({
   minDistance: number;
   targetDistanceRef: RefObject<number | null>;
 }) {
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
   const lastHorizontalScrollTimeRef = useRef(0);
   const gestureScaleRef = useRef(1);
 
@@ -314,6 +314,7 @@ export function WheelBridge({
       if (!controls || !controls.enabled) return;
 
       const currentDist = camera.position.distanceTo(controls.target);
+      invalidate();
       const base = targetDistanceRef.current ?? currentDist;
       const capped = Math.sign(rawDeltaY) * Math.min(Math.abs(rawDeltaY), 30);
       const factor = Math.exp(capped * 0.007);
@@ -419,7 +420,15 @@ export function WheelBridge({
         true
       );
     };
-  }, [camera, controlsRef, enabled, gl, minDistance, targetDistanceRef]);
+  }, [
+    camera,
+    controlsRef,
+    enabled,
+    gl,
+    invalidate,
+    minDistance,
+    targetDistanceRef,
+  ]);
 
   useEffect(() => {
     if (!enabled) {
@@ -446,6 +455,7 @@ export function WheelBridge({
     controls.update();
 
     if (settled) targetDistanceRef.current = null;
+    else invalidate();
   });
 
   return null;

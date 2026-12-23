@@ -163,7 +163,6 @@ export function EnvironmentPicker({
               : "locationRemoved";
       toast(t(message, { size }), {
         id: "project-location",
-        position: "bottom-center",
         duration: 5000,
         action: {
           label: t("undoLocation"),

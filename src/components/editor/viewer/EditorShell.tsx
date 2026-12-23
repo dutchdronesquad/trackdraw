@@ -188,9 +188,10 @@ export default function EditorShell({
   );
 
   const startFlyThrough = useCallback(() => {
-    handleTabChange("3d");
+    // Opening the view that is already open reloads it and ends the flight.
+    if (tab !== "3d") handleTabChange("3d");
     setPendingFlyThroughStart(true);
-  }, [handleTabChange]);
+  }, [handleTabChange, tab]);
 
   const handleMobileTrackInfoChange = useCallback(
     (open: boolean) => {
