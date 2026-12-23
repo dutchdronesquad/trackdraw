@@ -22,7 +22,7 @@ export function paintInfield(ctx: CanvasRenderingContext2D, lines = false) {
     ctx.beginPath();
     ctx.roundRect(-48.3, -25, 96.6, 50, 25);
     ctx.fill();
-    ctx.fillStyle = "#63737b";
+    ctx.fillStyle = "#72868f";
     ctx.fillRect(-23, -21, 46, 42);
     // Bake contact shadows for the trackside furniture into the floor.
     function shade(x: number, z: number, w: number, d: number) {
@@ -60,36 +60,90 @@ export function paintInfield(ctx: CanvasRenderingContext2D, lines = false) {
   ctx.roundRect(-45, -21.8, 90, 43.6, 21.8);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.lineWidth = 0.085;
-  ctx.strokeStyle = "#f1f1db";
-  ctx.strokeRect(-20, -10, 40, 20);
-  for (let i = 0; i < 2; i++) {
+  paintSportpaleisLines(ctx);
+}
+
+// Metres from the centre of the 46 × 42 m Sportpaleis floor plan.
+// Paint in crossing order so the white and yellow lines remain uninterrupted.
+function paintSportpaleisLines(ctx: CanvasRenderingContext2D) {
+  function line(x: number, y: number, endX: number, endY: number) {
     ctx.beginPath();
-    ctx.arc(-20, 0, 6, -Math.PI / 2, Math.PI / 2);
+    ctx.moveTo(x, y);
+    ctx.lineTo(endX, endY);
     ctx.stroke();
-    ctx.rotate(Math.PI);
   }
-  ctx.strokeStyle = "#ffca46";
-  for (const x of [-15, -5, 5, 15]) {
-    ctx.strokeRect(x - 4.5, -9, 9, 18);
-    ctx.strokeRect(x - 4.5, -3, 9, 6);
+
+  function circle(x: number, radius: number) {
+    ctx.beginPath();
+    ctx.arc(x, 0, radius, 0, 2 * Math.PI);
+    ctx.stroke();
   }
-  ctx.strokeStyle = "#c7dd70";
-  for (const x of [-14, 0, 14]) {
-    ctx.strokeRect(x - 5.48, -11.89, 10.96, 23.78);
-    ctx.strokeRect(x - 4.11, -6.4, 8.22, 12.8);
+
+  function goals() {
+    ctx.strokeRect(-20, -10, 40, 20);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.strokeRect(20, -1.5, 1, 3);
+      ctx.beginPath();
+      ctx.arc(20, 1.5, 4.5, Math.PI / 2, Math.PI);
+      ctx.arc(20, -1.5, 4.5, Math.PI, 1.5 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(20, 0, 9, Math.PI / 2, 1.5 * Math.PI);
+      ctx.stroke();
+      line(13, -0.5, 13, 0.5);
+      ctx.restore();
+    }
   }
-  ctx.strokeStyle = "#de8790";
-  ctx.strokeRect(-10, -20, 20, 40);
-  ctx.beginPath();
-  ctx.arc(0, 0, 3, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-20, 0);
-  ctx.lineTo(20, 0);
-  ctx.moveTo(0, -20);
-  ctx.lineTo(0, 20);
-  ctx.stroke();
+
+  ctx.save();
+  ctx.lineWidth = 0.1;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#000000";
+  ctx.strokeRect(-23, -21, 46, 42);
+  ctx.save();
+  ctx.rotate(Math.PI / 2);
+  goals();
+  ctx.restore();
+
+  ctx.strokeStyle = "#22b573";
+  goals();
+
+  ctx.strokeStyle = "#ed1c24";
+  ctx.strokeRect(-13.88, -7.43, 27.76, 14.86);
+  line(0, -7.43, 0, 7.43);
+  circle(0, 1.77);
+  for (const side of [-1, 1]) {
+    circle(side * 8.13, 1.77);
+    for (const end of [-1, 1]) {
+      line(side * 13.88, end * 2.96, side * 7.77, end * 1.73);
+    }
+  }
+
+  ctx.strokeStyle = "#000000";
+  circle(0, 3);
+  line(-10, 0, 10, 0);
+
+  ctx.strokeStyle = "#ffffff";
+  for (const x of [-15.07, 0, 15.07]) {
+    ctx.strokeRect(x - 5.485, -11.89, 10.97, 23.78);
+    ctx.strokeRect(x - 4.115, -11.89, 8.23, 23.78);
+    for (const y of [-6.4, 6.4]) line(x - 4.115, y, x + 4.115, y);
+    line(x, -6.4, x, 6.4);
+  }
+
+  ctx.strokeStyle = "#ffff00";
+  for (const x of [-12, 12]) {
+    for (const y of [-12, 12]) {
+      ctx.strokeRect(x - 9, y - 4.5, 18, 9);
+      for (const offset of [-3, 0, 3]) {
+        line(x + offset, y - 4.5, x + offset, y + 4.5);
+      }
+    }
+  }
+  ctx.restore();
 }
 
 // The high landings meet the exit thresholds below the eaves. The short
