@@ -102,7 +102,7 @@ export function Footer() {
 
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 md:gap-x-8">
             <div className="space-y-3">
-              <h3 className="text-foreground/50 text-xs font-semibold tracking-widest uppercase">
+              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.productTitle")}
               </h3>
               <ul className="space-y-2.5 text-sm">
@@ -164,7 +164,7 @@ export function Footer() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-foreground/50 text-xs font-semibold tracking-widest uppercase">
+              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.legalTitle")}
               </h3>
               <ul className="space-y-2.5 text-sm">
@@ -192,7 +192,7 @@ export function Footer() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-foreground/50 text-xs font-semibold tracking-widest uppercase">
+              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.communityTitle")}
               </h3>
               <ul className="space-y-2.5 text-sm">
@@ -254,7 +254,7 @@ export function Footer() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-foreground/50 text-xs font-semibold tracking-widest uppercase">
+              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.supportTitle")}
               </h3>
               <ul className="space-y-2.5 text-sm">

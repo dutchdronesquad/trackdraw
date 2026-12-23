@@ -30,9 +30,9 @@ type EmailPreviewWorkspaceProps = {
 const flows: EmailPreviewFlow[] = ["authentication", "teams", "retention"];
 
 const flowBadgeClassNames: Record<EmailPreviewFlow, string> = {
-  authentication: "border-brand-primary/30 text-brand-primary",
-  teams: "border-brand-primary/30 text-brand-primary",
-  retention: "border-amber-500/40 text-amber-600 dark:text-amber-400",
+  authentication: "border-brand-primary/30 text-brand-primary-text",
+  teams: "border-brand-primary/30 text-brand-primary-text",
+  retention: "border-amber-500/40 text-amber-700 dark:text-amber-400",
 };
 
 export default function EmailPreviewWorkspace({
@@ -113,7 +113,7 @@ export default function EmailPreviewWorkspace({
                             : "hover:bg-muted/50 border-transparent"
                         )}
                       >
-                        <span className="bg-brand-primary mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white">
+                        <span className="bg-brand-primary-solid mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white">
                           TD
                         </span>
                         <span className="min-w-0">

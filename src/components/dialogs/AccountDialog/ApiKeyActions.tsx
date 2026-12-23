@@ -18,7 +18,7 @@ export function ApiKeyActions({
         preload={false}
         target="_blank"
         rel="noreferrer"
-        className="text-brand-primary inline-flex items-center gap-1 text-xs hover:underline"
+        className="text-brand-primary-text inline-flex items-center gap-1 text-xs hover:underline"
       >
         {t("docsLink")}
         <ExternalLink className="size-3" />

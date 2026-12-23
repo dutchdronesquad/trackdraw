@@ -46,7 +46,7 @@ function CollectionChip({
       className={cn(chipClassName, chipState(active), className)}
     >
       {label}
-      <span className="text-muted-foreground text-[11.5px] tabular-nums opacity-70">
+      <span className="text-muted-foreground text-[11.5px] tabular-nums">
         {count}
       </span>
     </button>
@@ -154,7 +154,7 @@ export function CatalogCollectionFilter({
                     className={cn(
                       "grid size-4 shrink-0 place-items-center rounded-[5px] border-[1.5px]",
                       checked
-                        ? "border-brand-primary bg-brand-primary dark:text-background text-white"
+                        ? "border-brand-primary bg-brand-primary-solid text-white"
                         : "border-border"
                     )}
                   >

@@ -171,7 +171,7 @@ export default function TeamProjectWorkspace({
             </span>
             <ChevronRight
               aria-hidden="true"
-              className="text-muted-foreground/60 hidden size-3 shrink-0 md:block"
+              className="text-muted-foreground hidden size-3 shrink-0 md:block"
             />
             <span
               className="truncate text-sm font-medium sm:text-xs"

@@ -198,7 +198,7 @@ export function TrackInfo({
           href={studioHref}
           preload={false}
           className={cn(
-            "bg-brand-primary hover:bg-brand-primary/90 focus-visible:ring-ring inline-flex w-full items-center justify-center gap-1.5 rounded-lg font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:outline-none dark:text-slate-950",
+            "bg-brand-primary-solid hover:bg-brand-primary-solid/90 focus-visible:ring-ring inline-flex w-full items-center justify-center gap-1.5 rounded-lg font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:outline-none",
             isPanel ? "h-9 text-[13px]" : "h-11 text-sm"
           )}
         >

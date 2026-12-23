@@ -178,7 +178,7 @@ export default function ImportDialog({
             <Upload
               className={cn(
                 "size-8 transition-colors",
-                dragging ? "text-primary" : "text-muted-foreground/40"
+                dragging ? "text-primary" : "text-muted-foreground"
               )}
             />
             <div className="text-center">
@@ -189,7 +189,7 @@ export default function ImportDialog({
                 {t("import.browseFile")}
               </p>
             </div>
-            <span className="text-muted-foreground/55 font-mono text-[11px]">
+            <span className="text-muted-foreground font-mono text-[11px]">
               .json
             </span>
           </div>
@@ -208,7 +208,7 @@ export default function ImportDialog({
         /* Preview */
         <div className="space-y-3">
           <div className="border-border bg-muted/20 flex items-start gap-3 rounded-xl border px-4 py-3.5">
-            <FileJson className="mt-0.5 size-8 shrink-0 text-emerald-400" />
+            <FileJson className="mt-0.5 size-8 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">
                 {parsed.design.title || t("import.untitledProject")}
@@ -223,7 +223,7 @@ export default function ImportDialog({
                 {t("import.objectCount", { count: parsed.shapeCount })}
               </p>
             </div>
-            <CheckCircle2 className="mt-1 size-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="mt-1 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           </div>
           <p className="text-muted-foreground px-0.5 text-xs">
             {t("import.replaceWarning")}

@@ -74,7 +74,7 @@ export default function NotFound() {
             </div>
 
             <div className="max-w-4xl">
-              <p className="text-muted-foreground/70 mb-3 text-[11px] font-semibold tracking-[0.16em] uppercase">
+              <p className="text-muted-foreground mb-3 text-[11px] font-semibold tracking-[0.16em] uppercase">
                 {t("whatToTry")}
               </p>
               <ol className="text-muted-foreground text-sm leading-relaxed">

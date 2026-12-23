@@ -60,7 +60,7 @@ export function ListPanel({
             {meta ? <div className="shrink-0">{meta}</div> : null}
           </div>
           {subtitle ? (
-            <p className="text-muted-foreground/70 mt-1 text-[13px] leading-relaxed">
+            <p className="text-muted-foreground mt-1 text-[13px] leading-relaxed">
               {subtitle}
             </p>
           ) : null}
@@ -161,7 +161,7 @@ function ItemRow({
       <div className="flex min-w-0 items-center">
         <span
           className={cn(
-            "border-border/30 bg-muted/35 text-muted-foreground/85 flex h-5 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-[12px]",
+            "border-border/30 bg-muted/35 text-muted-foreground flex h-5 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-[12px]",
             isDraggable && "cursor-grab touch-none active:cursor-grabbing"
           )}
           onPointerDown={
@@ -181,13 +181,13 @@ function ItemRow({
           <p className="text-foreground truncate text-[13px] font-medium">
             {displayName}
           </p>
-          <p className="text-muted-foreground/60 truncate text-[12px] tracking-[0.06em] uppercase">
+          <p className="text-muted-foreground truncate text-[12px] tracking-[0.06em] uppercase">
             {kindLabel}
           </p>
         </div>
       </div>
       {typeof pathNumber === "number" ? (
-        <span className="border-brand-primary/20 bg-brand-primary/8 text-brand-primary flex h-5 w-12 shrink-0 items-center justify-center rounded-md border font-mono text-[12px]">
+        <span className="border-brand-primary/20 bg-brand-primary/8 text-brand-primary-text flex h-5 w-12 shrink-0 items-center justify-center rounded-md border font-mono text-[12px]">
           #{pathNumber}
         </span>
       ) : isUnmapped ? (
@@ -198,7 +198,7 @@ function ItemRow({
           {routeStatusOff}
         </span>
       ) : (
-        <span className="text-muted-foreground/30 flex h-5 w-12 shrink-0 items-center justify-center font-mono text-[12px]">
+        <span className="text-muted-foreground flex h-5 w-12 shrink-0 items-center justify-center font-mono text-[12px]">
           –
         </span>
       )}
@@ -220,7 +220,7 @@ function ItemRow({
           title={removeItemTitle}
           aria-label={removeItemTitle}
           disabled={shape.locked}
-          className="text-muted-foreground/55 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-ring flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-35"
+          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-ring flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-35"
           onClick={() => {
             if (shape.locked) return;
             removeShapes([shape.id]);
@@ -403,8 +403,8 @@ export function ItemOverviewList({
                     className={cn(
                       "focus-visible:ring-ring/40 flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden",
                       viewFilter === value
-                        ? "bg-brand-primary/12 text-brand-primary"
-                        : "text-muted-foreground/65 hover:text-foreground/80 hover:bg-muted/40"
+                        ? "bg-brand-primary/12 text-brand-primary-text"
+                        : "text-muted-foreground hover:text-foreground/80 hover:bg-muted/40"
                     )}
                   >
                     {label}
@@ -412,8 +412,8 @@ export function ItemOverviewList({
                       className={cn(
                         "rounded px-1 font-mono text-[12px]",
                         viewFilter === value
-                          ? "bg-brand-primary/15 text-brand-primary"
-                          : "bg-muted/60 text-muted-foreground/55"
+                          ? "bg-brand-primary/15 text-brand-primary-text"
+                          : "bg-muted/60 text-muted-foreground"
                       )}
                     >
                       {count}
@@ -427,13 +427,13 @@ export function ItemOverviewList({
 
         <div className="border-border/25 overflow-clip border-y [&_button]:scroll-mt-24">
           <div className="border-border/15 grid shrink-0 grid-cols-[32px_minmax(0,1fr)_48px_28px] items-center gap-3 border-b px-3 py-1.5">
-            <span className="text-muted-foreground/55 text-[12px] font-medium tracking-[0.08em] uppercase">
+            <span className="text-muted-foreground text-[12px] font-medium tracking-[0.08em] uppercase">
               #
             </span>
-            <span className="text-muted-foreground/55 text-[12px] font-medium tracking-[0.08em] uppercase">
+            <span className="text-muted-foreground text-[12px] font-medium tracking-[0.08em] uppercase">
               {t("listPanel.itemColumn")}
             </span>
-            <span className="text-muted-foreground/55 text-right text-[12px] font-medium tracking-[0.08em] uppercase">
+            <span className="text-muted-foreground text-right text-[12px] font-medium tracking-[0.08em] uppercase">
               {t("listPanel.pathColumn")}
             </span>
             <span aria-hidden="true" />
@@ -495,7 +495,7 @@ export function ItemOverviewList({
               )
             ) : (
               <div className="px-3 py-4 text-center">
-                <p className="text-muted-foreground/55 text-[13px]">
+                <p className="text-muted-foreground text-[13px]">
                   {t("listPanel.noItemsMatchFilter")}
                 </p>
               </div>

@@ -20,7 +20,7 @@ export default function ConsentPage({
       back={{ href: "/studio", label: t("backToStudio") }}
       labelledBy="consent-invalid-title"
     >
-      <span className="flex size-11 items-center justify-center rounded-xl bg-amber-500/14 text-amber-600 dark:text-amber-400">
+      <span className="flex size-11 items-center justify-center rounded-xl bg-amber-500/14 text-amber-800 dark:text-amber-400">
         <AlertTriangle className="size-5" aria-hidden="true" />
       </span>
       <h1

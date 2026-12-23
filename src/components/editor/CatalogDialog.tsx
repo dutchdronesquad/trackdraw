@@ -72,7 +72,7 @@ function CatalogRow({
         {item.dimensionsLabel}
       </span>
       {armed ? (
-        <span className="bg-brand-primary dark:text-background grid size-5 place-items-center rounded-full text-white">
+        <span className="bg-brand-primary-solid grid size-5 place-items-center rounded-full text-white">
           <Check className="size-3" />
         </span>
       ) : (
@@ -179,13 +179,13 @@ export function CatalogDialog({
       <span
         className={cn(
           "grid w-4 place-items-center",
-          current ? "text-brand-primary" : "text-muted-foreground"
+          current ? "text-brand-primary-text" : "text-muted-foreground"
         )}
       >
         {icon}
       </span>
       <span className="flex-1">{label}</span>
-      <span className="text-muted-foreground text-[11.5px] tabular-nums opacity-80">
+      <span className="text-muted-foreground text-[11.5px] tabular-nums">
         {count}
       </span>
     </button>
@@ -250,7 +250,7 @@ export function CatalogDialog({
                 <Kbd className="font-mono text-[11px]">/</Kbd>
               </label>
               <DialogPrimitive.Close
-                className="text-muted-foreground/75 hover:text-foreground hover:bg-muted shrink-0 cursor-pointer rounded-full p-1.5 transition-colors"
+                className="text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer rounded-full p-1.5 transition-colors"
                 aria-label={common("actions.close")}
               >
                 <X className="size-4" />

@@ -82,7 +82,7 @@ export function ProductAnalyticsControl({
     >
       {!embedded ? (
         <div className="flex items-start gap-3">
-          <span className="bg-brand-primary/10 text-brand-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <span className="bg-brand-primary/10 text-brand-primary-text flex size-9 shrink-0 items-center justify-center rounded-lg">
             <BarChart3 className="size-4" aria-hidden="true" />
           </span>
           <div>
@@ -111,7 +111,7 @@ export function ProductAnalyticsControl({
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
                 enabled
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                   : "bg-muted text-muted-foreground"
               )}
               role="status"

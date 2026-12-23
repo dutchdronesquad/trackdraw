@@ -73,7 +73,10 @@ export default function DataTableFacetFilter<TValue extends string>({
         )}
       >
         <PlusCircle
-          className={cn("size-4", selected.length > 0 && "text-brand-primary")}
+          className={cn(
+            "size-4",
+            selected.length > 0 && "text-brand-primary-text"
+          )}
         />
         <span>{title}</span>
         {selected.length > 0 && (
@@ -136,7 +139,7 @@ export default function DataTableFacetFilter<TValue extends string>({
                     className={cn(
                       "flex size-4 items-center justify-center rounded-sm border transition-colors",
                       isSelected
-                        ? "border-brand-primary bg-brand-primary text-white"
+                        ? "border-brand-primary bg-brand-primary-solid text-white"
                         : "border-border bg-background text-transparent"
                     )}
                   >

@@ -93,7 +93,7 @@ export function ProjectManagerSharesTab({
             className="group border-border/60 bg-background/70 relative flex items-start gap-3 overflow-hidden rounded-xl border px-3 py-2.5"
           >
             <div className="bg-muted/50 flex size-9 shrink-0 items-center justify-center rounded-xl">
-              <Link2 className="text-muted-foreground/60 size-4" />
+              <Link2 className="text-muted-foreground/75 size-4" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-foreground truncate text-sm font-medium">
@@ -110,7 +110,7 @@ export function ProjectManagerSharesTab({
                     <p className="text-muted-foreground font-medium">
                       {t("projectManager.shares.referrers.label")}
                     </p>
-                    <p className="text-muted-foreground/80 truncate">
+                    <p className="text-muted-foreground truncate">
                       {share.embedReferrers30d
                         .map((referrer) =>
                           t("projectManager.shares.referrers.item", {

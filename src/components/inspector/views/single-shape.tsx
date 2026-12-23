@@ -226,7 +226,11 @@ export function SingleInspectorView({
               shape.locked ? tCommon("actions.unlock") : tCommon("actions.lock")
             }
           >
-            {shape.locked ? <Lock className="text-amber-400" /> : <LockOpen />}
+            {shape.locked ? (
+              <Lock className="text-amber-700 dark:text-amber-400" />
+            ) : (
+              <LockOpen />
+            )}
             <span className="truncate">
               {shape.locked ? t("actions.unlockShort") : t("actions.lockShort")}
             </span>
@@ -275,7 +279,7 @@ export function SingleInspectorView({
         </div>
       ) : null}
       {shape.locked ? (
-        <p className="rounded-lg border border-amber-500/20 bg-amber-500/8 px-3 py-2 text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
+        <p className="rounded-lg border border-amber-500/20 bg-amber-500/8 px-3 py-2 text-[13px] leading-relaxed text-amber-800 dark:text-amber-300">
           {t("hints.locked")}
         </p>
       ) : null}
@@ -495,7 +499,7 @@ export function SingleInspectorView({
             <Row label={t("transform.positionLabel")}>
               <div className="grid grid-cols-2 gap-2">
                 <label className="min-w-0">
-                  <span className="text-muted-foreground/65 mb-1 block text-[12px] font-semibold tracking-[0.12em] uppercase">
+                  <span className="text-muted-foreground mb-1 block text-[12px] font-semibold tracking-[0.12em] uppercase">
                     X ({unitLabel})
                   </span>
                   <MeasurementNum
@@ -506,7 +510,7 @@ export function SingleInspectorView({
                   />
                 </label>
                 <label className="min-w-0">
-                  <span className="text-muted-foreground/65 mb-1 block text-[12px] font-semibold tracking-[0.12em] uppercase">
+                  <span className="text-muted-foreground mb-1 block text-[12px] font-semibold tracking-[0.12em] uppercase">
                     Y ({unitLabel})
                   </span>
                   <MeasurementNum

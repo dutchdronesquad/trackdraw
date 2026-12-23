@@ -874,7 +874,7 @@ export default function ShareDialog({
                     />
                   ) : null}
                   {linkNeedsRefresh ? (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2.5 text-xs text-amber-400">
+                    <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-400">
                       <Share2 className="mt-0.5 size-3.5 shrink-0" />
                       <span className="leading-relaxed">
                         {shareNeedsRefresh
@@ -988,7 +988,7 @@ export default function ShareDialog({
               </div>
             ) : linkNeedsRefresh ? (
               <div className="space-y-3">
-                <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2.5 text-xs text-amber-400">
+                <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-400">
                   <Share2 className="mt-0.5 size-3.5 shrink-0" />
                   <span className="leading-relaxed">
                     {t("share.embed.refresh.message")}
@@ -1100,7 +1100,7 @@ export default function ShareDialog({
                       <p className="text-muted-foreground text-[11px] font-medium">
                         {t("share.embed.code.label")}
                       </p>
-                      <p className="text-muted-foreground/75 mt-0.5 text-[10px]">
+                      <p className="text-muted-foreground mt-0.5 text-[10px]">
                         {t("share.embed.code.selectedViewDescription")}
                       </p>
                     </div>

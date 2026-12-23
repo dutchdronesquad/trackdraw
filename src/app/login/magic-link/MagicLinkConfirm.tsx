@@ -153,7 +153,7 @@ export function MagicLinkConfirm() {
         className={
           readyToVerify
             ? "bg-muted text-foreground flex size-11 items-center justify-center rounded-xl"
-            : "flex size-11 items-center justify-center rounded-xl bg-amber-500/14 text-amber-600 dark:text-amber-400"
+            : "flex size-11 items-center justify-center rounded-xl bg-amber-500/14 text-amber-800 dark:text-amber-400"
         }
       >
         {isVerifying ? (
@@ -181,9 +181,9 @@ export function MagicLinkConfirm() {
               <span
                 className={
                   item.state === "done"
-                    ? "bg-brand-primary flex size-6 shrink-0 items-center justify-center rounded-full text-white"
+                    ? "bg-brand-primary-solid flex size-6 shrink-0 items-center justify-center rounded-full text-white"
                     : item.state === "active"
-                      ? "text-brand-primary flex size-6 shrink-0 items-center justify-center"
+                      ? "text-brand-primary-text flex size-6 shrink-0 items-center justify-center"
                       : "border-border text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full border"
                 }
               >
@@ -212,7 +212,7 @@ export function MagicLinkConfirm() {
       {error ? (
         <div
           role="alert"
-          className="mt-5 rounded-xl border border-rose-500/20 bg-rose-500/8 px-3.5 py-3 text-sm text-rose-600 dark:text-rose-300"
+          className="mt-5 rounded-xl border border-rose-500/20 bg-rose-500/8 px-3.5 py-3 text-sm text-rose-700 dark:text-rose-300"
         >
           {error}
         </div>

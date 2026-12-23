@@ -13,7 +13,7 @@ export default function TeamsPage() {
           icon={Building2}
           title={t("title")}
           description={t("intro")}
-          accent="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+          accent="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
         />
         <TeamsManager />
       </div>

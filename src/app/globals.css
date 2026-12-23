@@ -12,6 +12,10 @@
   --radius: 0.625rem;
   --brand-primary: #1e93db;
   --brand-secondary: #f0761d;
+  /* WCAG AA (4.5:1): use these for text and for fills behind white text. */
+  --brand-primary-solid: #1878b3;
+  --brand-primary-text: #156698;
+  --brand-secondary-text: #9f490b;
   --brand-primary-rgb: 30 147 219;
   --brand-secondary-rgb: 240 118 29;
 
@@ -30,7 +34,7 @@
   --muted-foreground: oklch(0.45 0 0);
   --accent: oklch(0.5 0.22 254);
   --accent-foreground: oklch(0.99 0 0);
-  --destructive: oklch(0.54 0.22 27);
+  --destructive: oklch(0.47 0.19 27);
   --destructive-foreground: oklch(0.99 0 0);
   --border: oklch(0.88 0 0);
   --input: oklch(0.88 0 0);
@@ -69,8 +73,8 @@
   --muted-foreground: oklch(0.68 0.014 245);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.13 0.01 245);
-  --destructive: oklch(0.62 0.21 25);
-  --destructive-foreground: oklch(0.99 0 0);
+  --destructive: oklch(0.71 0.17 25);
+  --destructive-foreground: oklch(0.13 0.01 245);
   --border: oklch(0.3 0.022 245);
   --input: oklch(0.245 0.018 245);
   --ring: oklch(0.72 0.008 245);
@@ -78,6 +82,8 @@
   --canvas: oklch(0.095 0.007 245);
   --brand-primary: #63b8ea;
   --brand-secondary: #f08f47;
+  --brand-primary-text: #63b8ea;
+  --brand-secondary-text: #f08f47;
   --brand-primary-rgb: 99 184 234;
   --brand-secondary-rgb: 240 143 71;
   --sidebar-foreground: hsl(240 4.8% 95.9%);
@@ -125,6 +131,9 @@
   --color-canvas: var(--canvas);
   --color-brand-primary: var(--brand-primary);
   --color-brand-secondary: var(--brand-secondary);
+  --color-brand-primary-solid: var(--brand-primary-solid);
+  --color-brand-primary-text: var(--brand-primary-text);
+  --color-brand-secondary-text: var(--brand-secondary-text);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.85);
   --radius-lg: var(--radius);

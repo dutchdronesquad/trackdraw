@@ -33,6 +33,7 @@ Use `README.md` for the product overview and `CONTRIBUTING.md` for setup, comman
 - Prefer targeted changes over architectural churn, but keep naming and file placement deliberate.
 - Preserve existing visual language and interaction patterns unless the task explicitly asks for redesign.
 - Do not introduce `card in card` UI patterns.
+- Keep text at WCAG AA contrast: 4.5:1, or 3:1 for text from 24 px. Use `text-brand-primary-text`, `text-brand-secondary-text` and `bg-brand-primary-solid` for text and for fills behind white text; `brand-primary` and `brand-secondary` are for decoration. Do not lower `text-muted-foreground` with an opacity.
 - Keep TypeScript strictness intact. Avoid `any` unless there is a clear boundary reason.
 - Reuse existing helpers and types before adding parallel abstractions.
 - Prefer the project's shadcn components in `src/components/ui/` for standard controls such as selects, buttons, inputs, and dialogs. Reuse the existing component before introducing a native control or custom equivalent.

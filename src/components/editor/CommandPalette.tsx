@@ -359,7 +359,7 @@ export default function CommandPalette({
                               className={cn(
                                 "text-muted-foreground block truncate text-xs",
                                 action.disabledReason &&
-                                  "text-amber-600 dark:text-amber-400"
+                                  "text-amber-700 dark:text-amber-400"
                               )}
                             >
                               {action.disabledReason ?? action.description}

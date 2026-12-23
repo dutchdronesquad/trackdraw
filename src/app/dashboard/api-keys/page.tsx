@@ -24,7 +24,7 @@ export default function Page({
           icon={KeyRound}
           title={t("pages.apiKeys")}
           description={t("pages.apiKeysIntro")}
-          accent="bg-violet-500/10 text-violet-600 dark:text-violet-400"
+          accent="bg-violet-500/10 text-violet-700 dark:text-violet-400"
         />
         <DashboardApiKeysManager
           initialKeys={apiKeys}

@@ -24,7 +24,7 @@ export default function Page({
           icon={Link2}
           title={t("pages.shares")}
           description={t("pages.sharesIntro")}
-          accent="bg-orange-500/10 text-orange-600 dark:text-orange-400"
+          accent="bg-orange-500/10 text-orange-700 dark:text-orange-400"
         />
         <DashboardSharesManager
           currentUserRole={currentUser.role}

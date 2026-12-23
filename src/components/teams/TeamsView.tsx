@@ -272,7 +272,7 @@ export function TeamsView() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {screen === "create" && (
-            <div className="bg-brand-primary/8 text-brand-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+            <div className="bg-brand-primary/8 text-brand-primary-text flex size-10 shrink-0 items-center justify-center rounded-xl">
               <UsersRound className="size-5" aria-hidden="true" />
             </div>
           )}

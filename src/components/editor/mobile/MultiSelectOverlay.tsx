@@ -61,7 +61,7 @@ export function MultiSelectOverlay({
             value={selectedGroupName ?? ""}
             onChange={(event) => onSetGroupName(event.target.value)}
             placeholder={t("fields.groupNamePlaceholder")}
-            className="h-11 rounded-[0.9rem] border-white/12 bg-white/8 px-3 text-[13px] text-white placeholder:text-white/38"
+            className="h-11 rounded-[0.9rem] border-white/12 bg-white/8 px-3 text-[13px] text-white placeholder:text-white/60"
           />
         </div>
       ) : null}

@@ -22,7 +22,7 @@ import { PublicSiteHeader } from "@/components/landing/PublicSiteHeader";
 
 const contactEmail = "info@trackdraw.app";
 const linkClassName =
-  "text-brand-primary inline-flex min-h-11 items-center gap-1.5 text-sm font-medium hover:underline";
+  "text-brand-primary-text inline-flex min-h-11 items-center gap-1.5 text-sm font-medium hover:underline";
 
 function CopyEmailButton() {
   const t = useTranslations("landing.contact.email");
@@ -53,7 +53,10 @@ function CopyEmailButton() {
       className="text-muted-foreground size-7 rounded-full"
     >
       {copied ? (
-        <Check aria-hidden="true" className="text-brand-primary size-3.5" />
+        <Check
+          aria-hidden="true"
+          className="text-brand-primary-text size-3.5"
+        />
       ) : (
         <Copy aria-hidden="true" className="size-3.5" />
       )}
@@ -106,7 +109,7 @@ export default function ContactPage() {
               </p>
               <h1 className="mt-4 text-[clamp(34px,9vw,56px)] leading-[1.02] font-semibold tracking-[-0.04em] text-balance sm:leading-[1.08]">
                 <span className="block">{t("headingLine1")}</span>
-                <span className="from-brand-primary mt-1.5 block bg-linear-to-r to-sky-300 bg-clip-text pb-1 leading-[1.12] text-transparent sm:mt-0">
+                <span className="from-brand-primary-text to-brand-primary mt-1.5 block bg-linear-to-r bg-clip-text pb-1 leading-[1.12] text-transparent sm:mt-0 dark:to-sky-300">
                   {t("headingLine2")}
                 </span>
               </h1>
@@ -120,7 +123,7 @@ export default function ContactPage() {
         <section className="border-border/40 border-t">
           <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-6 py-14 sm:flex-row sm:items-center sm:justify-between sm:py-20">
             <div className="max-w-2xl">
-              <div className="text-brand-primary mb-3 flex items-center gap-2 text-sm font-medium">
+              <div className="text-brand-primary-text mb-3 flex items-center gap-2 text-sm font-medium">
                 <Mail aria-hidden="true" className="size-4" />
                 {t("email.eyebrow")}
               </div>
@@ -135,7 +138,7 @@ export default function ContactPage() {
               <Button
                 asChild
                 size="lg"
-                className="h-11 rounded-full bg-[#1E93DB] px-6 text-white shadow-md shadow-[#1E93DB]/20 hover:bg-[#1E93DB]/90"
+                className="bg-brand-primary-solid hover:bg-brand-primary-solid/90 h-11 rounded-full px-6 text-white shadow-md shadow-[#1E93DB]/20"
               >
                 <a href={`mailto:${contactEmail}`}>
                   {t("email.action")} <ArrowRight aria-hidden="true" />
@@ -164,7 +167,7 @@ export default function ContactPage() {
               />
             </div>
             <div>
-              <div className="border-brand-primary/20 bg-brand-primary/8 text-brand-primary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
+              <div className="border-brand-primary/20 bg-brand-primary/8 text-brand-primary-text inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
                 <MessageSquare aria-hidden="true" className="size-3" />
                 {t("studio.eyebrow")}
               </div>
@@ -182,7 +185,7 @@ export default function ContactPage() {
                   >
                     <CheckCircle2
                       aria-hidden="true"
-                      className="text-brand-primary size-3.5 shrink-0"
+                      className="text-brand-primary-text size-3.5 shrink-0"
                     />
                     {bullet}
                   </li>
@@ -228,7 +231,7 @@ export default function ContactPage() {
                       aria-hidden="true"
                       className="from-brand-primary/7 pointer-events-none absolute inset-0 bg-linear-to-br to-transparent to-60% opacity-80"
                     />
-                    <div className="bg-brand-primary/12 text-brand-primary relative inline-flex size-9 items-center justify-center rounded-xl border border-white/8">
+                    <div className="bg-brand-primary/12 text-brand-primary-text relative inline-flex size-9 items-center justify-center rounded-xl border border-white/8">
                       <Icon aria-hidden="true" className="size-4" />
                     </div>
                     <div className="relative">
