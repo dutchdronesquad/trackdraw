@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { paintInfield } from "@/lib/track/velodrome";
 import { wallSegments } from "@/lib/track/alkmaar-shell";
 import { bankPoint, alkmaarStarter, alkmaarField } from "@/lib/track/alkmaar";
 
@@ -218,6 +219,23 @@ describe("Sports hall", () => {
     expect(mirror.visible).toBe(true);
     hall.dispose();
     expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it("paints the Sportpaleis plan on the switchable markings layer", () => {
+    const strokes = mockFloor();
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    paintInfield(ctx);
+    expect(strokes).not.toHaveBeenCalled();
+    paintInfield(ctx, true);
+    expect(strokes).toHaveBeenCalledWith(-23, -21, 46, 42);
+    expect(ctx.rotate).toHaveBeenCalledWith(Math.PI / 2);
+    expect(strokes.mock.calls.filter(([, , w]) => w === 40)).toHaveLength(2);
+    expect(strokes.mock.calls.filter(([, , w]) => w === 10.97)).toHaveLength(3);
+    for (const x of [-21, 3]) {
+      for (const y of [-16.5, 7.5]) {
+        expect(strokes).toHaveBeenCalledWith(x, y, 18, 9);
+      }
+    }
   });
 
   it("keeps the measuring line at 250 m and the editable lap above both banks", () => {
