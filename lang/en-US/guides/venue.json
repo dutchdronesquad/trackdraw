@@ -6,7 +6,7 @@
   "sections": {
     "dimensions-and-units": {
       "heading": "Dimensions and units",
-      "body": "Choose **Metric** or **Imperial** in **Settings**. In **New project**, choose **Indoor hall**, **Outdoor field** or **Custom**.\n\nEnter the width and length of the usable area. For a ready-made indoor lap, choose **Tiny Whoop gym**. Its floor measures 22.3 × 15.4 m and its ceiling is 5.5 m high."
+      "body": "Choose **Metric** or **Imperial** in **Settings**. In **New project**, choose **Indoor hall**, **Outdoor field** or **Custom**.\n\nEnter the width and length of the usable area. For a ready-made indoor lap, choose **Tiny Whoop gym**. Its floor measures 22.3 × 15.4 m and its ceiling is 5.5 m high.\n\nFor a lap over the banked track, choose **New project → Sportpaleis Alkmaar**. Set waypoint heights relative to the flat floor."
     },
     "map-reference": {
       "heading": "Map reference",
@@ -19,7 +19,7 @@
     },
     "scenes-and-saved-locations": {
       "heading": "Scenes and saved locations",
-      "body": "Use the environment thumbnail to try **Grid**, **Daylight** or **Sports hall** at the same scale. In the hall, turn off **Planning grid** to see the court markings.\n\n**Sportpaleis Alkmaar** is a saved location with a fixed 46 × 42 m floor. Studio can centre a displaced course without resizing it.\n\nIf it still exceeds the floor, switch back or adjust the layout. Check pillars and banking yourself in 3D."
+      "body": "Use the environment thumbnail to try **Grid**, **Daylight** or **Sports hall** at the same scale. In the hall, turn off **Planning grid** to see the court markings.\n\nFor an existing design, choose **Sportpaleis Alkmaar** in the environment picker or **Project → Field**. Shared links open at this location. The floor is 46 × 42 m and the roof peaks at 11 m.\n\nStudio centres a course that extends beyond the floor without resizing it. Switching back to a scene restores the previous dimensions and reverses the shift.\n\nIf it still exceeds the floor, switch back or adjust the layout. Check the pillars in the plan and the banking in 3D. Track Check cannot detect venue collisions.\n\nTo fly between the infield and cycle track, turn off **Safety nets** in the canvas or fly-through bar. This preference also affects 3D images and videos. Other viewers choose their own net and grid settings."
     }
   },
   "outcome": "Match the real field, indoors or outdoors."

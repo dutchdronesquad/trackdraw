@@ -125,7 +125,7 @@ TrackDraw is feature-rich enough that small clarity and stability improvements c
 
 Why now:
 
-- Core editing, sharing, exports, accounts, gallery publishing, embeds, API access, and Race Pack flows now overlap in normal usage
+- Core editing, sharing, exports, accounts, embeds, API access, and Race Pack flows now overlap in normal usage
 - The account project lifecycle polish reduced a major source of cross-device ambiguity, but the same standard should apply to other failure and recovery states
 - Mobile is a supported venue-side workflow, so small friction in drawers, touch targets, labels, and recovery copy has real race-day cost
 - Export and share confidence matters because TrackDraw is increasingly used for handoff, briefing, publishing, and integrations
@@ -478,14 +478,14 @@ Shipped:
 - Revoke button in ShareDialog hidden for unauthenticated sessions
 - Share lifecycle is explicit: anonymous shares are temporary and always expire; account-backed shares are published and stay live until revoked
 - Account project publishing reuses the active published share token instead of creating unbounded duplicate shares
-- Gallery visibility is decoupled from share expiry; list, unlist, feature, and hide only change gallery state
+- Gallery publishing was retired in 1.21.0. Published links and embeds remain available.
 - Account-published shares are automatically embeddable through `/embed/[token]`; anonymous, expired, revoked, and missing embeds never render track data
 - ShareDialog has a dedicated Embed section with 2D layout / 3D preview initial view selection and copyable iframe code
 
 Focus:
 
 - Keep local-first publish flows simple for unauthenticated use
-- Improve operator visibility for temporary, published, revoked, gallery-linked, and embedded share states before adding deeper share administration
+- Improve operator visibility for temporary, published, revoked, and embedded share states before adding deeper share administration
 
 Possible later idea (not yet scoped, separate task):
 
@@ -1027,7 +1027,7 @@ Included:
 
 ### Published Gallery (`Account-backed`)
 
-TrackDraw now has a public gallery at `/gallery` for opt-in published tracks. Gallery entries remain tied to canonical `/share/[token]` links, so browsing does not introduce a second read-only destination.
+Historical feature, retired in 1.21.0. TrackDraw previously offered a public gallery at `/gallery` for opt-in published tracks. Gallery entries were tied to canonical `/share/[token]` links, so browsing did not introduce a second read-only destination.
 
 Included:
 
