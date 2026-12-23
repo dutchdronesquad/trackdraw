@@ -32,3 +32,13 @@ The separately published `@trackdraw/viewer` package, its embeds and portable vi
 ## Powerloops and dives
 
 On steep climbs and dives the camera follows the local direction of flight. It stays inverted across the top of a powerloop and blends back into the usual look-ahead on exit. Banking still controls the extra lean in ordinary turns. Turning banking off keeps the rotation through a loop. Studio, the read-only viewer and video export use the same automatic transition.
+
+## Race Simulation
+
+In Studio's 3D view, open **Race Simulation** with the drone button. Choose a Race Line if there is more than one, then press **Play**. The simulation uses the flight speed above and follows the line at its drawn height. Closed lines repeat from the first waypoint without a takeoff sequence. Open lines finish when the last drone reaches the end.
+
+Switch between one drone and three staggered starts. Toggle light trails independently. Follow the leader, orbit freely for a trackside shot or choose **Top view**. Pause to inspect a passage, restart to clear the trails or close the controls to restore the previous camera.
+
+The video button exports one simulated lap from the beginning with the selected camera, drones and trails. In free orbit, frame the shot before exporting. The browser encodes an H.264 MP4 locally at 30 fps using the preview aspect ratio and up to 1920 pixels on the longest edge. Closing the simulation cancels an active export. The regular FPV video settings remain separate.
+
+Playback uses the authored course. It does not check collisions, measure pilot times or change the saved design.

@@ -91,6 +91,20 @@
     "viewerPanZoom": "Drag to pan, wheel to zoom"
   },
   "preview3dOverlay": {
+    "race": {
+      "title": "Race Simulation",
+      "empty": "Draw a Race Line with at least two distinct points to simulate a flight.",
+      "pack": "Three drones",
+      "solo": "One drone",
+      "trails": "Light trails",
+      "orbit": "Free orbit",
+      "follow": "Follow leader",
+      "restart": "Restart simulation",
+      "stop": "Stop simulation",
+      "export": "Export simulated lap as MP4",
+      "failed": "Video export failed. Try a smaller view or a browser with H.264 encoding.",
+      "progress": "Exporting {percent}%"
+    },
     "fitCourse": "Fit course",
     "focusItem": "Focus item",
     "topView": "Top view",
