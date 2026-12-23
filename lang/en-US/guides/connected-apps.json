@@ -1,0 +1,24 @@
+{
+  "nav": "Connect an AI assistant",
+  "title": "Connect an AI assistant and control its access",
+  "intro": "Ask a compatible assistant for a packing list. Start with read access and decide separately whether it may change a design.",
+  "aliases": "connected apps, assistant, permissions, disconnect, material list",
+  "sections": {
+    "prepare-a-cloud-project": {
+      "heading": "Prepare a cloud project",
+      "body": "Sign in and save Friday practice to your account. Check that you can open it from Cloud projects. A project saved only in the browser is invisible to an assistant. Follow the connection guide for your assistant and return to TrackDraw when it asks you to sign in."
+    },
+    "review-permissions": {
+      "heading": "Review permissions",
+      "body": "Check the app name and the permissions requested. For a material list, allow reading only. Decline and review the connection if the requested permissions are broader than you intend. Team access requires separate approval. Choose the intended team before working on its projects."
+    },
+    "try-a-material-list": {
+      "heading": "Try a material list",
+      "body": "Ask “List the obstacles I need for Friday practice and compare them with my inventory.” Check the quantities against Studio. If the track is missing, verify the account, sync status and team access. For edits, request a preview and review the proposed changes before applying them. An assistant needs permission to write and must respect team editing sessions."
+    },
+    "disconnect": {
+      "heading": "Disconnect",
+      "body": "Open Connected apps in your TrackDraw account and choose Disconnect for the assistant. Check the list again. Removing the assistant on the other side alone can leave its TrackDraw access active. Reconnect and review the permissions again if you want to grant different access."
+    }
+  }
+}

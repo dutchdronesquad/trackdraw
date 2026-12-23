@@ -2,6 +2,9 @@
 
 TrackDraw documentation is grouped into a few focused areas:
 
+- [User guides](./guides/README.md)
+  English Studio articles and navigation for the public documentation site.
+
 - [Contributing](../CONTRIBUTING.md)
   Contributor setup, development modes, commands, and validation guidance.
 

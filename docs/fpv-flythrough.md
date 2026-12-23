@@ -67,7 +67,7 @@ One drone follows the authored Race Line at the selected speed. With four drones
 
 Changing cameras flies the picture over to the next one. Playback speed and light trails ease into their new settings. Enable reduced motion on your device to skip these transitions. They do not appear in exported videos.
 
-**Export video** saves one lap from the beginning with the current camera, drones and trails, from FPV as well as from the race. Choose 16:9, 1:1 or 9:16, and 720p, 1080p or 4K (up to 1080p on touch devices). A frame on the scene shows what ends up in the video. In free orbit, frame the shot before exporting. The browser encodes an H.264 MP4 locally at 60 fps (30 fps on touch devices). **Cancel** or closing the player stops an active export. The video settings in the regular Export dialog remain separate.
+See [Preview a lap and export a race video](../lang/en-US/guides/video.json) for player export, framing, resolution limits and cancellation.
 
 The pilots check for drone-to-drone collisions using swept spheres and brake to yield. Their lines narrow near gates, ladders, dive gates and tunnels. At race setup, Studio checks the visible 3D track objects against a 21 cm clearance radius, including the space between samples. It can ease a grazing line away from a frame by up to 32 cm and narrows passing lines before restricted openings. If there is no clear corridor, Studio blocks playback and export until you adjust or switch the line. This check uses a snapshot of the track objects. It excludes scenery and labels and does not verify that you drew a route through every required gate. The original drawing stays unchanged.
 
