@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
-import { developersUrl } from "./catalog";
+import { developersUrl } from "@/lib/developers-url";
 import type { ReactNode } from "react";
 
 export function GuideLink({

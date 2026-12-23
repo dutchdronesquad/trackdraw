@@ -1,0 +1,51 @@
+// @vitest-environment happy-dom
+
+import { renderToStaticMarkup } from "react-dom/server";
+import { IntlProvider } from "use-intl";
+import { expect, it, vi } from "vitest";
+import landing from "@lang/en-US/landing.json";
+import Home from "@/components/landing/HomePage";
+import type { ReactNode } from "react";
+
+// The shared router double does not interpolate splat parameters.
+vi.mock("@/app/docs/links", () => ({
+  GuideLink: ({ slug, children }: { slug: string; children: ReactNode }) => (
+    <a href={`/docs/${slug}`}>{children}</a>
+  ),
+}));
+
+vi.mock("@/components/VersionTag", () => ({ default: () => null }));
+vi.mock("@/components/landing/PublicSiteHeader", () => ({
+  PublicSiteHeader: () => null,
+}));
+
+it("links each Studio task to a guide and separates developer resources", () => {
+  const page = document.createElement("div");
+  page.innerHTML = renderToStaticMarkup(
+    <IntlProvider locale="en" timeZone="UTC" messages={{ landing }}>
+      <Home />
+    </IntlProvider>
+  );
+  expect(page.querySelector('a[href="/studio"]')).toBeTruthy();
+  expect(page.querySelector('a[href="/gallery"]')).toBeNull();
+  const guides = page.querySelectorAll("#in-depth a");
+  expect(Array.from(guides, (a) => a.getAttribute("href"))).toEqual([
+    "/docs/venue",
+    "/docs/edit-race-line",
+    "/docs/track-check",
+    "/docs/race-pack",
+  ]);
+  expect(
+    page.querySelector('footer a[href="https://viewer.trackdraw.app/develop"]')
+      ?.textContent
+  ).toBe("Developers");
+  expect(page.querySelector("video")?.getAttribute("preload")).toBe("none");
+  expect(page.querySelector("video[autoplay]")).toBeNull();
+  const faq = JSON.parse(page.querySelector("#faq-page-jsonld")!.textContent!);
+  expect(faq.mainEntity.map((item: { name: string }) => item.name)).toEqual(
+    Array.from(
+      page.querySelectorAll("#faq button"),
+      (button) => button.textContent
+    )
+  );
+});

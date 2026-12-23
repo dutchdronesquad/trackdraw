@@ -1,3 +1,4 @@
+import { developersUrl } from "@/lib/developers-url";
 import { ArrowUpRight, CodeXml, Palette } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Reveal } from "@/components/landing/Motion";
@@ -74,7 +75,7 @@ export function RelatedToolsSection() {
             </p>
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3">
               <a
-                href="https://viewer.trackdraw.app"
+                href={developersUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-brand-secondary-text hover:text-foreground inline-flex items-center gap-2 text-sm font-medium transition-colors"
@@ -83,7 +84,7 @@ export function RelatedToolsSection() {
                 <ArrowUpRight aria-hidden="true" className="size-4" />
               </a>
               <a
-                href="https://github.com/dutchdronesquad/track-viewer"
+                href="https://github.com/dutchdronesquad/track-sdk"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm transition-colors"
