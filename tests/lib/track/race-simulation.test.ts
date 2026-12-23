@@ -178,11 +178,42 @@ describe("Race Simulation", () => {
       frameRace(camera, race, t, 4, plan);
       return camera.getWorldDirection(new Vector3());
     };
-    const first = heading(shot.start + 0.01);
+    // The edges now include the climb and descent. The middle holds steady.
+    const hold = (shot.end - shot.start) * 0.35;
+    const first = heading(shot.start + hold);
     expect(first.y).toBeLessThan(-0.9);
-    expect(heading(shot.end - 0.01).dot(first)).toBeCloseTo(1);
+    expect(heading(shot.end - hold).dot(first)).toBeCloseTo(1);
     const sprint = createRace(line, 20)!;
     expect(planRaceShots(sprint)(0, 1).shots[0].aerialFocus).toBeUndefined();
+  });
+  it("moves continuously between shots and across the lap seam even after seeking", () => {
+    const race = createRace(
+      {
+        ...line,
+        closed: true,
+        points: [...line.points, { x: 24, y: 16, z: 3 }, { x: 2, y: 32, z: 1 }],
+      },
+      8
+    )!;
+    for (const aspect of [16 / 9, 9 / 16]) {
+      const plan = planRaceShots(race);
+      const camera = new PerspectiveCamera(46, aspect);
+      const { shots } = plan(0, 4);
+      expect(shots.length).toBeGreaterThan(2);
+      for (const { end } of shots) {
+        frameRace(camera, race, end - 0.0001, 4, plan);
+        const before = camera.clone();
+        frameRace(camera, race, end + 0.0001, 4, plan);
+        expect(camera.position.distanceTo(before.position)).toBeLessThan(0.02);
+        expect(camera.quaternion.angleTo(before.quaternion)).toBeLessThan(
+          0.005
+        );
+        expect(Math.abs(camera.fov - before.fov)).toBeLessThan(0.02);
+        const seek = new PerspectiveCamera(46, aspect);
+        frameRace(seek, race, end + 0.0001, 4, planRaceShots(race));
+        expect(seek.position.distanceTo(camera.position)).toBeLessThan(1e-8);
+      }
+    }
   });
   it("keeps all active pilots in frame across aspect ratios, speeds and scales", () => {
     for (const route of [

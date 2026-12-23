@@ -82,6 +82,8 @@ function segments(path: Vector3[], duration: number, shapes: readonly Shape[]) {
   return result;
 }
 
+type ShotPose = { focus: Vector3; eye: Vector3; fov: number };
+
 function planLap(
   race: RacePlayback,
   lap: number,
@@ -146,6 +148,15 @@ function planLap(
       overview = segment;
     }
   }
+  // Score adjacent angles as a sequence. A good isolated shot can otherwise
+  // force a half-turn across the track on the way in or out.
+  type Choice = {
+    angle: number;
+    exit: Vector3;
+    cost: number;
+    previous?: Choice;
+  };
+  let choices: Choice[] = [];
   const shots = edit.map(({ start, end, feature }, index) => {
     const samples = Array.from({ length: 13 }, (_, i) =>
       at(lerp(start, end, i / 12))
@@ -207,8 +218,7 @@ function planLap(
       aim.y = center.y;
       return aim;
     }
-    let best = axis,
-      score = Infinity;
+    const options: Choice[] = [];
     for (let k = 0; k < 12; k++) {
       const angle = axis + (k * Math.PI) / 6;
       let penalty = 0;
@@ -239,23 +249,58 @@ function planLap(
         near +
         Math.max(0, 0.85 * radius - near) ** 2 * 8 +
         Math.abs(Math.sin(angle - axis)) * (ladder ? 16 : 1);
-      if (cost < score) {
-        score = cost;
-        best = angle;
+      const entry = eye(angle, 0).sub(samples[0]).setY(0).normalize();
+      const exit = eye(angle, 1).sub(samples[12]).setY(0).normalize();
+      const option: Choice = { angle, exit, cost };
+      for (const previous of choices) {
+        const turn = entry.angleTo(previous.exit);
+        const total = cost + previous.cost + 14 * turn * turn;
+        if (!option.previous || total < option.cost) {
+          option.cost = total;
+          option.previous = previous;
+        }
       }
+      options.push(option);
     }
+    choices = options;
     const name: ShotName =
       feature?.kind ?? (aerial ? "aerial" : high ? "high" : "trackside");
     return {
       start,
       end,
       name,
-      framing: framingEnvelope(),
+      angle: axis,
       feature,
       center,
-      eye: (u: number) => eye(best, u),
+      eye(u: number) {
+        return eye(this.angle, u);
+      },
       aerialFocus: aerial ? aerialFocus : undefined,
       fov: aerial ? 50 : feature ? 48 : high ? 36 : 40,
+    };
+  });
+  let choice: Choice | undefined = choices.reduce((a, b) =>
+    a.cost < b.cost ? a : b
+  );
+  for (let i = shots.length - 1; i >= 0 && choice; i--) {
+    shots[i].angle = choice.angle;
+    choice = choice.previous;
+  }
+  const moves = shots.slice(1).map((to, i) => {
+    const from = shots[i];
+    const half = Math.min(
+      0.6,
+      (from.end - from.start) * 0.34,
+      (to.end - to.start) * 0.34
+    );
+    const before = from.eye(1).sub(aimAt(from.end));
+    const after = to.eye(0).sub(aimAt(to.start));
+    return {
+      from,
+      to,
+      start: from.end - half,
+      end: to.start + half,
+      turn: wrap(Math.atan2(after.x, after.z) - Math.atan2(before.x, before.z)),
     };
   });
   const bounds = new Box3().setFromPoints(path);
@@ -287,7 +332,17 @@ function planLap(
   if (heading.dot(side) < 0) heading.negate();
   heading.lerp(side, race.takeoff?.heading ? 0.51 : 0.3);
   const gridYaw = Math.atan2(heading.x, heading.z);
-  return { shots, at, aimAt, bounds, gridYaw, probe: new PerspectiveCamera() };
+  return {
+    shots,
+    moves,
+    at,
+    aimAt,
+    bounds,
+    gridYaw,
+    previous: null as ShotPose | null,
+    framing: framingEnvelope(),
+    probe: new PerspectiveCamera(),
+  };
 }
 
 // Lazy because the physical scene prepares the collision-safe trajectories
@@ -297,8 +352,25 @@ export function planRaceShots(race: RacePlayback, field?: FieldSpec) {
     | { lap: number; count: number; plan: ReturnType<typeof planLap> }
     | undefined;
   return (lap: number, count: number) => {
-    if (!cache || cache.lap !== lap || cache.count !== count)
-      cache = { lap, count, plan: planLap(race, lap, count, field) };
+    if (!cache || cache.lap !== lap || cache.count !== count) {
+      // Carry only the finishing pose into the next lap. Reconstruct it on a
+      // seek so the same timestamp always yields the same camera.
+      let previous: ShotPose | null = null;
+      if (lap > 0) {
+        const prior =
+          cache?.lap === lap - 1 && cache.count === count
+            ? cache.plan
+            : planLap(race, lap - 1, count, field);
+        previous = shotPose(
+          prior.shots[prior.shots.length - 1],
+          race.duration,
+          prior.aimAt
+        );
+      }
+      const plan = planLap(race, lap, count, field);
+      plan.previous = previous;
+      cache = { lap, count, plan };
+    }
     return cache.plan;
   };
 }
@@ -381,7 +453,7 @@ function launch(
 
 // Reserve room before the pack spreads out. Adjacent keys both cover the
 // interval between them, so easing between keys never cuts into its peak.
-// Cache only the most recent lens for this shot. No playback history is needed.
+// Cache only the most recent lens for this lap. No playback history is needed.
 function framingEnvelope() {
   let lens = "";
   const peaks = new Map<number, number>();
@@ -425,19 +497,13 @@ export function directCamera(
 ) {
   const time = Math.max(seconds, 0);
   const lap = race.closed ? Math.floor(time / race.duration) : 0;
-  const t = time - lap * race.duration;
   const edit = plan(lap, count);
-  const { shots } = edit;
-  const shot = shots.find((s) => t < s.end) ?? shots[shots.length - 1];
-  const extra = compose(camera, race, seconds, count, edit, shot, lap);
+  const extra = compose(camera, race, seconds, count, edit, lap);
   if (!(camera instanceof PerspectiveCamera)) return;
   const offset = lap * race.duration;
-  const start =
-    lap || shot.start
-      ? shot.start
-      : -raceIntroSeconds - (race.takeoff?.duration ?? 0);
-  const end = shot.end - Math.min(1e-6, (shot.end - shot.start) / 2);
-  const room = shot.framing(camera, seconds - offset, (sample) => {
+  const start = lap ? 0 : -raceIntroSeconds - (race.takeoff?.duration ?? 0);
+  const end = race.duration * 0.99999999;
+  const room = edit.framing(camera, seconds - offset, (sample) => {
     const probe = edit.probe;
     probe.aspect = camera.aspect;
     probe.zoom = camera.zoom;
@@ -447,15 +513,101 @@ export function directCamera(
       offset + clamp(sample, start, end),
       count,
       edit,
-      shot,
       lap
     );
   });
   // A fast pass between samples must still fit inside the viewport.
-  camera.translateZ(Math.max(room, extra));
+  // Adjacent laps have independent look-ahead windows. Meet at the
+  // actual clearance at the seam, including on narrow portrait screens.
+  const t = seconds - offset;
+  const edge = lap === 0 ? race.duration - t : Math.min(t, race.duration - t);
+  const weight = race.closed ? MathUtils.smoothstep(edge, 0, 0.4) : 1;
+  camera.translateZ(lerp(extra, Math.max(room, extra), weight));
 }
 
 type LapPlan = ReturnType<typeof planLap>;
+
+function wrap(angle: number) {
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
+}
+
+function shotPose(
+  shot: LapPlan["shots"][number],
+  t: number,
+  aimAt: LapPlan["aimAt"]
+) {
+  const u = clamp((t - shot.start) / (shot.end - shot.start), 0, 1);
+  const focus = shot.aerialFocus?.(t) ?? aimAt(t + 0.05);
+  if (!shot.aerialFocus) {
+    focus.lerp(shot.center, shot.feature?.kind === "ladder" ? 0.38 : 0.18);
+    focus.y += 0.13;
+  }
+  return { focus, eye: shot.eye(u), fov: shot.fov };
+}
+
+// Interpolate around the subject, keeping the horizon level. Anchor the
+// turn at the cut so passing through +/-pi cannot reverse the orbit.
+function orbitBetween(
+  left: ShotPose,
+  right: ShotPose,
+  focus: Vector3,
+  mix: number,
+  anchor: number
+): ShotPose {
+  const offsetA = left.eye.clone().sub(left.focus);
+  const offsetB = right.eye.clone().sub(right.focus);
+  const yaw = Math.atan2(offsetA.x, offsetA.z);
+  const turn = Math.atan2(offsetB.x, offsetB.z) - yaw;
+  const arc = anchor + wrap(turn - anchor);
+  const eye = offsetA
+    .setFromSphericalCoords(
+      lerp(offsetA.length(), offsetB.length(), mix),
+      lerp(offsetA.angleTo(up), offsetB.angleTo(up), mix),
+      yaw + arc * mix
+    )
+    .add(focus);
+  return { eye, focus, fov: lerp(left.fov, right.fov, mix) };
+}
+
+function movingPose(edit: LapPlan, shot: LapPlan["shots"][number], t: number) {
+  const { aimAt, moves, previous } = edit;
+  const move = moves.find((m) => t >= m.start && t <= m.end);
+  if (!move) {
+    const pose = shotPose(shot, t, aimAt);
+    const join = Math.min(1.2, moves[0]?.start ?? edit.shots[0].end * 0.75);
+    if (!previous || t >= join) return pose;
+    const mix = MathUtils.smoothstep(t, 0, join);
+    const focus = previous.focus
+      .clone()
+      .sub(aimAt(0))
+      .add(aimAt(t))
+      .lerp(pose.focus, mix);
+    const exit = previous.eye.clone().sub(previous.focus);
+    const entry = shot.eye(0).sub(aimAt(0));
+    return orbitBetween(
+      previous,
+      pose,
+      focus,
+      mix,
+      wrap(Math.atan2(entry.x, entry.z) - Math.atan2(exit.x, exit.z))
+    );
+  }
+  const { from, to, start, end } = move;
+  const u = (t - start) / (end - start);
+  const mix = MathUtils.smoothstep(u, 0, 1);
+  // Ease the outgoing camera to a stop and accelerate the incoming one.
+  // Keep the focus relative to the pack as it flies through the transition.
+  const a = lerp(start, from.end, u * (2 - u));
+  const b = lerp(to.start, end, u * u);
+  const left = shotPose(from, a, aimAt);
+  const right = shotPose(to, b, aimAt);
+  const focus = left.focus
+    .clone()
+    .sub(aimAt(a))
+    .lerp(right.focus.clone().sub(aimAt(b)), mix)
+    .add(aimAt(t));
+  return orbitBetween(left, right, focus, mix, move.turn);
+}
 
 function compose(
   camera: Camera,
@@ -463,21 +615,18 @@ function compose(
   seconds: number,
   count: number,
   edit: LapPlan,
-  shot: LapPlan["shots"][number],
   lap: number
 ) {
   const { shots, aimAt, bounds, gridYaw } = edit;
   const time = Math.max(seconds, 0);
   const t = time - lap * race.duration;
-  const u = clamp((t - shot.start) / (shot.end - shot.start), 0, 1);
-  const focus = shot.aerialFocus?.(t) ?? aimAt(t + 0.05);
-  if (!shot.aerialFocus) {
-    focus.lerp(shot.center, shot.feature?.kind === "ladder" ? 0.38 : 0.18);
-    focus.y += 0.13;
-  }
-  camera.position.copy(shot.eye(u));
-  let fov = shot.fov;
-  const opening = Math.min(1.35, shot.end * 0.85);
+  const index = shots.findIndex((s) => t < s.end);
+  const shot = shots[index < 0 ? shots.length - 1 : index];
+  const pose = movingPose(edit, shot, t);
+  const { focus } = pose;
+  camera.position.copy(pose.eye);
+  let fov = pose.fov;
+  const opening = Math.min(1.35, edit.moves[0]?.start ?? shot.end * 0.85);
   if (
     camera instanceof PerspectiveCamera &&
     race.source === "simulation" &&
