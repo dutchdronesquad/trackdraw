@@ -4,7 +4,7 @@ import {
   raceIntroSeconds,
 } from "@/components/canvas/preview3d/race-director";
 import { createPresentationCourse } from "../../fixtures/presentation-course";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PolylineShape, RoutePassage } from "@/lib/types";
 import { intersectsFlight } from "@/lib/track/race-pilots";
 import { createRace } from "@/lib/track/race-simulation";
@@ -213,6 +213,53 @@ describe("Race Simulation", () => {
         frameRace(seek, race, end + 0.0001, 4, planRaceShots(race));
         expect(seek.position.distanceTo(camera.position)).toBeLessThan(1e-8);
       }
+    }
+  });
+  it("prepares successive laps in slices without replanning at the timing gate", () => {
+    const route = {
+      ...line,
+      closed: true,
+      points: [...line.points, { x: 24, y: 16, z: 3 }, { x: 2, y: 32, z: 1 }],
+    };
+    const race = createRace(route, 8)!;
+    const reference = createRace(route, 8)!;
+    const plan = planRaceShots(race);
+    const direct = planRaceShots(reference);
+    const samples = vi.spyOn(race, "distanceAt");
+    let now = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => ++now);
+    try {
+      for (let lap = 0; lap < 3; lap++) {
+        const current = plan(lap, 4);
+        const passes = race.passes(lap);
+        expect(race.prepareNextLap(lap, now + 2)).toBe(false);
+        expect(race.prepareNextLap(lap, Infinity)).toBe(true);
+        expect(plan.prepareNextLap(lap, 4, now + 3)).toBe(false);
+        expect(plan(lap, 4)).toBe(current);
+        expect(plan.prepareNextLap(lap, 4, Infinity)).toBe(true);
+        expect(race.passes(lap)).toBe(passes);
+        samples.mockClear();
+        plan(lap + 1, 4);
+        expect(samples).not.toHaveBeenCalled();
+        const at = (lap + 1.02) * race.duration;
+        const camera = new PerspectiveCamera(46, 16 / 9);
+        const other = camera.clone();
+        frameRace(camera, race, at, 4, plan);
+        frameRace(other, reference, at, 4, direct);
+        expect(camera.position).toEqual(other.position);
+        expect(camera.quaternion.toArray()).toEqual(other.quaternion.toArray());
+        for (let i = 0; i < 4; i++)
+          expect(race.distanceAt(at, i)).toBe(reference.distanceAt(at, i));
+      }
+      // A restart and a change to solo must discard the queued pack shots.
+      plan.prepareNextLap(3, 4, Infinity);
+      plan(0, 1);
+      expect(plan(1, 1).shots.map((s) => s.center)).toEqual(
+        direct(1, 1).shots.map((s) => s.center)
+      );
+    } finally {
+      clock.mockRestore();
+      samples.mockRestore();
     }
   });
   it("keeps all active pilots in frame across aspect ratios, speeds and scales", () => {

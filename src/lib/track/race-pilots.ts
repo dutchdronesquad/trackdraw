@@ -1,3 +1,4 @@
+import { lapWork } from "./race-planning";
 import type { RacePass } from "./race-playback";
 import { MathUtils, type Vector3 } from "three";
 
@@ -67,13 +68,14 @@ export function simulateTraffic(
       target: -1,
     }));
   type State = ReturnType<typeof initial>;
-  function run(start: State, lap: number) {
+  function* run(start: State, lap: number) {
     const pilots = start.map((p) => ({ ...p }));
     const samples = pilots.map((p) => [p.d]);
     const passes: RacePass[] = [];
     const finish = (lap + 1) * length;
 
     for (let frame = 1; frame <= size * 10; frame++) {
+      if (frame % 48 === 0) yield;
       const order = pilots
         .map((_, i) => i)
         .sort((a, b) => pilots[b].d - pilots[a].d);
@@ -199,17 +201,36 @@ export function simulateTraffic(
     for (const pass of passes) pass.progress /= frames;
     return { samples, frames, passes, pilots };
   }
-  const first = run(initial(), 0);
-  let current = first,
-    number = 0;
+  const first = lapWork(run(initial(), 0)).finish();
+  let current = first;
+  let number = 0;
+  let next: ReturnType<typeof nextLap> | undefined;
+  function nextLap() {
+    return lapWork(run(current.pilots, number + 1));
+  }
   function getLap(lap: number) {
     if (!lap) return first;
+    // Looking ahead for camera shots must not evict the lap still on screen.
+    if (lap === number + 1) return (next ??= nextLap()).finish();
     if (lap < number) {
       current = first;
       number = 0;
+      next = undefined;
     }
-    while (number < lap) current = run(current.pilots, ++number);
+    while (number < lap) {
+      current = (next ?? nextLap()).finish();
+      next = undefined;
+      number++;
+    }
     return current;
+  }
+  function prepareNextLap(lap: number, until: number) {
+    if (number !== lap) {
+      current = getLap(lap);
+      number = lap;
+      next = undefined;
+    }
+    return (next ??= nextLap()).advance(until);
   }
   function distance(fraction: number, index: number) {
     const lap = closed ? Math.floor(fraction) : 0;
@@ -223,6 +244,7 @@ export function simulateTraffic(
   }
   return {
     distance,
+    prepareNextLap,
     passes: (lap: number) => getLap(lap).passes,
     startFraction: gapTicks / first.frames,
   };

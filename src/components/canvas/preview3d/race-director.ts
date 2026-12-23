@@ -1,3 +1,4 @@
+import { lapWork } from "@/lib/track/race-planning";
 import {
   Box3,
   MathUtils,
@@ -82,9 +83,18 @@ function segments(path: Vector3[], duration: number, shapes: readonly Shape[]) {
   return result;
 }
 
+type Shot = Segment & {
+  name: ShotName;
+  angle: number;
+  center: Vector3;
+  eye(u: number): Vector3;
+  aerialFocus?: (time: number) => Vector3;
+  fov: number;
+};
+
 type ShotPose = { focus: Vector3; eye: Vector3; fov: number };
 
-function planLap(
+function* planLap(
   race: RacePlayback,
   lap: number,
   count: number,
@@ -96,19 +106,45 @@ function planLap(
     32,
     4096
   );
-  const path = Array.from({ length: steps + 1 }, (_, i) => {
+  const path: Vector3[] = [];
+  for (let i = 0; i <= steps; i++) {
+    if (i % 64 === 0) yield;
     const fraction = i / steps;
     const points = positions(
       race,
       (lap + Math.min(fraction, 0.99999999)) * duration,
       count
     );
-    if (!points.length) return race.point(fraction * race.length);
-    return points
-      .reduce((v, p) => v.add(p), new Vector3())
-      .divideScalar(points.length);
-  });
+    path.push(
+      !points.length
+        ? race.point(fraction * race.length)
+        : points
+            .reduce((v, p) => v.add(p), new Vector3())
+            .divideScalar(points.length)
+    );
+  }
+  // Extend the aim filter behind the timing gate on the launch lap. Clamping
+  // its past samples to the gate makes the camera brake while the pack flies on.
+  const approach = [path[0]];
+  if (lap === 0 && race.takeoff) {
+    // Cover the 0.30 s handoff plus the filter's 0.36 s look-behind.
+    for (let i = 1; i <= 17; i++) {
+      const points = positions(race, -i / 25, count);
+      approach.push(
+        points.length
+          ? points
+              .reduce((v, p) => v.add(p), new Vector3())
+              .divideScalar(points.length)
+          : path[0]
+      );
+    }
+  }
   function at(t: number) {
+    if (t < 0 && approach.length > 1) {
+      const f = Math.min(-t * 25, approach.length - 1);
+      const i = Math.min(approach.length - 2, Math.floor(f));
+      return approach[i].clone().lerp(approach[i + 1], f - i);
+    }
     const f = clamp(t / duration, 0, 1) * steps;
     const i = Math.min(steps - 1, Math.floor(f));
     return path[i].clone().lerp(path[i + 1], f - i);
@@ -157,7 +193,8 @@ function planLap(
     previous?: Choice;
   };
   let choices: Choice[] = [];
-  const shots = edit.map(({ start, end, feature }, index) => {
+  const shots: Shot[] = [];
+  for (const [index, { start, end, feature }] of edit.entries()) {
     const samples = Array.from({ length: 13 }, (_, i) =>
       at(lerp(start, end, i / 12))
     );
@@ -220,6 +257,7 @@ function planLap(
     }
     const options: Choice[] = [];
     for (let k = 0; k < 12; k++) {
+      yield;
       const angle = axis + (k * Math.PI) / 6;
       let penalty = 0;
       const ranges = samples.map((point, i) => {
@@ -265,7 +303,7 @@ function planLap(
     choices = options;
     const name: ShotName =
       feature?.kind ?? (aerial ? "aerial" : high ? "high" : "trackside");
-    return {
+    shots.push({
       start,
       end,
       name,
@@ -277,8 +315,8 @@ function planLap(
       },
       aerialFocus: aerial ? aerialFocus : undefined,
       fov: aerial ? 50 : feature ? 48 : high ? 36 : 40,
-    };
-  });
+    });
+  }
   let choice: Choice | undefined = choices.reduce((a, b) =>
     a.cost < b.cost ? a : b
   );
@@ -345,34 +383,50 @@ function planLap(
   };
 }
 
-// Lazy because the physical scene prepares the collision-safe trajectories
-// after React render. Keep just the active lap, including during export/seek.
+function workForLap(
+  race: RacePlayback,
+  lap: number,
+  count: number,
+  field?: FieldSpec
+) {
+  return lapWork(planLap(race, lap, count, field));
+}
+
+// Keep the active lap and one pending job. Timeline reads of the active lap
+// never consume the pending plan or change which camera is on screen.
 export function planRaceShots(race: RacePlayback, field?: FieldSpec) {
-  let cache:
-    | { lap: number; count: number; plan: ReturnType<typeof planLap> }
+  let cache: { lap: number; count: number; plan: LapPlan } | undefined;
+  let pending:
+    | { lap: number; count: number; work: ReturnType<typeof workForLap> }
     | undefined;
-  return (lap: number, count: number) => {
-    if (!cache || cache.lap !== lap || cache.count !== count) {
-      // Carry only the finishing pose into the next lap. Reconstruct it on a
-      // seek so the same timestamp always yields the same camera.
-      let previous: ShotPose | null = null;
-      if (lap > 0) {
-        const prior =
-          cache?.lap === lap - 1 && cache.count === count
-            ? cache.plan
-            : planLap(race, lap - 1, count, field);
-        previous = shotPose(
-          prior.shots[prior.shots.length - 1],
-          race.duration,
-          prior.aimAt
-        );
-      }
-      const plan = planLap(race, lap, count, field);
-      plan.previous = previous;
-      cache = { lap, count, plan };
+  function job(lap: number, count: number) {
+    if (pending?.lap !== lap || pending.count !== count)
+      pending = { lap, count, work: workForLap(race, lap, count, field) };
+    return pending.work;
+  }
+  function shots(lap: number, count: number) {
+    if (cache?.lap === lap && cache.count === count) return cache.plan;
+    let previous: ShotPose | null = null;
+    if (lap > 0) {
+      const prior =
+        cache?.lap === lap - 1 && cache.count === count
+          ? cache.plan
+          : workForLap(race, lap - 1, count, field).finish();
+      previous = shotPose(
+        prior.shots[prior.shots.length - 1],
+        race.duration,
+        prior.aimAt
+      );
     }
-    return cache.plan;
-  };
+    const plan = job(lap, count).finish();
+    plan.previous = previous;
+    cache = { lap, count, plan };
+    pending = undefined;
+    return plan;
+  }
+  shots.prepareNextLap = (lap: number, count: number, until: number) =>
+    job(lap + 1, count).advance(until);
+  return shots;
 }
 
 export const raceIntroSeconds = 3.5;
@@ -525,17 +579,13 @@ export function directCamera(
   camera.translateZ(lerp(extra, Math.max(room, extra), weight));
 }
 
-type LapPlan = ReturnType<typeof planLap>;
+type LapPlan = ReturnType<ReturnType<typeof workForLap>["finish"]>;
 
 function wrap(angle: number) {
   return Math.atan2(Math.sin(angle), Math.cos(angle));
 }
 
-function shotPose(
-  shot: LapPlan["shots"][number],
-  t: number,
-  aimAt: LapPlan["aimAt"]
-) {
+function shotPose(shot: Shot, t: number, aimAt: LapPlan["aimAt"]) {
   const u = clamp((t - shot.start) / (shot.end - shot.start), 0, 1);
   const focus = shot.aerialFocus?.(t) ?? aimAt(t + 0.05);
   if (!shot.aerialFocus) {
@@ -569,7 +619,7 @@ function orbitBetween(
   return { eye, focus, fov: lerp(left.fov, right.fov, mix) };
 }
 
-function movingPose(edit: LapPlan, shot: LapPlan["shots"][number], t: number) {
+function movingPose(edit: LapPlan, shot: Shot, t: number) {
   const { aimAt, moves, previous } = edit;
   const move = moves.find((m) => t >= m.start && t <= m.end);
   if (!move) {
@@ -648,7 +698,7 @@ function compose(
         -Math.min(0.3, flight.duration * 0.35),
         0
       );
-      start.lerp(aimAt(0), merge);
+      if (merge > 0) start.lerp(aimAt(seconds), merge);
     }
     start.y += 0.08;
     fov = launch(

@@ -327,6 +327,15 @@ export function RaceSimulation({
     drawRacers(camera, view, now, strength.current);
     shown.current = cameraPose(camera);
 
+    // Share a small frame budget between the pilots and the director. Never
+    // plan another lap for a paused preview, a scrub, an export or an open line.
+    if (race.closed && playing && !timeline.scrubbing && progress > 0.1) {
+      const until = performance.now() + 1.5;
+      const ready = count === 1 || race.prepareNextLap(current, until);
+      if (ready && view === "director")
+        shots.prepareNextLap(current, count, until);
+    }
+
     // The pointer is already down when a drag takes the camera. Give the
     // orbit controls the press they missed, once they hold the new pose.
     if (grabRef.current && view === "orbit" && !takeoverRef.current) {

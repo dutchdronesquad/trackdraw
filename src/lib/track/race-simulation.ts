@@ -133,6 +133,8 @@ export function createRace(
     point,
     pose,
     distanceAt,
+    prepareNextLap: (lap: number, until: number) =>
+      pack().prepareNextLap(lap, until),
     closed,
     length,
     duration: lapTime,

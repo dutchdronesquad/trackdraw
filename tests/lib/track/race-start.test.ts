@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { BoxGeometry, Group, Mesh, Scene, Vector3 } from "three";
+import {
+  BoxGeometry,
+  PerspectiveCamera,
+  Group,
+  Mesh,
+  Scene,
+  Vector3,
+} from "three";
 import { createRace } from "@/lib/track/race-simulation";
 import { raceObstacles } from "@/lib/track/race-obstacles";
 import { startPads, padPitch } from "@/lib/track/start-pads";
 import { startPadMesh } from "@/lib/export/flythrough/startfinish";
-import { gridDistance } from "@/components/canvas/preview3d/race-director";
+import {
+  directCamera,
+  planRaceShots,
+  gridDistance,
+} from "@/components/canvas/preview3d/race-director";
 import type { PolylineShape, StartFinishShape } from "@/lib/types";
 import { createPresentationCourse } from "../../fixtures/presentation-course";
 
@@ -44,6 +55,24 @@ function setup() {
   return scene;
 }
 describe("launch from the grid", () => {
+  it("carries camera speed through the first gate after launch", () => {
+    const race = createRace(route, 10, [pad])!;
+    expect(race.prepare(raceObstacles(setup()))).toBe(true);
+    expect(race.takeoff).toBeTruthy();
+    const plan = planRaceShots(race);
+    const camera = new PerspectiveCamera(46, 16 / 9);
+    const frame = (t: number) => {
+      directCamera(camera, race, t, 4, plan);
+      return camera.position.clone();
+    };
+    const before = frame(-1 / 60);
+    const gate = frame(0);
+    const after = frame(1 / 60);
+    const incoming = gate.clone().sub(before);
+    const outgoing = after.sub(gate);
+    expect(incoming.length()).toBeGreaterThan(0.05);
+    expect(incoming.distanceTo(outgoing)).toBeLessThan(0.04);
+  });
   it("aligns with the rotating inclined decks and joins each pilot's lane continuously", () => {
     const race = createRace(route, 10, [pad])!;
     const scene = setup();
