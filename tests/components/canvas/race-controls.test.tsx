@@ -50,6 +50,15 @@ describe("Race controls", () => {
     const shapes = [line];
     const view = render(<Harness shapes={shapes} />);
     fireEvent.click(button("Race Simulation"));
+    fireEvent.click(button("Cinematic camera"));
+    expect(button("Cinematic camera").getAttribute("aria-pressed")).toBe(
+      "true"
+    );
+    fireEvent.click(button("Free orbit"));
+    expect(button("Cinematic camera").getAttribute("aria-pressed")).toBe(
+      "false"
+    );
+    fireEvent.click(button("Follow leader"));
     fireEvent.click(button("Play"));
     fireEvent.click(button("Pause"));
     fireEvent.click(button("One drone"));

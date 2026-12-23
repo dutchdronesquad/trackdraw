@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
+  Clapperboard,
   Drone,
   Orbit,
   Pause,
@@ -24,13 +25,14 @@ import {
 } from "@/components/ui/select";
 import type { Shape } from "@/lib/types";
 import { createRace } from "@/lib/track/race-simulation";
+import type { RaceView } from "./race-camera";
 import type { Simulation } from "./RaceSimulation";
 import { canvasControlGroup } from "../control-styles";
 import { cn } from "@/lib/utils";
 
 const initial = {
   playing: false,
-  follow: true,
+  view: "follow" as RaceView,
   count: 3,
   trails: true,
   restart: 0,
@@ -113,7 +115,7 @@ export function RaceControls({
 }) {
   const t = useTranslations("editor.preview3dOverlay");
   const { open, setOpen, close, state, set, lines, line } = controls;
-  const { playing, exporting, count, follow, trails, progress } = state;
+  const { playing, exporting, count, view, trails, progress } = state;
   const restart = () =>
     set({
       ...state,
@@ -230,15 +232,28 @@ export function RaceControls({
               onClick={() => set({ ...state, trails: !trails })}
             />
             <Action
-              label={follow ? t("race.orbit") : t("race.follow")}
-              icon={follow ? Orbit : Camera}
-              onClick={() => set({ ...state, follow: !follow })}
+              label={t("race.director")}
+              icon={Clapperboard}
+              pressed={view === "director"}
+              onClick={() =>
+                set({
+                  ...state,
+                  view: view === "director" ? "follow" : "director",
+                })
+              }
+            />
+            <Action
+              label={view !== "orbit" ? t("race.orbit") : t("race.follow")}
+              icon={view !== "orbit" ? Orbit : Camera}
+              onClick={() =>
+                set({ ...state, view: view === "orbit" ? "follow" : "orbit" })
+              }
             />
             <Action
               label={t("topView")}
               icon={Grid2x2}
               onClick={() => {
-                set({ ...state, follow: false });
+                set({ ...state, view: "orbit" });
                 onTop();
               }}
             />

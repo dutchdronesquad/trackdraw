@@ -39,6 +39,8 @@ In Studio's 3D view, open **Race Simulation** with the drone button. Choose a Ra
 
 Switch between one drone and three staggered starts. Toggle light trails independently. Follow the leader, orbit freely for a trackside shot or choose **Top view**. Pause to inspect a passage, restart to clear the trails or close the controls to restore the previous camera.
 
+Select **Cinematic camera** (clapperboard) to cut from the leader to the back of the pack, watch the drones pass from trackside and rise to a full lap overview. With light trails enabled, the overview traces the Race Line. Solo flights skip the pack shot. Switch the clapperboard off to follow the leader again.
+
 The video button exports one simulated lap from the beginning with the selected camera, drones and trails. In free orbit, frame the shot before exporting. The browser encodes an H.264 MP4 locally at 30 fps using the preview aspect ratio and up to 1920 pixels on the longest edge. Closing the simulation cancels an active export. The regular FPV video settings remain separate.
 
 Playback uses the authored course. It does not check collisions, measure pilot times or change the saved design.

@@ -537,7 +537,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     );
     const simulation = race.simulation;
     const racing = !!simulation;
-    const cameraBusy = !!(simulation?.follow || simulation?.exporting);
+    const cameraBusy =
+      !!simulation && (simulation.view !== "orbit" || simulation.exporting);
     // Keep Studio's saved frame intact while the simulation owns orbit.
     const simulationOrbit = useRef<CameraFrame | null>(null);
     useEffect(() => {

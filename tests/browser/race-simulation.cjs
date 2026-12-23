@@ -66,7 +66,7 @@ window.measure=()=>{
  gl.render=(s,c)=>{
     if(s===scene && c===camera) {
       const group=scene.getObjectByName("Race drone #05eaff");
-      if(group&&frames.size<100) {
+      if(group&&frames.size<280) {
        const key=group.children[0].position.toArray().map(n=>n.toFixed(5)).join();
        frames.set(key,snapshot());
       }
@@ -79,7 +79,7 @@ window.measure=()=>{
     window.matches=0;
     CanvasRenderingContext2D.prototype.drawImage=function(...args){
       if(args[0]===gl.domElement){
-        if([3,10,20,30].includes(frame)){
+        if([3,30,85,155,249].includes(frame)){
           const key=scene.getObjectByName("Race drone #05eaff").children[0].position.toArray().map(n=>n.toFixed(5)).join();
           if(JSON.stringify(snapshot())===JSON.stringify(frames.get(key)))window.matches++;
         }
@@ -88,7 +88,7 @@ window.measure=()=>{
       return draw.apply(this,args);
     };
  };
- window.readyToPause=()=>frames.size>35;
+ window.readyToPause=()=>frames.size>255;
 };
 window.inspect=()=>{
  const state=_roots.get(document.querySelector("canvas"))?.store.getState();
@@ -170,15 +170,25 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
             (mobile ? "phone-" : "desktop-") + label + ".png"
           ),
         });
+      await page.evaluate(() => window.mode("hall"));
       await page.waitForTimeout(600);
+      // Prime the interior and floor reflection, hidden in the initial roof cutaway.
+      await click("Race Simulation");
+      await page.waitForTimeout(500);
+      await click("Stop simulation");
+      await page.waitForTimeout(500);
       const before = await inspect();
       console.log("before", before);
       await shot("initial");
       await click("Race Simulation");
+      await click("Cinematic camera");
       if (!mobile) await page.evaluate(() => window.measure());
       await click("Play");
       if (mobile) await page.waitForTimeout(1150);
-      else await page.waitForFunction(() => window.readyToPause());
+      else
+        await page.waitForFunction(() => window.readyToPause(), null, {
+          timeout: 90000,
+        });
       await click("Pause");
       await shot("follow");
       const paused = await inspect();
@@ -190,9 +200,9 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
         const download = page.waitForEvent("download", { timeout: 180000 });
         await click("Export simulated lap as MP4");
         await (await download).saveAs(path.join(out, "lap.mp4"));
-        assert.equal(await page.evaluate(() => window.matches), 4);
+        assert.equal(await page.evaluate(() => window.matches), 5);
         console.log(
-          "Matched camera, drones and trail vertices at frames 3, 10, 20 and 30"
+          "Matched camera, drones and trail vertices at frames 3, 30, 85, 155 and 249"
         );
       }
       await click("Free orbit");

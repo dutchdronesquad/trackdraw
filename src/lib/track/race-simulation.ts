@@ -50,6 +50,7 @@ export function createRace(line: PolylineShape, speed: number) {
     return distance;
   }
   return {
+    curve: path.curve,
     point,
     pose,
     distanceAt,

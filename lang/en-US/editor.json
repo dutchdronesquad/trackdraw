@@ -99,6 +99,7 @@
       "trails": "Light trails",
       "orbit": "Free orbit",
       "follow": "Follow leader",
+      "director": "Cinematic camera",
       "restart": "Restart simulation",
       "stop": "Stop simulation",
       "export": "Export simulated lap as MP4",

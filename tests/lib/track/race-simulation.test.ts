@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { PolylineShape, RoutePassage } from "@/lib/types";
 import { createRace } from "@/lib/track/race-simulation";
-import { createRacer } from "@/components/canvas/preview3d/race-model";
+import {
+  frameRace,
+  planRaceShots,
+} from "@/components/canvas/preview3d/race-camera";
+import {
+  createLapTrace,
+  createRacer,
+} from "@/components/canvas/preview3d/race-model";
 import { PerspectiveCamera, Mesh, Vector3 } from "three";
 
 const line: PolylineShape = {
@@ -109,6 +116,68 @@ describe("Race Simulation", () => {
           -0.9
         );
     }
+  });
+  it("leans into the turn and keeps the chase camera behind the drone", () => {
+    const race = createRace(
+      {
+        ...line,
+        points: [
+          { x: 0, y: 0 },
+          { x: 0, y: 8 },
+          { x: 8, y: 8 },
+        ],
+      },
+      5
+    )!;
+    const pose = race.pose(race.length / 2);
+    expect(pose.up.x).toBeGreaterThan(0);
+    expect(pose.up.z).toBeLessThan(0);
+    const camera = new PerspectiveCamera();
+    frameRace(camera, race, race.duration(1) / 2, 1, null);
+    expect(
+      camera.position.clone().sub(pose.position).dot(pose.forward)
+    ).toBeLessThan(0);
+  });
+  it("reproduces cinematic cuts, framing and the line reveal after seeking", () => {
+    const race = createRace(
+      {
+        ...line,
+        closed: true,
+        points: [...line.points, { x: 10, y: 12, z: 4 }, { x: 0, y: 12, z: 2 }],
+      },
+      6
+    )!;
+    const shots = planRaceShots(race);
+    const trace = createLapTrace(race, false);
+    const camera = new PerspectiveCamera(55, 9 / 16);
+    const frame = (fraction: number, count = 3) => {
+      trace.draw(
+        frameRace(camera, race, race.duration(count) * fraction, count, shots)
+      );
+      camera.updateMatrixWorld();
+      return camera.matrixWorld.toArray();
+    };
+    const pack = frame(0.3);
+    expect(frame(0.3, 1)).not.toEqual(pack);
+    frame(0.55);
+    const focus = race
+      .point(race.length * 0.55)
+      .lerp(race.point(race.distanceAt(0.55 * race.duration(3), 2)!), 0.4);
+    expect(camera.position.distanceTo(focus)).toBeCloseTo(
+      Math.hypot(shots.side.length(), 1.25)
+    );
+    frame(0.98);
+    expect(trace.mesh.geometry.drawRange.count).toBe(
+      trace.mesh.geometry.index?.count
+    );
+    for (let i = 0; i < 32; i++) {
+      const point = race.point((race.length * i) / 32).project(camera);
+      expect(Math.max(Math.abs(point.x), Math.abs(point.y))).toBeLessThan(1);
+    }
+    expect(frame(0.3)).toEqual(pack);
+    expect(trace.mesh.visible).toBe(false);
+    expect(trace.mesh.geometry.drawRange.count).toBe(0);
+    trace.dispose();
   });
   it("recreates identical poses and trails after a seek or restart", () => {
     const race = createRace(line, 5)!;
