@@ -31,7 +31,7 @@ export function createRace(
     return samplePoint(distance / length);
   }
   const lapTime = length / speed;
-  const startGap = Math.min(1.13 / speed, lapTime * 0.011);
+
   let plan: ReturnType<typeof planPack> | undefined;
   function pack() {
     return (plan ??= planPack(length, closed, point, sampleUp, shapes));
@@ -59,22 +59,24 @@ export function createRace(
     return { position, forward, up };
   }
   function distanceAt(seconds: number, index: number, count = 3) {
-    const elapsed = seconds - index * startGap;
-    if (elapsed < 0 || (!closed && elapsed > lapTime + 1e-8)) return null;
-    if (count === 1) return elapsed * speed;
-    return pack().distance(elapsed / lapTime, index);
+    if (seconds < 0 || (!closed && seconds > lapTime + 1e-8)) return null;
+    if (count === 1) return seconds * speed;
+    return pack().distance(seconds / lapTime, index);
   }
   return {
     racerPoint,
-    startGap,
+    get startGap() {
+      return pack().startFraction * lapTime;
+    },
+    passes: (lap: number) => pack().passes(lap),
+
     curve: path.curve,
     point,
     pose,
     distanceAt,
     closed,
     length,
-    duration: (count: number) =>
-      length / speed + (closed ? 0 : (count - 1) * startGap),
+    duration: (_count: number) => lapTime,
   };
 }
 export type Race = NonNullable<ReturnType<typeof createRace>>;

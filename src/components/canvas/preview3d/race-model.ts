@@ -341,10 +341,10 @@ export function createLapTrace(race: Race, reduced: boolean) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.visible = false;
   function draw(progress: number) {
-    const amount = THREE.MathUtils.smoothstep(progress, 0.73, 0.975);
+    const amount = THREE.MathUtils.smoothstep(progress, 0.81, 0.975);
     mesh.visible = amount > 0;
     geometry.setDrawRange(0, sides * 6 * Math.floor(segments * amount));
-    material.opacity = 0.94 * THREE.MathUtils.smoothstep(progress, 0.73, 0.84);
+    material.opacity = 0.94 * THREE.MathUtils.smoothstep(progress, 0.81, 0.91);
   }
   return {
     mesh,

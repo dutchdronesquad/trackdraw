@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { PolylineShape, RoutePassage } from "@/lib/types";
+import { intersectsFlight } from "@/lib/track/race-pilots";
 import { createRace } from "@/lib/track/race-simulation";
 import {
+  cinematicTime,
   frameRace,
   planRaceShots,
 } from "@/components/canvas/preview3d/race-camera";
@@ -37,8 +39,78 @@ describe("Race Simulation", () => {
     expect(race.distanceAt(0, 1)).toBeNull();
     expect(race.distanceAt(race.startGap, 1)).toBe(0);
     expect(race.point(race.distanceAt(1, 0, 1)!).x).toBeCloseTo(5);
-    expect(race.distanceAt(race.duration(3), 0)).toBeNull();
-    expect(race.distanceAt(race.duration(3), 2)).toBeCloseTo(12);
+    const finish = [0, 1, 2]
+      .map((i) => race.distanceAt(race.duration(3), i))
+      .filter((d) => d !== null);
+    expect(finish.length).toBeGreaterThan(0);
+    for (const d of finish) expect(d).toBeCloseTo(12);
+    expect(race.distanceAt(race.duration(3) + 0.01, 2)).toBeNull();
+  });
+  it("detects mid-step crossings but permits a separated overflight", () => {
+    const a = new Vector3(-1, 0, 0),
+      b = new Vector3(1, 0, 0);
+    const cross = (height: number) =>
+      intersectsFlight(
+        a,
+        new Vector3(0, height, -1),
+        b,
+        new Vector3(0, height, 1),
+        0.42
+      );
+    expect(cross(0)).toBe(true);
+    expect(cross(0.6)).toBe(false);
+  });
+  it("waits behind a rival in a narrow tunnel and attacks sooner when the exit is clear", () => {
+    const track = { ...line, points: [line.points[0], { x: 48, y: 0, z: 1 }] };
+    const run = (width: number) =>
+      createRace(track, 10, [
+        {
+          id: "gate",
+          kind: "tunnel",
+          rotation: 0,
+          x: 12,
+          y: 0,
+          width,
+          length: 24,
+          height: 1,
+        },
+      ])!;
+    const narrow = run(0.6);
+    expect(narrow.passes(0)[0].distance).toBeGreaterThan(24);
+    expect(run(2).passes(0)[0].distance).toBeLessThan(12);
+    for (let i = 20; i < 450; i++) {
+      const positions = [0, 1, 2].map((n) =>
+        narrow.racerPoint(narrow.distanceAt(i / 100, n)!, n)
+      );
+      for (const [a, b] of [
+        [0, 1],
+        [0, 2],
+        [1, 2],
+      ])
+        expect(positions[a].distanceTo(positions[b])).toBeGreaterThanOrEqual(
+          0.42
+        );
+    }
+  });
+  it("directs slow motion around a real pass without changing the lap duration", () => {
+    const race = createRace(
+      { ...line, points: [line.points[0], { x: 48, y: 0, z: 1 }] },
+      5
+    )!;
+    const shots = planRaceShots(race);
+    const duration = race.duration(3);
+    const duel = shots.duels(0)[0];
+    const t = duel.progress * duration;
+    expect(race.passes(0).some((p) => p.progress === duel.progress)).toBe(true);
+    expect(cinematicTime(race, t, shots)).toBeCloseTo(t);
+    expect(cinematicTime(race, t + 0.01, shots) - t).toBeLessThan(0.007);
+    expect(cinematicTime(race, duration, shots)).toBe(duration);
+    let last = -1;
+    for (let i = 0; i <= 500; i++) {
+      const now = cinematicTime(race, (duration * i) / 500, shots);
+      expect(now).toBeGreaterThan(last);
+      last = now;
+    }
   });
   it("trades the lead on separate lines without reversing or jumping at a lap boundary", () => {
     const race = createRace(
@@ -63,11 +135,10 @@ describe("Race Simulation", () => {
       });
       leaders.add(d.indexOf(Math.max(...d)));
     }
-    expect(leaders).toEqual(new Set([0, 1, 2]));
-    expect(race.distanceAt(lap, 1)!).toBeGreaterThan(race.length);
-    expect(race.distanceAt(2 * lap, 2)!).toBeGreaterThan(2 * race.length);
+    expect(leaders.size).toBeGreaterThan(1);
+    expect(race.passes(0).some((p) => p.lead)).toBe(true);
     for (const i of [1, 2]) {
-      const seam = i * lap + i * race.startGap;
+      const seam = i * lap;
       expect(
         race.distanceAt(seam + 0.0001, i)! - race.distanceAt(seam - 0.0001, i)!
       ).toBeLessThan(0.005);
@@ -81,10 +152,9 @@ describe("Race Simulation", () => {
           .racerPoint(race.length - 0.001, index)
           .distanceTo(race.racerPoint(race.length + 0.001, index))
       ).toBeLessThan(0.01);
-      const time = lap * 0.37;
-      expect(
-        race.distanceAt(time + lap, index)! - race.distanceAt(time, index)!
-      ).toBeCloseTo(race.length);
+      const second = race.distanceAt(lap * 1.37, index);
+      race.distanceAt(lap * 3.1, index);
+      expect(race.distanceAt(lap * 1.37, index)).toBe(second);
     }
   });
   it("narrows the passing lines through a small opening and widens again", () => {

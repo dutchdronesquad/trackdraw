@@ -1,3 +1,4 @@
+import { simulateTraffic } from "./race-pilots";
 import type { Shape } from "../types";
 import { MathUtils, type Vector3 } from "three";
 
@@ -86,66 +87,17 @@ export function planPack(
     offsets.push(side);
     costsPerStep.push(cost);
   }
-  // Measure each actual line so the inside pilot gains on the outside
-  // pilot in corners. Limit the effect near hairpins and normalize lap time.
-  const clocks = [0, 1, 2].map((index) => {
-    const times = [0];
-    let last = position(0, index);
-    for (let i = 1; i <= size; i++) {
-      const next = position(i * step, index);
-      const travel =
-        index === 0
-          ? 1
-          : MathUtils.clamp(last.distanceTo(next) / step, 0.84, 1.16);
-      times.push(
-        times[i - 1] + (travel * (costsPerStep[i - 1] + costsPerStep[i])) / 2
-      );
-      last = next;
-    }
-    return times;
-  });
-  function distance(fraction: number, index: number) {
-    const times = clocks[index];
-    const lap = Math.floor(fraction);
-    const phase = fraction - lap;
-    // Orange attacks twice per lap, purple sustains a longer mid-lap
-    // acceleration. Smooth, bounded gains keep the clock strictly increasing.
-    const cycles = index === 1 ? 2 : 1;
-    const gain =
-      index === 0
-        ? 0
-        : Math.min(
-            index === 1 ? 0.032 : 0.056,
-            (index === 1 ? 3.5 : 5) / length
-          );
-    // On repeated laps alternate which pilot saves speed for the finish.
-    // Carry the advantage through the timing gate, then ease it away. Never
-    // wrap the camera or the trails when a challenger crosses before cyan.
-    const sprint =
-      closed && index > 0
-        ? Math.min(0.032, 3.3 / length) *
-          ((lap % 3 === index
-            ? 1 - MathUtils.smootherstep(phase, 0, 0.28)
-            : 0) +
-            ((lap + 1) % 3 === index
-              ? MathUtils.smootherstep(phase, 0.7, 1)
-              : 0))
-        : 0;
-    const clock =
-      phase + gain * Math.sin(Math.PI * cycles * phase) ** 2 + sprint;
-    const time = (clock % 1) * times[size];
-    let lo = 0,
-      hi = size;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (times[mid] <= time) lo = mid;
-      else hi = mid;
-    }
-    return (
-      (lap + Math.floor(clock)) * length +
-      step * (lo + (time - times[lo]) / (times[hi] - times[lo]))
-    );
-  }
+  const paths = [0, 1, 2].map((index) =>
+    offsets.map((_, i) => position(i * step, index))
+  );
+  const travel = paths.map((path, index) =>
+    path.map((p, i) =>
+      index === 0 || i === size
+        ? 1
+        : MathUtils.clamp(p.distanceTo(path[i + 1]) / step, 0.84, 1.16)
+    )
+  );
+  const traffic = simulateTraffic(length, closed, paths, costsPerStep, travel);
   function position(d: number, index: number) {
     const p = point(d);
     if (!index) return p;
@@ -163,5 +115,5 @@ export function planPack(
     p.y = Math.max(0.1, p.y);
     return p;
   }
-  return { distance, position };
+  return { ...traffic, position };
 }

@@ -9,7 +9,12 @@ import {
 import { useTranslations } from "use-intl";
 import type { Race } from "@/lib/track/race-simulation";
 import { raceColors } from "@/lib/track/race-simulation";
-import { frameRace, planRaceShots, type RaceView } from "./race-camera";
+import {
+  cinematicTime,
+  frameRace,
+  planRaceShots,
+  type RaceView,
+} from "./race-camera";
 import { createLapTrace, createRacer } from "./race-model";
 
 export type Simulation = {
@@ -70,7 +75,9 @@ export function RaceSimulation({
     };
   }, [camera, follow]);
   const draw = useCallback(
-    (seconds: number) => {
+    (time: number) => {
+      const seconds =
+        shots && count === 3 ? cinematicTime(race, time, shots) : time;
       if (follow) {
         const progress = frameRace(camera, race, seconds, count, shots);
         trace?.draw(progress);
