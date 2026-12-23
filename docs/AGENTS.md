@@ -48,6 +48,7 @@ Exported design screens that issues and agents can reference. Each topic gets it
 - `studio/` — Studio top bar, Inspector rail and Track Check (#1272)
 - `environment-picker/` — environment picker on the canvas bar, replacing the View menu (#1289)
 - `rotation-ring/` — quieter rotation ring for a selected obstacle in 3D (#1297) and 2D (#1303)
+- `documentation/` — public user guides at `/docs`, with an interactive prototype (#1313)
 
 ### `deployment/`
 
