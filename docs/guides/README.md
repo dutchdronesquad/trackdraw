@@ -6,11 +6,11 @@ For design review, start with [Build your first track](../../lang/en-US/guides/f
 
 Resolve section actions separately from translated prose.
 
-| Action | Destination |
-| --- | --- |
-| studio | [Open Studio](https://trackdraw.app/studio) |
-| developers | [Developers](https://viewer.trackdraw.app/develop) until the move to `https://developers.trackdraw.app/` is verified |
-| assistantSetup | [Assistant setup](../mcp.md#quick-start) |
-| connections | [Connected apps](https://trackdraw.app/mcp/connections) |
+| Action         | Destination                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| studio         | [Open Studio](https://trackdraw.app/studio)                                                                          |
+| developers     | [Developers](https://viewer.trackdraw.app/develop) until the move to `https://developers.trackdraw.app/` is verified |
+| assistantSetup | [Assistant setup](../mcp.md#quick-start)                                                                             |
+| connections    | [Connected apps](https://trackdraw.app/mcp/connections)                                                              |
 
 Keep reference material, implementation notes and developer examples outside the guide index. The current locale loader and Crowdin workflow only cover top-level catalogs. Wire the nested guide sources and English fallback in #1315 before enabling translated guides. Run `npm run test -- tests/i18n/user-guides.test.ts` when editing the manifest or articles.
