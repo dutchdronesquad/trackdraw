@@ -1,6 +1,6 @@
 # Documentation at trackdraw.app/docs
 
-Design for #1313, to be built in #1315. It is a proposal until the maintainer approves it in #1313. Nothing here is imported by the app.
+Approved design for #1313, to be built in #1315. The maintainer approved it on 23 December 2026. Nothing here is imported by the app.
 
 - `prototype/`: interactive HTML and CSS. Open `prototype/index.html` in a browser, no build or server needed.
 - `screens/`: exports of the main screens for phone, tablet and desktop.
@@ -8,6 +8,13 @@ Design for #1313, to be built in #1315. It is a proposal until the maintainer ap
 The article text comes word for word from the guide sources in #1320 (`prototype/guides.js` is a copy). `prototype/content.js` only adds presentation: figures, paragraph breaks, bold Studio labels and search hints.
 
 The bar at the bottom of the prototype switches between desktop, tablet (820 px) and phone (390 px) and jumps to the two empty states. It is a review aid, not part of the design.
+
+## Build order
+
+1. Merge the guide texts (#1320) and extend the sources with what the design needs, see [What the guide sources still need](#what-the-guide-sources-still-need).
+2. Build the pages, navigation and search (#1315). The prototype is a reference for look and behaviour. Rebuild it with the components below instead of copying its code.
+3. Replace the images marked below and add the missing ones (#1318). The current images are usable until then, except `share-embed`.
+4. Add Docs to the header and footer of the other public pages when `/docs` is live (#1317).
 
 ## Pages and templates
 
@@ -64,7 +71,7 @@ Follows the public site: system font stack, weights 400, 500 and 600, tight head
 
 - Colours are the existing tokens in `src/app/globals.css`: `background`, `foreground`, `muted`, `muted-foreground`, `border`, `popover`, `primary`. Copies are at the top of `prototype/docs.css`.
 - Taken over from the public site: the blue pill with its soft shadow, the outline pill, the blue gradient word in the home title, the faint blue glow behind the hero, the image frame with 13 px radius from `Screenshot.module.css`, and the tinted icon tiles of the feature cards.
-- Blue text, step numbers and the focus ring use `brand-primary-text`: `#156698` in light, `#63b8ea` in dark. The pill uses `brand-primary-solid`, `#1878b3`, with white text at 4.8:1. Both tokens come from #1321, which brings the whole app to 4.5:1. The `#1e93db` brand colour is for tints, glows and markers.
+- Blue text, step numbers and the focus ring use `brand-primary-text`: `#156698` in light, `#63b8ea` in dark. The pill uses `brand-primary-solid`, `#1878b3`, with white text at 4.8:1. Both tokens are in `src/app/globals.css` since #1321. The `#1e93db` brand colour is for tints, glows and markers.
 - New values: warning background, text and line (`--warn-*`).
 - Group icons use the accents of the homepage: blue, violet, orange, green and rose.
 - Space between sections 48 (40 on phones), between blocks 16, between steps 16. Radius 12 for images, warnings and previous/next, 8 for list items.
@@ -152,9 +159,7 @@ The design uses these and the sources in #1320 do not hold them yet:
 4. `steps` in `first-track`. Its sentences are already instructions, so the prototype numbers them without changing a word.
 5. A one-line intro per group.
 
-## Open decisions
+## Decided and open
 
-1. Approve the visual direction, or list changes, in #1313.
-2. Name: decided. "Docs" in the header, footer and buttons, "TrackDraw documentation" as page title. A single page is still called a guide in this file, not in the interface.
-3. Point Developers to `https://developers.trackdraw.app/` once that site is live. Until then it opens `https://viewer.trackdraw.app/develop`.
-4. Add Docs to the header and footer of the other public pages (#1317).
+- Name: "Docs" in the header, footer and buttons, "TrackDraw documentation" as page title. This replaces "TrackDraw guides" and "Search guides" from #1312. A single page is called a guide in this file, not in the interface.
+- Open: point Developers to `https://developers.trackdraw.app/` once that site is live. Until then it opens `https://viewer.trackdraw.app/develop`.
