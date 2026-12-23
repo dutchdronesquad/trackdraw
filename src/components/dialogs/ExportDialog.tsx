@@ -451,7 +451,7 @@ function ExportSettingsPanel({
               "flex items-start gap-2 rounded-md border px-2.5 py-2 text-xs leading-snug",
               readiness.status === "blocked"
                 ? "border-destructive/25 bg-destructive/8 text-destructive"
-                : "border-amber-500/25 bg-amber-500/8 text-amber-700 dark:text-amber-400"
+                : "border-amber-500/25 bg-amber-500/8 text-amber-800 dark:text-amber-400"
             )}
           >
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
@@ -553,7 +553,9 @@ function ExportOptionsStrip({
               <Sun
                 className={cn(
                   "size-3.5",
-                  exportTheme === "light" ? "text-amber-500" : ""
+                  exportTheme === "light"
+                    ? "text-amber-700 dark:text-amber-400"
+                    : ""
                 )}
               />
               {t("export.theme.light")}
@@ -988,7 +990,7 @@ export default function ExportDialog({
       ext: "PNG",
       fileExtension: "png",
       label: t("export.formats.image.label"),
-      color: "bg-sky-500/15 text-sky-400",
+      color: "bg-sky-500/15 text-sky-800 dark:text-sky-400",
       icon: <ImageIcon className="size-4" />,
       description: t("export.formats.image.descriptionFull"),
       busyId: "png",
@@ -1001,7 +1003,7 @@ export default function ExportDialog({
       ext: "SVG",
       fileExtension: "svg",
       label: t("export.formats.vector.label"),
-      color: "bg-purple-500/15 text-purple-400",
+      color: "bg-purple-500/15 text-purple-800 dark:text-purple-400",
       icon: <FileText className="size-4" />,
       description: t("export.formats.vector.descriptionFull"),
       busyId: "svg",
@@ -1014,7 +1016,7 @@ export default function ExportDialog({
       ext: "PNG",
       fileExtension: "png",
       label: t("export.formats.render3d.label"),
-      color: "bg-orange-500/15 text-orange-400",
+      color: "bg-orange-500/15 text-orange-800 dark:text-orange-400",
       icon: <ImageIcon className="size-4" />,
       description: t("export.presentation.description"),
       busyId: "3d",
@@ -1025,7 +1027,7 @@ export default function ExportDialog({
       ext: "PDF",
       fileExtension: "pdf",
       label: t("export.formats.racePack.label"),
-      color: "bg-red-500/15 text-red-400",
+      color: "bg-red-500/15 text-red-800 dark:text-red-400",
       icon: <FileText className="size-4" />,
       description: t("export.formats.racePack.descriptionFull"),
       busyId: "race-day-pdf",
@@ -1038,7 +1040,7 @@ export default function ExportDialog({
       ext: "JSON",
       fileExtension: "json",
       label: t("export.formats.projectFile.label"),
-      color: "bg-emerald-500/15 text-emerald-400",
+      color: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
       icon: <Database className="size-4" />,
       description: t("export.formats.projectFile.descriptionFull"),
       busyId: "json",
@@ -1049,7 +1051,7 @@ export default function ExportDialog({
       ext: "ZIP",
       fileExtension: "tdviewer.zip",
       label: t("export.formats.viewerSnapshot.label"),
-      color: "bg-sky-500/15 text-sky-400",
+      color: "bg-sky-500/15 text-sky-800 dark:text-sky-400",
       icon: <Globe className="size-4" />,
       description: t("export.formats.viewerSnapshot.descriptionFull"),
       busyId: "viewerSnapshot",
@@ -1060,7 +1062,7 @@ export default function ExportDialog({
       ext: "MP4",
       fileExtension: "mp4",
       label: t("export.formats.cinematicFpv.label"),
-      color: "bg-violet-500/15 text-violet-400",
+      color: "bg-violet-500/15 text-violet-800 dark:text-violet-400",
       icon: <Video className="size-4" />,
       description: t("export.formats.cinematicFpv.descriptionFull"),
       busyId: "mp4",
@@ -1072,7 +1074,7 @@ export default function ExportDialog({
       ext: "TRK",
       fileExtension: "trk",
       label: t("export.formats.velocidrone.label"),
-      color: "bg-lime-500/15 text-lime-400",
+      color: "bg-lime-500/15 text-lime-800 dark:text-lime-400",
       icon: <FlaskConical className="size-4" />,
       description: t("export.formats.velocidrone.descriptionFull"),
       busyId: "trk",

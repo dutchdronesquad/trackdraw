@@ -142,14 +142,14 @@ export default function Header({
         label: statusLabel,
         toneClassName:
           statusTone === "error"
-            ? "text-destructive/85"
+            ? "text-destructive"
             : statusTone === "pending"
               ? "text-foreground/80"
               : statusTone === "success"
                 ? "text-primary/80"
                 : statusTone === "syncing"
                   ? "text-foreground/65"
-                  : "text-muted-foreground/80",
+                  : "text-muted-foreground",
         onRetry: canRetryStatus ? onRetrySync : undefined,
         retryLabel: canRetryStatus
           ? t("retrySync", { status: statusLabel })
@@ -251,7 +251,7 @@ export default function Header({
                 </TooltipTrigger>
                 <TooltipContent>
                   {t("undo")}{" "}
-                  <span className="ml-1 font-mono text-[11px] opacity-65">
+                  <span className="ml-1 font-mono text-[11px] opacity-80">
                     ⌃Z
                   </span>
                 </TooltipContent>
@@ -271,7 +271,7 @@ export default function Header({
                 </TooltipTrigger>
                 <TooltipContent>
                   {t("redo")}{" "}
-                  <span className="ml-1 font-mono text-[11px] opacity-65">
+                  <span className="ml-1 font-mono text-[11px] opacity-80">
                     ⌃Y
                   </span>
                 </TooltipContent>
@@ -319,7 +319,7 @@ export default function Header({
         <div className="ml-auto flex h-full shrink-0 items-center gap-1">
           {readOnly && (
             <>
-              <span className="hidden shrink-0 items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[11px] font-medium text-sky-400 sm:flex">
+              <span className="hidden shrink-0 items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[11px] font-medium text-sky-700 sm:flex dark:text-sky-400">
                 <Eye className="size-3" />
                 {t("sharedReviewBadge")}
               </span>

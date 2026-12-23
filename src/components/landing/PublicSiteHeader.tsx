@@ -68,7 +68,7 @@ function MenuRow({
       <span
         className={cn(
           "bg-muted/70 text-foreground flex size-8 shrink-0 items-center justify-center rounded-lg",
-          isActive && "bg-brand-primary/12 text-brand-primary"
+          isActive && "bg-brand-primary/12 text-brand-primary-text"
         )}
       >
         {icon}
@@ -283,7 +283,7 @@ export function PublicSiteHeader({
               <Link
                 to="/studio"
                 preload={false}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E93DB] px-4 text-sm font-medium text-white shadow-md shadow-[#1E93DB]/30 transition hover:brightness-110"
+                className="bg-brand-primary-solid inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-white shadow-md shadow-[#1E93DB]/30 transition hover:brightness-90"
               >
                 {t("header.openStudio")} <ArrowRight className="size-3.5" />
               </Link>
@@ -393,7 +393,7 @@ export function PublicSiteHeader({
                       to="/studio"
                       preload={false}
                       onClick={() => setOpenMobileMenu(false)}
-                      className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#1E93DB] px-4 text-sm font-medium text-white shadow-md shadow-[#1E93DB]/25 transition hover:brightness-110"
+                      className="bg-brand-primary-solid mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-medium text-white shadow-md shadow-[#1E93DB]/25 transition hover:brightness-90"
                     >
                       {t("header.openStudio")}
                       <ArrowRight className="size-3.5" />

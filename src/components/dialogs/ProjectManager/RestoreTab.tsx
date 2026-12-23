@@ -74,7 +74,7 @@ export function ProjectManagerRestoreTab({
             )}
           >
             <div className="bg-muted/50 flex size-9 shrink-0 items-center justify-center rounded-xl">
-              <Clock className="text-muted-foreground/60 size-4" />
+              <Clock className="text-muted-foreground/75 size-4" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5">

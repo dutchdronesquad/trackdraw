@@ -81,7 +81,7 @@ function PlanFeatureList({
     <div className="mt-6 space-y-4">
       {compareSections.map((section) => (
         <div key={section.title}>
-          <p className="text-muted-foreground/70 text-[10px] font-semibold tracking-[0.16em] uppercase">
+          <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.16em] uppercase">
             {section.title}
           </p>
           <ul className="mt-2 space-y-2.5">
@@ -96,14 +96,14 @@ function PlanFeatureList({
                   className="flex items-start gap-2.5 text-sm"
                 >
                   {enabled ? (
-                    <Check className="text-brand-primary mt-0.5 size-3.5 shrink-0" />
+                    <Check className="text-brand-primary-text mt-0.5 size-3.5 shrink-0" />
                   ) : (
-                    <Minus className="text-muted-foreground/40 mt-0.5 size-3.5 shrink-0" />
+                    <Minus className="text-muted-foreground/75 mt-0.5 size-3.5 shrink-0" />
                   )}
                   <span className="min-w-0 flex-1">
                     <span
                       className={
-                        enabled ? "text-foreground" : "text-muted-foreground/40"
+                        enabled ? "text-foreground" : "text-muted-foreground"
                       }
                     >
                       {row.label}
@@ -116,7 +116,7 @@ function PlanFeatureList({
                         className={
                           enabled
                             ? "text-muted-foreground mt-0.5 block text-[11px] leading-snug"
-                            : "text-muted-foreground/35 mt-0.5 block text-[11px] leading-snug"
+                            : "text-muted-foreground mt-0.5 block text-[11px] leading-snug"
                         }
                       >
                         {detail}
@@ -267,7 +267,7 @@ export function PricingSection() {
                   <p
                     className={
                       plan.highlighted
-                        ? "text-brand-primary text-[11px] font-semibold tracking-[0.2em] uppercase"
+                        ? "text-brand-primary-text text-[11px] font-semibold tracking-[0.2em] uppercase"
                         : "text-muted-foreground text-[11px] font-semibold tracking-[0.2em] uppercase"
                     }
                   >
@@ -287,7 +287,7 @@ export function PricingSection() {
                     preload={false}
                     className={
                       plan.highlighted
-                        ? "mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-full bg-[#1E93DB] px-5 text-sm font-medium text-white shadow-md shadow-[#1E93DB]/25 transition hover:brightness-110"
+                        ? "bg-brand-primary-solid mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium text-white shadow-md shadow-[#1E93DB]/25 transition hover:brightness-90"
                         : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-full border px-5 text-sm transition"
                     }
                   >

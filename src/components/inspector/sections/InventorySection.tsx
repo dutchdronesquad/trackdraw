@@ -158,7 +158,7 @@ export function InventorySection({
         className={cn(
           "rounded-full px-2 py-0.5 text-[12px] font-semibold tracking-normal normal-case",
           totalMissing > 0
-            ? "bg-amber-500/12 text-amber-700 dark:bg-amber-500/14 dark:text-amber-400"
+            ? "bg-amber-500/12 text-amber-800 dark:bg-amber-500/14 dark:text-amber-400"
             : "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/14 dark:text-emerald-400"
         )}
       >
@@ -180,7 +180,7 @@ export function InventorySection({
   return (
     <Section title={t("layout.sections.inventory")} summary={summary}>
       {!tracked ? (
-        <p className="text-muted-foreground/70 pb-1 text-[13px] leading-relaxed">
+        <p className="text-muted-foreground pb-1 text-[13px] leading-relaxed">
           {t("layout.inventory.description")}
         </p>
       ) : null}

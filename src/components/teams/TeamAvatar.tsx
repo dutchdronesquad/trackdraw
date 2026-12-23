@@ -30,9 +30,9 @@ export function TeamAvatar({
       <AvatarFallback
         className={
           compact
-            ? "bg-brand-primary/15 text-brand-primary text-xs font-medium"
+            ? "bg-brand-primary/15 text-brand-primary-text text-xs font-medium"
             : square
-              ? "bg-brand-primary/12 text-brand-primary rounded-xl text-sm font-medium"
+              ? "bg-brand-primary/12 text-brand-primary-text rounded-xl text-sm font-medium"
               : "text-foreground/80 text-sm font-medium"
         }
       >

@@ -11,7 +11,7 @@ export const dashboardToneClassNames: Record<DashboardTone, string> = {
   emerald:
     "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
   amber:
-    "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300",
   rose: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
   violet:
     "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",

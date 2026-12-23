@@ -76,7 +76,7 @@ export default function DashboardAuditPage({
           icon={Bell}
           title={t("pages.audit")}
           description={t("pages.auditIntro")}
-          accent="bg-rose-500/10 text-rose-600 dark:text-rose-400"
+          accent="bg-rose-500/10 text-rose-700 dark:text-rose-400"
         />
         <nav
           aria-label={t("audit.filters.category")}

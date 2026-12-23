@@ -27,12 +27,13 @@ function getMetricLevel(
     ok: string;
   }
 ) {
-  if (!metric) return { label: labels.noData, tone: "text-slate-500" };
+  if (!metric)
+    return { label: labels.noData, tone: "text-slate-600 dark:text-slate-400" };
   if (metric.lastMs >= 80)
-    return { label: labels.heavy, tone: "text-amber-500" };
+    return { label: labels.heavy, tone: "text-amber-800 dark:text-amber-500" };
   if (metric.lastMs >= 32)
-    return { label: labels.busy, tone: "text-amber-400" };
-  return { label: labels.ok, tone: "text-emerald-500" };
+    return { label: labels.busy, tone: "text-amber-700 dark:text-amber-400" };
+  return { label: labels.ok, tone: "text-emerald-700 dark:text-emerald-500" };
 }
 
 export default function PerformanceHud() {
@@ -79,7 +80,7 @@ export default function PerformanceHud() {
     : "border-[#c8d4e5] bg-[#eef3f9]/88 text-slate-900 shadow-[0_28px_84px_rgba(15,23,42,0.22)] backdrop-blur-md";
   const titleClass = isDark ? "text-sky-200/88" : "text-sky-700";
   const bodyClass = isDark ? "text-white/54" : "text-slate-600";
-  const metricValueClass = isDark ? "text-white/52" : "text-slate-500";
+  const metricValueClass = isDark ? "text-white/52" : "text-slate-600";
   const buttonClass = isDark
     ? "border-white/10 bg-white/[0.05] text-white/76 hover:border-white/18 hover:bg-white/[0.08] hover:text-white"
     : "border-slate-900/10 bg-white/72 text-slate-700 hover:border-slate-900/16 hover:bg-white hover:text-slate-950";

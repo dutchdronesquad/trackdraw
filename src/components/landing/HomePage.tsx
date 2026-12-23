@@ -129,7 +129,7 @@ export default function Home() {
   const features = [
     {
       icon: Route,
-      color: "text-brand-primary",
+      color: "text-brand-primary-text",
       bg: "bg-brand-primary/12",
       border: "border-brand-primary/20",
       surface:
@@ -140,7 +140,7 @@ export default function Home() {
     },
     {
       icon: Boxes,
-      color: "text-brand-secondary",
+      color: "text-brand-secondary-text",
       bg: "bg-brand-secondary/12",
       border: "border-brand-secondary/20",
       surface:
@@ -151,7 +151,7 @@ export default function Home() {
     },
     {
       icon: Orbit,
-      color: "text-emerald-400",
+      color: "text-emerald-700 dark:text-emerald-400",
       bg: "bg-emerald-500/12",
       border: "border-emerald-500/20",
       surface: "from-emerald-500/[0.13] via-emerald-500/[0.035] to-transparent",
@@ -161,7 +161,7 @@ export default function Home() {
     },
     {
       icon: Share2,
-      color: "text-violet-400",
+      color: "text-violet-700 dark:text-violet-400",
       bg: "bg-violet-500/12",
       border: "border-violet-500/20",
       surface: "from-violet-500/[0.13] via-violet-500/[0.035] to-transparent",
@@ -171,7 +171,7 @@ export default function Home() {
     },
     {
       icon: Bookmark,
-      color: "text-amber-400",
+      color: "text-amber-700 dark:text-amber-400",
       bg: "bg-amber-500/12",
       border: "border-amber-500/20",
       surface: "from-amber-500/[0.13] via-amber-500/[0.035] to-transparent",
@@ -181,7 +181,7 @@ export default function Home() {
     },
     {
       icon: FileText,
-      color: "text-rose-400",
+      color: "text-rose-700 dark:text-rose-400",
       bg: "bg-rose-500/12",
       border: "border-rose-500/20",
       surface: "from-rose-500/[0.13] via-rose-500/[0.035] to-transparent",
@@ -245,13 +245,13 @@ export default function Home() {
               <Reveal>
                 <div className="flex items-center gap-3">
                   <span
-                    className={`border-brand-primary/25 bg-brand-primary/8 text-brand-primary ${heroPillClassName} gap-2`}
+                    className={`border-brand-primary/25 bg-brand-primary/8 text-brand-primary-text ${heroPillClassName} gap-2`}
                   >
                     <span className="bg-brand-primary size-1.5 animate-pulse rounded-full" />
                     {t("hero.eyebrow")}
                   </span>
                   <VersionTag
-                    className={`${heroPillClassName} border-amber-500/30 bg-amber-500/10 font-sans text-amber-500 hover:bg-amber-500/15 hover:text-amber-400`}
+                    className={`${heroPillClassName} border-amber-500/30 bg-amber-500/10 font-sans text-amber-800 hover:bg-amber-500/15 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300`}
                   />
                 </div>
               </Reveal>
@@ -260,7 +260,7 @@ export default function Home() {
                 <h1 className="text-[clamp(40px,11vw,58px)] leading-[1.04] font-semibold tracking-[-0.04em] sm:leading-[1.08]">
                   {t("hero.headingLine1")}
                   <br />
-                  <span className="from-brand-primary bg-linear-to-r to-sky-300 bg-clip-text text-transparent">
+                  <span className="from-brand-primary-text to-brand-primary bg-linear-to-r bg-clip-text text-transparent dark:to-sky-300">
                     {t("hero.headingLine2")}
                   </span>
                 </h1>
@@ -279,7 +279,7 @@ export default function Home() {
                 <Link
                   to="/studio"
                   preload={false}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#1E93DB] px-6 text-sm font-medium text-white shadow-lg shadow-[#1E93DB]/25 transition hover:brightness-110"
+                  className="bg-brand-primary-solid inline-flex h-10 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium text-white shadow-lg shadow-[#1E93DB]/25 transition hover:brightness-90"
                 >
                   {t("hero.ctaStudio")} <ArrowRight className="size-3.5" />
                 </Link>
@@ -304,7 +304,7 @@ export default function Home() {
                       className="text-muted-foreground flex items-center gap-2 text-sm"
                     >
                       <span className="bg-brand-primary/15 flex size-4 shrink-0 items-center justify-center rounded-full">
-                        <Check className="text-brand-primary size-2.5" />
+                        <Check className="text-brand-primary-text size-2.5" />
                       </span>
                       {item}
                     </li>
@@ -392,7 +392,7 @@ export default function Home() {
                     className="order-last lg:order-first"
                   />
                   <div className="order-first lg:order-last">
-                    <div className="border-brand-primary/20 bg-brand-primary/8 text-brand-primary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
+                    <div className="border-brand-primary/20 bg-brand-primary/8 text-brand-primary-text inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
                       <Route className="size-3" /> {t("workflow.layout.title")}
                     </div>
                     <h3 className="mt-4 text-xl font-semibold tracking-tight">
@@ -408,7 +408,7 @@ export default function Home() {
                             key={b}
                             className="text-muted-foreground flex items-center gap-2.5 text-sm"
                           >
-                            <CheckCircle2 className="text-brand-primary size-3.5 shrink-0" />{" "}
+                            <CheckCircle2 className="text-brand-primary-text size-3.5 shrink-0" />{" "}
                             {b}
                           </li>
                         )
@@ -427,7 +427,7 @@ export default function Home() {
                     className="order-last"
                   />
                   <div className="order-first">
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/20 bg-purple-500/8 px-3 py-1 text-[11px] font-semibold tracking-[0.15em] text-purple-400 uppercase">
+                    <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/20 bg-purple-500/8 px-3 py-1 text-[11px] font-semibold tracking-[0.15em] text-purple-700 uppercase dark:text-purple-400">
                       <Orbit className="size-3" /> {t("workflow.preview.title")}
                     </div>
                     <h3 className="mt-4 text-xl font-semibold tracking-tight">
@@ -443,7 +443,7 @@ export default function Home() {
                             key={b}
                             className="text-muted-foreground flex items-center gap-2.5 text-sm"
                           >
-                            <CheckCircle2 className="size-3.5 shrink-0 text-purple-400" />{" "}
+                            <CheckCircle2 className="size-3.5 shrink-0 text-purple-600 dark:text-purple-400" />{" "}
                             {b}
                           </li>
                         )
@@ -456,7 +456,7 @@ export default function Home() {
               <Reveal>
                 <div className="grid items-center gap-8 sm:gap-9 lg:grid-cols-2 lg:gap-14">
                   <div className="order-first lg:order-last">
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/8 px-3 py-1 text-[11px] font-semibold tracking-[0.15em] text-emerald-400 uppercase">
+                    <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/8 px-3 py-1 text-[11px] font-semibold tracking-[0.15em] text-emerald-700 uppercase dark:text-emerald-400">
                       <ClipboardCheck className="size-3" />{" "}
                       {t("workflow.fineTune.title")}
                     </div>
@@ -473,7 +473,7 @@ export default function Home() {
                             key={b}
                             className="text-muted-foreground flex items-center gap-2.5 text-sm"
                           >
-                            <CheckCircle2 className="size-3.5 shrink-0 text-emerald-400" />{" "}
+                            <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />{" "}
                             {b}
                           </li>
                         )
@@ -493,7 +493,7 @@ export default function Home() {
               <Reveal>
                 <div className="grid items-center gap-8 sm:gap-9 lg:grid-cols-2 lg:gap-14">
                   <div>
-                    <div className="border-brand-secondary/20 bg-brand-secondary/8 text-brand-secondary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
+                    <div className="border-brand-secondary/20 bg-brand-secondary/8 text-brand-secondary-text inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
                       <Share2 className="size-3" />{" "}
                       {t("workflow.handOff.title")}
                     </div>
@@ -510,7 +510,7 @@ export default function Home() {
                             key={b}
                             className="text-muted-foreground flex items-center gap-2.5 text-sm"
                           >
-                            <CheckCircle2 className="text-brand-secondary size-3.5 shrink-0" />{" "}
+                            <CheckCircle2 className="text-brand-secondary-text size-3.5 shrink-0" />{" "}
                             {b}
                           </li>
                         )
@@ -550,7 +550,7 @@ export default function Home() {
         <section className="border-border/40 border-t">
           <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between sm:py-14">
             <Reveal className="max-w-2xl">
-              <div className="text-brand-primary mb-3 flex items-center gap-2 text-sm font-medium">
+              <div className="text-brand-primary-text mb-3 flex items-center gap-2 text-sm font-medium">
                 <Languages className="size-4" />
                 {t("translationCta.eyebrow")}
               </div>
@@ -566,7 +566,7 @@ export default function Home() {
                 href="https://crowdin.com/project/trackdraw"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-brand-primary text-primary-foreground hover:bg-brand-primary/90 inline-flex shrink-0 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors"
+                className="bg-brand-primary-solid hover:bg-brand-primary-solid/90 inline-flex shrink-0 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors"
               >
                 {t("translationCta.action")}
                 <ArrowRight className="size-4" />

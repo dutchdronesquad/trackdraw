@@ -47,7 +47,7 @@ function loadTrackPreview3D() {
 function Loading3DPlaceholder() {
   const t = useTranslations("editor.shell");
   return (
-    <div className="text-muted-foreground/40 flex h-full items-center justify-center text-xs">
+    <div className="text-muted-foreground flex h-full items-center justify-center text-xs">
       {t("loading3d")}
     </div>
   );

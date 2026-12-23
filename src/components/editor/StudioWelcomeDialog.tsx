@@ -193,7 +193,7 @@ function WelcomePointIcon({
   Icon: (typeof WELCOME_POINTS)[number][1];
 }) {
   return (
-    <span className="bg-brand-primary/10 text-brand-primary grid size-[26px] shrink-0 place-items-center rounded-lg [&_svg]:size-[15px]">
+    <span className="bg-brand-primary/10 text-brand-primary-text grid size-[26px] shrink-0 place-items-center rounded-lg [&_svg]:size-[15px]">
       <Icon aria-hidden="true" />
     </span>
   );

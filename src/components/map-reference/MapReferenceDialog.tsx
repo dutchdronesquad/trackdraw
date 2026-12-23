@@ -290,7 +290,7 @@ export function MapReferenceDialog({
       onPointerUp={(event) => event.stopPropagation()}
     >
       <div className="relative">
-        <Search className="text-muted-foreground/65 pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+        <Search className="text-muted-foreground/75 pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
         <Input
           value={locationQuery}
           onChange={(event) => setLocationQuery(event.target.value)}
@@ -311,7 +311,7 @@ export function MapReferenceDialog({
               : "border-border/45 bg-muted/30 focus-visible:bg-background h-8 rounded-md pr-16 pl-8 text-[12px] shadow-none"
           }
         />
-        <span className="text-muted-foreground/65 pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[10px] font-medium">
+        <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[10px] font-medium">
           {locationSearchPending ? t("searching") : t("enterHint")}
         </span>
       </div>
@@ -337,7 +337,7 @@ export function MapReferenceDialog({
               <span className="text-foreground line-clamp-2 text-[11px] font-medium">
                 {result.address}
               </span>
-              <span className="text-muted-foreground/70 mt-0.5 font-mono text-[10px]">
+              <span className="text-muted-foreground mt-0.5 font-mono text-[10px]">
                 {result.lat.toFixed(5)}, {result.lng.toFixed(5)}
               </span>
             </button>
@@ -767,7 +767,7 @@ export function MapReferenceDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="text-muted-foreground/75 hover:text-foreground hover:bg-muted cursor-pointer rounded-full p-1.5 transition-colors"
+            className="text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer rounded-full p-1.5 transition-colors"
             aria-label={tCommon("actions.close")}
           >
             <X className="size-4" />
