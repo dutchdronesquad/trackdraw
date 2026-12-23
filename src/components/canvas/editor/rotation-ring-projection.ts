@@ -1,3 +1,4 @@
+import { gripHitBox, RING_MARGIN_METRES } from "./rotation-ring-size";
 import { getShapeLocalBounds } from "../renderers/shape-bounds";
 import { getFlagProfile } from "@/lib/track/beachflag";
 import type { OrientationShape } from "@/lib/track/orientation";
@@ -36,9 +37,16 @@ export class RingProjection {
     this.grip.copy(this.project(heading));
   }
   hitsGrip(px: number, py: number, touch: boolean) {
+    const { x, y, half } = gripHitBox(
+      this.grip.x - this.center.x,
+      this.grip.y - this.center.y,
+      touch
+    );
     return (
-      Math.max(Math.abs(px - this.grip.x), Math.abs(py - this.grip.y)) <=
-      (touch ? 26 : 20)
+      Math.max(
+        Math.abs(px - this.center.x - x),
+        Math.abs(py - this.center.y - y)
+      ) <= half
     );
   }
 
@@ -66,4 +74,8 @@ export function groundRadius(shape: OrientationShape) {
       Math.max(Math.abs(b.y), Math.abs(b.y + b.height))
     ) / 100
   );
+}
+
+export function groundRingRadius(shape: OrientationShape) {
+  return groundRadius(shape) + RING_MARGIN_METRES;
 }

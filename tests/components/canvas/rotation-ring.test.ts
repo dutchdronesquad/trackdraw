@@ -1,6 +1,6 @@
 import {
   selectionRadius,
-  ringRadiusPx,
+  selectionRingRadius,
 } from "@/components/canvas/editor/rotation-ring-size";
 import { getCatalogBrowserEntries } from "@/lib/editor/placement-catalog";
 import { createShapeForTool } from "@/lib/editor/tool-registry";
@@ -18,6 +18,7 @@ import { getPreviewRotationGuideDegrees } from "@/lib/track/orientation";
 import { has3dRotateHandle } from "@/lib/track/items/registry";
 import {
   groundRadius,
+  groundRingRadius,
   RingProjection,
 } from "@/components/canvas/editor/rotation-ring-projection";
 
@@ -40,13 +41,6 @@ describe("rotation ring", () => {
   ])("takes the short arc from %d to %d", (start, end, expected) => {
     expect(rotationDelta(start, end)).toBe(expected);
   });
-  it("keeps a precision lever at overview zoom and fits the active pane at detail zoom", () => {
-    const phone = { width: 390, height: 844 };
-    expect(ringRadiusPx(0, false, phone)).toBe(60);
-    expect(ringRadiusPx(0, true, phone)).toBe(82);
-    expect(ringRadiusPx(600, true, phone)).toBe(161);
-    expect(ringRadiusPx(600, true, phone, 400)).toBeLessThan(161);
-  });
   it.each(
     getCatalogBrowserEntries(shapesTranslate).filter(
       ({ entry }) => entry.kind !== "cone"
@@ -67,45 +61,30 @@ describe("rotation ring", () => {
       expect(metres).toBeGreaterThan(0);
       expect(groundRadius({ ...shape, rotation: 73 })).toBe(metres);
       const { camera, dial } = project(0);
-      const focal = 400 * camera.projectionMatrix.elements[5];
+      const radius = groundRingRadius(shape);
+      expect(radius).toBeCloseTo(metres + 1);
       for (const depth of [1, 5, 50]) {
-        camera.position.set(0, 0.075 + depth * 0.6, depth * 0.8);
+        camera.position.set(0, 0.075 + depth, 0);
         camera.lookAt(0, 0.075, 0);
         camera.updateMatrixWorld();
-        const scale = focal / depth;
-        const radius =
-          ringRadiusPx(
-            metres * scale,
-            false,
-            { width: 800, height: 800 },
-            focal
-          ) / scale;
-        dial.update(camera, 800, 800, 0, 0, 0, radius, 0);
-        for (let angle = 0; angle < 360; angle += 15) {
-          const pt = dial.project(angle);
-          expect(
-            Math.max(Math.abs(pt.x - 400), Math.abs(pt.y - 400))
-          ).toBeLessThanOrEqual(372.001);
-        }
+        dial.update(camera, 800, 800, 0, 0, 0, radius, 90);
+        const scale = (400 * camera.projectionMatrix.elements[5]) / depth;
+        expect((dial.center.x - dial.grip.x) / scale).toBeCloseTo(radius);
       }
     }
-    for (const touch of [false, true]) {
-      for (const pane of [
-        { width: 320, height: 680 },
-        { width: 720, height: 340 },
-        { width: 1440, height: 900 },
-      ]) {
-        const limit = Math.min(pane.width, pane.height) / 2 - (touch ? 34 : 28);
-        let last = 0;
-        for (const zoom of [0.05, 0.18, 1, 2.5, 5, 12]) {
-          const radius = ringRadiusPx(r * zoom, touch, pane);
-          expect(radius).toBeGreaterThanOrEqual(last);
-          expect(radius).toBeLessThanOrEqual(limit);
-          expect(radius).toBeGreaterThanOrEqual(
-            Math.min(limit, r * zoom + (touch ? 34 : 28))
-          );
-          last = radius;
-        }
+    const radius = selectionRingRadius(shape, 20);
+    for (const zoom of [0.05, 0.18, 1, 2.5, 5, 12]) {
+      const dial = flatDial({ x: 0, y: 0 }, radius * zoom, 0, 0);
+      expect((dial.grip.x - r * zoom) / (20 * zoom)).toBeCloseTo(1);
+    }
+  });
+  it("keeps the grip pickable without swallowing the centre at overview zoom", () => {
+    const { camera, dial } = project(0);
+    for (const heading of [0, 45, 180, 270]) {
+      dial.update(camera, 800, 800, 0, 0, 0, 0.1, heading);
+      for (const touch of [false, true]) {
+        expect(dial.hitsGrip(dial.center.x, dial.center.y, touch)).toBe(false);
+        expect(dial.hitsGrip(dial.grip.x, dial.grip.y, touch)).toBe(true);
       }
     }
   });

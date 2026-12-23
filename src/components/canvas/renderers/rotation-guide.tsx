@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { gripHitBox } from "../editor/rotation-ring-size";
 import { Shape } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import type { Shape as KonvaShape } from "konva/lib/Shape";
@@ -10,12 +11,10 @@ import {
   rotationDelta,
 } from "../editor/rotation-ring-display";
 
-import { ringRadiusPx } from "../editor/rotation-ring-size";
-
 export interface RotationGuide {
   id: string;
   center: { x: number; y: number };
-  footprint: number;
+  radius: number;
   offset: number;
   initialRotation: number;
   touch: boolean;
@@ -67,8 +66,7 @@ export function RotationGuideOverlay({
       x: stage.x() + center.x * scale,
       y: stage.y() + center.y * scale,
     };
-    const footprint = guide.footprint * scale;
-    const radius = ringRadiusPx(footprint, touch, frame);
+    const radius = guide.radius * scale;
     return {
       frame,
       left: stage.x(),
@@ -139,21 +137,22 @@ export function RotationGuideOverlay({
         const geometry = layout(node);
         if (!geometry) return;
         const { dial, radius, scale } = geometry;
-        const margin = touch ? 13 : 8,
-          half = touch ? 26 : 20;
+        const margin = touch ? 13 : 8;
         ctx.save();
         ctx.translate(center.x, center.y);
         ctx.scale(1 / scale, 1 / scale);
         ctx.beginPath();
         ctx.arc(0, 0, radius + margin, 0, fullCircle);
-        ctx.moveTo(radius - margin, 0);
-        ctx.arc(0, 0, radius - margin, 0, fullCircle, true);
-        ctx.rect(
-          dial.grip.x - dial.center.x - half,
-          dial.grip.y - dial.center.y - half,
-          2 * half,
-          2 * half
+        // Keep the item centre available for moving even at overview zoom.
+        const inner = Math.max(radius / 2, radius - margin);
+        ctx.moveTo(inner, 0);
+        ctx.arc(0, 0, inner, 0, fullCircle, true);
+        const { x, y, half } = gripHitBox(
+          dial.grip.x - dial.center.x,
+          dial.grip.y - dial.center.y,
+          touch
         );
+        ctx.rect(x - half, y - half, 2 * half, 2 * half);
         ctx.fillShape(node);
         ctx.restore();
       }}

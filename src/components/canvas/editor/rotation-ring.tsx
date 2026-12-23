@@ -7,11 +7,10 @@ import {
   getPreviewRotationGuideDegrees,
   type OrientationShape,
 } from "@/lib/track/orientation";
-import { ringRadiusPx } from "./rotation-ring-size";
 import { useHandleReading, useRotationHint } from "@/store/handle-reading";
 import { drawRotationDial, rotationDelta } from "./rotation-ring-display";
 
-import { groundRadius, RingProjection } from "./rotation-ring-projection";
+import { groundRingRadius, RingProjection } from "./rotation-ring-projection";
 
 const circle = Array.from(
   { length: 129 },
@@ -49,7 +48,7 @@ export function GateRotateHandle3D({
   hideLabel,
 }: Props) {
   const { id, x, y, rotation } = shape;
-  const footprint = groundRadius(shape);
+  const radius = groundRingRadius(shape);
   const offset = getPreviewRotationGuideDegrees(shape) - rotation;
   const group = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
@@ -127,8 +126,6 @@ export function GateRotateHandle3D({
     }
     const focalPx = (size.height * camera.projectionMatrix.elements[5]) / 2;
     const pixels = focalPx / depth;
-    const radius =
-      ringRadiusPx(footprint * pixels, touch, size, focalPx) / pixels;
     group.current.scale.setScalar(radius);
     dial.update(camera, size.width, size.height, x, y, offset, radius, heading);
 
@@ -190,7 +187,7 @@ export function GateRotateHandle3D({
       const dx = ground.x - x,
         dz = ground.z - y;
       const ratio = dial.radius / Math.hypot(dx, dz);
-      if (!Number.isFinite(ratio)) return;
+      if (!Number.isFinite(ratio) || ratio > 2) return;
       ground.set(x + dx * ratio, 0.075, y + dz * ratio).project(camera);
       if (
         Math.hypot(
