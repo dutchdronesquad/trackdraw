@@ -292,22 +292,26 @@
       const rows = INDEX.filter((r) => r.g === g)
         .map((r) => {
           let score = 0;
+          let inSection = false;
           for (const w of words) {
-            const v =
+            const section =
               (r.s.top === w ? 40 : 0) +
               (starts(r.alias, w) ? 14 : 0) +
               (starts(r.head, w) ? 12 : 0) +
-              (starts(r.g.nav, w) ? 8 : 0) +
-              (starts(r.galias, w) ? 4 : 0) +
               (starts(r.text, w) ? 2 : 0);
-            if (!v) return null;
-            score += v;
+            const guide =
+              (starts(r.g.nav, w) ? 8 : 0) + (starts(r.galias, w) ? 4 : 0);
+            if (!section && !guide) return null;
+            if (section) inSection = true;
+            score += section + guide;
           }
-          return { ...r, score };
+          return { ...r, score, inSection };
         })
         .filter(Boolean)
         .sort((a, b) => b.score - a.score);
-      hits.push(...rows.slice(0, 2));
+      // A guide that only matches by name or alias gets one row, its first section.
+      const sections = rows.filter((r) => r.inSection);
+      hits.push(...(sections.length ? sections.slice(0, 2) : rows.slice(0, 1)));
     }
     return hits.sort((a, b) => b.score - a.score).slice(0, 7);
   }
