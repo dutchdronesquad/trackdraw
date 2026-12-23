@@ -1,4 +1,4 @@
-# User guides at trackdraw.app/docs
+# Documentation at trackdraw.app/docs
 
 Design for #1313, to be built in #1315. It is a proposal until the maintainer approves it in #1313. Nothing here is imported by the app.
 
@@ -42,7 +42,7 @@ Breakpoints match Tailwind `md` 768, `lg` 1024 and `xl` 1280. The prototype uses
 
 The container is the `max-w-6xl px-6` of the public site, so logo, content and footer stay in place when a visitor moves between the site and the guides.
 
-- Header: 64 px, 56 px below 768. Sticky. Below 768 it holds the mark, Guides, search, Studio and the menu.
+- Header: 64 px, 56 px below 768. Sticky. Below 768 it holds the mark, Docs, search, Studio and the menu.
 - Article: 640 px beside both side columns, 704 px when the contents move into the bar. Images use the full article width, tall dialogs 400 px, code dialogs 576 px.
 - Home: the hero uses the column ratio of the homepage (1 to 1.45) with text and search left and a framed Studio image right. Below 768 the image follows the text. Each group is a 288 px label column with three guides beside it. Below 1024 the label sits above its guides, below 768 the guides stack.
 - Sticky guide list and contents scroll on their own when they are taller than the window.
@@ -63,45 +63,44 @@ Follows the public site: system font stack, weights 400, 500 and 600, tight head
 | Caption and legend | 14 / 20 px | 14 / 20 px |
 
 - Colours are the existing tokens in `src/app/globals.css`: `background`, `foreground`, `muted`, `muted-foreground`, `border`, `popover`, `primary`. Copies are at the top of `prototype/docs.css`.
-- Taken over from the public site: the `#1e93db` pill with its soft shadow, the outline pill, the blue gradient word in the home title, the faint blue glow behind the hero, the image frame with 13 px radius from `Screenshot.module.css`, and the tinted icon tiles of the feature cards.
-- Text links, step numbers and the focus ring use a darker shade of the same blue, `#0d6fad`, because `#1e93db` on the page background is only 3.2:1. In dark they use `#63b8ea`.
-- White on the `#1e93db` pill is 3.4:1, below the 4.5:1 for small text. The guides keep it to match the site. Changing it is a decision for the whole site.
+- Taken over from the public site: the blue pill with its soft shadow, the outline pill, the blue gradient word in the home title, the faint blue glow behind the hero, the image frame with 13 px radius from `Screenshot.module.css`, and the tinted icon tiles of the feature cards.
+- Blue text, step numbers and the focus ring use `brand-primary-text`: `#156698` in light, `#63b8ea` in dark. The pill uses `brand-primary-solid`, `#1878b3`, with white text at 4.8:1. Both tokens come from #1321, which brings the whole app to 4.5:1. The `#1e93db` brand colour is for tints, glows and markers.
 - New values: warning background, text and line (`--warn-*`).
 - Group icons use the accents of the homepage: blue, violet, orange, green and rose.
 - Space between sections 48 (40 on phones), between blocks 16, between steps 16. Radius 12 for images, warnings and previous/next, 8 for list items.
 - Cards are limited to the warning and previous/next. Groups and lists are separated by space and one line.
 
-Measured contrast, light and dark: body 19.9 and 17.4, secondary text 7.1 and 7.9, links 5.2 and 10.2, warning text 18.5 and 13.0, search field border 3.5 and 4.0.
+Measured contrast, light and dark: body 19.9 and 17.4, secondary text 7.1 and 7.9, links 6.0 and 10.2, buttons 4.8, warning text 18.5 and 13.0, search field border 3.5 and 4.0.
 
 ## Components
 
-| Part               | Reuse                                                                                   | States                                         |
-| ------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Header             | `landing/PublicSiteHeader`, with a guides variant that has search instead of site links | Default, menu open, language menu open         |
-| Theme and language | `ThemeToggle`, `LanguagePicker`                                                         | Existing                                       |
-| Footer             | `landing/Footer` as it is, with Guides and Developers in Product                        | Existing                                       |
-| Search             | `ui/dialog`, `ui/input`, `ui/kbd`. New result list                                      | Suggestions, results, selected, no results     |
-| Guide menu         | `ui/drawer` with `MobileDrawerHeader`, `ui/collapsible` per group                       | Current group open, current guide marked       |
-| Guide list         | New                                                                                     | Default, hover, current, focus                 |
-| Contents           | New. Bar version uses `ui/collapsible`                                                  | Current section, open, closed                  |
-| Breadcrumb         | `ui/breadcrumb`. Group name is plain text, because a group has no page                  | Default                                        |
-| Steps              | New. Ordered list with numbers that restart per section                                 | Default                                        |
-| Figure             | New. `figure` with caption or legend, letter marks positioned in percentages            | Default, focus, enlarged                       |
-| Enlarged image     | `ui/dialog`, full screen, dark in both themes                                           | Fits the window on desktop, scrolls on a phone |
-| Warning            | New. Icon and text on a warm background, directly after the action it belongs to        | Default                                        |
-| Tip and phone note | New. Icon and text without a box                                                        | Default                                        |
-| Section action     | `ui/button`, outline. Studio is filled                                                  | Hover, focus. External links show an arrow     |
-| Icons              | `lucide-react`                                                                          |                                                |
+| Part               | Reuse                                                                                 | States                                         |
+| ------------------ | ------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Header             | `landing/PublicSiteHeader`, with a docs variant that has search instead of site links | Default, menu open, language menu open         |
+| Theme and language | `ThemeToggle`, `LanguagePicker`                                                       | Existing                                       |
+| Footer             | `landing/Footer` as it is, with Docs and Developers in Product                        | Existing                                       |
+| Search             | `ui/dialog`, `ui/input`, `ui/kbd`. New result list                                    | Suggestions, results, selected, no results     |
+| Guide menu         | `ui/drawer` with `MobileDrawerHeader`, `ui/collapsible` per group                     | Current group open, current guide marked       |
+| Guide list         | New                                                                                   | Default, hover, current, focus                 |
+| Contents           | New. Bar version uses `ui/collapsible`                                                | Current section, open, closed                  |
+| Breadcrumb         | `ui/breadcrumb`. Group name is plain text, because a group has no page                | Default                                        |
+| Steps              | New. Ordered list with numbers that restart per section                               | Default                                        |
+| Figure             | New. `figure` with caption or legend, letter marks positioned in percentages          | Default, focus, enlarged                       |
+| Enlarged image     | `ui/dialog`, full screen, dark in both themes                                         | Fits the window on desktop, scrolls on a phone |
+| Warning            | New. Icon and text on a warm background, directly after the action it belongs to      | Default                                        |
+| Tip and phone note | New. Icon and text without a box                                                      | Default                                        |
+| Section action     | `ui/button`, outline. Studio is filled                                                | Hover, focus. External links show an arrow     |
+| Icons              | `lucide-react`                                                                        |                                                |
 
 Each image has a light and a dark capture and follows the theme. Use `loading="lazy"` with a fixed width and height so the page does not jump.
 
 ## Navigation
 
-- Header: the logo goes to trackdraw.app, Guides goes to `/docs`, Open Studio goes to `/studio`. Developers opens in a new tab.
+- Header: the logo goes to trackdraw.app, Docs goes to `/docs`, Open Studio goes to `/studio`. Developers opens in a new tab.
 - Open Studio always targets the same named tab, so a reader who came from Studio returns there instead of collecting tabs. Confirm that this does not reload an open project. If it does, use a new tab.
 - Section headings are links. Selecting one updates the address, so a section can be sent to someone. Opening such a link places the heading below the sticky header and marks it for two seconds.
 - Back returns to the earlier scroll position. After opening a search result, Back reopens search with the same words, selection and position.
-- Previous and next follow the manifest and cross group borders. Related guides come from the manifest.
+- Previous and next follow the manifest and cross group borders. Related pages come from the manifest.
 - The menu opens with the group of the current guide expanded.
 
 ## Search
@@ -111,7 +110,7 @@ Each image has a light and a dark capture and follows the theme. Use `loading="l
 - Every word must match the start of a word. Order: section heading, then guide name, then aliases, then body text.
 - Five hints in `content.js` cover words that people type but the text does not contain, such as "copy iframe" and "lost project". "Ceiling" puts Check clearance first, because that is the question at an event.
 - Up and Down move, Enter opens, Escape closes. Selection and count are announced to screen readers.
-- No results offers Clear search and Browse guides. Developer documentation is never in the index.
+- No results offers Clear search and Browse docs. Developer documentation is never in the index.
 
 ## Accessibility
 
@@ -156,6 +155,6 @@ The design uses these and the sources in #1320 do not hold them yet:
 ## Open decisions
 
 1. Approve the visual direction, or list changes, in #1313.
-2. Header name: Guides (used here) or Docs.
+2. Name: decided. "Docs" in the header, footer and buttons, "TrackDraw documentation" as page title. A single page is still called a guide in this file, not in the interface.
 3. Point Developers to `https://developers.trackdraw.app/` once that site is live. Until then it opens `https://viewer.trackdraw.app/develop`.
-4. Add Guides to the header and footer of the other public pages (#1317).
+4. Add Docs to the header and footer of the other public pages (#1317).

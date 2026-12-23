@@ -60,8 +60,8 @@
   }
 
   const header = () => `<header class="top"><div class="top-in">
-    <div class="brand"><a href="https://trackdraw.app/" aria-label="TrackDraw home"><img class="only-light" src="img/trackdraw-logo-color-lightbg.svg" alt="" width="144" height="34"><img class="only-dark" src="img/trackdraw-logo-color-darkbg.svg" alt="" width="144" height="34"></a><a class="brand-guides" href="${href()}">${t("Guides")}</a></div>
-    <button class="search-btn" data-act="search" aria-label="${t("Search guides")}">${icon("search")}<span>${t("Search guides")}</span><kbd>${mac ? "⌘ K" : "Ctrl K"}</kbd></button>
+    <div class="brand"><a href="https://trackdraw.app/" aria-label="TrackDraw home"><img class="only-light" src="img/trackdraw-logo-color-lightbg.svg" alt="" width="144" height="34"><img class="only-dark" src="img/trackdraw-logo-color-darkbg.svg" alt="" width="144" height="34"></a><a class="brand-guides" href="${href()}">${t("Docs")}</a></div>
+    <button class="search-btn" data-act="search" aria-label="${t("Search docs")}">${icon("search")}<span>${t("Search docs")}</span><kbd>${mac ? "⌘ K" : "Ctrl K"}</kbd></button>
     ${dev("top-link")}
     <div class="lang-wrap" style="position:relative"><button class="lang" data-act="lang" aria-haspopup="menu" aria-expanded="${state.langOpen}" aria-label="Language: ${state.lang === "de" ? "Deutsch" : "English"}">${icon("languages")}${state.lang.toUpperCase()}</button>${state.langOpen ? langMenu() : ""}</div>
     ${themeBtn()}
@@ -78,14 +78,14 @@
           `<button role="menuitemradio" aria-checked="${state.lang === k}" data-lang="${k}">${l}</button>`
       )
       .join("")}</div>`;
-  // The footer of the public site, with Guides and Developers added to Product.
+  // The footer of the public site, with Docs and Developers added to Product.
   const REPO = "https://github.com/dutchdronesquad/trackdraw";
   const FOOTER = [
     [
       "Product",
       [
         ["pencil", "Open Studio", "https://trackdraw.app/studio"],
-        ["book-open", "Guides", "#/docs"],
+        ["book-open", "Docs", "#/docs"],
         ["palette", "Artwork designer", "https://designer.trackdraw.app"],
         ["code-xml", "Developers", DEVELOPERS],
         ["scroll-text", "Release notes", REPO + "/releases"],
@@ -133,11 +133,11 @@
     <div class="foot-end"><p>© 2026 Dutch Drone Squad. Open source project.</p><p>Made with ${icon("heart")} for the FPV community</p></div></div></footer>`;
 
   const home = () => `<main id="content">
-    <div class="hero"><div class="hero-in"><div class="hero-copy"><h1>TrackDraw <span>guides</span></h1><p class="lead">Design your first track, check a Race Line or get a plan ready for your crew.</p>
-        <button class="hero-search" data-act="search">${icon("search")}<span>${t("Search guides")}</span><kbd>/</kbd></button>
+    <div class="hero"><div class="hero-in"><div class="hero-copy"><h1>TrackDraw <span>documentation</span></h1><p class="lead">Design your first track, check a Race Line or get a plan ready for your crew.</p>
+        <button class="hero-search" data-act="search">${icon("search")}<span>${t("Search docs")}</span><kbd>/</kbd></button>
         <div class="hero-actions"><a class="pill" href="${href("first-track")}">${nav(bySlug["first-track"])}</a>${studio("pill quiet")}</div></div>
       <div class="hero-shot"><img src="img/hall.webp" alt="Friday practice in a sports hall, with the Race Line below the 5.5 m ceiling." width="2000" height="1250"></div></div></div>
-    <nav class="quick" aria-label="Popular guides"><div class="quick-in">${["track-check", "video", "share"].map((s) => `<a href="${href(s)}">${nav(bySlug[s])}${icon("arrow-right")}</a>`).join("")}</div></nav>
+    <nav class="quick" aria-label="Popular pages"><div class="quick-in">${["track-check", "video", "share"].map((s) => `<a href="${href(s)}">${nav(bySlug[s])}${icon("arrow-right")}</a>`).join("")}</div></nav>
     <div class="groups">${GROUPS.map(
       (g) =>
         `<section class="group" aria-labelledby="g-${g.id}"><div class="group-head"><span class="tile ${g.tone}">${icon(g.icon)}</span><h2 id="g-${g.id}">${t("g-" + g.id, g.title)}</h2><p>${g.intro}</p></div><div class="cards">${GUIDES.filter(
@@ -289,21 +289,21 @@
       group = GROUPS.find((x) => x.id === g.group);
     const cur = active || g.sections[0].id,
       curTitle = g.sections.find((s) => s.id === cur)?.title;
-    return `<div class="shell"><nav class="side" aria-label="${t("All guides")}">${navGroups(slug)}</nav>
+    return `<div class="shell"><nav class="side" aria-label="${t("All docs")}">${navGroups(slug)}</nav>
       <main class="main" id="content"><details class="toc-bar"><summary>${icon("list")}<span>${t("On this page")}</span><b data-toc-now>${curTitle}</b>${icon("chevron-down")}</summary><ul>${tocItems(g, cur)}</ul></details>
       <article class="prose" lang="en">${state.lang !== "en" ? `<p class="fallback" lang="de">${icon("languages")}Diese Anleitung ist noch nicht auf Deutsch verfügbar. Du liest die englische Version.</p>` : ""}
-        <div class="crumb"><a href="${href()}">${t("Guides")}</a><span aria-hidden="true">/</span><span>${t("g-" + group.id, group.title)}</span></div>
+        <div class="crumb"><a href="${href()}">${t("Docs")}</a><span aria-hidden="true">/</span><span>${t("g-" + group.id, group.title)}</span></div>
         <h1 tabindex="-1">${g.title}</h1><p class="lead">${g.lead}</p>
         ${g.sections.map((s) => `<section id="${s.id}"><h2 tabindex="-1"><a href="${href(slug, s.id)}">${s.title}</a></h2>${s.blocks.map(block).join("")}</section>`).join("")}
-        <div class="after"><div class="related"><h2>${t("Related guides")}</h2><ul>${g.related.map((r) => `<li><a href="${href(r)}">${nav(bySlug[r])}</a></li>`).join("")}</ul></div>
+        <div class="after"><div class="related"><h2>${t("Related pages")}</h2><ul>${g.related.map((r) => `<li><a href="${href(r)}">${nav(bySlug[r])}</a></li>`).join("")}</ul></div>
         <nav class="pn" aria-label="${t("Previous")} / ${t("Next")}">${prev ? `<a href="${href(prev.slug)}"><span>${icon("arrow-left")}${t("Previous")}</span>${nav(prev)}</a>` : ""}${next ? `<a class="next" href="${href(next.slug)}"><span>${t("Next")}${icon("arrow-right")}</span>${nav(next)}</a>` : ""}</nav></div>
       </article></main>
       <nav class="toc" aria-label="${t("On this page")}"><h2>${t("On this page")}</h2><ul>${tocItems(g, cur)}</ul></nav></div>`;
   }
   const missing = (
     slug
-  ) => `<main class="missing" id="content"><h1 tabindex="-1">Guide not found</h1><p>There is no guide at <span class="path">/docs/${esc(slug)}</span>. It may have a new name.</p>
-    <button class="big-search" data-act="search">${icon("search")}${t("Search guides")}</button><div class="row"><a class="pill" href="${href()}">${t("All guides")}</a>${studio("pill quiet")}</div>
+  ) => `<main class="missing" id="content"><h1 tabindex="-1">Page not found</h1><p>There is no page at <span class="path">/docs/${esc(slug)}</span>. It may have a new name.</p>
+    <button class="big-search" data-act="search">${icon("search")}${t("Search docs")}</button><div class="row"><a class="pill" href="${href()}">${t("All docs")}</a>${studio("pill quiet")}</div>
     <h2>Often opened</h2><ul>${["first-track", "track-check", "share"].map((s) => `<li><a href="${href(s)}">${nav(bySlug[s])}${icon("arrow-right")}</a></li>`).join("")}</ul></main>`;
 
   // Search: title and section matches rank above body text.
@@ -404,7 +404,7 @@
       return `<h2>Often opened</h2>${["first-track", "track-check", "video", "share", "save-and-restore"].map((s, i) => row(href(s), i, nav(bySlug[s]), bySlug[s].outcome)).join("")}`;
     const r = find(q);
     if (!r.length)
-      return `<div class="none"><h2>No guides found</h2><p>Try a shorter phrase or browse all guides.</p><div><button class="pill quiet" data-act="clear">Clear search</button><a class="pill" href="${href()}" data-browse>Browse guides</a></div></div>`;
+      return `<div class="none"><h2>No results found</h2><p>Try a shorter phrase or browse all docs.</p><div><button class="pill quiet" data-act="clear">Clear search</button><a class="pill" href="${href()}" data-browse>Browse docs</a></div></div>`;
     return r
       .map((x, i) =>
         row(
@@ -419,20 +419,20 @@
   const status = () =>
     state.q.trim().length < 2
       ? ""
-      : ((n) => (n ? `${n} result${n === 1 ? "" : "s"}` : "No guides found"))(
+      : ((n) => (n ? `${n} result${n === 1 ? "" : "s"}` : "No results found"))(
           find(state.q).length
         );
   const search =
-    () => `<div class="veil" data-act="close"></div><div class="search" role="dialog" aria-modal="true" aria-label="${t("Search guides")}">
-    <div class="search-head">${icon("search")}<input type="search" role="combobox" aria-expanded="true" aria-controls="hits" aria-activedescendant="hit-${state.sel}" aria-label="${t("Search guides")}" placeholder="${t("Search guides")}" autocomplete="off" spellcheck="false" enterkeyhint="go" value="${esc(state.q)}"><button class="icon-btn" style="width:44px;height:44px" data-act="close" aria-label="Close search">${icon("x")}</button></div>
+    () => `<div class="veil" data-act="close"></div><div class="search" role="dialog" aria-modal="true" aria-label="${t("Search docs")}">
+    <div class="search-head">${icon("search")}<input type="search" role="combobox" aria-expanded="true" aria-controls="hits" aria-activedescendant="hit-${state.sel}" aria-label="${t("Search docs")}" placeholder="${t("Search docs")}" autocomplete="off" spellcheck="false" enterkeyhint="go" value="${esc(state.q)}"><button class="icon-btn" style="width:44px;height:44px" data-act="close" aria-label="Close search">${icon("x")}</button></div>
     <div class="results" id="hits" role="listbox" aria-label="Results">${results()}</div><p class="sr" role="status">${status()}</p>
     <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span></div></div>`;
   function menu() {
     const r = route(),
       cur = r.slug,
       open = bySlug[cur]?.group || "get-started";
-    return `<div class="veil" data-act="close"></div><div class="drawer" role="dialog" aria-modal="true" aria-label="${t("All guides")}"><div class="drawer-head">${t("Guides")}<button class="icon-btn" data-act="close" aria-label="Close menu">${icon("x")}</button></div>
-      <nav class="drawer-body"><a class="all" href="${href()}">${t("All guides")}</a>${GROUPS.map(
+    return `<div class="veil" data-act="close"></div><div class="drawer" role="dialog" aria-modal="true" aria-label="${t("All docs")}"><div class="drawer-head">${t("Docs")}<button class="icon-btn" data-act="close" aria-label="Close menu">${icon("x")}</button></div>
+      <nav class="drawer-body"><a class="all" href="${href()}">${t("All docs")}</a>${GROUPS.map(
         (g) =>
           `<details${g.id === open ? " open" : ""}><summary>${t("g-" + g.id, g.title)}${icon("chevron-down")}</summary><ul>${GUIDES.filter(
             (x) => x.group === g.id
@@ -493,8 +493,8 @@
       (r.page === "guide"
         ? bySlug[r.slug].nav + " · "
         : r.page === "missing"
-          ? "Guide not found · "
-          : "") + "TrackDraw guides";
+          ? "Page not found · "
+          : "") + "TrackDraw documentation";
     scroller = app.querySelector(".scroll");
     scroller.addEventListener("scroll", spy, { passive: true });
     app

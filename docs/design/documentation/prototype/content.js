@@ -463,15 +463,15 @@ window.GUIDES = Object.entries(window.SOURCE.manifest).map(([slug, meta]) => {
 
 // German is only here to test long labels and the English fallback notice.
 window.GERMAN = {
-  "Search guides": "Anleitungen durchsuchen",
+  "Search docs": "Dokumentation durchsuchen",
   "Open Studio": "Studio öffnen",
   "On this page": "Auf dieser Seite",
-  "All guides": "Alle Anleitungen",
-  Guides: "Anleitungen",
+  "All docs": "Gesamte Dokumentation",
+  Docs: "Docs",
   Developers: "Entwickler",
   Previous: "Zurück",
   Next: "Weiter",
-  "Related guides": "Verwandte Anleitungen",
+  "Related pages": "Verwandte Seiten",
   "g-get-started": "Erste Schritte",
   "g-design-the-course": "Strecke entwerfen",
   "g-plan-and-check": "Planen und prüfen",

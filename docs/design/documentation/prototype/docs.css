@@ -8,9 +8,11 @@
   --muted: oklch(0.94 0 0);
   --muted-foreground: oklch(0.45 0 0);
   --border: oklch(0.88 0 0);
-  --primary: #0d6fad;
+  --primary: #156698;
   --brand-primary: #1e93db;
-  --link: #0d6fad;
+  --link: #156698;
+  --title-from: #156698;
+  --title-to: #1e93db;
   --field: oklch(1 0 0);
   --field-border: oklch(0.62 0 0);
   --warn-bg: #fdf1d3;
@@ -41,6 +43,8 @@
   --muted-foreground: oklch(0.72 0.014 245);
   --border: oklch(0.3 0.022 245);
   --primary: #63b8ea;
+  --title-from: #63b8ea;
+  --title-to: #7dd3fc;
   --brand-primary: #63b8ea;
   --link: #7cc4ef;
   --field: oklch(0.205 0.016 245);
@@ -261,7 +265,7 @@
   min-height: 40px;
   padding: 8px 18px;
   border-radius: 999px;
-  background: #1e93db;
+  background: #1878b3;
   color: #fff;
   font-size: 14px;
   font-weight: 500;
@@ -272,7 +276,7 @@
     0 2px 4px -2px rgb(30 147 219 / 0.3);
 }
 .docs .pill:hover {
-  filter: brightness(1.1);
+  filter: brightness(0.9);
 }
 .docs .pill.quiet {
   background: none;
@@ -342,7 +346,7 @@
   line-height: 1.08;
 }
 .docs .hero h1 span {
-  background: linear-gradient(90deg, var(--brand-primary), #7dd3fc);
+  background: linear-gradient(90deg, var(--title-from), var(--title-to));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
