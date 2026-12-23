@@ -277,14 +277,14 @@ export function ProjectManagerDeviceTab({
                       isSyncing
                         ? "bg-muted text-foreground/75"
                         : hasConflict
-                          ? "bg-destructive/10 text-destructive/80"
+                          ? "bg-destructive/10 text-destructive"
                           : hasPendingChanges
                             ? "bg-muted text-foreground/75"
                             : hasSyncFailure
-                              ? "bg-destructive/10 text-destructive/80"
+                              ? "bg-destructive/10 text-destructive"
                               : isSynced
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                : "bg-muted text-muted-foreground/75"
+                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                : "bg-muted text-muted-foreground"
                     )}
                   >
                     {syncLabel}
@@ -300,7 +300,7 @@ export function ProjectManagerDeviceTab({
           <p
             className={cn(
               "mt-1 text-[11px]",
-              hasSyncFailure ? "text-destructive/80" : "text-muted-foreground"
+              hasSyncFailure ? "text-destructive" : "text-muted-foreground"
             )}
           >
             {metaLine}
@@ -874,7 +874,7 @@ export function ProjectManagerDeviceTab({
                           <span className="block text-sm font-medium">
                             {tCommon("actions.delete")}
                           </span>
-                          <span className="text-destructive/75 block pt-0.5 text-[11px] leading-relaxed">
+                          <span className="text-destructive block pt-0.5 text-[11px] leading-relaxed">
                             {t(
                               "projectManager.device.delete.localProjectActionDescription"
                             )}

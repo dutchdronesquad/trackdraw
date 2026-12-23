@@ -117,7 +117,7 @@ export function ProjectManagerAccountTab({
         <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
           {t("projectManager.account.messages.loadFailedDescription")}
         </p>
-        <p className="text-muted-foreground/70 mt-2 text-[11px] leading-relaxed">
+        <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">
           {error}
         </p>
       </div>
@@ -203,12 +203,12 @@ export function ProjectManagerAccountTab({
                     isSyncing
                       ? "bg-muted text-foreground/75"
                       : hasConflict
-                        ? "bg-destructive/10 text-destructive/80"
+                        ? "bg-destructive/10 text-destructive"
                         : hasPendingChanges
                           ? "bg-muted text-foreground/75"
                           : hasSyncFailure
-                            ? "bg-destructive/10 text-destructive/80"
-                            : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            ? "bg-destructive/10 text-destructive"
+                            : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                   )}
                 >
                   {isSyncing
@@ -225,9 +225,7 @@ export function ProjectManagerAccountTab({
               <p
                 className={cn(
                   "mt-1 text-[11px]",
-                  hasSyncFailure
-                    ? "text-destructive/80"
-                    : "text-muted-foreground"
+                  hasSyncFailure ? "text-destructive" : "text-muted-foreground"
                 )}
               >
                 {metaLine}
@@ -359,7 +357,7 @@ export function ProjectManagerAccountTab({
                 </Button>
               ) : null}
               {!showSyncButton && !onDuplicateAccountProject ? (
-                <Cloud className="text-muted-foreground/40 size-3.5 shrink-0" />
+                <Cloud className="text-muted-foreground/75 size-3.5 shrink-0" />
               ) : null}
             </div>
           </div>

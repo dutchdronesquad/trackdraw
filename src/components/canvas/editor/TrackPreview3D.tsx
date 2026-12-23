@@ -183,11 +183,11 @@ function TextureDebugPopup({ catalogId }: { catalogId: string }) {
     ? "bg-white/12 text-white"
     : "bg-white text-slate-900 shadow-sm";
   const segIdle = isDark
-    ? "text-white/36 hover:bg-white/6 hover:text-white/70"
-    : "text-slate-400 hover:bg-black/5 hover:text-slate-700";
+    ? "text-white/60 hover:bg-white/6 hover:text-white/70"
+    : "text-slate-600 hover:bg-black/5 hover:text-slate-700";
   const flipActive = isDark
     ? "border-sky-400/35 bg-sky-500/15 text-sky-300"
-    : "border-sky-500/30 bg-sky-500/10 text-sky-600";
+    : "border-sky-500/30 bg-sky-500/10 text-sky-700";
 
   return (
     <motion.div

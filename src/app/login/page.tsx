@@ -175,7 +175,7 @@ export default function LoginPage() {
           {error ? (
             <div
               role="alert"
-              className="mt-5 rounded-xl border border-rose-500/20 bg-rose-500/8 px-3.5 py-3 text-sm text-rose-600 dark:text-rose-300"
+              className="mt-5 rounded-xl border border-rose-500/20 bg-rose-500/8 px-3.5 py-3 text-sm text-rose-700 dark:text-rose-300"
             >
               {error}
             </div>

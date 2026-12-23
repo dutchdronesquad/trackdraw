@@ -132,7 +132,7 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
             })}
           </span>
         ) : (
-          <span className="text-muted-foreground/45">
+          <span className="text-muted-foreground">
             — {unitSystem === "imperial" ? "ft" : "m"}
           </span>
         )}
@@ -149,7 +149,7 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
               "pointer-events-auto inline-flex h-5 items-center gap-1 rounded px-1.5 text-[11px] transition-colors",
               snapEnabled
                 ? "text-foreground/70 hover:bg-muted hover:text-foreground"
-                : "hover:bg-muted text-amber-500/85 hover:text-amber-400"
+                : "hover:bg-muted text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300"
             )}
             aria-pressed={snapEnabled}
           >
@@ -157,10 +157,10 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
               className={cn(
                 "size-3",
                 snapEnabled && snapActive
-                  ? "text-green-500/80"
+                  ? "text-green-700 dark:text-green-400"
                   : snapEnabled
                     ? "text-foreground/60"
-                    : "text-amber-500/85"
+                    : "text-amber-700 dark:text-amber-400"
               )}
             />
             <span>
@@ -197,7 +197,7 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
           {selectedGroupLabel && (
             <>
               <span className="text-muted-foreground/45">·</span>
-              <span className="truncate text-sky-600 dark:text-sky-300">
+              <span className="truncate text-sky-700 dark:text-sky-300">
                 {selectedGroupLabel}
               </span>
             </>
@@ -224,7 +224,7 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
           <button
             type="button"
             onClick={toggle}
-            className="text-muted-foreground/65 hover:text-foreground hover:bg-muted pointer-events-auto inline-flex h-5 items-center rounded px-1.5 text-[11px] transition-colors"
+            className="text-muted-foreground hover:text-foreground hover:bg-muted pointer-events-auto inline-flex h-5 items-center rounded px-1.5 text-[11px] transition-colors"
           >
             {enabled ? t("statusBar.devOn") : t("statusBar.dev")}
           </button>
@@ -232,7 +232,7 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
         </>
       )}
 
-      <VersionTag className="text-muted-foreground/50 hover:text-muted-foreground border-0 bg-transparent p-0 text-[11px]" />
+      <VersionTag className="text-muted-foreground hover:text-foreground border-0 bg-transparent p-0 text-[11px]" />
     </div>
   );
 }

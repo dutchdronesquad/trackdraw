@@ -17,7 +17,7 @@ export function CollaborationSection() {
       <div className="mx-auto w-full max-w-6xl px-6 py-14 sm:py-20">
         <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
           <Reveal className="order-first lg:order-last">
-            <p className="text-brand-primary inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] uppercase">
+            <p className="text-brand-primary-text inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] uppercase">
               <Users aria-hidden="true" className="size-3.5" />
               {t("eyebrow")}
             </p>
@@ -38,7 +38,7 @@ export function CollaborationSection() {
                 >
                   <CheckCircle2
                     aria-hidden="true"
-                    className="text-brand-primary mt-1 size-3.5 shrink-0"
+                    className="text-brand-primary-text mt-1 size-3.5 shrink-0"
                   />
                   {benefit}
                 </li>
@@ -47,7 +47,7 @@ export function CollaborationSection() {
             <Link<RegisteredRouter, string, string>
               href="/studio?dialog=account&section=teams"
               preload={false}
-              className="bg-brand-primary mt-7 inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium text-white transition hover:brightness-110"
+              className="bg-brand-primary-solid mt-7 inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium text-white transition hover:brightness-90"
             >
               {t("teams.action")}
               <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -84,7 +84,7 @@ export function CollaborationSection() {
             <div className="flex items-center gap-2.5">
               <Bot
                 aria-hidden="true"
-                className="text-brand-secondary size-5 shrink-0"
+                className="text-brand-secondary-text size-5 shrink-0"
               />
               <h3 className="text-base font-semibold tracking-tight">
                 {t("assistant.title")}
@@ -95,7 +95,7 @@ export function CollaborationSection() {
             </p>
             <a
               href="https://github.com/dutchdronesquad/trackdraw/blob/main/docs/mcp.md"
-              className="text-brand-secondary hover:text-brand-secondary/85 mt-4 inline-flex items-center gap-2 text-sm font-medium transition-colors"
+              className="text-brand-secondary-text hover:text-foreground mt-4 inline-flex items-center gap-2 text-sm font-medium transition-colors"
             >
               {t("assistant.action")}
               <ArrowRight aria-hidden="true" className="size-3.5" />

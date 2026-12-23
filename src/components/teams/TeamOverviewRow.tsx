@@ -45,7 +45,7 @@ export function TeamOverviewRow({
         </span>
       )}
       <ChevronRight
-        className="text-muted-foreground/60 group-hover:text-foreground col-start-2 row-start-1 mt-1 size-4 shrink-0 transition-colors sm:col-start-4 sm:mt-0"
+        className="text-muted-foreground group-hover:text-foreground col-start-2 row-start-1 mt-1 size-4 shrink-0 transition-colors sm:col-start-4 sm:mt-0"
         aria-hidden="true"
       />
     </button>

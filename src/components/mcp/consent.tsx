@@ -114,7 +114,7 @@ export function McpConsent({ request }: { request: ConsentRequest }) {
           },
         ].map(({ icon: Icon, title, body }) => (
           <li key={title} className="flex items-start gap-4">
-            <span className="bg-brand-primary/5 text-brand-primary flex size-9 shrink-0 items-center justify-center rounded-full sm:size-12">
+            <span className="bg-brand-primary/5 text-brand-primary-text flex size-9 shrink-0 items-center justify-center rounded-full sm:size-12">
               <Icon className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 text-sm sm:text-base">
@@ -135,7 +135,7 @@ export function McpConsent({ request }: { request: ConsentRequest }) {
         )}
         {request.projectReadAccess && (
           <li className="border-border/60 flex items-start gap-4 border-t pt-5">
-            <span className="bg-brand-primary/5 text-brand-primary flex size-9 shrink-0 items-center justify-center rounded-full sm:size-12">
+            <span className="bg-brand-primary/5 text-brand-primary-text flex size-9 shrink-0 items-center justify-center rounded-full sm:size-12">
               <ContactRound className="size-5" aria-hidden="true" />
             </span>
             <div className="text-sm sm:text-base">
@@ -148,7 +148,7 @@ export function McpConsent({ request }: { request: ConsentRequest }) {
         )}
         {request.projectCreateAccess && (
           <li className="border-border/60 flex items-start gap-4 border-t pt-5">
-            <span className="bg-brand-primary/5 text-brand-primary flex size-9 shrink-0 items-center justify-center rounded-full sm:size-12">
+            <span className="bg-brand-primary/5 text-brand-primary-text flex size-9 shrink-0 items-center justify-center rounded-full sm:size-12">
               <Box className="size-5" aria-hidden="true" />
             </span>
             <div className="text-sm sm:text-base">
@@ -169,7 +169,7 @@ export function McpConsent({ request }: { request: ConsentRequest }) {
         {request.projectUpdateAccess && (
           <li className="border-border/60 flex items-start gap-4 border-t pt-5">
             <ShieldCheck
-              className="text-brand-primary size-5 shrink-0"
+              className="text-brand-primary-text size-5 shrink-0"
               aria-hidden="true"
             />
             <div className="text-sm sm:text-base">

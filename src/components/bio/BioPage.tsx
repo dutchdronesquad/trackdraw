@@ -130,7 +130,7 @@ export default function BioPage({ config }: { config: BioConfig }) {
                       href={item.href}
 
                       className={cn(
-                        "hover:text-brand-primary flex min-h-16 items-center justify-between gap-4 py-4",
+                        "hover:text-brand-primary-text flex min-h-16 items-center justify-between gap-4 py-4",
                         focus
                       )}
                     >

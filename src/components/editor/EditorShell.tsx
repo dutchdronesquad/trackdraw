@@ -1091,9 +1091,9 @@ export default function EditorShell({
               >
                 <div className="border-brand-primary/25 bg-brand-primary/10 absolute inset-0 rounded-full border" />
                 <div className="border-brand-primary/15 absolute inset-2 rounded-full border" />
-                <Smartphone className="text-brand-primary relative size-10 stroke-[1.6]" />
+                <Smartphone className="text-brand-primary-text relative size-10 stroke-[1.6]" />
                 <motion.span
-                  className="bg-brand-primary text-primary-foreground absolute -top-1 -right-1 flex size-8 items-center justify-center rounded-full shadow-[0_8px_24px_rgb(30_147_219_/_0.35)]"
+                  className="bg-brand-primary-solid absolute -top-1 -right-1 flex size-8 items-center justify-center rounded-full text-white shadow-[0_8px_24px_rgb(30_147_219_/_0.35)]"
                   initial={prefersReducedMotion ? false : { scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{
@@ -1107,7 +1107,7 @@ export default function EditorShell({
                 </motion.span>
               </motion.div>
 
-              <p className="text-brand-primary mb-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-brand-primary-text mb-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
                 {t("shell.portraitOnlyEyebrow")}
               </p>
               <h2

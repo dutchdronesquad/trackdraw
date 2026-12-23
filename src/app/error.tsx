@@ -45,7 +45,7 @@ export default function Error({
           </Link>
         </div>
 
-        <p className="text-muted-foreground/70 mt-6 max-w-xl text-xs leading-relaxed">
+        <p className="text-muted-foreground mt-6 max-w-xl text-xs leading-relaxed">
           {t("nextStep")}
         </p>
       </div>

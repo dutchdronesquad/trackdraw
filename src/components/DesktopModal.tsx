@@ -68,7 +68,7 @@ export function DesktopModal({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="text-muted-foreground/75 hover:text-foreground hover:bg-muted cursor-pointer rounded-full p-1.5 transition-colors"
+              className="text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer rounded-full p-1.5 transition-colors"
               aria-label={t("actions.close")}
             >
               <X className="size-4" />

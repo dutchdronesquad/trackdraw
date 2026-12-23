@@ -5,8 +5,8 @@
 .player,
 .launch {
   --ink: #f3f6fa;
-  --soft: rgb(226 235 246 / 0.68);
-  --faint: rgb(226 235 246 / 0.5);
+  --soft: rgb(226 235 246 / 0.82);
+  --faint: rgb(226 235 246 / 0.78);
   --glass: rgb(11 17 26 / 0.72);
   --solid: #121a25;
   --edge: rgb(214 230 250 / 0.1);

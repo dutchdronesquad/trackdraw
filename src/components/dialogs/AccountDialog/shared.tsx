@@ -11,7 +11,7 @@ export function AccountDialogError({ error }: { error: string | null }) {
   }
 
   return (
-    <div className="rounded-xl border border-rose-500/20 bg-rose-500/8 px-3.5 py-3 text-sm text-rose-600 dark:text-rose-300">
+    <div className="rounded-xl border border-rose-500/20 bg-rose-500/8 px-3.5 py-3 text-sm text-rose-700 dark:text-rose-300">
       {error}
     </div>
   );

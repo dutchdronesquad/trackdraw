@@ -198,7 +198,7 @@ function MobileQuickActionsOverlay({
               type="button"
               onClick={onAddWaypoint}
               disabled={selectionHasLockedShapes}
-              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
             >
               <Plus className="size-4" />
               <span className="max-w-full leading-tight wrap-anywhere">
@@ -210,7 +210,7 @@ function MobileQuickActionsOverlay({
               type="button"
               onClick={() => onResumeSelectedPath?.()}
               disabled={selectionHasLockedShapes}
-              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
             >
               <PencilLine className="size-4" />
               <span className="max-w-full leading-tight wrap-anywhere">
@@ -222,7 +222,7 @@ function MobileQuickActionsOverlay({
               type="button"
               onClick={onDuplicateSelection}
               disabled={selectionHasLockedShapes}
-              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
             >
               <Copy className="size-4" />
               <span className="max-w-full leading-tight wrap-anywhere">
@@ -250,7 +250,7 @@ function MobileQuickActionsOverlay({
             type="button"
             onClick={canDeleteWaypoint ? onDeleteWaypoint : onDeleteSelection}
             disabled={selectionHasLockedShapes}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-rose-300 transition-colors hover:bg-rose-400/12 hover:text-rose-200 disabled:text-white/35"
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-rose-300 transition-colors hover:bg-rose-400/12 hover:text-rose-200 disabled:text-white/60"
           >
             <Trash2 className="size-4" />
             <span className="max-w-full leading-tight wrap-anywhere">
@@ -263,7 +263,7 @@ function MobileQuickActionsOverlay({
             type="button"
             onClick={() => setExpanded(true)}
             disabled={selectionHasLockedShapes}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
           >
             <SlidersHorizontal className="size-4" />
             <span className="max-w-full leading-tight wrap-anywhere">
@@ -287,7 +287,7 @@ function MobileQuickActionsOverlay({
             type="button"
             onClick={() => onRotateSelection(-15)}
             disabled={!singleSelectionCanRotate}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
           >
             <RotateCcw className="size-4" />
             <span className="max-w-full leading-tight wrap-anywhere">-15°</span>
@@ -296,19 +296,19 @@ function MobileQuickActionsOverlay({
             type="button"
             onClick={() => onRotateSelection(15)}
             disabled={!singleSelectionCanRotate}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
           >
             <RotateCw className="size-4" />
             <span className="max-w-full leading-tight wrap-anywhere">+15°</span>
           </button>
-          <div className="flex items-center justify-center text-[9px] font-medium tracking-[0.08em] text-white/35 uppercase">
+          <div className="flex items-center justify-center text-[9px] font-medium tracking-[0.08em] text-white/60 uppercase">
             {t("quickActions.adjust.step")}
           </div>
           <button
             type="button"
             onClick={() => onNudgeSelection(-mobilePrecisionStep, 0)}
             disabled={!singleSelectionCanNudge}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
           >
             <ArrowLeft className="size-4" />
             <span className="max-w-full leading-tight wrap-anywhere">
@@ -319,7 +319,7 @@ function MobileQuickActionsOverlay({
             type="button"
             onClick={() => onNudgeSelection(0, -mobilePrecisionStep)}
             disabled={!singleSelectionCanNudge}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
           >
             <ArrowUp className="size-4" />
             <span className="max-w-full leading-tight wrap-anywhere">
@@ -330,7 +330,7 @@ function MobileQuickActionsOverlay({
             type="button"
             onClick={() => onNudgeSelection(0, mobilePrecisionStep)}
             disabled={!singleSelectionCanNudge}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
           >
             <ArrowDown className="size-4" />
             <span className="max-w-full leading-tight wrap-anywhere">
@@ -341,7 +341,7 @@ function MobileQuickActionsOverlay({
             type="button"
             onClick={() => onNudgeSelection(mobilePrecisionStep, 0)}
             disabled={!singleSelectionCanNudge}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/35"
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
           >
             <ArrowRight className="size-4" />
             <span className="max-w-full leading-tight wrap-anywhere">

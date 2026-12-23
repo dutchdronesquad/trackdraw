@@ -81,7 +81,7 @@ export function Row({
     <div className="flex min-h-9 items-center gap-3 py-1 lg:min-h-8 lg:py-0.5">
       <span
         id={labelId}
-        className="text-muted-foreground/85 w-19.5 shrink-0 text-[13px] tracking-[0.02em] lg:w-22"
+        className="text-muted-foreground w-19.5 shrink-0 text-[13px] tracking-[0.02em] lg:w-22"
       >
         {label}
       </span>
@@ -141,7 +141,7 @@ export function Section({
           }}
           aria-expanded={isOpen}
           aria-controls={contentId}
-          className="text-muted-foreground/75 hover:text-foreground focus-visible:ring-ring/40 mb-2 flex min-h-9 w-full shrink-0 items-center justify-between gap-3 rounded-sm text-left text-[13px] font-medium tracking-[0.12em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-hidden lg:min-h-8"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/40 mb-2 flex min-h-9 w-full shrink-0 items-center justify-between gap-3 rounded-sm text-left text-[13px] font-medium tracking-[0.12em] uppercase transition-colors focus-visible:ring-2 focus-visible:outline-hidden lg:min-h-8"
         >
           <span>{title}</span>
           <span className="flex shrink-0 items-center gap-2">
@@ -155,7 +155,7 @@ export function Section({
           </span>
         </button>
       ) : (
-        <p className="text-muted-foreground/75 mb-2 flex shrink-0 items-center justify-between gap-3 text-[13px] font-medium tracking-[0.12em] uppercase">
+        <p className="text-muted-foreground mb-2 flex shrink-0 items-center justify-between gap-3 text-[13px] font-medium tracking-[0.12em] uppercase">
           <span>{title}</span>
           {summary}
         </p>
@@ -328,7 +328,7 @@ export function IconBtn({
       aria-label={title}
       className={`focus-visible:ring-ring/40 inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden lg:h-9 lg:px-2 ${
         danger
-          ? "border-red-500/20 bg-red-500/6 text-red-500 hover:bg-red-500/12"
+          ? "border-red-500/20 bg-red-500/6 text-red-700 hover:bg-red-500/12 dark:text-red-400"
           : "border-border/50 bg-background text-foreground/82 hover:bg-muted hover:text-foreground"
       }`}
     >

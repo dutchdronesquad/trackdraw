@@ -126,7 +126,7 @@ export function MobileCatalog({
           <strong
             className={cn(
               "block truncate text-sm font-medium",
-              armed && "text-brand-primary"
+              armed && "text-brand-primary-text"
             )}
           >
             {item.shortName}
@@ -138,7 +138,7 @@ export function MobileCatalog({
           </span>
         </span>
         {armed && (
-          <span className="bg-brand-primary dark:text-background grid size-5 shrink-0 place-items-center rounded-full text-white">
+          <span className="bg-brand-primary-solid grid size-5 shrink-0 place-items-center rounded-full text-white">
             <Check className="size-3" />
           </span>
         )}
@@ -229,7 +229,7 @@ export function MobileCatalog({
             type="button"
             aria-label={`${t("again")}: ${lastPlaced.shortName}`}
             onClick={() => pick(lastPlaced)}
-            className="bg-brand-primary dark:text-background inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold text-white"
+            className="bg-brand-primary-solid inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold text-white"
           >
             <Repeat className="size-3.5" />
             {t("again")}

@@ -73,7 +73,7 @@ function MapReferenceSection({
                   }
                   className="h-3 min-w-0 flex-1 accent-neutral-800 lg:h-2 dark:accent-neutral-200"
                 />
-                <span className="text-muted-foreground/70 w-9 text-right text-[12px] font-medium tabular-nums">
+                <span className="text-muted-foreground w-9 text-right text-[12px] font-medium tabular-nums">
                   {Math.round(reference.opacity * 100)}%
                 </span>
               </div>
@@ -240,7 +240,7 @@ export function ProjectLayoutInspectorView({
   const projectContent = (
     <>
       <div>
-        <p className="text-muted-foreground/70 mb-1.5 text-[13px] font-medium tracking-[0.08em] uppercase">
+        <p className="text-muted-foreground mb-1.5 text-[13px] font-medium tracking-[0.08em] uppercase">
           {tCommon("labels.title")}
         </p>
         <Input
@@ -343,7 +343,7 @@ export function ProjectLayoutInspectorView({
               />
             </div>
             <span
-              className="text-muted-foreground/65 shrink-0 text-[12px] font-medium tracking-[0.08em] uppercase"
+              className="text-muted-foreground shrink-0 text-[12px] font-medium tracking-[0.08em] uppercase"
               aria-label={t("layout.field.pxPerMeterAriaLabel")}
             >
               px/m
@@ -384,7 +384,7 @@ export function ProjectLayoutInspectorView({
             <p className="text-foreground/75 text-[13px] font-medium">
               {t("layout.overview.emptyTitle")}
             </p>
-            <p className="text-muted-foreground/70 mt-1 text-[13px] leading-relaxed">
+            <p className="text-muted-foreground mt-1 text-[13px] leading-relaxed">
               {t("layout.overview.emptyDescription")}
             </p>
           </div>

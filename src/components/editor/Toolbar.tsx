@@ -235,7 +235,7 @@ export default function Toolbar({
             className={cn(
               "flex h-9 w-full items-center justify-center rounded-xl border transition-colors duration-150",
               active
-                ? "border-brand-primary/30 bg-brand-primary/14 text-brand-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+                ? "border-brand-primary/30 bg-brand-primary/14 text-brand-primary-text shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
                 : "text-sidebar-foreground/90 hover:border-border/80 hover:bg-muted hover:text-foreground border-transparent"
             )}
           >
@@ -273,7 +273,7 @@ export default function Toolbar({
           className={cn(
             "flex size-4 shrink-0 items-center justify-center transition-colors",
             active
-              ? "text-brand-primary"
+              ? "text-brand-primary-text"
               : "text-sidebar-foreground/90 group-hover/menu-button:text-foreground"
           )}
         >
@@ -287,8 +287,8 @@ export default function Toolbar({
             className={cn(
               "h-4 min-w-4 px-1 font-mono text-[9px] leading-none shadow-none",
               active
-                ? "bg-brand-primary/10 text-foreground/55"
-                : "bg-muted/80 text-muted-foreground/80"
+                ? "bg-brand-primary/10 text-foreground/65"
+                : "bg-muted/80 text-muted-foreground"
             )}
           >
             {item.shortcut}
@@ -412,7 +412,7 @@ export default function Toolbar({
                   (collapsed ? (
                     <SidebarSeparator className="my-2" />
                   ) : group.title ? (
-                    <SidebarGroupLabel className="text-sidebar-foreground/70 h-8 text-[11px] tracking-widest uppercase">
+                    <SidebarGroupLabel className="text-sidebar-foreground/80 h-8 text-[11px] tracking-widest uppercase">
                       {group.title}
                     </SidebarGroupLabel>
                   ) : null)}

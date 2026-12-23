@@ -52,7 +52,7 @@ export default function TermsPage() {
       <main>
         <section className="border-border/40 border-b">
           <div className="mx-auto w-full max-w-4xl px-6 py-14 sm:py-20">
-            <p className="text-brand-primary text-[11px] font-semibold tracking-[0.2em] uppercase">
+            <p className="text-brand-primary-text text-[11px] font-semibold tracking-[0.2em] uppercase">
               {t("terms.breadcrumbLegal")}
             </p>
             <h1 className="mt-4 text-4xl leading-tight font-semibold tracking-normal sm:text-5xl">
@@ -95,7 +95,7 @@ export default function TermsPage() {
                     <Link
                       to="/privacy"
                       preload={false}
-                      className="text-brand-primary hover:text-brand-primary/85 font-medium transition-colors"
+                      className="text-brand-primary-text hover:text-foreground font-medium transition-colors"
                     >
                       {chunks}
                     </Link>
