@@ -6,11 +6,12 @@
   "sections": {
     "select-a-passage": {
       "heading": "Select a passage",
-      "body": "Select the Race Line and find the gate under On this route. If you fly through it twice, look at the height of each pass. Select the waypoint for the approach you want to change. Open Layout → Elevation details to see the full profile."
+      "body": "Select the Race Line and find the gate under **On this route**. If you fly through it twice, look at the height of each pass.\n\nSelect the waypoint for the approach you want to change. Open **Layout → Elevation details** to see the full profile."
     },
     "shape-a-bend": {
       "heading": "Shape a bend",
-      "body": "Drag a segment to reshape the turn while keeping the waypoints in place. On a phone, tap the line first and drag the blue plus to bend it. Tapping the plus inserts a point instead. Drag the purple grip at a bend to adjust both sides. If the requested radius does not fit, move the adjacent points farther apart or reduce the radius."
+      "body": "Drag a segment to reshape the turn while keeping the waypoints in place.\n\nDrag the purple grip at a bend to adjust both sides. If the requested radius does not fit, move the adjacent points farther apart or reduce the radius.",
+      "phone": "On a phone, tap the line first and drag the blue plus to bend it. Tapping the plus inserts a point instead."
     },
     "change-height": {
       "heading": "Change height",
@@ -22,8 +23,11 @@
     },
     "check-clearance": {
       "heading": "Check clearance",
-      "body": "A 5.2 m high point under a 5.5 m ceiling leaves 0.3 m. TrackDraw flags a gap of 0.5 m or less. Check the ceiling in Project → Field, lower the high point and review Race Line → Hall again. On a phone, open Inspect → Check and select the finding. Return with All checks.",
-      "warning": "The check measures the sampled line against a flat ceiling. It cannot account for drone size, beams, lights or the geometry of a venue. Check the actual space before flying."
+      "body": "A 5.2 m high point under a 5.5 m ceiling leaves 0.3 m. TrackDraw flags a gap of 0.5 m or less.\n\nCheck the ceiling in **Project → Field**, lower the high point and review **Race Line → Hall** again.",
+      "warning": "The check measures the sampled line against a flat ceiling. It cannot account for drone size, beams, lights or the geometry of a venue. Check the actual space before flying.",
+      "hints": "ceiling headroom",
+      "phone": "On a phone, open **Inspect → Check** and select the finding. Return with **All checks**."
     }
-  }
+  },
+  "outcome": "Correct a pass that is too tight or too high."
 }

@@ -6,20 +6,22 @@
   "sections": {
     "open-track-check": {
       "heading": "Open Track Check",
-      "body": "Open the checklist in the right rail or choose Inspect → Check on a phone. Finish drawing first if you cannot locate a finding. The badge counts issues. Look at inactive categories too. No stock set means Studio has no quantities to compare."
+      "body": "Open the checklist in the right rail or choose **Inspect → Check** on a phone. Finish drawing first if you cannot locate a finding.\n\nThe badge counts issues. Look at inactive categories too. No stock set means Studio has no quantities to compare.",
+      "hints": "warning preflight"
     },
     "review-a-finding": {
       "heading": "Review a finding",
-      "body": "Select a finding to locate it. For a flag, compare the distance to the clearance target in Check settings. Use Give room where available or adjust the bend yourself. Use Not on route only for a flag outside the numbered course. It still counts for clearance. Choose Restore to include it again."
+      "body": "Select a finding to locate it. For a flag, compare the distance to the clearance target in **Check settings**.\n\nUse **Give room** where available or adjust the bend yourself. Use **Not on route** only for a flag outside the numbered course.\n\nIt still counts for clearance. Choose **Restore** to include it again."
     },
     "check-timing-and-inventory": {
       "heading": "Check timing and inventory",
-      "body": "For a timed lap, check that there is one usable Race Line and one start/finish marker. Give each split a unique ID and check its position against the line. In Inventory compare required quantities with stock. Only choose Update stock when the available quantity actually changed."
+      "body": "For a timed lap, check that there is one usable Race Line and one start/finish marker. Give each split a unique ID and check its position against the line.\n\nIn Inventory compare required quantities with stock. Only choose **Update stock** when the available quantity actually changed."
     },
     "recheck-the-course": {
       "heading": "Recheck the course",
-      "body": "After the edit, wait for the checks to refresh. Choose All checks to return to the list. Review any remaining passages in 2D and fly the lap in FPV. Gate and ladder crossing changes are compared with the first checked line in the open project.",
+      "body": "After the edit, wait for the checks to refresh. Choose **All checks** to return to the list.\n\nReview any remaining passages in 2D and fly the lap in **FPV**. Gate and ladder crossing changes are compared with the first checked line in the open project.",
       "warning": "All clear covers active checks only. The top view cannot confirm that a drone fits through an opening. Check height, physical obstacles and clearance at the venue."
     }
-  }
+  },
+  "outcome": "Find a warning, fix it and check again."
 }

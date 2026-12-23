@@ -6,19 +6,22 @@
   "sections": {
     "autosave-on-this-device": {
       "heading": "Autosave on this device",
-      "body": "Check the save status beside the project name. Open Projects and look under On this device. A guest project belongs to this browser profile. If the list looks empty, check the device, browser and profile you used to build the track before starting over."
+      "body": "Check the save status beside the project name. Open Projects and look under **On this device**.\n\nA guest project belongs to this browser profile. If the list looks empty, check the device, browser and profile you used to build the track before starting over."
     },
     "save-a-snapshot": {
       "heading": "Save a snapshot",
-      "body": "Before changing a section, click the desktop save status beside the project name to save a snapshot. Open Projects → Snapshots and check for the new entry. On a phone, open Projects from the project menu."
+      "body": "Before changing a section, click the desktop save status beside the project name to save a snapshot. Open **Projects → Snapshots** and check for the new entry.",
+      "phone": "On a phone, open Projects from the project menu."
     },
     "restore-a-version": {
       "heading": "Restore a version",
-      "body": "Open the project you want to recover. Export the current version first if you may need it again. Under Snapshots, choose the earlier saved state, select Restore and confirm. Check the layout before continuing. If there are no snapshots for this project, look for a downloaded backup."
+      "body": "Open the project you want to recover. Export the current version first if you may need it again.\n\nUnder **Snapshots**, choose the earlier saved state, select **Restore** and confirm. Check the layout before continuing. If there are no snapshots for this project, look for a downloaded backup.",
+      "hints": "lost project"
     },
     "import-a-json-backup": {
       "heading": "Import a JSON backup",
-      "body": "Choose Export → Project File to download editable JSON. In the destination browser choose Import, select that JSON and review the replacement warning. Use Back up current project first if needed. If the file is rejected, check that you selected a TrackDraw project rather than a PDF or Viewer Snapshot ZIP."
+      "body": "Choose **Export → Project File** to download editable JSON. In the destination browser choose **Import**, select that JSON and review the replacement warning.\n\nUse **Back up current project first** if needed. If the file is rejected, check that you selected a TrackDraw project rather than a PDF or Viewer Snapshot ZIP."
     }
-  }
+  },
+  "outcome": "Recover an earlier version or move a design."
 }

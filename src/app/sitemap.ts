@@ -1,5 +1,6 @@
 import { getSiteUrl } from "@/lib/seo";
 
+import manifest from "../../docs/guides/manifest.json";
 export default async function sitemap() {
   const siteUrl = getSiteUrl();
   const now = new Date();
@@ -40,5 +41,13 @@ export default async function sitemap() {
       changeFrequency: "yearly",
       priority: 0.3,
     },
+    ...["/docs", ...Object.keys(manifest).map((slug) => "/docs/" + slug)].map(
+      (path) => ({
+        url: siteUrl + path,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.7,
+      })
+    ),
   ];
 }

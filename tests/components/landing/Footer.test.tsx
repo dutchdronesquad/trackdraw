@@ -26,6 +26,9 @@ describe("Footer", () => {
       </IntlProvider>
     );
     expect(screen.getByText(/© 2035/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Docs" }).getAttribute("href")
+    ).toBe("/docs");
   });
   it("does not prefetch repeated legal links from persistent public surfaces", () => {
     render(

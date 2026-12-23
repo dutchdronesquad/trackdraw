@@ -1,4 +1,6 @@
 export function getRouteNamespaces(pathname: string) {
+  if (pathname === "/docs" || pathname.startsWith("/docs/"))
+    return ["common", "landing", "guides"] as const;
   return pathname.startsWith("/studio")
     ? ([
         "common",

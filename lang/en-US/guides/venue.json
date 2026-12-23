@@ -6,19 +6,21 @@
   "sections": {
     "dimensions-and-units": {
       "heading": "Dimensions and units",
-      "body": "Choose Metric or Imperial in Settings. In New project, choose Indoor hall, Outdoor field or Custom. Enter the width and length of the usable area. For a ready-made indoor lap, choose Tiny Whoop gym. Its floor measures 22.3 × 15.4 m and its ceiling is 5.5 m high."
+      "body": "Choose **Metric** or **Imperial** in **Settings**. In **New project**, choose **Indoor hall**, **Outdoor field** or **Custom**.\n\nEnter the width and length of the usable area. For a ready-made indoor lap, choose **Tiny Whoop gym**. Its floor measures 22.3 × 15.4 m and its ceiling is 5.5 m high."
     },
     "map-reference": {
       "heading": "Map reference",
-      "body": "In Project, open Map reference and choose Add map. Centre the field over the venue, align its footprint and choose Save map. Check the corners against landmarks. If location access fails, position the field manually. Hide the reference to inspect the plan without the map."
+      "body": "In Project, open **Map reference** and choose **Add map**. Centre the field over the venue, align its footprint and choose **Save map**.\n\nCheck the corners against landmarks. If location access fails, position the field manually. Hide the reference to inspect the plan without the map."
     },
     "ceiling-height": {
       "heading": "Ceiling height",
-      "body": "Open Project → Field and set the indoor ceiling height above the floor. Select the line and check Hall for its highest point and remaining space. Clearing the height removes this limit. A visible roof in Sports hall alone does not set a ceiling check."
+      "body": "Open **Project → Field** and set the indoor ceiling height above the floor. Select the line and check **Hall** for its highest point and remaining space.\n\nClearing the height removes this limit. A visible roof in **Sports hall** alone does not set a ceiling check.",
+      "hints": "ceiling"
     },
     "scenes-and-saved-locations": {
       "heading": "Scenes and saved locations",
-      "body": "Use the environment thumbnail to try Grid, Daylight or Sports hall at the same scale. In the hall, turn off Planning grid to see the court markings. Sportpaleis Alkmaar is a saved location with a fixed 46 × 42 m floor. Studio can centre a displaced course without resizing it. If it still exceeds the floor, switch back or adjust the layout. Check pillars and banking yourself in 3D."
+      "body": "Use the environment thumbnail to try **Grid**, **Daylight** or **Sports hall** at the same scale. In the hall, turn off **Planning grid** to see the court markings.\n\n**Sportpaleis Alkmaar** is a saved location with a fixed 46 × 42 m floor. Studio can centre a displaced course without resizing it.\n\nIf it still exceeds the floor, switch back or adjust the layout. Check pillars and banking yourself in 3D."
     }
-  }
+  },
+  "outcome": "Match the real field, indoors or outdoors."
 }

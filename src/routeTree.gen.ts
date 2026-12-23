@@ -38,6 +38,8 @@ import { Route as DashboardMetricsRouteImport } from './routes/dashboard.metrics
 import { Route as DashboardSharesRouteImport } from './routes/dashboard.shares'
 import { Route as DashboardTeamsRouteImport } from './routes/dashboard.teams'
 import { Route as DashboardUsersRouteImport } from './routes/dashboard.users'
+import { Route as DocsIndexRouteImport } from './routes/docs.index'
+import { Route as DocsSplatRouteImport } from './routes/docs.$'
 import { Route as EmbedTokenRouteImport } from './routes/embed.$token'
 import { Route as LoginIndexRouteImport } from './routes/login.index'
 import { Route as LoginMagicLinkRouteImport } from './routes/login.magic-link'
@@ -220,6 +222,16 @@ const DashboardUsersRoute = DashboardUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => DashboardRoute,
+} as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/docs/',
+  path: '/docs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsSplatRoute = DocsSplatRouteImport.update({
+  id: '/docs/$',
+  path: '/docs/$',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const EmbedTokenRoute = EmbedTokenRouteImport.update({
   id: '/embed/$token',
@@ -450,12 +462,14 @@ export interface FileRoutesByFullPath {
   '/dashboard/shares': typeof DashboardSharesRoute
   '/dashboard/teams': typeof DashboardTeamsRoute
   '/dashboard/users': typeof DashboardUsersRoute
+  '/docs/$': typeof DocsSplatRoute
   '/embed/$token': typeof EmbedTokenRoute
   '/login/magic-link': typeof LoginMagicLinkRoute
   '/mcp/connections': typeof McpConnectionsRoute
   '/mcp/consent': typeof McpConsentRoute
   '/share/$token': typeof ShareTokenRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/docs/': typeof DocsIndexRoute
   '/login/': typeof LoginIndexRoute
   '/api/account/api-keys': typeof ApiAccountApiKeysRouteWithChildren
   '/api/account/mcp-connections': typeof ApiAccountMcpConnectionsRouteWithChildren
@@ -516,12 +530,14 @@ export interface FileRoutesByTo {
   '/dashboard/shares': typeof DashboardSharesRoute
   '/dashboard/teams': typeof DashboardTeamsRoute
   '/dashboard/users': typeof DashboardUsersRoute
+  '/docs/$': typeof DocsSplatRoute
   '/embed/$token': typeof EmbedTokenRoute
   '/login/magic-link': typeof LoginMagicLinkRoute
   '/mcp/connections': typeof McpConnectionsRoute
   '/mcp/consent': typeof McpConsentRoute
   '/share/$token': typeof ShareTokenRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/docs': typeof DocsIndexRoute
   '/login': typeof LoginIndexRoute
   '/api/account/api-keys': typeof ApiAccountApiKeysRouteWithChildren
   '/api/account/mcp-connections': typeof ApiAccountMcpConnectionsRouteWithChildren
@@ -585,12 +601,14 @@ export interface FileRoutesById {
   '/dashboard/shares': typeof DashboardSharesRoute
   '/dashboard/teams': typeof DashboardTeamsRoute
   '/dashboard/users': typeof DashboardUsersRoute
+  '/docs/$': typeof DocsSplatRoute
   '/embed/$token': typeof EmbedTokenRoute
   '/login/magic-link': typeof LoginMagicLinkRoute
   '/mcp/connections': typeof McpConnectionsRoute
   '/mcp/consent': typeof McpConsentRoute
   '/share/$token': typeof ShareTokenRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/docs/': typeof DocsIndexRoute
   '/login/': typeof LoginIndexRoute
   '/api/account/api-keys': typeof ApiAccountApiKeysRouteWithChildren
   '/api/account/mcp-connections': typeof ApiAccountMcpConnectionsRouteWithChildren
@@ -655,12 +673,14 @@ export interface FileRouteTypes {
     | '/dashboard/shares'
     | '/dashboard/teams'
     | '/dashboard/users'
+    | '/docs/$'
     | '/embed/$token'
     | '/login/magic-link'
     | '/mcp/connections'
     | '/mcp/consent'
     | '/share/$token'
     | '/dashboard/'
+    | '/docs/'
     | '/login/'
     | '/api/account/api-keys'
     | '/api/account/mcp-connections'
@@ -721,12 +741,14 @@ export interface FileRouteTypes {
     | '/dashboard/shares'
     | '/dashboard/teams'
     | '/dashboard/users'
+    | '/docs/$'
     | '/embed/$token'
     | '/login/magic-link'
     | '/mcp/connections'
     | '/mcp/consent'
     | '/share/$token'
     | '/dashboard'
+    | '/docs'
     | '/login'
     | '/api/account/api-keys'
     | '/api/account/mcp-connections'
@@ -789,12 +811,14 @@ export interface FileRouteTypes {
     | '/dashboard/shares'
     | '/dashboard/teams'
     | '/dashboard/users'
+    | '/docs/$'
     | '/embed/$token'
     | '/login/magic-link'
     | '/mcp/connections'
     | '/mcp/consent'
     | '/share/$token'
     | '/dashboard/'
+    | '/docs/'
     | '/login/'
     | '/api/account/api-keys'
     | '/api/account/mcp-connections'
@@ -851,8 +875,10 @@ export interface RootRouteChildren {
   ApiSharesRoute: typeof ApiSharesRouteWithChildren
   ApiTeamProjectsRoute: typeof ApiTeamProjectsRouteWithChildren
   ApiTeamsRoute: typeof ApiTeamsRouteWithChildren
+  DocsSplatRoute: typeof DocsSplatRoute
   EmbedTokenRoute: typeof EmbedTokenRoute
   ShareTokenRoute: typeof ShareTokenRoute
+  DocsIndexRoute: typeof DocsIndexRoute
   ApiAccountApiKeysRoute: typeof ApiAccountApiKeysRouteWithChildren
   ApiAccountMcpConnectionsRoute: typeof ApiAccountMcpConnectionsRouteWithChildren
   ApiAccountSessionRoute: typeof ApiAccountSessionRoute
@@ -1072,6 +1098,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/users'
       preLoaderRoute: typeof DashboardUsersRouteImport
       parentRoute: typeof DashboardRoute
+    }
+    '/docs/': {
+      id: '/docs/'
+      path: '/docs'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/$': {
+      id: '/docs/$'
+      path: '/docs/$'
+      fullPath: '/docs/$'
+      preLoaderRoute: typeof DocsSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/embed/$token': {
       id: '/embed/$token'
@@ -1573,8 +1613,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSharesRoute: ApiSharesRouteWithChildren,
   ApiTeamProjectsRoute: ApiTeamProjectsRouteWithChildren,
   ApiTeamsRoute: ApiTeamsRouteWithChildren,
+  DocsSplatRoute: DocsSplatRoute,
   EmbedTokenRoute: EmbedTokenRoute,
   ShareTokenRoute: ShareTokenRoute,
+  DocsIndexRoute: DocsIndexRoute,
   ApiAccountApiKeysRoute: ApiAccountApiKeysRouteWithChildren,
   ApiAccountMcpConnectionsRoute: ApiAccountMcpConnectionsRouteWithChildren,
   ApiAccountSessionRoute: ApiAccountSessionRoute,

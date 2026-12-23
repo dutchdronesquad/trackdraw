@@ -6,19 +6,20 @@
   "sections": {
     "draw-or-suggest": {
       "heading": "Draw or suggest",
-      "body": "Open Race Line. To draw, click or tap successive points with Snap on. Place points before and after an opening so Studio can add the crossing. Hold Alt on desktop for free placement. To start from placed obstacles, choose Suggest a new route. If it is unavailable, check for a numbered obstacle and unlock the line you intend to replace."
+      "body": "Open **Race Line**. To draw, click or tap successive points with **Snap** on.\n\nPlace points before and after an opening so Studio can add the crossing. Hold Alt on desktop for free placement.\n\nTo start from placed obstacles, choose **Suggest a new route**. If it is unavailable, check for a numbered obstacle and unlock the line you intend to replace."
     },
     "review-passages": {
       "heading": "Review passages",
-      "body": "Check the amber passage numbers in the preview. On a phone, tap the preview title to open the order. Drag a handle or use its arrow keys to reorder visits. Flip the approach where needed. Check ladder levels and whether you dive or climb on each visit. Choose Discard to leave the design alone or Use route to accept it. Narrow screens show Use. Undo reverses the replacement in one step."
+      "body": "Check the amber passage numbers in the preview. On a phone, tap the preview title to open the order. Drag a handle or use its arrow keys to reorder visits.\n\nFlip the approach where needed. Check ladder levels and whether you dive or climb on each visit.\n\nChoose **Discard** to leave the design alone or **Use route** to accept it. Narrow screens show **Use**. Undo reverses the replacement in one step."
     },
     "start-from-pads": {
       "heading": "Start from pads",
-      "body": "For a standing start, place starting pads and mark the timing gate with Set as start/finish. On a closed lap the dotted approach leads from the pads to the gate. Drag its handles to shape the takeoff. Only the lap counts towards lap distance. If you removed the approach, choose Restore dotted start line."
+      "body": "For a standing start, place starting pads and mark the timing gate with **Set as start/finish**. On a closed lap the dotted approach leads from the pads to the gate.\n\nDrag its handles to shape the takeoff. Only the lap counts towards lap distance. If you removed the approach, choose **Restore dotted start line**."
     },
     "finish-or-close-the-loop": {
       "heading": "Finish or close the loop",
-      "body": "When drawing, choose Finish for an open line or press Enter or Escape. For a repeating lap choose Close loop or select the first point. Follow the join in 3D. If the line cuts a corner, add a point on the approach and check the passage again."
+      "body": "When drawing, choose **Finish** for an open line or press Enter or Escape. For a repeating lap choose **Close loop** or select the first point.\n\nFollow the join in 3D. If the line cuts a corner, add a point on the approach and check the passage again."
     }
-  }
+  },
+  "outcome": "Connect the course in flying order."
 }

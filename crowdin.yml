@@ -9,3 +9,6 @@ files:
       - /lang/en-US/legal.json
     translation: /lang/%locale%/%original_file_name%
     update_option: update_as_unapproved
+  - source: /lang/en-US/guides/*.json
+    translation: /lang/%locale%/guides/%original_file_name%
+    update_option: update_as_unapproved

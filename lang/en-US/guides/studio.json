@@ -6,19 +6,20 @@
   "sections": {
     "find-the-inspector": {
       "heading": "Find the inspector",
-      "body": "Use the right rail on desktop or Inspect on a phone. Project holds field settings and inventory. Layout lists the items on the field. Race Line controls the flight path. Select a gate to see its dimensions, then use Back to return to the previous panel."
+      "body": "Use the right rail on desktop or **Inspect** on a phone. **Project** holds field settings and inventory.\n\nLayout lists the items on the field. **Race Line** controls the flight path. Select a gate to see its dimensions, then use Back to return to the previous panel."
     },
     "split-the-canvas": {
       "heading": "Split the canvas",
-      "body": "Use the view controls at the top left of the canvas. Choose the split view to see a change in both panes. Drag the divider to give one view more room. On desktop, double-click the divider to centre it. A narrow phone stacks 2D above 3D. Expand either pane and tap the same control again to return."
+      "body": "Use the view controls at the top left of the canvas. Choose the split view to see a change in both panes.\n\nDrag the divider to give one view more room. On desktop, double-click the divider to centre it.\n\nA narrow phone stacks 2D above 3D. Expand either pane and tap the same control again to return."
     },
     "pan-and-zoom": {
       "heading": "Pan and zoom",
-      "body": "On desktop, use Pan to move across the plan and the wheel to zoom. In 3D, drag to orbit and middle-drag to pan. On touch screens, use two fingers to move and zoom the plan while drawing. If you lose the course in 3D, choose Fit course. Choose Focus item for a closer look at a selection."
+      "body": "On desktop, use **Pan** to move across the plan and the wheel to zoom. In 3D, drag to orbit and middle-drag to pan.\n\nOn touch screens, use two fingers to move and zoom the plan while drawing. If you lose the course in 3D, choose **Fit course**. Choose **Focus item** for a closer look at a selection."
     },
     "shortcuts-and-touch-controls": {
       "heading": "Shortcuts and touch controls",
-      "body": "On desktop use 1, 2 and 3 to switch canvas views. Open Settings to review shortcuts. On a phone, use View for overlays and the bottom bar for exact values. If an item moves when you meant to pan, undo the move and start the gesture away from its handles."
+      "body": "On desktop use 1, 2 and 3 to switch canvas views. Open **Settings** to review shortcuts.\n\nOn a phone, use **View** for overlays and the bottom bar for exact values. If an item moves when you meant to pan, undo the move and start the gesture away from its handles."
     }
-  }
+  },
+  "outcome": "Switch views without losing your place."
 }
