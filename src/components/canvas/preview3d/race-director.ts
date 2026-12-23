@@ -12,6 +12,7 @@ import type { RacePlayback } from "@/lib/track/race-playback";
 import type { FieldSpec, Shape } from "@/lib/types";
 
 type Feature = Extract<Shape, { kind: "ladder" | "divegate" }>;
+export type ShotName = Feature["kind"] | "aerial" | "high" | "trackside";
 type Segment = { start: number; end: number; feature?: Feature };
 const up = new Vector3(0, 1, 0);
 const { clamp, lerp } = MathUtils;
@@ -233,9 +234,12 @@ function planLap(
         best = angle;
       }
     }
+    const name: ShotName =
+      feature?.kind ?? (aerial ? "aerial" : high ? "high" : "trackside");
     return {
       start,
       end,
+      name,
       feature,
       center,
       eye: (u: number) => eye(best, u),

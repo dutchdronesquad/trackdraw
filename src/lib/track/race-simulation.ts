@@ -90,7 +90,11 @@ export function createRace(
     }
     return { position, forward, up };
   }
-  function distanceAt(seconds: number, index: number, count = raceColors.length) {
+  function distanceAt(
+    seconds: number,
+    index: number,
+    count = raceColors.length
+  ) {
     if (seconds < 0 || (!closed && seconds > lapTime + 1e-8)) return null;
     if (count === 1) return seconds * speed;
     return pack().distance(seconds / lapTime, index);

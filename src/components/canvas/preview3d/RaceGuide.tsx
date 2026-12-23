@@ -3,6 +3,21 @@ import type { RacePlayback } from "@/lib/track/race-playback";
 
 // One depth-tested draw call for the active lap. Keep distant dots legible
 // and cap their screen size when the camera sweeps through a gate.
+const vertexShader = `
+ varying float alpha;
+ void main(){
+ vec4 view=modelViewMatrix*vec4(position,1.);
+ gl_Position=projectionMatrix*view;
+ gl_PointSize=clamp(35.*projectionMatrix[1][1]/max(.1,-view.z),3.5,8.);
+ alpha=.73*smoothstep(.6,3.,-view.z);
+ }`;
+const fragmentShader = `
+ varying float alpha;
+ void main(){
+ float r=length(gl_PointCoord-.5);
+ gl_FragColor=vec4(.76,.91,1.,alpha*(1.-smoothstep(.29,.50,r)));
+ }`;
+
 export function RaceGuide({ race }: { race: RacePlayback }) {
   const dots = useMemo(() => {
     const n = Math.min(4096, Math.max(8, Math.round(race.length / 0.42)));
@@ -20,20 +35,8 @@ export function RaceGuide({ race }: { race: RacePlayback }) {
         transparent
         depthWrite={false}
         toneMapped={false}
-        vertexShader={`
- varying float alpha;
- void main(){
- vec4 view=modelViewMatrix*vec4(position,1.);
- gl_Position=projectionMatrix*view;
- gl_PointSize=clamp(35.*projectionMatrix[1][1]/max(.1,-view.z),3.5,8.);
- alpha=.73*smoothstep(.6,3.,-view.z);
- }`}
-        fragmentShader={`
- varying float alpha;
- void main(){
- float r=length(gl_PointCoord-.5);
- gl_FragColor=vec4(.76,.91,1.,alpha*(1.-smoothstep(.29,.50,r)));
- }`}
+        vertexShader={vertexShader}
+        fragmentShader={fragmentShader}
       />
     </points>
   );

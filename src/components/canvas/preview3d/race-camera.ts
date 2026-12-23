@@ -2,7 +2,8 @@ import * as THREE from "three";
 import type { RacePlayback } from "@/lib/track/race-playback";
 
 import { directCamera, type planRaceShots } from "./race-director";
-export type RaceView = "follow" | "director" | "orbit";
+export type RaceView = "director" | "follow" | "orbit" | "top";
+export type FlyCamera = "fpv" | RaceView;
 
 export function frameRace(
   camera: THREE.Camera,

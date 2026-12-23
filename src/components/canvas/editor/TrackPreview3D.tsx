@@ -1,17 +1,15 @@
-import {
-  RaceControls,
-  useRaceControls,
-} from "@/components/canvas/preview3d/RaceControls";
+import { FlyPlayer } from "@/components/canvas/preview3d/fly-player/FlyPlayer";
+import { FlyPlayerLauncher } from "@/components/canvas/preview3d/fly-player/Launcher";
+import { useFlyPlayer } from "@/components/canvas/preview3d/fly-player/useFlyPlayer";
 import { RaceSimulation } from "@/components/canvas/preview3d/RaceSimulation";
 import { CeilingOutline } from "@/components/canvas/preview3d/CeilingOutline";
 import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
 import { LineInsertion3D } from "./LineInsertion3D";
 import { RaceLinePointMenu } from "./RaceLinePointMenu";
-import { useFlyThrough } from "@/components/canvas/preview3d/useFlyThrough";
 import { useFpvSettings } from "@/store/fpv-settings";
-import { createClientOnlyFn } from "@tanstack/react-start";
 
+import { DroneCamera } from "@/components/canvas/preview3d/flythrough";
 import { FlagMotion } from "@/components/canvas/preview3d/flag-motion";
 
 import { Loading3D } from "./Loading3D";
@@ -83,8 +81,6 @@ import {
 import {
   CameraFramingOverlay,
   FieldWatermark,
-  FlyThroughControlsOverlay,
-  StartFlyThroughButton,
 } from "@/components/canvas/preview3d/overlays";
 import {
   EDGES,
@@ -100,24 +96,10 @@ import type { TexturePanelEdge } from "@/lib/track/elements/catalog";
 import { resolveDiveGateElevation } from "@/lib/track/render3d-layout";
 import { useDeveloperMode } from "@/hooks/account/useDeveloperMode";
 import { useTrackPreview3DInteractions } from "@/components/canvas/editor/useTrackPreview3DInteractions";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useTranslations } from "use-intl";
-import { browserLazy } from "@/lib/browser-lazy";
 
 const PREVIEW_CAMERA = { fov: PRESENTATION_FOV, near: 0.1, far: 500 };
-
-const DroneCamera = browserLazy<
-  Parameters<
-    typeof import("@/components/canvas/preview3d/flythrough").DroneCamera
-  >[0]
->(
-  createClientOnlyFn(() =>
-    import("@/components/canvas/preview3d/flythrough").then((mod) => ({
-      default: mod.DroneCamera,
-    }))
-  ),
-  {}
-);
 
 const POPUP_TRANSITION = { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
 
@@ -455,16 +437,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const t = SCENE_3D_THEME[theme];
 
     const [ready, setReady] = useState(false);
-    const {
-      flyMode,
-      returning,
-      playing,
-      setPlaying,
-      startFlyThrough,
-      stopFlyThrough,
-      releaseCamera,
-      finishFlyThrough,
-    } = useFlyThrough(hasPath, active);
     const fpvSettings = useFpvSettings((state) => state.settings);
     const screenshotFnRef = useRef<(() => string) | null>(null);
     const orbitControlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -530,15 +502,19 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       towerElevationDrag ||
       diveGateElevationDrag
     );
-    const race = useRaceControls(
-      committed,
-      fpvSettings.speedMps,
-      active && !flyMode && !readOnly
-    );
-    const simulation = race.simulation;
-    const racing = !!simulation;
+    const player = useFlyPlayer({
+      shapes: committed,
+      field,
+      speedMps: fpvSettings.speedMps,
+      hasPath,
+      active,
+      cinematic: !readOnly,
+      cameraRef,
+    });
+    const { simulation, racing } = player;
+    const { flyMode, returning, playing, releaseCamera } = player.flight;
     const cameraBusy =
-      !!simulation && (simulation.view !== "orbit" || simulation.exporting);
+      !!simulation && (simulation.view !== "orbit" || !!simulation.video);
     // Keep Studio's saved frame intact while the simulation owns orbit.
     const simulationOrbit = useRef<CameraFrame | null>(null);
     useEffect(() => {
@@ -556,8 +532,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     }, [selection]);
 
     useEffect(() => {
-      onFlyModeChange?.(flyMode || race.open);
-    }, [flyMode, onFlyModeChange, race.open]);
+      onFlyModeChange?.(flyMode || racing);
+    }, [flyMode, onFlyModeChange, racing]);
 
     useImperativeHandle(ref, () => ({
       screenshot: () => screenshotFnRef.current?.() ?? "",
@@ -569,8 +545,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         cameraRef.current instanceof THREE.PerspectiveCamera
           ? cameraRef.current.clone()
           : null,
-      startFlyThrough,
-      stopFlyThrough: race.open ? race.close : stopFlyThrough,
+      startFlyThrough: player.startFpv,
+      stopFlyThrough: player.close,
     }));
 
     const handleScreenshotReady = useCallback((fn: () => string) => {
@@ -580,7 +556,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const handleShapeSelect = useCallback(
       (event: ThreeEvent<MouseEvent>, shapeId: string) => {
         event.stopPropagation();
-        if (racing || event.delta > 3 || !shapeId) return;
+        if (racing || flyMode || event.delta > 3 || !shapeId) return;
 
         if (event.ctrlKey || event.metaKey || event.shiftKey) {
           const current = new Set(selectionRef.current);
@@ -592,7 +568,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
 
         setSelection([shapeId]);
       },
-      [setSelection, racing]
+      [flyMode, racing, setSelection]
     );
 
     const line =
@@ -660,20 +636,20 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             raceView={
               simulation
                 ? [
-                    simulation.view,
                     simulation.count,
                     simulation.restart,
-                    race.line?.id,
+                    simulation.lineId,
                   ].join(":")
                 : undefined
             }
+            cameraMoving={player.switched}
             flyMode={flyMode}
             field={field}
             theme={t}
             sceneryQuality={sceneryQuality}
             onGroundClick={(event) => {
               event.stopPropagation();
-              if (racing || event.delta > 3) return;
+              if (racing || flyMode || event.delta > 3) return;
               setSelection([]);
             }}
           />
@@ -696,6 +672,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               }
             >
               {shapes.map((shape) => {
+                if (flyMode && !player.guide && shape.kind === "polyline")
+                  return null;
                 if (racing) {
                   if (shape.kind === "polyline") return null;
                   return (
@@ -962,17 +940,20 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           <ScreenshotHelper onReady={handleScreenshotReady} />
           <CameraCapture onCamera={handleCameraCapture} />
           {flyMode ? (
-            <Suspense fallback={null}>
-              <DroneCamera
-                shapes={shapes}
-                playing={playing}
-                settings={fpvSettings}
-                onFinish={finishFlyThrough}
-                returning={returning}
-                onReturned={releaseCamera}
-                onUnavailable={releaseCamera}
-              />
-            </Suspense>
+            <DroneCamera
+              shapes={shapes}
+              playing={playing}
+              settings={fpvSettings}
+              lineId={player.course?.line.id}
+              rate={player.rate}
+              handoffRef={player.handoffRef}
+              video={player.video}
+              onProgress={player.onProgress}
+              onFinish={player.flight.finishFlyThrough}
+              returning={returning}
+              onReturned={releaseCamera}
+              onUnavailable={releaseCamera}
+            />
           ) : null}
           <OrbitCamera
             key={racing ? "simulation" : "editor"}
@@ -984,15 +965,20 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             mobileLayout={mobileLayout && !mobileSplit}
             orbitControlsRef={orbitControlsRef}
             savedFrame={racing ? simulationOrbit : savedOrbitFrame}
+            takeoverRef={player.takeoverRef}
             shapes={shapes}
           />
           {simulation && (
             <RaceSimulation
               simulation={simulation}
+              shapes={committed}
               reduced={isMobile || sceneryQuality === "low"}
-              onFinish={race.finish}
-              onBlocked={race.blocked}
-              onProgress={race.progress}
+              handoffRef={player.handoffRef}
+              takeoverRef={player.takeoverRef}
+              grabRef={player.grabRef}
+              onFinish={player.onFinish}
+              onBlocked={player.onBlocked}
+              onProgress={player.onProgress}
             />
           )}
         </Canvas>
@@ -1012,7 +998,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           />
         )}
 
-        {!race.open && !flyMode && !mobileSplit && !expandedPane && (
+        {!racing && !flyMode && !mobileSplit && !expandedPane && (
           <CameraFramingOverlay
             active={active}
             disabled={isManipulating}
@@ -1021,46 +1007,28 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           />
         )}
 
-        <FlyThroughControlsOverlay
-          compactPane={!!mobileSplit}
-          flyMode={flyMode && !returning}
-          playing={playing}
-          onCinematic={
-            !readOnly && active
-              ? () => {
-                  releaseCamera();
-                  race.startCinematic();
-                }
-              : undefined
-          }
-          onExit={stopFlyThrough}
-          setPlaying={setPlaying}
-        />
-
-        <AnimatePresence>
-          {active && !readOnly && !flyMode && (race.open || !hasPath) && (
-            <RaceControls
-              key={race.open ? "race" : "launcher"}
-              controls={race}
-              disabled={isManipulating}
-              onTop={() =>
-                requestAnimationFrame(() => frameCamera(undefined, "top"))
-              }
-            />
-          )}
-        </AnimatePresence>
-        {!race.open &&
-          hasPath &&
+        {player.open && (
+          <FlyPlayer
+            player={player}
+            host={containerRef}
+            active={active}
+            onExit={player.close}
+          />
+        )}
+        {!racing &&
           !flyMode &&
-          ((active && !readOnly) ||
-            mobileSplit === "columns" ||
-            (!mobileSplit && !isMobile)) && (
-            <StartFlyThroughButton
-              onClick={startFlyThrough}
+          !isManipulating &&
+          (hasPath
+            ? (active && !readOnly) ||
+              mobileSplit === "columns" ||
+              (!mobileSplit && !isMobile)
+            : active && !readOnly && !mobileSplit) && (
+            <FlyPlayerLauncher
+              hasPath={hasPath}
+              raised={mobileLayout && mobileSplit !== "columns"}
+              onFpv={player.startFpv}
               onCinematic={
-                active && !readOnly && !isManipulating
-                  ? race.startCinematic
-                  : undefined
+                active && !readOnly ? player.startCinematic : undefined
               }
             />
           )}

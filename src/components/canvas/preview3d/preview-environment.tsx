@@ -17,12 +17,14 @@ export function PreviewEnvironment({
   field,
   flyMode,
   raceView,
+  cameraMoving,
   theme: t,
   sceneryQuality,
   onGroundClick,
 }: {
   flyMode?: boolean;
   raceView?: string;
+  cameraMoving?: boolean;
   field: {
     width: number;
     height: number;
@@ -34,7 +36,11 @@ export function PreviewEnvironment({
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 }) {
   const mode = useEnvironmentMode();
-  useEnvironmentTransition(sceneryQuality ? mode : "design", raceView);
+  useEnvironmentTransition(
+    sceneryQuality ? mode : "design",
+    raceView,
+    cameraMoving
+  );
   const safetyNets = usePresentationStore((state) => state.safetyNets);
   const showGrid = usePlanningGrid();
   const { width, height } = field;

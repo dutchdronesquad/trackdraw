@@ -1,8 +1,32 @@
 # FPV flythrough
 
-Studio and TrackDraw's built-in read-only viewer use the same FPV camera and flight-path model as MP4 export. Open **Fly-Through**, then the camera settings button (or the speed readout) in the fly-through bar. The Video export panel summarizes the same settings and opens them with **Edit**.
+Studio and TrackDraw's built-in read-only viewer use the same FPV camera and flight-path model as MP4 export. In Studio's 3D view, choose **FPV** or **Cinematic race**. The read-only viewer offers FPV. Both open the same player.
 
-The fly-through bar shows the elapsed and total lap time at the chosen speed. On desktop the lap can be scrubbed, and **Esc** leaves the fly-through; on phones the settings open as a bottom sheet.
+## The player
+
+The timeline shows the Race Line unrolled: its height, its height colors and a tick for every obstacle in flying order. In a cinematic race it also marks where the director cuts. The opening before the start line has its own short stretch, so the lap always starts at 0:00. Hover to see a small picture of that moment, drag to scrub.
+
+**FPV** and **Cinematic race** share one clock and one selected Race Line. Switching keeps your place in the lap and whether it is playing. The camera button always names the current camera and opens the tray: live pictures of the race cameras, or the lens settings of the pilot camera. **Settings** holds the number of drones, flight speed, light trails, the Race Line and the environment. A project with a location shows that venue instead of the environment choices.
+
+The controls rest while the lap plays and return when you move the mouse, tap the scene or press a key. Click the scene to pause. On a touch screen, a tap shows or hides the controls. Drag the scene during a race to take the camera from the director; **Back to director** returns it. **H** hides the controls until you ask for them again.
+
+| Key        | Action                                                      |
+| ---------- | ----------------------------------------------------------- |
+| Space or K | Play or pause                                               |
+| R          | Restart                                                     |
+| ← →        | One second back or forward                                  |
+| \[ \]      | Previous or next obstacle                                   |
+| , .        | One frame back or forward                                   |
+| < >        | Slower or faster, from 0.25× to 2×                          |
+| 1 2 3 4 5  | FPV, Director, Follow, Free orbit, Top view                 |
+| C, S, E    | Camera, settings and export tray                            |
+| T, L       | Light trails, Race Line                                     |
+| H, F, ?    | Hide controls, fullscreen, keyboard shortcuts               |
+| Esc        | One step back: menu, tray, fullscreen, then the fly-through |
+
+## Pilot camera
+
+The Video export panel summarizes these settings and opens them with **Edit**.
 
 | Setting                  | Default | Range     |
 | ------------------------ | ------- | --------- |
@@ -35,15 +59,15 @@ On steep climbs and dives the camera follows the local direction of flight. It s
 
 ## Race Simulation
 
-In Studio’s 3D view, choose **FPV** for the pilot’s view or **Cinematic race** for an automatically directed three-drone simulation. The clapperboard in the FPV toolbar also starts a cinematic race from the beginning. If the track has several Race Lines, choose one in the race controls and press **Play**. Use the timeline to revisit a pass. The preview speed button cycles through 1×, 2× and 0.5× without affecting the export. The dotted guide follows the selected Race Line. On tracks with start pads, pilots lift off from separate numbered ramps inclined at 18° and fly the linked approach into the first gate. Without a linked approach, Studio checks a nearby grid. A disabled, obstructed or unsuitable approach keeps the staggered start at the first waypoint. Closed lines repeat without another takeoff. Open lines finish when the last drone reaches the end.
+Choose **Cinematic race** for an automatically directed race with four drones, or switch to it during an FPV flight. If the track has several Race Lines, choose one next to the project title. The dotted guide follows the selected Race Line. On tracks with start pads, pilots lift off from separate numbered ramps inclined at 18° and fly the linked approach into the first gate. Without a linked approach, Studio checks a nearby grid. A disabled, obstructed or unsuitable approach keeps the staggered start at the first waypoint. Pads narrower than 3 m that stand directly under the start of the line can also fall back to this staggered start at low speeds. Closed lines repeat without another takeoff. Open lines finish when the last drone reaches the end.
 
-Solo follows the authored Race Line at the selected speed. With three drones, each pilot watches the gap to the next drone, relative pace, available acceleration and passing space ahead. Pilots can accelerate, back out or queue behind another drone. They carry momentum and remaining acceleration reserve across laps. The camera follows the pack through lead changes. Toggle light trails independently, orbit freely for a trackside shot or choose **Top view**. Pause to inspect a passage, restart to clear the trails or close the controls to restore the previous camera.
+One drone follows the authored Race Line at the selected speed. With four drones, each pilot watches the gap to the next drone, relative pace, available acceleration and passing space ahead. Pilots can accelerate, back out or queue behind another drone. They carry momentum and remaining acceleration reserve across laps. The fourth lane runs above the line instead of beside it, so the pack stays as narrow as a gate.
 
-The **Cinematic camera** (clapperboard) opens with a 3.5-second move from the full track to the starting grid, then follows the pack at your selected playback speed. The opening appears on start, restart and cinematic MP4 export. Continuous laps skip it. It picks trackside angles along the flight path, keeps nearby ladder passes together in one sweeping shot and follows the climb and descent at dive gates. When a separate section is long enough, a high, angled view shows how the turns connect. Framing adapts to pilot spacing and portrait screens. Switch the clapperboard off to resume the chase camera.
+**Director** opens with a 3.5-second move from the full track to the starting grid, then follows the pack at your selected playback speed. The opening appears on start, restart and in the exported video. Continuous laps skip it. It picks trackside angles along the flight path, keeps nearby ladder passes together in one sweeping shot and follows the climb and descent at dive gates. When a separate section is long enough, a high, angled view shows how the turns connect. Framing adapts to pilot spacing and portrait screens. **Follow** stays behind the pack, **Free orbit** is yours to move and **Top view** shows the whole course.
 
-In the live preview, the controls slide into view, camera changes blend together, and playback speed and light trails ease into their new settings. Enable reduced motion on your device to skip these transitions. They do not appear in exported videos.
+Changing cameras flies the picture over to the next one. Playback speed and light trails ease into their new settings. Enable reduced motion on your device to skip these transitions. They do not appear in exported videos.
 
-The video button exports one simulated lap from the beginning with the selected camera, drones and trails. In free orbit, frame the shot before exporting. The browser encodes an H.264 MP4 locally at 60 fps (30 fps in reduced graphics mode) using the preview aspect ratio and up to 1920 pixels on the longest edge. Closing the simulation cancels an active export. The regular FPV video settings remain separate.
+**Export video** saves one lap from the beginning with the current camera, drones and trails, from FPV as well as from the race. Choose 16:9, 1:1 or 9:16, and 720p, 1080p or 4K (up to 1080p on touch devices). A frame on the scene shows what ends up in the video. In free orbit, frame the shot before exporting. The browser encodes an H.264 MP4 locally at 60 fps (30 fps on touch devices). **Cancel** or closing the player stops an active export. The video settings in the regular Export dialog remain separate.
 
 The pilots check for drone-to-drone collisions using swept spheres and brake to yield. Their lines narrow near gates, ladders, dive gates and tunnels. At race setup, Studio checks the visible 3D track objects against a 21 cm clearance radius, including the space between samples. It can ease a grazing line away from a frame by up to 32 cm and narrows passing lines before restricted openings. If there is no clear corridor, Studio blocks playback and export until you adjust or switch the line. This check uses a snapshot of the track objects. It excludes scenery and labels and does not verify that you drew a route through every required gate. The original drawing stays unchanged.
 

@@ -280,6 +280,8 @@ export function createFpvFlightPath(
     lap,
     length,
     playbackLength,
+    /** Part of the playback length before the lap starts, 0 without a lead-in. */
+    leadLength: branch ? playbackLength - lapLength : 0,
     poseAt,
     closed,
     samplePoint,

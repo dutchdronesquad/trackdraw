@@ -28,7 +28,9 @@ function captureFrame(source: HTMLCanvasElement, previous?: HTMLCanvasElement) {
 
 export function useEnvironmentTransition(
   mode: PresentationMode,
-  raceView?: string
+  raceView?: string,
+  // The camera itself flies between modes, so the picture must not dissolve.
+  moving = false
 ) {
   const previousView = useRef(raceView);
   const transition = useRef<((duration: number) => void) | null>(null);
@@ -114,7 +116,7 @@ export function useEnvironmentTransition(
     if (switching) {
       const enteringOrLeaving = !raceView || !previousView.current;
       previousView.current = raceView;
-      transition.current?.(enteringOrLeaving ? 340 : 220);
+      if (!moving) transition.current?.(enteringOrLeaving ? 340 : 220);
     }
     if (
       !pending.current ||

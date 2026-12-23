@@ -15,7 +15,7 @@ execFileSync(
   ["-i", "src/app/globals.css", "-o", path.join(out, "style.css")],
   { cwd: repo }
 );
-const bundle = require("esbuild").buildSync({
+const { outputFiles } = require("esbuild").buildSync({
   stdin: {
     contents: `
 import {createRoot} from "react-dom/client";
@@ -57,7 +57,7 @@ window.measure=()=>{
  let frame=0;
  const snapshot=()=>{
    const all=[camera.fov,...camera.position.toArray(),...camera.quaternion.toArray()];
-   for(const color of ["#05eaff","#ff7625","#b864ff"]){
+   for(const color of ["#05eaff","#ff7625","#b864ff","#9dff4a"]){
     const group=scene.getObjectByName("Race drone "+color);
     if(!group?.visible) continue;
     const [body,trail]=group.children;
@@ -107,6 +107,7 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
   alias: { "@tanstack/react-start": "@tanstack/start-fn-stubs" },
   bundle: true,
   write: false,
+  outdir: out,
   platform: "browser",
   format: "iife",
   tsconfig: path.join(repo, "tsconfig.json"),
@@ -114,7 +115,9 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
     "process.env.NODE_ENV": '"production"',
     "import.meta.env.VITE_UI_PREVIEW": '"true"',
   },
-}).outputFiles[0].text;
+});
+const built = (extension) =>
+  outputFiles.find((file) => file.path.endsWith(extension)).text;
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH,
@@ -145,12 +148,17 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
         if (u.pathname === "/")
           return route.fulfill({
             contentType: "text/html",
-            body: '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><div class="h-screen w-screen" id="host"></div><script src="/preview.js"></script>',
+            body: '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/player.css"><div class="h-screen w-screen" id="host"></div><script src="/preview.js"></script>',
           });
         if (u.pathname === "/preview.js")
           return route.fulfill({
             contentType: "application/javascript",
-            body: bundle,
+            body: built(".js"),
+          });
+        if (u.pathname === "/player.css")
+          return route.fulfill({
+            contentType: "text/css",
+            body: built(".css"),
           });
         if (u.pathname === "/style.css")
           return route.fulfill({ path: path.join(out, "style.css") });
@@ -162,10 +170,55 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
       await page.goto("https://race.test");
       page.setDefaultTimeout(10000);
       await page.waitForFunction(() => window.inspect()?.enabled);
-      const click = (label) =>
-        page
+      // The controls rest while the lap plays, so bring them back first.
+      const wake = async () => {
+        if (!(await page.locator("[data-fly-player]").count())) return;
+        const awake = page.locator("[data-fly-player][data-awake]");
+        for (let i = 0; i < 20; i++) {
+          if (!mobile) await page.mouse.move(400 + (moves++ % 2) * 40, 200);
+          else if (!(await awake.count())) await page.touchscreen.tap(195, 260);
+          await page.waitForTimeout(100);
+          if (await awake.count()) return;
+        }
+      };
+      let moves = 0;
+      const click = async (label) => {
+        const button = page
           .getByRole("button", { name: label, exact: true })
-          [mobile ? "tap" : "click"]();
+          .filter({ visible: true })
+          .first();
+        for (let tries = 3; tries; tries--) {
+          await wake();
+          try {
+            await button[mobile ? "tap" : "click"]({ timeout: 4000 });
+            return;
+          } catch (error) {
+            if (tries === 1) throw new Error(label, { cause: error });
+          }
+        }
+      };
+      const camera = async (label) => {
+        await wake();
+        const button = page.locator("[data-camera-button]");
+        if ((await button.getAttribute("aria-expanded")) !== "true")
+          await button[mobile ? "tap" : "click"]();
+        await click(label);
+      };
+      const close = () => click("Exit fly-through");
+      const exportLap = async (name) => {
+        await click("Settings");
+        await page.waitForTimeout(400);
+        await click("Export video");
+        await click("720p");
+        const button = page.getByRole("button", { name: "Export lap" });
+        await button.waitFor();
+        const [download] = await Promise.all([
+          page.waitForEvent("download", { timeout: 300000 }),
+          button.click(),
+        ]);
+        await download.saveAs(path.join(out, name + ".mp4"));
+        await click("Close");
+      };
       const inspect = () => page.evaluate(() => window.inspect());
       const shot = (label) =>
         page.screenshot({
@@ -190,20 +243,24 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
       // Wait until the opening has actually descended below the roof.
       await page.waitForFunction(() => window.inspect().camera[1] < 8);
       await page.waitForTimeout(500);
-      await click("Stop simulation");
+      await close();
       await page.waitForTimeout(500);
       const before = await inspect();
       console.log("before", before);
       await shot("initial");
       if (!mobile) await page.evaluate(() => window.measure());
       await click("Cinematic race");
-      assert.equal(
-        await page
-          .getByRole("button", { name: "Cinematic camera" })
-          .getAttribute("aria-pressed"),
-        "true"
+      assert.match(
+        await page.locator("[data-camera-button]").getAttribute("aria-label"),
+        /^Camera: Director/
       );
-      if (mobile) await page.waitForTimeout(1150);
+      if (mobile)
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector("[data-lapline]")
+              ?.getAttribute("aria-valuenow") > 0
+        );
       else
         await page.waitForFunction(() => window.readyToPause(), null, {
           timeout: 90000,
@@ -216,50 +273,44 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
       assert.deepEqual((await inspect()).camera, paused.camera);
       if (!mobile && !process.env.SKIP_EXPORT) {
         await page.evaluate(() => window.beginExport());
-        const download = page.waitForEvent("download", { timeout: 180000 });
-        await click("Export simulated lap as MP4");
-        await (await download).saveAs(path.join(out, "lap.mp4"));
+        await exportLap("lap");
         assert.equal(await page.evaluate(() => window.matches), 5);
         console.log(
           "Matched camera, drones and trail vertices at frames 6, 60, 170, 310 and 498"
         );
       }
-      const slider = page.getByRole("slider");
+      const slider = page.getByRole("slider", { name: "Lap progress" });
       const previous = await slider.getAttribute("aria-valuenow");
       await slider.press("Home");
       await page.waitForFunction(
         () =>
           document
-            .querySelector('[role="slider"]')
+            .querySelector("[data-lapline]")
             ?.getAttribute("aria-valuenow") === "0"
       );
       assert.notEqual(previous, "0");
-      await click("Preview speed");
-      assert.equal(
-        await page.getByRole("button", { name: "Preview speed" }).textContent(),
-        "2×"
-      );
-      await click("Free orbit");
+      await click("Playback speed");
+      await page.getByRole("menuitemradio", { name: "2×" }).click();
+      await page
+        .locator('button[aria-label="Playback speed"]', { hasText: "2×" })
+        .waitFor();
+      await camera("Free orbit");
       await page.waitForFunction(() => window.inspect().enabled);
       await shot("orbit");
-      async function exportView(name) {
-        const download = page.waitForEvent("download", { timeout: 180000 });
-        await click("Export simulated lap as MP4");
-        await (await download).saveAs(path.join(out, name + ".mp4"));
-      }
       if (!mobile && process.env.EXTRA_VIEWS) {
         await page.evaluate(() => window.trackside());
         await shot("trackside");
-        await exportView("trackside");
+        await exportLap("trackside");
       }
-      await click("Top view");
+      await camera("Top view");
       await page.waitForTimeout(850);
       await shot("top");
-      if (!mobile && process.env.EXTRA_VIEWS) await exportView("top");
-      await click("Light trails");
-      await click("One drone");
-      await click("Restart simulation");
-      await click("Stop simulation");
+      if (!mobile && process.env.EXTRA_VIEWS) await exportLap("top");
+      await click("Settings");
+      await page.getByRole("switch", { name: "Light trails" }).click();
+      await click("One");
+      await click("Restart");
+      await close();
       await page.waitForTimeout(500);
       const after = await inspect();
       console.log("after", after);
@@ -284,41 +335,42 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
         await click("Cinematic race");
         await page.waitForTimeout(1000);
         await shot(mode);
-        await click("Stop simulation");
+        await close();
       }
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.evaluate(() => {
         window.fades = [];
       });
       await click("FPV");
-      await page.getByRole("toolbar", { name: "Fly-Through" }).waitFor();
+      await page.locator("[data-fly-player]").waitFor();
       await click("Cinematic race");
       await page.getByRole("button", { name: "Pause", exact: true }).waitFor();
-      await click("Stop simulation");
+      await close();
       await page.waitForFunction(() => window.inspect().enabled);
       assert.deepEqual(await page.evaluate(() => window.fades), []);
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.evaluate(() => window.addLine());
       await click("Cinematic race");
-      await page.getByRole("combobox").click();
-      await page.getByRole("option", { name: "Sprint" }).click();
-      await click("Play");
+      if (mobile) await click("Settings");
+      await click("Race Line");
+      await page.getByRole("menuitemradio", { name: /Sprint/ }).click();
       await page.getByRole("button", { name: "Play", exact: true }).waitFor();
-      await click("Stop simulation");
+      await close();
       await page.evaluate(() => window.blockRoute());
       await click("Cinematic race");
       await page
         .getByRole("alert")
         .filter({ hasText: "too close to an obstacle" })
         .waitFor();
-      assert.equal(
-        await page
-          .getByRole("button", { name: "Export simulated lap as MP4" })
-          .count(),
-        0
+      await wake();
+      await click("Settings");
+      await page.waitForTimeout(400);
+      await click("Export video");
+      assert.ok(
+        await page.getByRole("button", { name: "Export lap" }).isDisabled()
       );
       await shot("blocked");
-      await click("Stop simulation");
+      await close();
       assert.deepEqual(errors, []);
       await page.close();
     }
