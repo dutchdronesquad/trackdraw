@@ -100,98 +100,139 @@ function planLap(
     const i = Math.min(steps - 1, Math.floor(f));
     return path[i].clone().lerp(path[i + 1], f - i);
   }
-  const shots = segments(path, duration, race.shapes ?? []).map(
-    ({ start, end, feature }, index) => {
-      const samples = Array.from({ length: 13 }, (_, i) =>
-        at(lerp(start, end, i / 12))
-      );
-      const center = samples
-        .reduce((v, p) => v.add(p), new Vector3())
-        .divideScalar(samples.length);
-      const direction = samples[12].clone().sub(samples[0]).setY(0).normalize();
-      if (direction.lengthSq() < 0.01) direction.set(1, 0, 0);
-      const ladder = feature?.kind === "ladder";
-      const axis = ladder
-        ? MathUtils.degToRad(feature.rotation)
-        : Math.atan2(direction.x, direction.z) + Math.PI / 2;
-      const scale = clamp(
-        Math.max(...samples.map((p) => p.distanceTo(center))) / 9,
-        0.37,
-        1.3
-      );
-      const radius = ladder
+  const edit = segments(path, duration, race.shapes ?? []);
+  // Show the shape of the most winding sector from above. Leave dedicated
+  // obstacle shots intact and favour the middle of the lap on straight tracks.
+  let overview: Segment | undefined;
+  let bestScore = -Infinity;
+  for (const segment of edit) {
+    if (segment.feature || segment.end - segment.start < 1.2) continue;
+    const { start, end } = segment;
+    const first = at(start).setY(0);
+    let previous = first;
+    let length = 0;
+    for (let i = 1; i <= 12; i++) {
+      const current = at(lerp(start, end, i / 12)).setY(0);
+      length += current.distanceTo(previous);
+      previous = current;
+    }
+    if (length < 1) continue;
+    const bend = 1 - first.distanceTo(previous) / length;
+    const score =
+      bend +
+      0.1 * (end - start) -
+      0.25 * Math.abs((start + end) / duration - 1);
+    if (score > bestScore) {
+      bestScore = score;
+      overview = segment;
+    }
+  }
+  const shots = edit.map(({ start, end, feature }, index) => {
+    const samples = Array.from({ length: 13 }, (_, i) =>
+      at(lerp(start, end, i / 12))
+    );
+    const center = samples
+      .reduce((v, p) => v.add(p), new Vector3())
+      .divideScalar(samples.length);
+    const direction = samples[12].clone().sub(samples[0]).setY(0).normalize();
+    if (direction.lengthSq() < 0.01) direction.set(1, 0, 0);
+    const ladder = feature?.kind === "ladder";
+    const axis = ladder
+      ? MathUtils.degToRad(feature.rotation)
+      : Math.atan2(direction.x, direction.z) + Math.PI / 2;
+    const scale = clamp(
+      Math.max(...samples.map((p) => p.distanceTo(center))) / 9,
+      0.37,
+      1.3
+    );
+    const aerial = edit[index] === overview;
+    const altitude = clamp(16 * scale, 8, 21);
+    const radius = aerial
+      ? altitude * 0.36
+      : ladder
         ? clamp(feature.width * 3.2, 5, 9)
         : feature
           ? 7.8
           : Math.max(4.5, 9 * scale);
-      const high = index % 3 === 0;
-      const rise = feature ? 3 : scale * (high ? 5.7 : 2.6);
-      const travel = feature ? 0 : radius * 0.52;
-      // Try both sides of the action. Penalize positions outside the venue, close
-      // fly-bys and large changes of subject distance throughout the shot.
-      function eye(angle: number, u: number) {
-        const yaw = angle + (ladder ? (u - 0.5) * 1.58 : 0);
-        const camera = center
-          .clone()
-          .addScaledVector(direction, (u - 0.5) * travel);
-        camera.x += radius * Math.sin(yaw);
-        camera.z += radius * Math.cos(yaw);
-        camera.y += ladder ? 4 - 3 * u : rise;
-        if (field?.ceilingHeight)
-          camera.y = Math.min(
-            camera.y,
-            Math.max(0.3, field.ceilingHeight - 0.35)
-          );
-        return camera;
-      }
-      let best = axis,
-        score = Infinity;
-      for (let k = 0; k < 12; k++) {
-        const angle = axis + (k * Math.PI) / 6;
-        let penalty = 0;
-        const ranges = samples.map((point, i) => {
-          const p = eye(angle, i / 12);
-          if (race.obscured?.(p, point))
-            penalty += i === 0 || i === 12 ? 4 : 1.5;
-          // A banner near the lens can fill the frame even when its edge
-          // only briefly crosses the line to the pack between samples.
-          if (race.obscured && i % 2 === 0) {
-            const foreground = p.clone().lerp(point, 0.45);
-            foreground.y += 0.65;
-            if (race.obscured(p, foreground)) penalty += 3;
-          }
-          if (field)
-            penalty += Math.max(
-              0,
-              0.35 - p.x,
-              0.35 - p.z,
-              p.x - field.width + 0.35,
-              p.z - field.height + 0.35
-            );
-          return p.distanceTo(point);
-        });
-        const near = Math.min(...ranges);
-        const cost =
-          penalty * 3 +
-          Math.max(...ranges) -
-          near +
-          Math.max(0, 0.73 * radius - near) * 6 +
-          Math.abs(Math.sin(angle - axis)) * (ladder ? 16 : 1);
-        if (cost < score) {
-          score = cost;
-          best = angle;
-        }
-      }
-      return {
-        start,
-        end,
-        feature,
-        center,
-        eye: (u: number) => eye(best, u),
-        fov: feature ? 43 : high ? 30 : 34,
-      };
+    const high = index % 3 === 0;
+    const rise = aerial ? altitude : feature ? 3 : scale * (high ? 5.7 : 2.6);
+    const travel = aerial ? 0 : feature ? 0 : radius * 0.52;
+    // Try both sides of the action. Penalize positions outside the venue, close
+    // fly-bys and large changes of subject distance throughout the shot.
+    function eye(angle: number, u: number) {
+      const yaw = angle + (ladder ? (u - 0.5) * 1.58 : 0);
+      const camera = center
+        .clone()
+        .addScaledVector(direction, (u - 0.5) * travel);
+      camera.x += radius * Math.sin(yaw);
+      camera.z += radius * Math.cos(yaw);
+      camera.y += ladder ? 4 - 3 * u : rise;
+      // The hall renderer cuts the roof away above the ceiling.
+      if (aerial) {
+        const aim = aerialFocus(lerp(start, end, u));
+        camera.x += aim.x - center.x;
+        camera.z += aim.z - center.z;
+      } else if (field?.ceilingHeight)
+        camera.y = Math.min(
+          camera.y,
+          Math.max(0.3, field.ceilingHeight - 0.35)
+        );
+      return camera;
     }
-  );
+    // Move parallel to the floor with a fixed heading, so a hairpin
+    // does not whip the horizon around as the pack reverses direction.
+    function aerialFocus(time: number) {
+      const aim = at(time).lerp(center, 0.52);
+      aim.y = center.y;
+      return aim;
+    }
+    let best = axis,
+      score = Infinity;
+    for (let k = 0; k < 12; k++) {
+      const angle = axis + (k * Math.PI) / 6;
+      let penalty = 0;
+      const ranges = samples.map((point, i) => {
+        const p = eye(angle, i / 12);
+        if (race.obscured?.(p, point)) penalty += i === 0 || i === 12 ? 4 : 1.5;
+        // A banner near the lens can fill the frame even when its edge
+        // only briefly crosses the line to the pack between samples.
+        if (race.obscured && i % 2 === 0) {
+          const foreground = p.clone().lerp(point, 0.45);
+          foreground.y += 0.65;
+          if (race.obscured(p, foreground)) penalty += 3;
+        }
+        if (field)
+          penalty += Math.max(
+            0,
+            0.35 - p.x,
+            0.35 - p.z,
+            p.x - field.width + 0.35,
+            p.z - field.height + 0.35
+          );
+        return p.distanceTo(point);
+      });
+      const near = Math.min(...ranges);
+      const cost =
+        penalty * 3 +
+        Math.max(...ranges) -
+        near +
+        Math.max(0, 0.73 * radius - near) * 6 +
+        Math.abs(Math.sin(angle - axis)) * (ladder ? 16 : 1);
+      if (cost < score) {
+        score = cost;
+        best = angle;
+      }
+    }
+    return {
+      start,
+      end,
+      feature,
+      center,
+      eye: (u: number) => eye(best, u),
+      aerialFocus: aerial ? aerialFocus : undefined,
+      fov: aerial ? 50 : feature ? 43 : high ? 30 : 34,
+    };
+  });
   return { shots, at };
 }
 
@@ -220,11 +261,13 @@ export function directCamera(
   const { shots, at } = plan(lap, count);
   const shot = shots.find((s) => t < s.end) ?? shots[shots.length - 1];
   const u = clamp((t - shot.start) / (shot.end - shot.start), 0, 1);
-  const focus = new Vector3();
-  for (let i = -4; i <= 4; i++)
-    focus.addScaledVector(at(t + i * 0.045 + 0.035), (5 - Math.abs(i)) / 25);
-  focus.lerp(shot.center, shot.feature?.kind === "ladder" ? 0.32 : 0.12);
-  focus.y += 0.13;
+  const focus = shot.aerialFocus?.(t) ?? new Vector3();
+  if (!shot.aerialFocus) {
+    for (let i = -4; i <= 4; i++)
+      focus.addScaledVector(at(t + i * 0.045 + 0.035), (5 - Math.abs(i)) / 25);
+    focus.lerp(shot.center, shot.feature?.kind === "ladder" ? 0.32 : 0.12);
+    focus.y += 0.13;
+  }
   camera.position.copy(shot.eye(u));
   camera.up.copy(up);
   camera.lookAt(focus);

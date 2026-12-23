@@ -97,9 +97,33 @@ describe("Race Simulation", () => {
       "ladder",
       "divegate",
     ]);
+    expect(shots.filter((s) => s.aerialFocus)).toHaveLength(1);
+    expect(shots.find((s) => s.aerialFocus)?.feature).toBeUndefined();
     expect(shots.every((s) => s.end - s.start >= 1.2)).toBe(true);
     expect(shots[0].start).toBe(0);
     expect(shots.at(-1)?.end).toBeCloseTo(race.duration);
+  });
+  it("holds a steep, stable view across a bend without rotating with the pilots", () => {
+    const race = createRace(
+      {
+        ...line,
+        closed: true,
+        points: [...line.points, { x: 12, y: 14, z: 1 }, { x: 0, y: 14, z: 1 }],
+      },
+      6
+    )!;
+    const plan = planRaceShots(race);
+    const shot = plan(0, 3).shots.find((s) => s.aerialFocus)!;
+    const camera = new PerspectiveCamera(46, 16 / 9);
+    const heading = (t: number) => {
+      frameRace(camera, race, t, 3, plan);
+      return camera.getWorldDirection(new Vector3());
+    };
+    const first = heading(shot.start + 0.01);
+    expect(first.y).toBeLessThan(-0.9);
+    expect(heading(shot.end - 0.01).dot(first)).toBeCloseTo(1);
+    const sprint = createRace(line, 20)!;
+    expect(planRaceShots(sprint)(0, 1).shots[0].aerialFocus).toBeUndefined();
   });
   it("keeps all active pilots in frame across aspect ratios, speeds and scales", () => {
     for (const route of [
