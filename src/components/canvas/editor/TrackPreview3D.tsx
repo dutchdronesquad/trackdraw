@@ -100,7 +100,7 @@ import type { TexturePanelEdge } from "@/lib/track/elements/catalog";
 import { resolveDiveGateElevation } from "@/lib/track/render3d-layout";
 import { useDeveloperMode } from "@/hooks/account/useDeveloperMode";
 import { useTrackPreview3DInteractions } from "@/components/canvas/editor/useTrackPreview3DInteractions";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslations } from "use-intl";
 import { browserLazy } from "@/lib/browser-lazy";
 
@@ -657,6 +657,16 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               />
             )}
           <PreviewEnvironment
+            raceView={
+              simulation
+                ? [
+                    simulation.view,
+                    simulation.count,
+                    simulation.restart,
+                    race.line?.id,
+                  ].join(":")
+                : undefined
+            }
             flyMode={flyMode}
             field={field}
             theme={t}
@@ -1027,15 +1037,18 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           setPlaying={setPlaying}
         />
 
-        {active && !readOnly && !flyMode && (race.open || !hasPath) && (
-          <RaceControls
-            controls={race}
-            disabled={isManipulating}
-            onTop={() =>
-              requestAnimationFrame(() => frameCamera(undefined, "top"))
-            }
-          />
-        )}
+        <AnimatePresence>
+          {active && !readOnly && !flyMode && (race.open || !hasPath) && (
+            <RaceControls
+              key={race.open ? "race" : "launcher"}
+              controls={race}
+              disabled={isManipulating}
+              onTop={() =>
+                requestAnimationFrame(() => frameCamera(undefined, "top"))
+              }
+            />
+          )}
+        </AnimatePresence>
         {!race.open &&
           hasPath &&
           !flyMode &&

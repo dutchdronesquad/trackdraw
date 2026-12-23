@@ -16,11 +16,13 @@ import type { OutdoorQuality } from "@/lib/track/outdoor-presentation";
 export function PreviewEnvironment({
   field,
   flyMode,
+  raceView,
   theme: t,
   sceneryQuality,
   onGroundClick,
 }: {
   flyMode?: boolean;
+  raceView?: string;
   field: {
     width: number;
     height: number;
@@ -32,7 +34,7 @@ export function PreviewEnvironment({
   onGroundClick?: (event: ThreeEvent<MouseEvent>) => void;
 }) {
   const mode = useEnvironmentMode();
-  useEnvironmentTransition(sceneryQuality ? mode : "design");
+  useEnvironmentTransition(sceneryQuality ? mode : "design", raceView);
   const safetyNets = usePresentationStore((state) => state.safetyNets);
   const showGrid = usePlanningGrid();
   const { width, height } = field;

@@ -172,7 +172,7 @@ function lightTrail(accent: string, segments: number) {
     geometry,
     // One tube provides a bright core and a softer halo, without a bloom pass.
     new THREE.ShaderMaterial({
-      uniforms: { accent: { value: color } },
+      uniforms: { accent: { value: color }, strength: { value: 1 } },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -190,6 +190,7 @@ function lightTrail(accent: string, segments: number) {
          gl_Position=projectionMatrix*view;
        }`,
       fragmentShader: `
+       uniform float strength;
        uniform vec3 accent;
        varying float intensity;
        varying vec3 radial;
@@ -198,7 +199,7 @@ function lightTrail(accent: string, segments: number) {
          float facing=abs(dot(normalize(radial),normalize(eye)));
          float core=smoothstep(.65,.97,facing);
          vec3 tint=mix(accent,vec3(1.),.43*core*intensity);
-         gl_FragColor=vec4(tint,intensity*(.46*facing+.54*core));
+         gl_FragColor=vec4(tint,strength*intensity*(.46*facing+.54*core));
          #include <colorspace_fragment>
        }`,
     })
@@ -286,7 +287,8 @@ export function createRacer(accent: string, reduced: boolean) {
     trails: boolean,
     camera: THREE.Camera,
     seconds = 0,
-    index = 0
+    index = 0,
+    trailStrength = trails ? 1 : 0
   ) {
     group.visible = distance !== null;
     if (distance === null) return;
@@ -309,8 +311,9 @@ export function createRacer(accent: string, reduced: boolean) {
     light.position.copy(pose.position);
     light.scale.setScalar(range * 0.005);
     light.visible = range > 16;
+    trail.mesh.material.uniforms.strength.value = trailStrength;
     trail.mesh.visible =
-      trails &&
+      trailStrength > 0 &&
       (race.takeoff ? distance + race.takeoff.distance > 0.03 : distance > 0);
     if (trail.mesh.visible)
       trail.draw(race, distance, Math.max(0.075, range * 0.006), index);

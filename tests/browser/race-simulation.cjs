@@ -176,6 +176,15 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
         });
       await page.evaluate(() => window.mode("hall"));
       await page.waitForTimeout(600);
+      await page.evaluate(() => {
+        window.fades = [];
+        const animate = HTMLCanvasElement.prototype.animate;
+        HTMLCanvasElement.prototype.animate = function (frames, options) {
+          if (this.getAttribute("aria-hidden") === "true")
+            window.fades.push(options.duration);
+          return animate.call(this, frames, options);
+        };
+      });
       // Prime the interior and floor reflection, hidden in the initial roof cutaway.
       await click("Cinematic race");
       // Wait until the opening has actually descended below the roof.
@@ -254,6 +263,15 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
       await page.waitForTimeout(500);
       const after = await inspect();
       console.log("after", after);
+      const fades = await page.evaluate(() => window.fades);
+      assert.ok(
+        fades.filter((ms) => ms === 340).length >= 4,
+        "enter/exit transitions"
+      );
+      assert.ok(fades.includes(220), "race setting transition");
+      await page.waitForFunction(
+        () => !document.querySelector("canvas[aria-hidden=true]")
+      );
       assert.equal(after.enabled, true);
       assert.equal(after.fov, before.fov);
       assert.equal(after.geometry, before.geometry);
@@ -268,11 +286,18 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
         await shot(mode);
         await click("Stop simulation");
       }
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.evaluate(() => {
+        window.fades = [];
+      });
       await click("FPV");
       await page.getByRole("toolbar", { name: "Fly-Through" }).waitFor();
       await click("Cinematic race");
       await page.getByRole("button", { name: "Pause", exact: true }).waitFor();
       await click("Stop simulation");
+      await page.waitForFunction(() => window.inspect().enabled);
+      assert.deepEqual(await page.evaluate(() => window.fades), []);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.evaluate(() => window.addLine());
       await click("Cinematic race");
       await page.getByRole("combobox").click();

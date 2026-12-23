@@ -1,3 +1,4 @@
+import { motion, useIsPresent, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
@@ -131,6 +132,8 @@ export function RaceControls({
   disabled: boolean;
 }) {
   const t = useTranslations("editor.preview3dOverlay");
+  const present = useIsPresent();
+  const reduced = useReducedMotion();
   const { open, setOpen, close, state, set, lines, line } = controls;
   const { playing, exporting, count, view, trails, progress } = state;
   const restart = () =>
@@ -157,7 +160,17 @@ export function RaceControls({
       </Button>
     );
   return (
-    <div
+    <motion.div
+      inert={!present}
+      initial={reduced ? false : { opacity: 0, y: 14, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{
+        opacity: 0,
+        y: reduced ? 0 : 10,
+        scale: reduced ? 1 : 0.985,
+        transition: { duration: reduced ? 0 : 0.15 },
+      }}
+      transition={{ duration: reduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
       role="group"
       aria-label={t("race.title")}
       className={cn(
@@ -202,7 +215,7 @@ export function RaceControls({
         <Button
           type="button"
           size="icon"
-          className="size-8"
+          className="size-8 motion-safe:transition-transform motion-safe:active:scale-90"
           variant="ghost"
           aria-label={t("race.stop")}
           title={t("race.stop")}
@@ -219,106 +232,141 @@ export function RaceControls({
         <p role="alert" className="text-destructive max-w-64 px-1 pb-1 text-xs">
           {t("race.blocked")}
         </p>
-      ) : exporting ? (
-        <p role="status" className="px-1 text-xs tabular-nums">
-          {t("race.progress", { percent: Math.round(progress * 100) })}
-        </p>
       ) : (
-        <>
-          <div className="flex items-center justify-between gap-1">
-            <FlyThroughProgress compact={false} />
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-7 w-11 shrink-0 text-xs tabular-nums"
-              title={t("race.rate")}
-              aria-label={t("race.rate")}
-              onClick={() =>
-                set({
-                  ...state,
-                  rate: state.rate === 1 ? 2 : state.rate === 2 ? 0.5 : 1,
-                })
-              }
+        <div className="grid">
+          {exporting && (
+            <p
+              role="status"
+              className="motion-safe:animate-in motion-safe:fade-in col-start-1 row-start-1 self-center px-1 text-xs tabular-nums motion-safe:duration-200"
             >
-              {state.rate}×
-            </Button>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-0.5">
-            <Action
-              primary
-              label={playing ? t("pause") : t("play")}
-              icon={playing ? Pause : Play}
-              onClick={
-                state.finished
-                  ? restart
-                  : () => set({ ...state, playing: !playing })
-              }
-            />
-            <Action
-              label={t("race.restart")}
-              icon={RotateCcw}
-              onClick={restart}
-            />
-            <Action
-              label={count === 3 ? t("race.solo") : t("race.pack")}
-              icon={count === 3 ? UsersRound : Drone}
-              onClick={() => set({ ...state, count: count === 3 ? 1 : 3 })}
-            />
-            <Action
-              label={t("race.trails")}
-              icon={Zap}
-              pressed={trails}
-              onClick={() => set({ ...state, trails: !trails })}
-            />
-            <Action
-              label={t("race.director")}
-              icon={Clapperboard}
-              pressed={view === "director"}
-              onClick={() =>
-                set({
-                  ...state,
-                  view: view === "director" ? "follow" : "director",
-                })
-              }
-            />
-            <Action
-              label={
-                view !== "orbit"
-                  ? t("race.orbit")
-                  : count === 3
-                    ? t("race.followPack")
-                    : t("race.follow")
-              }
-              icon={view !== "orbit" ? Orbit : Camera}
-              onClick={() =>
-                set({ ...state, view: view === "orbit" ? "follow" : "orbit" })
-              }
-            />
-            <Action
-              label={t("topView")}
-              icon={Grid2x2}
-              onClick={() => {
-                set({ ...state, view: "orbit" });
-                onTop();
-              }}
-            />
-            <Action
-              label={t("race.export")}
-              icon={Video}
-              onClick={() =>
-                set({ ...state, playing: false, progress: 0, exporting: true })
-              }
-            />
-          </div>
-          {progress < 0 && (
-            <p role="alert" className="text-destructive max-w-64 px-1 text-xs">
-              {t("race.failed")}
+              {t("race.progress", { percent: Math.round(progress * 100) })}
+              <span
+                aria-hidden
+                className="bg-muted my-1 block h-1 overflow-hidden rounded-full"
+              >
+                <span
+                  className="bg-primary block h-full origin-left motion-safe:transition-transform motion-safe:duration-100"
+                  style={{ transform: "scaleX(" + Math.max(0, progress) + ")" }}
+                />
+              </span>
             </p>
           )}
-        </>
+          <div
+            inert={exporting}
+            className={cn(
+              "col-start-1 row-start-1 flex flex-col gap-1 motion-safe:transition-opacity motion-safe:duration-150",
+              exporting && "pointer-events-none opacity-0"
+            )}
+          >
+            <div className="flex items-center justify-between gap-1">
+              <FlyThroughProgress compact={false} />
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 w-11 shrink-0 text-xs tabular-nums"
+                title={t("race.rate")}
+                aria-label={t("race.rate")}
+                onClick={() =>
+                  set({
+                    ...state,
+                    rate: state.rate === 1 ? 2 : state.rate === 2 ? 0.5 : 1,
+                  })
+                }
+              >
+                <span
+                  key={state.rate}
+                  className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
+                >
+                  {state.rate}×
+                </span>
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-0.5">
+              <Action
+                primary
+                label={playing ? t("pause") : t("play")}
+                icon={playing ? Pause : Play}
+                onClick={
+                  state.finished
+                    ? restart
+                    : () => set({ ...state, playing: !playing })
+                }
+              />
+              <Action
+                label={t("race.restart")}
+                icon={RotateCcw}
+                rotation={state.restart}
+                onClick={restart}
+              />
+              <Action
+                label={count === 3 ? t("race.solo") : t("race.pack")}
+                icon={count === 3 ? UsersRound : Drone}
+                onClick={() => set({ ...state, count: count === 3 ? 1 : 3 })}
+              />
+              <Action
+                label={t("race.trails")}
+                icon={Zap}
+                pressed={trails}
+                onClick={() => set({ ...state, trails: !trails })}
+              />
+              <Action
+                label={t("race.director")}
+                icon={Clapperboard}
+                pressed={view === "director"}
+                onClick={() =>
+                  set({
+                    ...state,
+                    view: view === "director" ? "follow" : "director",
+                  })
+                }
+              />
+              <Action
+                label={
+                  view !== "orbit"
+                    ? t("race.orbit")
+                    : count === 3
+                      ? t("race.followPack")
+                      : t("race.follow")
+                }
+                icon={view !== "orbit" ? Orbit : Camera}
+                onClick={() =>
+                  set({ ...state, view: view === "orbit" ? "follow" : "orbit" })
+                }
+              />
+              <Action
+                label={t("topView")}
+                icon={Grid2x2}
+                onClick={() => {
+                  set({ ...state, view: "orbit" });
+                  onTop();
+                }}
+              />
+              <Action
+                label={t("race.export")}
+                icon={Video}
+                onClick={() =>
+                  set({
+                    ...state,
+                    playing: false,
+                    progress: 0,
+                    exporting: true,
+                  })
+                }
+              />
+            </div>
+            {progress < 0 && (
+              <p
+                role="alert"
+                className="text-destructive max-w-64 px-1 text-xs"
+              >
+                {t("race.failed")}
+              </p>
+            )}
+          </div>
+        </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -326,15 +374,18 @@ function Action({
   label,
   icon: Icon,
   primary,
+  rotation,
   pressed,
   onClick,
 }: {
   label: string;
   icon: LucideIcon;
   primary?: boolean;
+  rotation?: number;
   pressed?: boolean;
   onClick: () => void;
 }) {
+  const reduced = useReducedMotion();
   return (
     <Button
       type="button"
@@ -343,9 +394,26 @@ function Action({
       title={label}
       aria-label={label}
       aria-pressed={pressed}
+      className="motion-safe:transition-[color,background-color,scale] motion-safe:duration-150 motion-safe:active:scale-90"
       onClick={onClick}
     >
-      <Icon />
+      <span
+        key={label + String(pressed)}
+        className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 inline-flex motion-safe:duration-150"
+      >
+        {rotation === undefined || reduced ? (
+          <Icon />
+        ) : (
+          <motion.span
+            className="inline-flex"
+            initial={false}
+            animate={{ rotate: -360 * rotation }}
+            transition={{ duration: 0.36, ease: "easeOut" }}
+          >
+            <Icon />
+          </motion.span>
+        )}
+      </span>
     </Button>
   );
 }

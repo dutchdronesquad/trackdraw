@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
 } from "react";
+import { useReducedMotion } from "framer-motion";
 import { PerspectiveCamera } from "three";
 import { useTranslations } from "use-intl";
 import { useFlythroughPlayback } from "@/store/flythrough-playback";
@@ -64,6 +65,9 @@ export function RaceSimulation({
     };
   }, [camera, shots]);
   const opening = shots ? raceIntroSeconds : 0;
+  const reduceMotion = useReducedMotion();
+  const strength = useRef(Number(trails));
+  const rate = useRef(simulation.rate);
   const time = useRef(0);
   const lastPublish = useRef(-1);
   const duration = race.duration;
@@ -97,7 +101,7 @@ export function RaceSimulation({
     };
   }, [camera, follow]);
   const draw = useCallback(
-    (seconds: number) => {
+    (seconds: number, trailStrength = Number(trails)) => {
       if (follow) frameRace(camera, race, seconds, count, shots);
       racers.forEach((racer, index) =>
         racer.draw(
@@ -108,7 +112,8 @@ export function RaceSimulation({
           trails,
           camera,
           seconds,
-          index
+          index,
+          trailStrength
         )
       );
     },
@@ -120,6 +125,15 @@ export function RaceSimulation({
       return;
     }
     if (exporting) return;
+    // These controls affect live playback only. Export always samples the
+    // selected end state, independent of the most recent preview frame.
+    const step = reduceMotion ? 1 : delta / 0.18;
+    strength.current = trails
+      ? Math.min(1, strength.current + step)
+      : Math.max(0, strength.current - step);
+    rate.current +=
+      (simulation.rate - rate.current) *
+      (reduceMotion || !playing ? 1 : 1 - Math.exp(-delta * 18));
     // A view change may skip the opening, but must never restart the lap.
     const intro = opening + (race.takeoff?.duration ?? 0);
     time.current = Math.max(-intro, time.current);
@@ -137,7 +151,7 @@ export function RaceSimulation({
       timeline.clearSeek();
       lastPublish.current = -1;
     } else if (playing) {
-      time.current += delta * simulation.rate;
+      time.current += delta * rate.current;
       if (!race.closed && time.current >= race.duration) {
         time.current = race.duration;
         onFinish();
@@ -159,7 +173,7 @@ export function RaceSimulation({
         span
       );
     }
-    draw(time.current);
+    draw(time.current, strength.current);
   });
   useEffect(() => {
     if (!exporting || blocked.current) return;
