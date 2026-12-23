@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { Race } from "@/lib/track/race-simulation";
+import type { RacePlayback } from "@/lib/track/race-playback";
 
 // Batch the frame, battery, camera, motors and prop guards into one draw call.
 function airframe(accent: string) {
@@ -207,7 +207,12 @@ function lightTrail(accent: string, segments: number) {
   const axis = new THREE.Vector3(),
     right = new THREE.Vector3(),
     up = new THREE.Vector3();
-  function draw(race: Race, distance: number, width: number, index: number) {
+  function draw(
+    race: RacePlayback,
+    distance: number,
+    width: number,
+    index: number
+  ) {
     const length = Math.min(
       5 + Math.min(width * 15, 6),
       distance,
@@ -274,7 +279,7 @@ export function createRacer(accent: string, reduced: boolean) {
   );
   group.add(drone, trail.mesh, light, lamp);
   function draw(
-    race: Race,
+    race: RacePlayback,
     distance: number | null,
     trails: boolean,
     camera: THREE.Camera,
@@ -318,7 +323,7 @@ export function createRacer(accent: string, reduced: boolean) {
 
 // Reveal the complete authored line during the director's closing wide shot.
 // Sample the route once and change the draw range, even when seeking backwards.
-export function createLapTrace(race: Race, reduced: boolean) {
+export function createLapTrace(race: RacePlayback, reduced: boolean) {
   const segments = THREE.MathUtils.clamp(
     Math.ceil(race.length * 4),
     64,

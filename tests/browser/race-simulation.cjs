@@ -33,6 +33,10 @@ delete design.shapeById.return;
 design.shapeOrder=design.shapeOrder.filter(id=>id!=="return");
 useEditor.getState().replaceDesign(design);
 window.mode=usePresentationStore.getState().setMode;
+window.blockRoute=()=>{
+ const wall={id:"wall",kind:"barrier",variant:"banner",width:12,height:4,rotation:0,x:23,y:40};
+ useEditor.getState().replaceDesign({...design,shapeById:{...design.shapeById,wall},shapeOrder:[...design.shapeOrder,wall.id]});
+};
 window.addLine=()=>{
  const second={...design.shapeById["race-line"],id:"second",name:"Sprint",closed:false,points:[{x:1,y:1},{x:4,y:1}]};
  useEditor.getState().replaceDesign({...design,shapeById:{...design.shapeById,second},shapeOrder:[...design.shapeOrder,second.id]});
@@ -173,17 +177,21 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
       await page.evaluate(() => window.mode("hall"));
       await page.waitForTimeout(600);
       // Prime the interior and floor reflection, hidden in the initial roof cutaway.
-      await click("Race Simulation");
+      await click("Cinematic race");
       await page.waitForTimeout(500);
       await click("Stop simulation");
       await page.waitForTimeout(500);
       const before = await inspect();
       console.log("before", before);
       await shot("initial");
-      await click("Race Simulation");
-      await click("Cinematic camera");
       if (!mobile) await page.evaluate(() => window.measure());
-      await click("Play");
+      await click("Cinematic race");
+      assert.equal(
+        await page
+          .getByRole("button", { name: "Cinematic camera" })
+          .getAttribute("aria-pressed"),
+        "true"
+      );
       if (mobile) await page.waitForTimeout(1150);
       else
         await page.waitForFunction(() => window.readyToPause(), null, {
@@ -205,6 +213,21 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
           "Matched camera, drones and trail vertices at frames 6, 60, 170, 310 and 498"
         );
       }
+      const slider = page.getByRole("slider");
+      const previous = await slider.getAttribute("aria-valuenow");
+      await slider.press("Home");
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[role="slider"]')
+            ?.getAttribute("aria-valuenow") === "0"
+      );
+      assert.notEqual(previous, "0");
+      await click("Preview speed");
+      assert.equal(
+        await page.getByRole("button", { name: "Preview speed" }).textContent(),
+        "2×"
+      );
       await click("Free orbit");
       await page.waitForFunction(() => window.inspect().enabled);
       await shot("orbit");
@@ -237,18 +260,36 @@ createRoot(document.getElementById("host")).render(<IntlProvider locale="en" mes
         );
       for (const mode of ["outdoor", "hall", "design"]) {
         await page.evaluate((m) => window.mode(m), mode);
-        await click("Race Simulation");
-        await click("Play");
+        await click("Cinematic race");
         await page.waitForTimeout(1000);
         await shot(mode);
         await click("Stop simulation");
       }
+      await click("FPV");
+      await page.getByRole("toolbar", { name: "Fly-Through" }).waitFor();
+      await click("Cinematic race");
+      await page.getByRole("button", { name: "Pause", exact: true }).waitFor();
+      await click("Stop simulation");
       await page.evaluate(() => window.addLine());
-      await click("Race Simulation");
+      await click("Cinematic race");
       await page.getByRole("combobox").click();
       await page.getByRole("option", { name: "Sprint" }).click();
       await click("Play");
       await page.getByRole("button", { name: "Play", exact: true }).waitFor();
+      await click("Stop simulation");
+      await page.evaluate(() => window.blockRoute());
+      await click("Cinematic race");
+      await page
+        .getByRole("alert")
+        .filter({ hasText: "too close to an obstacle" })
+        .waitFor();
+      assert.equal(
+        await page
+          .getByRole("button", { name: "Export simulated lap as MP4" })
+          .count(),
+        0
+      );
+      await shot("blocked");
       await click("Stop simulation");
       assert.deepEqual(errors, []);
       await page.close();

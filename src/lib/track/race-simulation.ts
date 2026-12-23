@@ -1,4 +1,5 @@
 import { POLYLINE_3D_HEIGHT_OFFSET } from "./constants";
+import type { Clearance } from "./race-obstacles";
 import { planPack } from "./race-pack";
 import type { PolylineShape, Shape } from "../types";
 import { createFpvFlightPath } from "./fpvCamera";
@@ -37,7 +38,9 @@ export function createRace(
     return (plan ??= planPack(length, closed, point, sampleUp, shapes));
   }
   function racerPoint(distance: number, index: number) {
-    return index === 0 ? point(distance) : pack().position(distance, index);
+    return !plan && index === 0
+      ? point(distance)
+      : pack().position(distance, index);
   }
   const span = Math.min(0.55, length / 10);
   function pose(distance: number, index = 0) {
@@ -64,19 +67,23 @@ export function createRace(
     return pack().distance(seconds / lapTime, index);
   }
   return {
+    source: "simulation" as const,
+    prepare(clearance: Clearance) {
+      plan = planPack(length, closed, point, sampleUp, shapes, clearance);
+      return !plan.blocked;
+    },
     racerPoint,
     get startGap() {
       return pack().startFraction * lapTime;
     },
     passes: (lap: number) => pack().passes(lap),
-
     curve: path.curve,
     point,
     pose,
     distanceAt,
     closed,
     length,
-    duration: (_count: number) => lapTime,
+    duration: lapTime,
   };
 }
 export type Race = NonNullable<ReturnType<typeof createRace>>;

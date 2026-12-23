@@ -17,6 +17,17 @@ describe("3D camera framing controls", () => {
     expect(start).toHaveBeenCalledOnce();
   });
 
+  it("offers a cinematic race alongside FPV without starting both cameras", () => {
+    const fpv = vi.fn(),
+      race = vi.fn();
+    render(<StartFlyThroughButton onClick={fpv} onCinematic={race} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cinematic race" }));
+    expect(race).toHaveBeenCalledOnce();
+    expect(fpv).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "FPV" }));
+    expect(fpv).toHaveBeenCalledOnce();
+    expect(race).toHaveBeenCalledOnce();
+  });
   it("fits the course and focuses the selected item from buttons and shortcuts", () => {
     const onFrame = vi.fn();
     render(

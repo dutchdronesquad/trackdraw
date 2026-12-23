@@ -1,3 +1,4 @@
+import { fitRaceCorridor, type Clearance } from "./race-obstacles";
 import { simulateTraffic } from "./race-pilots";
 import type { Shape } from "../types";
 import { MathUtils, type Vector3 } from "three";
@@ -9,7 +10,8 @@ export function planPack(
   closed: boolean,
   point: (distance: number) => Vector3,
   up: (fraction: number) => Vector3,
-  shapes: readonly Shape[]
+  shapes: readonly Shape[],
+  clearance?: Clearance
 ) {
   const size = MathUtils.clamp(Math.ceil(length * 5), 128, 4096);
   const step = length / size;
@@ -87,8 +89,22 @@ export function planPack(
     offsets.push(side);
     costsPerStep.push(cost);
   }
+  const centers = offsets.map((_, i) => point(i * step));
+  const blocked = clearance
+    ? fitRaceCorridor(centers, offsets, step, closed, clearance)
+    : false;
   const paths = [0, 1, 2].map((index) =>
-    offsets.map((_, i) => position(i * step, index))
+    centers.map((p, i) => {
+      const wave = Math.sin((i / size) * Math.PI * 2 * (index === 1 ? 3 : 2));
+      return index === 0
+        ? p
+        : p
+            .clone()
+            .addScaledVector(
+              offsets[i],
+              (index === 1 ? 0.95 : -0.95) + wave * 0.05
+            );
+    })
   );
   const travel = paths.map((path, index) =>
     path.map((p, i) =>
@@ -99,21 +115,12 @@ export function planPack(
   );
   const traffic = simulateTraffic(length, closed, paths, costsPerStep, travel);
   function position(d: number, index: number) {
-    const p = point(d);
-    if (!index) return p;
     const fraction = closed
       ? MathUtils.euclideanModulo(d / length, 1)
       : MathUtils.clamp(d / length, 0, 1);
     const t = fraction * size;
     const i = Math.min(size - 1, Math.floor(t));
-    const wave = Math.sin(fraction * Math.PI * 2 * (index === 1 ? 3 : 2));
-    const scale = index === 1 ? 0.95 + 0.05 * wave : -0.95 + 0.05 * wave;
-    p.addScaledVector(offsets[i], scale * (1 - (t - i))).addScaledVector(
-      offsets[i + 1],
-      scale * (t - i)
-    );
-    p.y = Math.max(0.1, p.y);
-    return p;
+    return paths[index][i].clone().lerp(paths[index][i + 1], t - i);
   }
-  return { ...traffic, position };
+  return { ...traffic, position, blocked };
 }

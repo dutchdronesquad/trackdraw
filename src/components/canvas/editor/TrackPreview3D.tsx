@@ -686,7 +686,26 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               }
             >
               {shapes.map((shape) => {
-                if (racing && shape.kind === "polyline") return null;
+                if (racing) {
+                  if (shape.kind === "polyline") return null;
+                  return (
+                    <Suspense key={shape.id} fallback={null}>
+                      <group
+                        userData={{
+                          raceObstacle:
+                            shape.kind !== "label" ? shape.kind : null,
+                        }}
+                      >
+                        <MemoShape3D
+                          shape={shape}
+                          isSelected={false}
+                          onSelect={handleShapeSelect}
+                          theme={t}
+                        />
+                      </group>
+                    </Suspense>
+                  );
+                }
                 return (
                   <Suspense key={shape.id} fallback={null}>
                     {shape.id === displayLine?.id &&
@@ -960,6 +979,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               simulation={simulation}
               reduced={isMobile || sceneryQuality === "low"}
               onFinish={race.finish}
+              onBlocked={race.blocked}
               onProgress={race.progress}
             />
           )}
@@ -993,11 +1013,19 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           compactPane={!!mobileSplit}
           flyMode={flyMode && !returning}
           playing={playing}
+          onCinematic={
+            !readOnly && active
+              ? () => {
+                  releaseCamera();
+                  race.startCinematic();
+                }
+              : undefined
+          }
           onExit={stopFlyThrough}
           setPlaying={setPlaying}
         />
 
-        {active && !readOnly && !flyMode && (
+        {active && !readOnly && !flyMode && (race.open || !hasPath) && (
           <RaceControls
             controls={race}
             disabled={isManipulating}
@@ -1009,8 +1037,17 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         {!race.open &&
           hasPath &&
           !flyMode &&
-          (mobileSplit === "columns" || (!mobileSplit && !isMobile)) && (
-            <StartFlyThroughButton onClick={startFlyThrough} />
+          ((active && !readOnly) ||
+            mobileSplit === "columns" ||
+            (!mobileSplit && !isMobile)) && (
+            <StartFlyThroughButton
+              onClick={startFlyThrough}
+              onCinematic={
+                active && !readOnly && !isManipulating
+                  ? race.startCinematic
+                  : undefined
+              }
+            />
           )}
 
         {devMode && selectedDebugCatalogId && (

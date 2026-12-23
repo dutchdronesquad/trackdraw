@@ -4,6 +4,7 @@ import { CanvasControlButton } from "../CanvasControlButton";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import {
+  Clapperboard,
   Focus,
   Grid2x2,
   Play,
@@ -187,7 +188,7 @@ const flyBarButton = cn(
   "h-9 w-auto shrink-0 gap-2 rounded-lg text-[13px] font-medium whitespace-nowrap"
 );
 
-function FlyThroughProgress({ compact }: { compact: boolean }) {
+export function FlyThroughProgress({ compact }: { compact: boolean }) {
   const t = useTranslations("editor.preview3dOverlay");
   const progress = useFlythroughPlayback((state) => state.progress);
   const durationSeconds = useFlythroughPlayback(
@@ -244,7 +245,9 @@ export function FlyThroughControlsOverlay({
   playing,
   onExit,
   setPlaying,
+  onCinematic,
 }: {
+  onCinematic?: () => void;
   compactPane?: boolean;
   flyMode: boolean;
   playing: boolean;
@@ -328,6 +331,17 @@ export function FlyThroughControlsOverlay({
         )}
       </button>
       <FlyThroughProgress compact={compact} />
+      {onCinematic && (
+        <button
+          type="button"
+          className={cn(flyBarButton, "w-9")}
+          onClick={onCinematic}
+          aria-label={t("race.cinematic")}
+          title={t("race.cinematic")}
+        >
+          <Clapperboard className="size-4" />
+        </button>
+      )}
       <SafetyNetsToggle showLabel={!compact} />
       <FlyBarDivider />
       {compact ? (
@@ -393,8 +407,49 @@ export function FlyThroughControlsOverlay({
   );
 }
 
-export function StartFlyThroughButton({ onClick }: { onClick: () => void }) {
+export function StartFlyThroughButton({
+  onClick,
+  onCinematic,
+}: {
+  onClick: () => void;
+  onCinematic?: () => void;
+}) {
   const t = useTranslations("editor.preview3dOverlay");
+  if (onCinematic)
+    return (
+      <div
+        role="group"
+        aria-label={t("flyThrough")}
+        className={cn(
+          flyBar,
+          "max-w-[calc(100%-1rem)] gap-1 rounded-full px-1"
+        )}
+      >
+        <span className="text-muted-foreground pr-1 pl-2.5 text-xs font-medium @max-[520px]/preview:hidden">
+          {t("flyThrough")}
+        </span>
+        <button
+          type="button"
+          className={cn(flyBarButton, "rounded-full px-3")}
+          onClick={onClick}
+        >
+          <Wind className="size-4" />
+          {t("race.fpv")}
+        </button>
+        <FlyBarDivider />
+        <button
+          type="button"
+          className={cn(
+            flyBarButton,
+            "bg-foreground text-background hover:bg-foreground/90 hover:text-background rounded-full px-3"
+          )}
+          onClick={onCinematic}
+        >
+          <Clapperboard className="size-4" />
+          {t("race.cinematic")}
+        </button>
+      </div>
+    );
   return (
     <button
       type="button"

@@ -40,11 +40,11 @@ describe("Race Simulation", () => {
     expect(race.distanceAt(race.startGap, 1)).toBe(0);
     expect(race.point(race.distanceAt(1, 0, 1)!).x).toBeCloseTo(5);
     const finish = [0, 1, 2]
-      .map((i) => race.distanceAt(race.duration(3), i))
+      .map((i) => race.distanceAt(race.duration, i))
       .filter((d) => d !== null);
     expect(finish.length).toBeGreaterThan(0);
     for (const d of finish) expect(d).toBeCloseTo(12);
-    expect(race.distanceAt(race.duration(3) + 0.01, 2)).toBeNull();
+    expect(race.distanceAt(race.duration + 0.01, 2)).toBeNull();
   });
   it("detects mid-step crossings but permits a separated overflight", () => {
     const a = new Vector3(-1, 0, 0),
@@ -98,12 +98,16 @@ describe("Race Simulation", () => {
       5
     )!;
     const shots = planRaceShots(race);
-    const duration = race.duration(3);
+    const duration = race.duration;
     const duel = shots.duels(0)[0];
     const t = duel.progress * duration;
     expect(race.passes(0).some((p) => p.progress === duel.progress)).toBe(true);
     expect(cinematicTime(race, t, shots)).toBeCloseTo(t);
     expect(cinematicTime(race, t + 0.01, shots) - t).toBeLessThan(0.007);
+    const recorded = { ...race, source: "recorded" as const };
+    expect(cinematicTime(recorded, t + 0.01, planRaceShots(recorded))).toBe(
+      t + 0.01
+    );
     expect(cinematicTime(race, duration, shots)).toBe(duration);
     let last = -1;
     for (let i = 0; i <= 500; i++) {
@@ -121,7 +125,7 @@ describe("Race Simulation", () => {
       },
       6
     )!;
-    const lap = race.duration(3);
+    const lap = race.duration;
     const leaders = new Set<number>();
     const last = [-1, -1, -1];
     for (let i = 0; i <= 500; i++) {
@@ -186,7 +190,7 @@ describe("Race Simulation", () => {
       },
       8
     )!;
-    const lap = race.duration(1);
+    const lap = race.duration;
     const pace = (t: number) =>
       race.distanceAt(t + 0.05, 0)! - race.distanceAt(t - 0.05, 0)!;
     expect(pace(lap / 2)).toBeLessThan(pace(lap / 4));
@@ -285,7 +289,7 @@ describe("Race Simulation", () => {
     expect(pose.up.x).toBeGreaterThan(0);
     expect(pose.up.z).toBeLessThan(0);
     const camera = new PerspectiveCamera();
-    frameRace(camera, race, race.duration(1) / 2, 1, null);
+    frameRace(camera, race, race.duration / 2, 1, null);
     expect(
       camera.position.clone().sub(pose.position).dot(pose.forward)
     ).toBeLessThan(0);
@@ -304,7 +308,7 @@ describe("Race Simulation", () => {
     const camera = new PerspectiveCamera(55, 9 / 16);
     const frame = (fraction: number, count = 3) => {
       trace.draw(
-        frameRace(camera, race, race.duration(count) * fraction, count, shots)
+        frameRace(camera, race, race.duration * fraction, count, shots)
       );
       camera.updateMatrixWorld();
       return camera.matrixWorld.toArray();

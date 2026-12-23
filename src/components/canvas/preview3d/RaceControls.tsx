@@ -27,16 +27,19 @@ import type { Shape } from "@/lib/types";
 import { createRace } from "@/lib/track/race-simulation";
 import type { RaceView } from "./race-camera";
 import type { Simulation } from "./RaceSimulation";
+import { FlyThroughProgress } from "./overlays";
 import { canvasControlGroup } from "../control-styles";
 import { cn } from "@/lib/utils";
 
 const initial = {
+  rate: 1,
   playing: false,
   view: "follow" as RaceView,
   count: 3,
   trails: true,
   restart: 0,
   exporting: false,
+  blocked: false,
   finished: false,
   progress: 0,
   lineId: "",
@@ -69,6 +72,15 @@ export function useRaceControls(
   const simulation: Simulation | null = line
     ? { ...state, race: line.race }
     : null;
+  const blocked = useCallback(
+    (value: boolean) =>
+      set((s) =>
+        s.blocked === value
+          ? s
+          : { ...s, blocked: value, exporting: false, playing: false }
+      ),
+    []
+  );
   const finish = useCallback(
     () => set((s) => ({ ...s, playing: false, finished: true })),
     []
@@ -93,8 +105,13 @@ export function useRaceControls(
   return {
     open,
     setOpen,
+    startCinematic: () => {
+      set({ ...initial, playing: true, view: "director" });
+      setOpen(true);
+    },
     simulation,
     finish,
+    blocked,
     progress,
     close,
     state,
@@ -198,12 +215,35 @@ export function RaceControls({
         <p className="text-muted-foreground max-w-64 px-1 pb-1 text-xs">
           {t("race.empty")}
         </p>
+      ) : state.blocked ? (
+        <p role="alert" className="text-destructive max-w-64 px-1 pb-1 text-xs">
+          {t("race.blocked")}
+        </p>
       ) : exporting ? (
         <p role="status" className="px-1 text-xs tabular-nums">
           {t("race.progress", { percent: Math.round(progress * 100) })}
         </p>
       ) : (
         <>
+          <div className="flex items-center justify-between gap-1">
+            <FlyThroughProgress compact={false} />
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 w-11 shrink-0 text-xs tabular-nums"
+              title={t("race.rate")}
+              aria-label={t("race.rate")}
+              onClick={() =>
+                set({
+                  ...state,
+                  rate: state.rate === 1 ? 2 : state.rate === 2 ? 0.5 : 1,
+                })
+              }
+            >
+              {state.rate}×
+            </Button>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-0.5">
             <Action
               primary

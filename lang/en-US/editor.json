@@ -93,6 +93,10 @@
   "preview3dOverlay": {
     "race": {
       "title": "Race Simulation",
+      "cinematic": "Cinematic race",
+      "fpv": "FPV",
+      "rate": "Preview speed",
+      "blocked": "The Race Line is too close to an obstacle. Adjust the line or choose another one to start the race.",
       "empty": "Draw a Race Line with at least two distinct points to simulate a flight.",
       "pack": "Three drones",
       "solo": "One drone",

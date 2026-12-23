@@ -1,3 +1,4 @@
+import type { RacePass } from "./race-playback";
 import { MathUtils, type Vector3 } from "three";
 
 // Closest approach of two moving spheres, including a crossing between ticks.
@@ -13,14 +14,6 @@ export function intersectsFlight(
   const t = MathUtils.clamp(-gap.dot(delta) / (delta.lengthSq() || 1), 0, 1);
   return gap.addScaledVector(delta, t).lengthSq() < diameter * diameter;
 }
-
-export type RacePass = {
-  progress: number;
-  distance: number;
-  attacker: number;
-  defender: number;
-  lead: boolean;
-};
 
 const profiles = [
   { drive: 1, corner: 1.07, boost: 0.19, reach: 3.1 },

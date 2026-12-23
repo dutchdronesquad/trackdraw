@@ -1,0 +1,170 @@
+import {
+  MathUtils,
+  Box3,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  Triangle,
+  Vector3,
+  type Object3D,
+  type BufferGeometry,
+} from "three";
+
+// Snapshot only physical track items, excluding the hall, helpers and labels.
+// Bucket triangles in world space so queries never walk the whole scene.
+export function raceObstacles(scene: Object3D) {
+  const grid = new Map<number, Map<number, Triangle[]>>();
+  const large: Triangle[] = [];
+  const cell = (x: number) => Math.floor(x / 2);
+  const box = new Box3();
+  function add(geometry: BufferGeometry, matrix: Matrix4) {
+    const vertices = geometry.getAttribute("position");
+    const index = geometry.index;
+    if (!vertices) return;
+    const vertex = (i: number) =>
+      new Vector3()
+        .fromBufferAttribute(vertices, index ? index.getX(i) : i)
+        .applyMatrix4(matrix);
+    for (let i = 0; i + 2 < (index?.count ?? vertices.count); i += 3) {
+      const tri = new Triangle(vertex(i), vertex(i + 1), vertex(i + 2));
+      box.setFromPoints([tri.a, tri.b, tri.c]).expandByScalar(0.9);
+      const left = cell(box.min.x),
+        right = cell(box.max.x),
+        near = cell(box.min.z),
+        far = cell(box.max.z);
+      if (
+        !Number.isSafeInteger(left) ||
+        !Number.isSafeInteger(right) ||
+        !Number.isSafeInteger(near) ||
+        !Number.isSafeInteger(far) ||
+        (right - left + 1) * (far - near + 1) > 64
+      ) {
+        large.push(tri);
+        continue;
+      }
+      for (let x = left; x <= right; x++) {
+        let row = grid.get(x);
+        if (!row) {
+          row = new Map();
+          grid.set(x, row);
+        }
+        for (let z = near; z <= far; z++) {
+          const list = row.get(z);
+          if (list) list.push(tri);
+          else row.set(z, [tri]);
+        }
+      }
+    }
+  }
+  scene.traverseVisible((root) => {
+    if (!root.userData.raceObstacle) return;
+    root.updateWorldMatrix(true, true);
+    root.traverseVisible((mesh) => {
+      if (!(mesh instanceof Mesh)) return;
+      const materials = Array.isArray(mesh.material)
+        ? mesh.material
+        : [mesh.material];
+      if (materials.every((m) => !m.visible || m.opacity === 0)) return;
+      if (mesh instanceof InstancedMesh) {
+        const transform = new Matrix4();
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, transform);
+          add(mesh.geometry, transform.premultiply(mesh.matrixWorld));
+        }
+      } else add(mesh.geometry, mesh.matrixWorld);
+    });
+  });
+  const closest = new Vector3();
+  const empty: Triangle[] = [];
+  return (point: Vector3, away?: Vector3) => {
+    let best = 0.9 ** 2;
+    const nearby = grid.get(cell(point.x))?.get(cell(point.z)) ?? empty;
+    for (const list of [large, nearby])
+      for (const tri of list) {
+        tri.closestPointToPoint(point, closest);
+        const squared = closest.distanceToSquared(point);
+        if (squared < best) {
+          best = squared;
+          away?.subVectors(point, closest).normalize();
+        }
+      }
+    return Math.sqrt(best);
+  };
+}
+
+export type Clearance = ReturnType<typeof raceObstacles>;
+
+// Keep every line in the same connected opening as the authored centre.
+// Distance to the nearest surface is a bound on travel in *any* direction.
+// Tight spots propagate upstream to let pilots merge before a gate.
+export function fitRaceCorridor(
+  centers: Vector3[],
+  offsets: Vector3[],
+  step: number,
+  closed: boolean,
+  clearance: Clearance
+) {
+  const n = centers.length - 1;
+  const wrap = (i: number) =>
+    closed ? MathUtils.euclideanModulo(i, n) : MathUtils.clamp(i, 0, n);
+  const corrections = centers.map(() => new Vector3());
+  const limits = centers.map(() => 0.6);
+  const away = new Vector3();
+  const pad = 0.26;
+  const reach = Math.min(n, Math.ceil(1.6 / step));
+  // A line grazing a crossbar can be moved slightly within its opening.
+  // Never search for an unrelated route through a different level.
+  for (let i = 0; i <= n; i++) {
+    const p = centers[i].clone().add(corrections[i]);
+    away.setScalar(0);
+    const shift = pad + 0.04 - clearance(p, away);
+    if (shift <= 0) continue;
+    for (let k = -reach; k <= reach; k++) {
+      const delta = corrections[wrap(i + k)];
+      delta
+        .addScaledVector(
+          away,
+          shift * (1 - MathUtils.smootherstep(Math.abs(k), 0, reach))
+        )
+        .clampLength(0, 0.32);
+    }
+  }
+  if (closed) corrections[n].copy(corrections[0]);
+  for (let i = 0; i <= n; i++) {
+    centers[i].add(corrections[i]);
+    centers[i].y = Math.max(0.23, centers[i].y);
+  }
+  let blocked = false;
+  for (let i = 0; i < n; i++) {
+    const start = centers[i],
+      end = centers[i + 1];
+    const distance = start.distanceTo(end);
+    // Cap work for unusually long imported tracks. The subtracted half
+    // interval makes a coarser check conservative as well.
+    const count = MathUtils.clamp(Math.ceil(distance / 0.1), 1, 64);
+    let nearest = Infinity;
+    for (let j = 0; j < count; j++) {
+      const p = start.clone().lerp(end, (j + 0.5) / count);
+      nearest = Math.min(nearest, clearance(p) - distance / (2 * count));
+    }
+    if (nearest < 0.21) blocked = true;
+    const available = Math.max(0, nearest - 0.21);
+    if (available > 0.56) continue;
+    for (let k = -reach; k <= reach + 1; k++) {
+      const t = wrap(i + k);
+      const ease = MathUtils.smootherstep(
+        Math.min(Math.abs(k), Math.abs(k - 1)),
+        0,
+        reach
+      );
+      limits[t] = Math.min(limits[t], MathUtils.lerp(available, 0.6, ease));
+    }
+  }
+  if (closed) limits[n] = limits[0];
+  for (let i = 0; i <= n; i++) {
+    offsets[i].clampLength(0, limits[i]);
+    if (Math.abs(offsets[i].y) > centers[i].y - 0.21)
+      offsets[i].multiplyScalar((centers[i].y - 0.21) / Math.abs(offsets[i].y));
+  }
+  return blocked;
+}

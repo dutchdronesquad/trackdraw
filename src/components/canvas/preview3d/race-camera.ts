@@ -1,13 +1,12 @@
 import * as THREE from "three";
-import type { RacePass } from "@/lib/track/race-pilots";
-import type { Race } from "@/lib/track/race-simulation";
+import type { RacePlayback, RacePass } from "@/lib/track/race-playback";
 
 export type RaceView = "follow" | "director" | "orbit";
 
 // Build the edit from the simulated race. Leave room before and after each
 // duel and avoid a cascade of short cuts when several pilots swap positions.
-function directLap(race: Race, lap: number) {
-  const duration = race.duration(3);
+function directLap(race: RacePlayback, lap: number) {
+  const duration = race.duration;
   const half = Math.min(0.085, 1.45 / duration);
   const highlights: RacePass[] = [];
   if (duration >= 6) {
@@ -42,11 +41,12 @@ function directLap(race: Race, lap: number) {
 // Slow through the actual pass, picking up time either side. The quintic
 // envelope joins normal playback at unit speed, with no change in lap length.
 export function cinematicTime(
-  race: Race,
+  race: RacePlayback,
   seconds: number,
   shots: ReturnType<typeof planRaceShots>
 ) {
-  const duration = race.duration(3);
+  if (race.source === "recorded") return seconds;
+  const duration = race.duration;
   const lap = race.closed ? Math.floor(seconds / duration) : 0;
   const phase = seconds / duration - lap;
   const duel = shots
@@ -59,7 +59,7 @@ export function cinematicTime(
 
 // All cuts and camera positions depend only on lap progress. Export, pause and
 // replay must not depend on the previous frame or on device frame rate.
-export function planRaceShots(race: Race) {
+export function planRaceShots(race: RacePlayback) {
   const bounds = new THREE.Box3();
   for (let i = 0; i <= 128; i++)
     bounds.expandByPoint(race.point((race.length * i) / 128));
@@ -93,22 +93,20 @@ export function planRaceShots(race: Race) {
 
 export function frameRace(
   camera: THREE.Camera,
-  race: Race,
+  race: RacePlayback,
   seconds: number,
   count: number,
   shots: ReturnType<typeof planRaceShots> | null
 ) {
   // Keep the camera on a smooth rail. Changing the lead must never switch
   // instantly between two lateral lines, even in a three-way pass.
-  const distances = Array.from(
-    { length: count },
-    (_, i) =>
-      race.distanceAt(seconds, i, count) ??
-      (seconds < i * race.startGap ? 0 : race.length)
+  const samples = Array.from({ length: count }, (_, i) =>
+    race.distanceAt(seconds, i, count)
   );
-  const front = Math.max(...distances);
-  const rear = Math.min(...distances);
-  const elapsed = seconds / race.duration(count);
+  const distances = samples.filter((d): d is number => d !== null);
+  const front = distances.length ? Math.max(...distances) : 0;
+  const rear = distances.length ? Math.min(...distances) : 0;
+  const elapsed = seconds / race.duration;
   const progress = race.closed ? elapsed % 1 : Math.min(1, elapsed);
   const middle = (front + rear) / 2;
   const spread = front - rear;
@@ -127,7 +125,7 @@ export function frameRace(
     return p;
   }
   const duels =
-    shots && count === 3
+    shots && count > 1
       ? shots.duels(race.closed ? Math.floor(elapsed) : 0)
       : [];
   const final = duels.at(-1);
@@ -155,9 +153,9 @@ export function frameRace(
       0.9 * THREE.MathUtils.smootherstep(progress, 0.43, 0.7) - 0.45
     );
     side.y = 1.25;
-    if (duel) {
-      const a = distances[duel.attacker],
-        b = distances[duel.defender];
+    const a = duel ? samples[duel.attacker] : null;
+    const b = duel ? samples[duel.defender] : null;
+    if (duel && a != null && b != null) {
       focus
         .copy(race.racerPoint(a, duel.attacker))
         .lerp(race.racerPoint(b, duel.defender), 0.5);
