@@ -102,7 +102,7 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="grid grid-cols-[1fr_1fr] gap-x-3 gap-y-8 wrap-anywhere hyphens-auto sm:gap-x-6 md:grid-cols-[repeat(4,1fr)] xl:gap-x-8 max-[360px]:[&_a]:gap-1 max-[360px]:[&_svg]:size-3.5">
+          <div className="grid grid-cols-[1fr_1fr] gap-x-3 gap-y-8 wrap-anywhere hyphens-none sm:gap-x-6 md:grid-cols-[repeat(4,1fr)] xl:gap-x-8 max-[360px]:[&_a]:gap-1 max-[360px]:[&_svg]:size-3.5">
             <div className="space-y-3">
               <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.productTitle")}
@@ -194,7 +194,7 @@ export function Footer() {
                   <Link
                     to="/terms"
                     preload={false}
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 wrap-normal hyphens-none transition-colors"
+                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 wrap-normal transition-colors"
                   >
                     <FileText className="size-4 shrink-0" />
                     {t("footer.terms")}
