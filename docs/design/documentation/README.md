@@ -103,7 +103,7 @@ Each image has a light and a dark capture and follows the theme. Use `loading="l
 
 ## Navigation
 
-- Header: the logo goes to trackdraw.app, Docs goes to `/docs`, Open Studio goes to `/studio`. Developers opens in a new tab.
+- Header: the logo goes to trackdraw.app, Docs goes to `/docs`, Open Studio goes to `/studio`. Developers opens in a new tab from the mobile menu, footer and relevant guides.
 - Open Studio always targets the same named tab, so a reader who came from Studio returns there instead of collecting tabs. Confirm that this does not reload an open project. If it does, use a new tab.
 - Section headings are links. Selecting one updates the address, so a section can be sent to someone. Opening such a link places the heading below the sticky header and marks it for two seconds.
 - Back returns to the earlier scroll position. After opening a search result, Back reopens search with the same words, selection and position.

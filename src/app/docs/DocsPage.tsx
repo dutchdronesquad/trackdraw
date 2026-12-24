@@ -250,7 +250,6 @@ export function DocsPage({
         <div className="ml-auto flex min-w-0 items-center gap-1 pl-2 sm:gap-3 xl:gap-5">
           <SearchButton open={open} />
           <div className="hidden items-center gap-3 lg:flex">
-            <Action name="developers" plain />
             <LanguagePicker className="w-auto shrink-0" />
             <ThemeToggle />
           </div>
