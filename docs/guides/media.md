@@ -24,7 +24,7 @@ The share and embed views use a local test account and a published snapshot. The
 
 ## Homepage demo
 
-The [landing files](../../public/assets/landing/) ship with the application. The silent recording uses built-in Studio scenes and gates, with short on-screen instructions. It starts on the plan, checks the Race Line in split view, switches to FPV and Cinematic race, then opens Race Pack export.
+The [landing files](../../public/assets/landing/) ship with the application. The silent 30-second Cinetic demo combines Studio screenshots with recorded FPV and race footage. Camera moves follow the controls, with short English captions below the action. It starts on the plan, checks the Race Line in split view, switches to FPV and Cinematic race, then opens Race Pack export.
 
 - `friday-practice.webp` is the 1280 × 704 poster and playback fallback.
 - `friday-practice.webm` is the 1280 × 704 desktop recording. The 800 × 440 H.264 version, `friday-practice.mp4`, serves phones and browsers without WebM support.
