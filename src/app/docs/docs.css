@@ -400,6 +400,8 @@
   .docs-intro img {
     aspect-ratio: 1.1;
   }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
   header .doc-search {
     width: 160px;
   }
@@ -450,12 +452,11 @@
   .doc-wrap {
     padding-inline: 20px;
   }
-  .td-docs header .doc-wrap {
-    padding-inline: 12px;
-    gap: 6px;
-  }
   .td-docs header .doc-primary {
-    padding: 6px 12px;
+    padding: 6px 10px;
+  }
+  .td-docs header .doc-primary svg {
+    display: none;
   }
   header .doc-search {
     background: transparent;
@@ -482,9 +483,6 @@
   .doc-group {
     padding-block: 26px;
   }
-  .doc-bar {
-    top: 57px;
-  }
   .doc-article h1 {
     font-size: 29px;
     line-height: 1.18;
@@ -499,6 +497,7 @@
     font-size: 22px;
   }
   .guide-menu[role="dialog"][data-vaul-drawer-direction="right"] {
+    border-left: none;
     max-width: 100%;
   }
   .docs-search-layer[role="dialog"] {
@@ -554,20 +553,12 @@
   .td-docs header button {
     min-height: 44px;
   }
-  .td-docs header .doc-search {
-    overflow: hidden;
-  }
-  .td-docs header .doc-search span {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
 }
-@media (min-width: 768px) and (max-width: 895px) {
-  .td-docs header .doc-wrap {
-    gap: 10px;
-  }
-  .td-docs header .doc-search {
-    width: 125px;
-  }
+.td-docs header .doc-search span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.td-docs header .doc-search svg {
+  flex-shrink: 0;
 }

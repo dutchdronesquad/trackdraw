@@ -49,7 +49,7 @@ Breakpoints match Tailwind `md` 768, `lg` 1024 and `xl` 1280. The prototype uses
 
 The container is the `max-w-6xl px-6` of the public site, so logo, content and footer stay in place when a visitor moves between the site and the guides.
 
-- Header: 64 px, 56 px below 768. Sticky. Below 768 it holds the mark, Docs, search, Studio and the menu.
+- The sticky public navbar and mobile menu header share a 64 px row, a bottom border and the same logo scale. Docs uses the TrackDraw mark as a home link. Desktop shows the public navigation alongside search and Studio. On smaller screens the menu separates site links from guide groups.
 - Article: 640 px beside both side columns, 704 px when the contents move into the bar. Images use the full article width, tall dialogs 400 px, code dialogs 576 px.
 - Home: the hero uses the column ratio of the homepage (1 to 1.45) with text and search left and a framed Studio image right. Below 768 the image follows the text. Each group is a 288 px label column with three guides beside it. Below 1024 the label sits above its guides, below 768 the guides stack.
 - Sticky guide list and contents scroll on their own when they are taller than the window.
@@ -103,7 +103,7 @@ Each image has a light and a dark capture and follows the theme. Use `loading="l
 
 ## Navigation
 
-- Header: the logo goes to trackdraw.app, Docs goes to `/docs`, Open Studio goes to `/studio`. Developers opens in a new tab.
+- Header: the logo goes to trackdraw.app, Docs goes to `/docs`, Open Studio goes to `/studio`. Developers opens in a new tab from the mobile menu, footer and relevant guides.
 - Open Studio always targets the same named tab, so a reader who came from Studio returns there instead of collecting tabs. Confirm that this does not reload an open project. If it does, use a new tab.
 - Section headings are links. Selecting one updates the address, so a section can be sent to someone. Opening such a link places the heading below the sticky header and marks it for two seconds.
 - Back returns to the earlier scroll position. After opening a search result, Back reopens search with the same words, selection and position.

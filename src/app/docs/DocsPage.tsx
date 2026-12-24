@@ -3,30 +3,28 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
-  Menu,
   Rocket,
   Ruler,
   ListChecks,
   Share2,
   Users,
-  X,
 } from "lucide-react";
 import { useTranslations } from "use-intl";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import {
   Collapsible,
   CollapsibleTrigger,
   CollapsibleContent,
 } from "@/components/ui/collapsible";
-import { MobileDrawerHeader } from "@/components/MobileDrawer";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { BrandLogo } from "@/components/landing/PublicSiteHeader";
+import {
+  PublicNavbar,
+  PublicLinks,
+  usePublicNavigation,
+  PublicMenuHeader,
+  PublicMenuTrigger,
+} from "@/components/landing/PublicNavbar";
 import { Footer } from "@/components/landing/Footer";
 import { Action, GuideLink, Studio } from "./links";
 import { groups, pages, popular, slugs, useGuides } from "./catalog";
@@ -79,34 +77,26 @@ function Navigation({ slug, close }: { slug?: string; close?: () => void }) {
   );
 }
 
-function GuideMenu({ slug }: { slug?: string }) {
+function GuideMenu({
+  slug,
+  items,
+}: {
+  slug?: string;
+  items: ReturnType<typeof usePublicNavigation>;
+}) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("landing.docs");
   return (
     <Drawer open={open} direction="right" onOpenChange={setOpen}>
-      <DrawerTrigger
-        className="grid size-11 place-items-center lg:hidden"
-        aria-label={t("menu")}
-      >
-        <Menu size={21} />
-      </DrawerTrigger>
+      <PublicMenuTrigger label={t("menu")} className="lg:hidden" />
       <DrawerContent aria-describedby={undefined} className="guide-menu">
-        <MobileDrawerHeader title={t("name")} />
-        <DrawerClose
-          className="absolute top-1 right-3 grid size-11 place-items-center"
-          aria-label={t("close")}
-        >
-          <X size={20} />
-        </DrawerClose>
+        <PublicMenuHeader docs title={t("name")} />
         <div className="overflow-y-auto px-5 pb-8">
-          <Link
-            to="/docs"
-            preload={false}
+          <PublicLinks
+            items={items}
+            className="flex-wrap justify-between gap-x-3 border-b py-1"
             onClick={() => setOpen(false)}
-            className="block border-b py-4"
-          >
-            {t("browse")}
-          </Link>
+          />
           <Navigation slug={slug} close={() => setOpen(false)} />
           <div className="mt-6 flex items-center gap-4">
             <Action name="developers" plain />
@@ -222,6 +212,7 @@ export function DocsPage({
   slug?: string;
   missing?: boolean;
 }) {
+  const items = usePublicNavigation("docs");
   const [search, setSearch] = useState(false);
   const open = () => setSearch(true);
   const t = useTranslations("landing.docs");
@@ -240,38 +231,32 @@ export function DocsPage({
     <div className="td-docs">
       <a
         href="#docs-title"
-        className="focus:bg-background sr-only focus:not-sr-only focus:fixed focus:z-50"
+        className="focus:bg-background sr-only focus:not-sr-only focus:fixed focus:z-[51]"
       >
         {t("skip")}
       </a>
-      <header className="bg-background/95 sticky top-0 z-30 border-b backdrop-blur">
-        <div className="doc-wrap flex h-14 items-center gap-2 md:h-16 md:gap-5">
-          <Link
-            to="/"
-            preload={false}
-            className="block shrink-0 overflow-hidden max-md:w-8"
-          >
-            <BrandLogo className="h-8 w-auto align-middle" />
-          </Link>
-          <Link
-            to="/docs"
-            preload={false}
-            className="border-l pl-3 font-medium"
-          >
-            {t("name")}
-          </Link>
-          <div className="ml-auto">
-            <SearchButton open={open} />
-          </div>
-          <div className="hidden items-center gap-3 md:flex">
-            <Action name="developers" plain />
+      <PublicNavbar markOnly>
+        <Link
+          to="/docs"
+          preload={false}
+          className="relative ml-3 border-l pl-3 font-medium after:absolute after:inset-x-0 after:-inset-y-2.5 lg:hidden"
+        >
+          {t("name")}
+        </Link>
+        <PublicLinks
+          items={items}
+          className="ml-7 hidden lg:flex lg:gap-x-4 xl:gap-x-7"
+        />
+        <div className="ml-auto flex min-w-0 items-center gap-1 pl-2 sm:gap-3 xl:gap-5">
+          <SearchButton open={open} />
+          <div className="hidden items-center gap-3 lg:flex">
             <LanguagePicker className="w-auto shrink-0" />
             <ThemeToggle />
           </div>
           <Studio compact />
-          <GuideMenu slug={slug} />
+          <GuideMenu slug={slug} items={items} />
         </div>
-      </header>
+      </PublicNavbar>
       <main>
         {slug ? (
           <div className="doc-wrap doc-layout">
