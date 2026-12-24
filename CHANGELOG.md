@@ -4,11 +4,31 @@ All notable shipped changes to TrackDraw should be documented in this file.
 
 This changelog is intentionally concise. GitHub Releases and Release Drafter can continue to carry the fuller change list.
 
-## [Unreleased]
+## [2.0.0]
+
+Picture a fast sweep through the first gate, a tight turn around a flag and a dive into the tunnel. **TrackDraw 2.0** puts the tools to shape that lap right on the canvas. Build it in the redesigned Studio, fly it in FPV and watch four drones race it.
+
+### Stay in the flow as you build
+
+Switch between 2D and 3D, choose a scene and toggle overlays from the canvas bar. The Inspector brings up the tools for your selection and remembers where you left off. Split view now works on phones and foldables, so you can move a gate on the plan and see the result in 3D.
+
+The same rotation ring works in both views and stays aligned as you zoom. In 3D, you can read height, tilt and rotation as you drag. Clearer contrast and a new unbranded look for TrackDraw obstacles make the course easier to read.
+
+### Draw the line you’d fly
+
+Drag as you place a point to open a tight corner into a sweeping turn. With **Snap** on, Studio adds crossing points as you draw through a gate. Move the gate and those points follow. Visiting the same gate twice? Fine-tune each approach separately.
+
+Preview a suggested Race Line, reorder visits and choose whether to dive or climb through a gate before accepting. Follow the colours to spot climbs and dives, adjust heights in the elevation profile or hide the Race Line curtain for a clearer view. **Track Check** brings warnings together and takes you straight to the spot that needs attention, with suggested fixes where available.
+
+### Take it indoors
+
+Try the five-gate **Tiny Whoop gym** starter circuit, furnish the **Sports hall** scene with adjustable benches and vaulting boxes or fly the banked turns of Sportpaleis Alkmaar. Check your clearance below the ceiling before race day. Viewer exports and shared team tracks now preserve indoor equipment, venue details and the curves you shaped.
 
 ### Watch a Cinematic race
 
-Follow four drones around your Race Line. Let the director choose the shots or drag the scene to take control. Switch between FPV and Cinematic race without losing your place on the timeline, then export a lap as a landscape, square or portrait MP4.
+Switch from FPV to **Cinematic race** in Studio without losing your place in the lap. Let the director follow four simulated pilots, pick a camera or drag to take over. Export the lap as a landscape, square or portrait MP4.
+
+The FPV camera follows powerloops and dives all the way through. Shape the takeoff from the start pads separately from the timed lap. For a looping clip, turn on **Seamless** to skip the takeoff. Cinematic FPV now renders the full scenery and saves an MP4 at 720p, 1080p or 4K, depending on browser support.
 
 ## [1.21.0]
 
