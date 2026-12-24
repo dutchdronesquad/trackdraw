@@ -232,15 +232,14 @@ Cloudflare references:
 
 ### R2-backed public site media
 
-If a landing-page or other public site asset is too large for `public/`, store it in a public R2 bucket and expose it through the fixed site media host `https://media.trackdraw.app`.
+Upload both [homepage demo](../guides/media.md#homepage-demo) videos to the public R2 bucket behind `https://media.trackdraw.app` before deploying the homepage. The site build only includes the poster, social preview and guide images.
 
-Typical flow:
+| R2 object key                  | Content-Type |
+| ------------------------------ | ------------ |
+| `landing/friday-practice.webm` | `video/webm` |
+| `landing/friday-practice.mp4`  | `video/mp4`  |
 
-1. create a bucket, for example `trackdraw-media`
-2. upload the asset under a stable path such as `landing/video-demo.webm`
-3. expose the bucket through the public/custom domain `media.trackdraw.app`
-
-The current [Studio demo and guide images](../guides/media.md) ship as static assets with the site. The previous R2 demo is independent of these files. Publish replacements under new filenames because the website caches `/assets/*` as immutable.
+Confirm both public URLs serve the expected media type and return `206 Partial Content` for a valid byte range. Keep `landing/video-demo.webm` available for older deployments. Use new filenames for replacements and update the URLs in [seo.ts](../../src/lib/seo.ts).
 
 The retired gallery used `MEDIA_BUCKET` for preview images. Keep that R2 binding until `account_deletion_media` is empty; the scheduled owner still retries deletion of its queued preview objects. The application no longer uploads or serves gallery media.
 

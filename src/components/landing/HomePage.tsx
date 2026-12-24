@@ -4,8 +4,8 @@ import {
   DEFAULT_LANDING_DEMO_POSTER,
   SITE_AUTHOR,
   SITE_NAME,
-  LANDING_DEMO_VIDEO_PATH,
-  LANDING_DEMO_MOBILE_PATH,
+  LANDING_DEMO_VIDEO_URL,
+  LANDING_DEMO_MOBILE_URL,
   getSiteUrl,
   serializeJsonLd,
 } from "@/lib/seo";
@@ -86,7 +86,7 @@ const videoObjectJsonLd = {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   thumbnailUrl: [new URL(landingDemoPosterSrc, landingPageUrl).toString()],
-  contentUrl: new URL(LANDING_DEMO_VIDEO_PATH, landingPageUrl).toString(),
+  contentUrl: LANDING_DEMO_VIDEO_URL,
   embedUrl: landingPageUrl,
 };
 
@@ -121,11 +121,11 @@ function LandingVideo({ className = "" }: { className?: string }) {
           >
             <source
               media="(min-width: 768px)"
-              src={LANDING_DEMO_VIDEO_PATH}
+              src={LANDING_DEMO_VIDEO_URL}
               type="video/webm"
             />
             <source
-              src={LANDING_DEMO_MOBILE_PATH}
+              src={LANDING_DEMO_MOBILE_URL}
               type="video/mp4"
               onError={() => setUnavailable(true)}
             />

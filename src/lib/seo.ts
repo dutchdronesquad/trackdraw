@@ -23,8 +23,10 @@ export const DEFAULT_OG_IMAGE_ALT =
   "Friday practice in TrackDraw with three gates and a Race Line on a Daylight field";
 export const DEFAULT_LANDING_DEMO_POSTER =
   "/assets/landing/friday-practice.webp";
-export const LANDING_DEMO_VIDEO_PATH = "/assets/landing/friday-practice.webm";
-export const LANDING_DEMO_MOBILE_PATH = "/assets/landing/friday-practice.mp4";
+const landingDemoBaseUrl =
+  "https://media.trackdraw.app/landing/friday-practice";
+export const LANDING_DEMO_VIDEO_URL = `${landingDemoBaseUrl}.webm`;
+export const LANDING_DEMO_MOBILE_URL = `${landingDemoBaseUrl}.mp4`;
 
 const JSON_LD_ESCAPE_LOOKUP: Record<string, string> = {
   "<": "\\u003c",
