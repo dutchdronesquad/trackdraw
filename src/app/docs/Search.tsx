@@ -21,10 +21,9 @@ export function SearchButton({
       type="button"
       className={hero ? "doc-search hero-search" : "doc-search"}
       onClick={open}
-      aria-label={t("search")}
     >
       <Search size={hero ? 20 : 17} />
-      <span>{t("search")}</span>
+      <span className={hero ? undefined : "max-md:sr-only"}>{t("search")}</span>
       <Kbd>{hero ? "/" : "Ctrl K"}</Kbd>
     </button>
   );
