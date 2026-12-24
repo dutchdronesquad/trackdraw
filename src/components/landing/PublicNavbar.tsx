@@ -29,7 +29,7 @@ function BrandLogo({ markOnly = false }: { markOnly?: boolean }) {
       <span className="relative block aspect-17/4 h-full shrink-0 dark:hidden">
         <img
           src="/assets/brand/trackdraw-logo-color-lightbg.svg"
-          alt="TrackDraw"
+          alt=""
 
           fetchPriority="high"
           loading="eager"
@@ -46,7 +46,7 @@ function BrandLogo({ markOnly = false }: { markOnly?: boolean }) {
       <span className="relative hidden aspect-17/4 h-full shrink-0 dark:block">
         <img
           src="/assets/brand/trackdraw-logo-color-darkbg.svg"
-          alt="TrackDraw"
+          alt=""
 
           fetchPriority="high"
           loading="eager"
