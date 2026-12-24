@@ -62,7 +62,7 @@ export function Footer() {
   return (
     <footer className="border-border bg-muted/20 border-t">
       <div className="mx-auto max-w-6xl px-6 py-10 md:py-14">
-        <div className="mb-10 grid gap-x-8 gap-y-8 md:grid-cols-[minmax(0,1.25fr)_minmax(0,3fr)] lg:gap-x-12">
+        <div className="mb-10 grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,3fr)] lg:gap-x-12">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex">
@@ -102,7 +102,7 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 md:gap-x-8">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 wrap-anywhere hyphens-auto md:grid-cols-4 xl:gap-x-8">
             <div className="space-y-3">
               <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.productTitle")}
