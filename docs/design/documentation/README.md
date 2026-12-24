@@ -49,7 +49,7 @@ Breakpoints match Tailwind `md` 768, `lg` 1024 and `xl` 1280. The prototype uses
 
 The container is the `max-w-6xl px-6` of the public site, so logo, content and footer stay in place when a visitor moves between the site and the guides.
 
-- Header: 64 px, 56 px below 768. Sticky. Below 768 it holds the mark, Docs, search, Studio and the menu.
+- The sticky public navbar and mobile menu header share a 64 px row, a bottom border and the same logo scale. Docs uses the TrackDraw mark as a home link. Desktop shows the public navigation alongside search and Studio. On smaller screens the menu separates site links from guide groups.
 - Article: 640 px beside both side columns, 704 px when the contents move into the bar. Images use the full article width, tall dialogs 400 px, code dialogs 576 px.
 - Home: the hero uses the column ratio of the homepage (1 to 1.45) with text and search left and a framed Studio image right. Below 768 the image follows the text. Each group is a 288 px label column with three guides beside it. Below 1024 the label sits above its guides, below 768 the guides stack.
 - Sticky guide list and contents scroll on their own when they are taller than the window.
