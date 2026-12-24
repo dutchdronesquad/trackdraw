@@ -41,6 +41,30 @@ it("links each Studio task to a guide and separates developer resources", () => 
   ).toBe("Developers");
   expect(page.querySelector("video")?.getAttribute("preload")).toBe("none");
   expect(page.querySelector("video[autoplay]")).toBeNull();
+  const video = page.querySelector("video")!;
+  expect(video.hasAttribute("loop")).toBe(true);
+  expect(video.hasAttribute("controls")).toBe(true);
+  const metadata = JSON.parse(
+    page.querySelector("#video-object-jsonld")!.textContent!
+  );
+  expect(metadata.contentUrl).toBe(
+    "https://media.trackdraw.app/landing/friday-practice.webm"
+  );
+  expect(
+    video.querySelector('source[type="video/webm"]')?.getAttribute("src")
+  ).toBe(metadata.contentUrl);
+  expect(
+    video.querySelector('source[type="video/mp4"]')?.getAttribute("src")
+  ).toBe("https://media.trackdraw.app/landing/friday-practice.mp4");
+  expect(video.getAttribute("poster")).toBe(
+    "/assets/landing/friday-practice.webp"
+  );
+  expect(new URL(metadata.thumbnailUrl[0]).pathname).toBe(
+    video.getAttribute("poster")
+  );
+  expect(page.querySelector("#studio-demo-description")?.textContent).toContain(
+    metadata.description
+  );
   const faq = JSON.parse(page.querySelector("#faq-page-jsonld")!.textContent!);
   expect(faq.mainEntity.map((item: { name: string }) => item.name)).toEqual(
     Array.from(

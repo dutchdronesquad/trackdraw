@@ -71,6 +71,10 @@
       "scenes-and-saved-locations": {
         "id": "hall",
         "after": 1
+      },
+      "dimensions-and-units": {
+        "id": "daylight",
+        "after": 1
       }
     }
   },
@@ -133,6 +137,10 @@
       "check-clearance": {
         "id": "clearance",
         "after": 1
+      },
+      "shape-a-bend": {
+        "id": "phone-plus",
+        "after": 1
       }
     }
   },
@@ -165,6 +173,10 @@
       "fly-in-fpv": {
         "id": "fpv",
         "after": 1
+      },
+      "watch-a-cinematic-race": {
+        "id": "cinematic",
+        "after": 1
       }
     }
   },
@@ -196,6 +208,16 @@
     "related": ["race-pack", "cloud-projects", "teams"],
     "links": {
       "embed-a-track": "developers"
+    },
+    "images": {
+      "review-track-info": {
+        "id": "track-info",
+        "after": 1
+      },
+      "embed-a-track": {
+        "id": "share-embed",
+        "after": 0
+      }
     }
   },
   "cloud-projects": {
@@ -205,7 +227,13 @@
       "resolve-competing-versions",
       "archive-a-project"
     ],
-    "related": ["save-and-restore", "share"]
+    "related": ["save-and-restore", "share"],
+    "images": {
+      "resolve-competing-versions": {
+        "id": "versions",
+        "after": 1
+      }
+    }
   },
   "teams": {
     "group": "work-together",
@@ -216,7 +244,13 @@
       "publish-a-team-snapshot",
       "transfer-ownership"
     ],
-    "related": ["share", "cloud-projects"]
+    "related": ["share", "cloud-projects"],
+    "images": {
+      "take-turns-editing": {
+        "id": "team",
+        "after": 1
+      }
+    }
   },
   "connected-apps": {
     "group": "work-together",
@@ -230,6 +264,12 @@
     "links": {
       "prepare-a-cloud-project": "assistantSetup",
       "disconnect": "connections"
+    },
+    "images": {
+      "review-permissions": {
+        "id": "consent",
+        "after": 1
+      }
     }
   }
 }

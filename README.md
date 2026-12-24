@@ -37,8 +37,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/assets/guides/split-view-dark.webp">
-    <img alt="TrackDraw Studio with a 2D plan, a 3D preview of the same gates and the Race Line elevation profile" src="public/assets/guides/split-view-light.webp" width="960">
+    <source media="(prefers-color-scheme: dark)" srcset="public/assets/guides/friday-split-dark.webp">
+    <img alt="TrackDraw Studio with a 2D plan, a 3D preview of the same gates and the Race Line elevation profile" src="public/assets/guides/friday-split-light.webp" width="960">
   </picture>
 </p>
 
