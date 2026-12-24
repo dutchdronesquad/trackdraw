@@ -30,10 +30,6 @@ Switch from FPV to **Cinematic race** in Studio without losing your place in the
 
 The FPV camera follows powerloops and dives all the way through. Shape the takeoff from the start pads separately from the timed lap. For a looping clip, turn on **Seamless** to skip the takeoff. Cinematic FPV now renders the full scenery and saves an MP4 at 720p, 1080p or 4K, depending on browser support.
 
-### Follow a practice session
-
-Watch **Friday practice** on the redesigned homepage, then open **Docs** for 15 searchable guides with Studio screenshots. Try “ceiling” to find the clearance check on your phone, or follow the steps to prepare a Race Pack for your crew.
-
 ## [1.21.0]
 
 ### Build and organise your track
