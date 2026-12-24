@@ -110,6 +110,7 @@ function LandingVideo({ className = "" }: { className?: string }) {
             aria-describedby="studio-demo-description"
             muted
             playsInline
+            loop
             controls
             preload="none"
             poster={landingDemoPosterSrc}

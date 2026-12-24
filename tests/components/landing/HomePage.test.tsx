@@ -42,6 +42,8 @@ it("links each Studio task to a guide and separates developer resources", () => 
   expect(page.querySelector("video")?.getAttribute("preload")).toBe("none");
   expect(page.querySelector("video[autoplay]")).toBeNull();
   const video = page.querySelector("video")!;
+  expect(video.hasAttribute("loop")).toBe(true);
+  expect(video.hasAttribute("controls")).toBe(true);
   const metadata = JSON.parse(
     page.querySelector("#video-object-jsonld")!.textContent!
   );

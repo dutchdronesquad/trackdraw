@@ -24,7 +24,7 @@ The share and embed views use a local test account and a published snapshot. The
 
 ## Homepage demo
 
-The [landing files](../../public/assets/landing/) ship with the application. The silent 27-second Cinetic demo follows Friday practice from the Race Line and hall clearance through split view, FPV and Cinematic race to the exported Race Pack map. For this lap, the three gate waypoints are at 0.72 m. The highest point stays at 2.4 m under a 5.5 m ceiling.
+The [landing files](../../public/assets/landing/) ship with the application. The silent 28-second Cinetic demo follows Friday practice from the Race Line and hall clearance through split view, FPV and Cinematic race to the exported Race Pack map. For this lap, the three gate waypoints are at 0.72 m. The highest point stays at 2.4 m under a 5.5 m ceiling.
 
 Use Studio’s **Export lap** for both flight views at 1080p and 60 fps. Keep the edit and both web encodes at 60 fps. Start the race shot after the opening hold. Check frame differences in the encoded flight sections as well as playback at normal speed on the homepage.
 
@@ -32,4 +32,4 @@ Use Studio’s **Export lap** for both flight views at 1080p and 60 fps. Keep th
 - `friday-practice.webm` is the 1280 × 704 desktop recording. The 800 × 440 H.264 version, `friday-practice.mp4`, serves phones and browsers without WebM support.
 - `friday-field.jpg` is the 1200 × 630 social preview of the outdoor layout.
 
-Keep the demo opt-in with native controls, no autoplay and no initial video preload. Verify the poster, playback, keyboard controls and failed-source message on narrow and wide screens. Provide captions for any future narration. Use fresh filenames for changed assets under the immutable cache policy and update [metadata](../../src/lib/seo.ts) with the new paths.
+Keep the demo opt-in with native controls, no autoplay and no initial video preload. Once started, it loops from the Race Pack map back to the plan until paused. Verify the poster, playback, keyboard controls and failed-source message on narrow and wide screens. Provide captions for any future narration. Use fresh filenames for changed assets under the immutable cache policy and update [metadata](../../src/lib/seo.ts) with the new paths.
