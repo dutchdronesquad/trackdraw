@@ -69,11 +69,8 @@ function Capture({
   );
   return (
     <Dialog>
-      <DialogTrigger
-        aria-label={t("zoom") + " · " + alt}
-        className="doc-photo"
-        style={{ maxWidth: width }}
-      >
+      <DialogTrigger className="doc-photo" style={{ maxWidth: width }}>
+        <span className="sr-only">{t("zoom")}</span>
         {picture}
         {frame.marks?.map(([mark, x, y]) => (
           <span

@@ -281,6 +281,14 @@ When changing routes, deployed runtime behavior, Cloudflare bindings, Worker gua
 
 Do not include machine-specific absolute paths in committed docs.
 
+### Maintaining public guides
+
+- When a feature changes a Studio task, its prerequisites or a warning, update the [English guide sources](docs/guides/README.md) in the same PR. Keep slugs and section IDs stable. Update search aliases and related links when terminology or next steps change. Crowdin owns translations.
+- Link to the guide from other pages. Update the homepage when a product claim, demo or FAQ changes and the README when the product overview or getting started changes. Keep integration instructions on Developers and contributor workflows in the repository.
+- When a control, label or layout changes, check the [media inventory](docs/guides/media.md) for every use of the capture. Replace misleading screenshots with current Studio examples and check phone crops, both themes, annotations and alt text.
+- Before release, test the built site on desktop and phone. Follow the first guide into Studio, search for a warning, use Back and follow the Developers link. Check deep links, keyboard focus, English fallback, metadata and missing pages. Only user guides belong in navigation and search.
+- After deployment, the release maintainer repeats these checks on the public URLs and verifies links from the README, homepage and contact page. Verify a new Developers destination before switching [the shared URL](src/lib/developers-url.ts) and repository links together. Record results and follow-ups in the release issue.
+
 ## Pull Requests
 
 - Keep PRs focused on one feature, fix, or documentation change.
