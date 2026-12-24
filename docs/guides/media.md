@@ -26,7 +26,7 @@ The share and embed views use a local test account and a published snapshot. The
 
 The [landing files](../../public/assets/landing/) ship with the application. The silent 28-second Cinetic demo follows Friday practice from the Race Line and hall clearance through split view, FPV and Cinematic race to the exported Race Pack map. For this lap, the three gate waypoints are at 0.72 m. The highest point stays at 2.4 m under a 5.5 m ceiling.
 
-Use Studio’s **Export lap** for both flight views at 1080p and 60 fps. Keep the edit and both web encodes at 60 fps. Start the race shot after the opening hold. Check frame differences in the encoded flight sections as well as playback at normal speed on the homepage.
+The right side of the split view opens into a continuous 1080p take rendered in a local Studio build with custom camera timing. The camera descends into FPV and pulls back at the first gate to follow the four racers. Keep the shot, edit and both web encodes at 60 fps. Check frame differences in the encoded flight sections as well as playback at normal speed on the homepage.
 
 - `friday-practice.webp` is the 1280 × 704 poster and playback fallback.
 - `friday-practice.webm` is the 1280 × 704 desktop recording. The 800 × 440 H.264 version, `friday-practice.mp4`, serves phones and browsers without WebM support.
