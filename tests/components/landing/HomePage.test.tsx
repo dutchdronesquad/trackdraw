@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { IntlProvider } from "use-intl";
 import { expect, it, vi } from "vitest";
@@ -73,3 +74,45 @@ it("links each Studio task to a guide and separates developer resources", () => 
     )
   );
 });
+
+it.each([true, false])(
+  "starts the visible demo only when motion is allowed (reduce=%s)",
+  (reduce) => {
+    let notify!: (entry: Partial<IntersectionObserverEntry>[]) => void;
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private callback: typeof notify) {}
+        observe(element: Element) {
+          if (element instanceof HTMLVideoElement) notify = this.callback;
+        }
+        unobserve = vi.fn();
+        disconnect = disconnect;
+      }
+    );
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: reduce && query === "(prefers-reduced-motion: reduce)",
+    }));
+    try {
+      const { container, unmount } = render(
+        <IntlProvider locale="en" timeZone="UTC" messages={{ landing }}>
+          <Home />
+        </IntlProvider>
+      );
+      const video = container.querySelector("video")!;
+      const play = vi
+        .spyOn(video, "play")
+        .mockRejectedValue(new Error("Blocked"));
+      notify([{ isIntersecting: false }]);
+      expect(play).not.toHaveBeenCalled();
+      notify([{ isIntersecting: true }]);
+      expect(disconnect).toHaveBeenCalled();
+      expect(play).toHaveBeenCalledTimes(reduce ? 0 : 1);
+      expect(video.controls).toBe(true);
+      unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+);

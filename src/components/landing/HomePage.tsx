@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
   DEFAULT_LANDING_DEMO_POSTER,
@@ -93,6 +93,30 @@ const videoObjectJsonLd = {
 function LandingVideo({ className = "" }: { className?: string }) {
   const t = useTranslations("landing.hero");
   const [unavailable, setUnavailable] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !window.IntersectionObserver) return;
+
+    // Try once so scrolling back never overrides a manual pause.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (
+        video.played.length ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        return;
+
+      video.muted = true;
+      // Browsers can block autoplay. Keep the native play button available.
+      void video.play().catch(() => {});
+    });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [unavailable]);
+
   return (
     <figure className={className}>
       <ScreenFrame>
@@ -106,6 +130,7 @@ function LandingVideo({ className = "" }: { className?: string }) {
           />
         ) : (
           <video
+            ref={videoRef}
             aria-label={t("videoAlt")}
             aria-describedby="studio-demo-description"
             muted
