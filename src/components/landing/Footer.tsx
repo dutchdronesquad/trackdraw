@@ -61,7 +61,7 @@ export function Footer() {
   const currentYear = useNow().getUTCFullYear();
   return (
     <footer className="border-border bg-muted/20 border-t">
-      <div className="mx-auto max-w-6xl px-4 py-10 min-[390px]:px-6 md:py-14">
+      <div className="mx-auto max-w-6xl px-3 py-10 min-[360px]:px-4 min-[390px]:px-6 md:py-14">
         <div className="mb-10 grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,3fr)] lg:gap-x-12">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
@@ -102,7 +102,7 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="grid grid-cols-[1fr_1fr] gap-x-3 gap-y-8 wrap-anywhere hyphens-auto sm:gap-x-6 md:grid-cols-[repeat(4,1fr)] xl:gap-x-8">
+          <div className="grid grid-cols-[1fr_1fr] gap-x-3 gap-y-8 wrap-anywhere hyphens-auto sm:gap-x-6 md:grid-cols-[repeat(4,1fr)] xl:gap-x-8 max-[360px]:[&_a]:gap-1 max-[360px]:[&_svg]:size-3.5">
             <div className="space-y-3">
               <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.productTitle")}
