@@ -6,27 +6,33 @@ This changelog is intentionally concise. GitHub Releases and Release Drafter can
 
 ## [2.0.0]
 
-Picture the lap you want to fly. A fast sweep through the first gate, a tight turn around a flag, then a dive into the tunnel. With a redesigned Studio and a more hands-on Race Line editor, **TrackDraw 2.0** makes it easier to turn that idea into a track.
+Picture a fast sweep through the first gate, a tight turn around a flag and a dive into the tunnel. **TrackDraw 2.0** puts the tools to shape that lap right on the canvas. Build it in the redesigned Studio, fly it in FPV and watch four drones race it.
 
 ### Stay in the flow as you build
 
-Give that first turn a little more room. Move the gate and its linked Race Line points follow. Fly through it twice? Select the gate to fine-tune either approach.
+Switch between 2D and 3D, choose a scene and toggle overlays from the canvas bar. The Inspector brings up the tools for your selection and remembers where you left off. Split view now works on phones and foldables, so you can move a gate on the plan and see the result in 3D.
 
-Studio keeps view controls right on the canvas. The Inspector brings up the tools for your selection and remembers where you left off. Split view now comes to phones and foldables, so you can edit in 2D and see the result in 3D as you go.
-
-When you’re ready for a final pass, Track Check brings warnings together so you can jump straight to a problem and try a suggested fix.
+The same rotation ring works in both views and stays aligned as you zoom. In 3D, you can read height, tilt and rotation as you drag. Clearer contrast and a new unbranded look for TrackDraw obstacles make the course easier to read.
 
 ### Draw the line you’d fly
 
-Drag as you place a point and watch a tight corner open into a sweeping turn. With Snap on, TrackDraw adds editable points as you cross gates. You can reshape a bend later without moving the waypoints you’ve already placed.
+Drag as you place a point to open a tight corner into a sweeping turn. With **Snap** on, Studio adds crossing points as you draw through a gate. Move the gate and those points follow. Visiting the same gate twice? Fine-tune each approach separately.
 
-Want a starting point? Preview a suggested Race Line, reorder obstacles and flip the direction through a gate before accepting the route. Follow the colours to spot climbs and dives, then fine-tune each height in the elevation profile.
+Preview a suggested Race Line, reorder visits and choose whether to dive or climb through a gate before accepting. Follow the colours to spot climbs and dives, adjust heights in the elevation profile or hide the Race Line curtain for a clearer view. **Track Check** brings warnings together and takes you straight to the spot that needs attention, with suggested fixes where available.
 
-### Take it indoors and share the lap
+### Take it indoors
 
-Build in the Sports hall scene or fly the banked turns of Sportpaleis Alkmaar. Match the gym benches and vaulting boxes to your venue and check how much room you have below the ceiling. For a ready-to-fly course, open **New project → Tiny Whoop gym** and make the five-gate circuit your own.
+Try the five-gate **Tiny Whoop gym** starter circuit, furnish the **Sports hall** scene with adjustable benches and vaulting boxes or fly the banked turns of Sportpaleis Alkmaar. Check your clearance below the ceiling before race day. Viewer exports and shared team tracks now preserve indoor equipment, venue details and the curves you shaped.
 
-The FPV camera now follows you all the way through powerloops and dives. Choose **Export → Video → Seamless** to skip the takeoff and turn a closed lap into a video that loops straight back into the first turn.
+### Watch a Cinematic race
+
+Switch from FPV to **Cinematic race** in Studio without losing your place in the lap. Let the director follow four simulated pilots, pick a camera or drag to take over. Export the lap as a landscape, square or portrait MP4.
+
+The FPV camera follows powerloops and dives all the way through. Shape the takeoff from the start pads separately from the timed lap. For a looping clip, turn on **Seamless** to skip the takeoff. Cinematic FPV now renders the full scenery and saves an MP4 at 720p, 1080p or 4K, depending on browser support.
+
+### Follow a practice session
+
+Watch **Friday practice** on the redesigned homepage, then open **Docs** for 15 searchable guides with Studio screenshots. Try “ceiling” to find the clearance check on your phone, or follow the steps to prepare a Race Pack for your crew.
 
 ## [1.21.0]
 

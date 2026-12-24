@@ -1,0 +1,75 @@
+/* Review controls for this prototype. Not part of the design. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #c9cdd3;
+}
+#stage {
+  height: 100dvh;
+  margin: auto;
+}
+#app {
+  height: 100%;
+}
+#stage.framed {
+  max-width: var(--w);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.2),
+    0 10px 40px rgb(0 0 0 / 0.2);
+}
+#preview-bar {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #11161d;
+  color: #fff;
+  font:
+    500 13px/1 system-ui,
+    sans-serif;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+  white-space: nowrap;
+}
+#preview-bar button {
+  font: inherit;
+  color: #c6cdd6;
+  background: none;
+  border: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#preview-bar button:hover,
+#preview-bar button[aria-pressed="true"] {
+  background: #2b3440;
+  color: #fff;
+}
+#preview-bar button:focus-visible {
+  outline: 2px solid #63b8ea;
+}
+#preview-bar i {
+  width: 1px;
+  background: #3a4553;
+  margin: 4px;
+}
+@media (max-width: 900px) {
+  #preview-bar .wide {
+    display: none;
+  }
+  #preview-bar {
+    left: auto;
+    right: 10px;
+    bottom: 10px;
+    transform: none;
+  }
+  #preview-bar button {
+    padding: 9px 9px;
+    font-size: 12px;
+  }
+}

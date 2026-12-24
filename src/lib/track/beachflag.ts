@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createFlagArtwork } from "./obstacle-models";
 
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -28,7 +29,7 @@ function sampleProfile(profile: readonly number[], t: number) {
   return THREE.MathUtils.lerp(profile[index], profile[index + 1], fraction);
 }
 
-function getFlagProfile(height: number) {
+export function getFlagProfile(height: number) {
   const bottom = height * CATALOG_BOTTOM;
   const width = Math.max(height * 0.18, (height - bottom) * CATALOG_ASPECT);
   const radius = 0.03;
@@ -215,8 +216,10 @@ export function createBeachflag({
     color: catalog ? "#25282b" : "#535a60",
     roughness: 0.68,
   });
+  const artwork = catalog ? null : createFlagArtwork(color);
   const frontMaterial = new THREE.MeshStandardMaterial({
-    color,
+    color: artwork ? "#ffffff" : color,
+    map: artwork,
     roughness: 0.86,
     side: THREE.DoubleSide,
   });
@@ -324,6 +327,7 @@ export function createBeachflag({
       }
     },
     dispose() {
+      artwork?.dispose();
       for (const mesh of meshes) {
         mesh?.geometry.dispose();
       }

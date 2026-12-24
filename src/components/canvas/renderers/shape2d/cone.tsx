@@ -23,6 +23,8 @@ export function renderCone(shape: ConeShape, selected: boolean, ppm: number) {
         stroke={color}
         strokeWidth={2}
       />
+      <Circle radius={radius * 0.62} fill="#f8fafc" listening={false} />
+      <Circle radius={radius * 0.34} fill={color} listening={false} />
     </>
   );
 }

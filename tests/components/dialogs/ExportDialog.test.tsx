@@ -693,10 +693,10 @@ describe("ExportDialog mobile workflow", () => {
         "Add a race line before exporting a cinematic FPV video."
       )
     ).toBeTruthy();
-    const exportWebm = (await screen.findByRole("button", {
+    const exportMp4 = (await screen.findByRole("button", {
       name: "Export Cinematic FPV",
     })) as HTMLButtonElement;
-    expect(exportWebm.disabled).toBe(true);
+    expect(exportMp4.disabled).toBe(true);
   });
 
   it("blocks Race Pack export until the track has content", async () => {
@@ -883,8 +883,9 @@ describe("ExportDialog mobile workflow", () => {
       screen.getByRole("button", { name: "Export Cinematic FPV" })
     );
     await waitFor(() =>
-      expect(mocks.exportFlythrough.mock.calls[0]?.at(-1)).toBe(true)
+      expect(mocks.exportFlythrough.mock.calls[0]?.[6]).toBe(true)
     );
+    expect(mocks.exportFlythrough.mock.calls[0]?.[5].quality).toBeNull();
     second.view.unmount();
     editor.updateShape(id, { closed: false });
     const third = await openVideo();
@@ -894,11 +895,80 @@ describe("ExportDialog mobile workflow", () => {
     localStorage.removeItem(key);
   });
 
-  it("passes the hall to video export and includes the selected theme in default WebM filenames", async () => {
-    usePresentationStore.getState().setMode("hall");
+  it.each([
+    ["high", "High · 1080p · 60 fps", "hall"],
+    ["standard", "Standard · 720p · 60 fps", "outdoor"],
+    ["ultra", "Ultra · 4K · 60 fps", "alkmaar"],
+  ] as const)(
+    "exports %s MP4 with full scenery on touch devices and the selected theme in the filename",
+    async (quality, label, mode) => {
+      const user = userEvent.setup();
+      const presentation = usePresentationStore.getState();
+      if (mode === "alkmaar") {
+        useEditor.getState().setLocation(mode);
+        presentation.setSafetyNets(false);
+      } else {
+        presentation.setMode(mode);
+      }
+      if (mode === "outdoor") presentation.setOutdoorGrid(true);
+      addRaceLine();
+
+      render(
+        <ExportDialog
+          activeTab="3d"
+          canvasRef={React.createRef()}
+          onOpenChange={vi.fn()}
+          open
+        />
+      );
+
+      await user.click(screen.getByRole("button", { name: /^Video$/ }));
+      const selector = await screen.findByRole("combobox", {
+        name: "Video quality",
+      });
+      expect(selector.textContent).toContain("High · 1080p · 60 fps");
+      if (quality !== "high") {
+        await user.click(selector);
+        await user.click(await screen.findByRole("option", { name: label }));
+      }
+      await user.click(await screen.findByRole("button", { name: "Light" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Export Cinematic FPV" })
+      );
+
+      await waitFor(() => {
+        expect(mocks.exportFlythrough).toHaveBeenCalledWith(
+          expect.objectContaining({ version: 2 }),
+          expect.stringMatching(
+            /^New_Track_flythrough_light_\d{4}-\d{2}-\d{2}\.mp4$/
+          ),
+          "light",
+          expect.any(Function),
+          expect.objectContaining({
+            fov: 72,
+            uptilt: 0,
+            speedMps: 7,
+            bankingEnabled: true,
+          }),
+          {
+            quality: "full",
+            showGrid: mode === "outdoor",
+            hall: mode === "outdoor" ? false : mode,
+            ...(mode === "alkmaar" ? { safetyNets: false } : {}),
+          },
+          false,
+          quality
+        );
+      });
+    }
+  );
+
+  it("explains unsupported MP4 encoding without exporting another format", async () => {
     const user = userEvent.setup();
     addRaceLine();
-
+    mocks.exportFlythrough.mockRejectedValueOnce(
+      new DOMException("H.264 encoding unavailable", "NotSupportedError")
+    );
     render(
       <ExportDialog
         activeTab="3d"
@@ -907,31 +977,29 @@ describe("ExportDialog mobile workflow", () => {
         open
       />
     );
-
     await user.click(screen.getByRole("button", { name: /^Video$/ }));
-    await user.click(await screen.findByRole("button", { name: "Light" }));
     await user.click(
       await screen.findByRole("button", { name: "Export Cinematic FPV" })
     );
-
-    await waitFor(() => {
-      expect(mocks.exportFlythrough).toHaveBeenCalledWith(
-        expect.objectContaining({ version: 2 }),
-        expect.stringMatching(
-          /^New_Track_flythrough_light_\d{4}-\d{2}-\d{2}\.webm$/
-        ),
-        "light",
-        expect.any(Function),
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        expect.any(String),
         expect.objectContaining({
-          fov: 72,
-          uptilt: 0,
-          speedMps: 7,
-          bankingEnabled: true,
+          description: expect.stringContaining("H.264"),
+        })
+      )
+    );
+    expect(mocks.exportFlythrough).toHaveBeenCalledTimes(1);
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(mocks.trackProductEvent).toHaveBeenCalledWith(
+      "export.failed",
+      expect.objectContaining({
+        properties: expect.objectContaining({
+          format: "mp4",
+          reason: "unsupported_browser",
         }),
-        { quality: "low", showGrid: false, hall: "hall" },
-        false
-      );
-    });
+      })
+    );
   });
 
   it("reports JSON export failures without closing the dialog", async () => {

@@ -1,0 +1,22 @@
+{
+  "nav": "Manage cloud projects",
+  "title": "Keep a cloud project in sync across devices",
+  "intro": "Move between a laptop and the phone you take to the venue. Check which copy is current before editing.",
+  "aliases": "sync, sign in, archive, conflict, account version",
+  "sections": {
+    "save-to-your-account": {
+      "heading": "Save to your account",
+      "body": "Sign in and open Projects. For a local project under **On this device**, choose **Sync to account**.\n\nIf it already appears in your account, check the save status. On the second device, sign in with the same account and open the project from the cloud list. If the upload failed, reconnect and choose **Retry sync** on the original device."
+    },
+    "resolve-competing-versions": {
+      "heading": "Resolve competing versions",
+      "body": "When Studio reports a change elsewhere, compare the last change times for **This device version** and **Account version**. Export a JSON backup if you need both.\n\nChoose **Use account version** to continue with the cloud design. **Keep this device version** preserves the local work as a separate project. Check the name and contents before editing again."
+    },
+    "archive-a-project": {
+      "heading": "Archive a project",
+      "body": "Find the personal project in **Cloud projects**, choose **Archive project** and read the confirmation. Verify that the entry disappears from the cloud list. A copy already on another device can still appear in its local list.",
+      "warning": "Archiving revokes the project’s share links and cannot be undone in Studio. Save an editable backup first and check which event pages rely on those links."
+    }
+  },
+  "outcome": "Continue on another device."
+}

@@ -1,9 +1,9 @@
 {
   "metadata": {
-    "homeTitle": "TrackDraw · Drone Race Track Builder",
-    "homeSocialTitle": "TrackDraw | Drone Race Track Builder",
-    "homeDescription": "TrackDraw is a drone race track builder for FPV race directors. Design tracks to scale, review track flow in 3D, and share read-only race-day layouts.",
-    "homeSocialDescription": "Use TrackDraw as a drone race track builder to plan FPV layouts to scale, review track flow in 3D, and share read-only race-day plans.",
+    "homeTitle": "TrackDraw · FPV Drone Race Track Builder",
+    "homeSocialTitle": "Plan your FPV race with TrackDraw",
+    "homeDescription": "Design a drone race track to scale in your browser. Check the Race Line in 3D, fly a lap in FPV and export a Race Pack for your crew. No sign-up needed.",
+    "homeSocialDescription": "Fit a course to your venue, check each gate and share a lap video with pilots or a setup plan with your crew.",
     "studioTitle": "Drone Race Track Builder",
     "studioSocialTitle": "TrackDraw | Drone Race Track Builder",
     "studioDescription": "Open the TrackDraw drone race track builder to design FPV layouts to scale, add gates and obstacles, and preview track flow in 3D.",
@@ -12,6 +12,7 @@
   "header": {
     "homeAriaLabel": "Home",
     "homeTooltip": "Back to the main landing page",
+    "docsTooltip": "Learn how to use TrackDraw",
     "featuresNav": "Features",
     "featuresTooltip": "Jump to the product overview",
     "galleryNav": "Gallery",
@@ -38,20 +39,21 @@
     "eyebrow": "Built for FPV race directors",
     "headingLine1": "Race day starts",
     "headingLine2": "with a plan.",
-    "description": "Plan an indoor Tiny Whoop course or an outdoor FPV race track to scale. Build in 2D and 3D, check the flow from a pilot’s view, and share the plan with your team, pilots and crew.",
+    "description": "Turn your venue and the gates you have into a course your crew can build. Fly a lap in FPV, check the clearances and send the plan to the field.",
     "ctaStudio": "Open Studio",
     "ctaFeatures": "See the features",
-    "feature1": "Searchable obstacle catalog",
-    "feature2": "Shared team projects",
-    "feature3": "3D preview and flythrough",
-    "feature4": "Race Pack PDF and SVG",
-    "videoAlt": "TrackDraw drone race track builder demo",
-    "videoDescription": "A quick product demo showing how TrackDraw helps FPV race directors build a drone race track layout, review it in 3D, and share it with pilots and crew."
+    "feature1": "No account needed",
+    "feature2": "Desktop and mobile",
+    "feature3": "2D and 3D split view",
+    "feature4": "Race Pack PDF",
+    "videoAlt": "Friday practice in TrackDraw Studio",
+    "videoDescription": "A race director checks the height of a three-gate Race Line, compares the plan with the 3D hall, flies in FPV, follows four drones in Cinematic race and prepares a Race Pack PDF.",
+    "videoUnavailable": "Video unavailable. Follow the Studio walkthrough below."
   },
   "features": {
     "sectionTitle": "Features",
-    "sectionHeading": "Design, check, and get race-ready.",
-    "sectionDescription": "Start with your field and available obstacles. Review the route, prepare the build, and give pilots and crew a clear plan they can open on any device.",
+    "sectionHeading": "What will fit on race day?",
+    "sectionDescription": "Plan a Tiny Whoop lap under a gym ceiling or lay out a full outdoor course against a satellite map.",
     "trueToScale": {
       "title": "True-to-scale canvas",
       "description": "Start with an indoor hall, outdoor field or custom dimensions. Use grid steps down to 10 cm for compact layouts."
@@ -61,70 +63,74 @@
       "description": "Search by type or collection, from MultiGP and RaceGOW to adjustable Tiny Whoop frame gates and tunnels. Place recent choices again without searching."
     },
     "preview3d": {
-      "title": "Review it from every angle",
-      "description": "Edit in 2D and 3D side by side, explore the course in Daylight, or fly the race line with your own FPV camera settings."
+      "title": "Shape the Race Line",
+      "description": "Ask Studio to suggest a route through your gates. Flip a tricky approach, widen the turn and watch the 3D preview as you edit."
     },
     "shareLinks": {
-      "title": "Shared review links",
-      "description": "Send pilots and crew a read-only layout with field dimensions, lap length and an obstacle list. Guest links are temporary; account-published links stay live until revoked."
+      "title": "Send a preview to pilots",
+      "description": "Share a read-only link with the lap length, field dimensions and obstacle list. Guests can set an expiry. Sign in to update a published track at the same address."
     },
     "sections": {
       "title": "Track sections",
       "description": "Save any canvas selection as a named section and place it again with one click. Sections sync with your account across devices."
     },
     "export": {
-      "title": "Race Pack and export",
-      "description": "Check your Inventory against the layout, then export a Race Pack PDF with the course, route and setup notes. SVG, PNG and JSON exports work for compact tracks too."
+      "title": "Show pilots the lap",
+      "description": "Fly in FPV to check the sight lines, then switch to Cinematic race to follow four drones. Export an MP4 in landscape, square or portrait."
     }
   },
   "workflow": {
-    "sectionEyebrow": "In depth",
-    "sectionHeading": "From first layout to race day.",
-    "sectionDescription": "Lay out an indoor or outdoor course, check the route in 3D, and prepare the build before sharing it with pilots and crew. Keep editing on a phone or tablet at the venue.",
+    "sectionEyebrow": "Studio walkthrough",
+    "sectionHeading": "Friday practice, from floor plan to first flight.",
+    "sectionDescription": "You have a sports hall, three gates and a crew arriving in an hour. Here’s how to get the course ready.",
     "layout": {
-      "title": "2D Layout",
-      "subtitle": "From an indoor hall to an outdoor field.",
-      "description": "Name your project, choose the field size, and find obstacles in the Catalog. Use adjustable frame gates and tunnels for Tiny Whoop practice, or plan a full-size FPV course with the equipment your crew will bring.",
+      "title": "Venue",
+      "subtitle": "Start with the space you can use.",
+      "description": "Measure the clear floor and ceiling. Create an indoor hall in Studio and name it Friday practice. Check the gate dimensions in the Catalog before placing three in a wide triangle.",
       "screenshotAlt": "TrackDraw Catalog showing Tiny Whoop frame gates and tunnels with their dimensions",
       "bullets": [
-        "Searchable Catalog and recent obstacles",
-        "Adjustable frame gates and tunnels for Tiny Whoop tracks",
-        "Grid steps down to 10 cm for close placement"
-      ]
+        "Set the field size in metres or feet.",
+        "Turn the openings towards the approaching pilot.",
+        "Use a 10 cm grid for tight indoor turns."
+      ],
+      "guide": "Set up a venue"
     },
     "fineTune": {
-      "title": "Fine-Tune",
-      "subtitle": "Keep editing when the venue forces a change.",
-      "description": "Refine the layout on your phone or tablet. Select an obstacle, nudge it into place or turn it in small steps, then open the inspector for dimensions and other details. Your project name and save status stay close at hand.",
+      "title": "Mobile Studio",
+      "subtitle": "Fix a low ceiling warning on site.",
+      "description": "On your phone, open Inspect → Check. Tap the ceiling warning to locate the high point. A line at 5.2 m leaves only 30 cm below a 5.5 m ceiling.",
       "screenshotAlt": "TrackDraw on a phone with a selected gate, the race layout and touch controls for precise movement and rotation",
       "bullets": [
-        "Touch controls for precise movement and rotation",
-        "Dimensions and properties in the inspector",
-        "Project name and save status in the header"
-      ]
+        "Lower the waypoint and return to All checks.",
+        "Check beams and fixtures at the venue yourself.",
+        "Check the save status before leaving Studio."
+      ],
+      "guide": "Run Track Check"
     },
     "preview": {
-      "title": "3D Review",
-      "subtitle": "Check the layout, then take the pilot’s view.",
-      "description": "Keep 2D and 3D side by side while you edit. See your course on a Daylight field, fit the whole track or focus on a selection, then fly the race line with adjustable speed, field of view, camera uptilt and banking.",
+      "title": "Split view",
+      "subtitle": "Can you see the next gate?",
+      "description": "On desktop, put the plan beside the 3D view and choose Suggest a new route. Check the order, then choose Use route. If a gate disappears behind the turn, drag the bend wider.",
       "screenshotAlt": "TrackDraw Studio showing an outdoor FPV course in 2D beside its Daylight 3D preview",
       "bullets": [
-        "Daylight scenery, an optional grid and ground cones",
-        "Fit course, Focus item and Top view",
-        "FPV camera settings shared by playback and video export"
-      ]
+        "Adjust the height in the elevation profile.",
+        "Fly the approach in FPV and pause at the gate.",
+        "Replay the lap in Cinematic race to see all four drones."
+      ],
+      "guide": "Edit turns and heights"
     },
     "handOff": {
-      "title": "Hand-Off",
-      "subtitle": "Give pilots and crew the same current version.",
-      "description": "Publish a saved version for pilots and crew while further edits stay private until you update the link. Track info brings the field dimensions, lap length and obstacle list together. Export a Race Pack for setup or a portable viewer archive for offline review.",
+      "title": "Race Pack",
+      "subtitle": "Give the crew a build list.",
+      "description": "Open Inventory and compare the three gates on the plan with your stock. Short a gate? Adjust the layout and recheck the line before printing.",
       "screenshotAlt": "TrackDraw shared track with a 3D course preview beside Track info, dimensions and the obstacle list",
       "gallery": "Browse the gallery for inspiration",
       "bullets": [
-        "Read-only links and website embeds",
-        "Track info with dimensions, lap length and obstacles",
-        "Race Pack PDFs and portable offline viewer archives"
-      ]
+        "Choose Export → Race Day for the Race Pack PDF.",
+        "Send pilots a read-only link or a lap video.",
+        "Keep a Viewer Snapshot for offline review."
+      ],
+      "guide": "Prepare a Race Pack"
     }
   },
   "faq": {
@@ -132,12 +138,12 @@
     "sectionHeading": "Good to know.",
     "items": [
       {
-        "question": "Is TrackDraw a drone race track builder?",
-        "answer": "Yes. TrackDraw is a browser-based drone race track builder for FPV race directors who need scale-accurate layouts, 3D review, sharing, and export in one workflow."
+        "question": "How do I start a track in Studio?",
+        "answer": "Open Studio in your browser and choose New project. Pick an indoor hall or outdoor field, set its dimensions and place gates from the Catalog. Studio saves your work in this browser."
       },
       {
-        "question": "What is the best way to plan an FPV race track?",
-        "answer": "Start with the venue dimensions and the obstacles you have, then draw the race line and review it in 3D before sharing the plan. TrackDraw supports both outdoor FPV courses and compact indoor Tiny Whoop layouts, with adjustable frame gates, tunnels and a grid down to 10 cm."
+        "question": "Can I plan an outdoor course on a map?",
+        "answer": "Yes. In Project, open Map reference and choose Add map. Align the field with landmarks, save the map and check the corners before placing obstacles."
       },
       {
         "question": "Can pilots review the layout without an account?",
@@ -149,7 +155,7 @@
       },
       {
         "question": "What export formats are available?",
-        "answer": "Export a Race Pack PDF, PNG, SVG, editable JSON, a flythrough video, or a portable viewer archive. Use the archive with a compatible external viewer for offline review."
+        "answer": "Export a Race Pack PDF for setup, PNG or SVG images, an editable JSON project or a Viewer Snapshot for offline review. In Studio, choose Export video in FPV or Cinematic race to save an MP4."
       },
       {
         "question": "Do I need an account to get started?",
@@ -161,7 +167,7 @@
       },
       {
         "question": "Can TrackDraw help catch route problems before race day?",
-        "answer": "Yes. The 3D preview and route review warnings help surface uneven spacing, rhythm breaks, and alignment issues before you share the layout or start building it."
+        "answer": "Yes. Track Check flags missed passages and low ceiling clearance. Select a finding to locate it, adjust the line and check again. Inspect the venue for beams and other hazards before flying."
       },
       {
         "question": "Can my club work on tracks as a team?",
@@ -194,8 +200,8 @@
     },
     "features": {
       "fullDesigner": "Full track designer",
-      "preview2d3d": "2D & 3D preview",
-      "export": "PDF, SVG, PNG & JSON export",
+      "preview2d3d": "Split view, Track Check and race playback",
+      "export": "Race Pack PDF, MP4, SVG, PNG and JSON",
       "shareLinks": "Share links",
       "temporaryLinks": "Temporary links",
       "publishedLinks": "Published until revoked",
@@ -210,7 +216,7 @@
       "api": "REST API access",
       "apiDetail": "Bearer-authenticated, API key management",
       "teams": "Shared team projects",
-      "teamsDetail": "Invite editors and viewers. One person edits at a time; teammates can view and export.",
+      "teamsDetail": "Invite editors and viewers. One person edits at a time while teammates review and export the saved version.",
       "assistant": "AI assistant connection (MCP)",
       "assistantDetail": "Use compatible assistants with cloud projects and permissions you choose."
     },
@@ -233,7 +239,7 @@
     "viewer": {
       "title": "TrackDraw Viewer",
       "description": "Display TrackDraw layouts in an interactive 2D and 3D viewer on your club or event website. Use the standalone viewer package to build your own integration, with support for offline track archives.",
-      "action": "Explore viewer demo"
+      "action": "Explore developer examples"
     },
     "github": "View on GitHub"
   },
@@ -379,7 +385,7 @@
     "description": "Start designing without an account. Sign in when you want shared team projects or help from a connected AI assistant.",
     "teams": {
       "title": "Give your team a place to work.",
-      "description": "Keep your club’s tracks together, from weekly practice to race day. Invite your crew and get the next layout ready in one shared workspace.",
+      "description": "Move Friday practice into your team library. Invite a second editor to adjust the layout and give the setup crew viewer access. Choose Finish editing to hand the project over.",
       "action": "Set up your team",
       "bullets": [
         "Invite editors and viewers to your team",
@@ -446,5 +452,139 @@
       "description": "Know another language? Join the translation project on Crowdin and help more FPV clubs use TrackDraw.",
       "action": "Translate on Crowdin"
     }
+  },
+  "docs": {
+    "name": "Docs",
+    "title": "TrackDraw documentation",
+    "word": "documentation",
+    "intro": "Design your first track, check a Race Line or get a plan ready for your crew.",
+    "search": "Search docs",
+    "skip": "Skip to content",
+    "menu": "Menu",
+    "close": "Close",
+    "contents": "On this page",
+    "related": "Related pages",
+    "previous": "Previous",
+    "next": "Next",
+    "popular": "Popular pages",
+    "empty": "No results for “{query}”",
+    "retry": "Try a shorter phrase or browse all pages.",
+    "clear": "Clear search",
+    "browse": "Browse docs",
+    "results": "{count, plural, one {# result} other {# results}}",
+    "move": "to move",
+    "enter": "to open",
+    "escape": "to close",
+    "missing": "Page not found",
+    "missingIntro": "We couldn’t find this page. Search the documentation or try one of these pages.",
+    "fallback": "This page is available in English.",
+    "studio": "Studio",
+    "developers": "Developers",
+    "assistantSetup": "Connection guide",
+    "connections": "Connected apps",
+    "zoom": "Enlarge image",
+    "ceiling": "Ceiling",
+    "gap": "0.3 m free",
+    "highest": "Highest point 5.2 m",
+    "warning": "Warning zone, 0.5 m",
+    "gate": "Gate",
+    "groups": {
+      "get-started": "Your first lap, and a project you can find again.",
+      "design-the-course": "Match the venue and place obstacles to scale.",
+      "plan-and-check": "Connect the course and fix what a pilot would run into.",
+      "preview-and-share": "Fly it, print it or send it to your crew.",
+      "work-together": "Projects across devices, teams and assistants."
+    },
+    "figures": {
+      "new-project": {
+        "alt": "New project dialog with the name Friday practice and Indoor hall selected.",
+        "caption": "Name the project and choose **Indoor hall**, 40 × 20 m."
+      },
+      "lap-2d": {
+        "alt": "Three gates on the 2D plan with a closed Race Line through all three openings.",
+        "caption": "A closed lap through three gates. The arrows show the flying direction."
+      },
+      "first-lap": {
+        "alt": "Three blue gates in 3D, joined by a closed Race Line.",
+        "caption": "The same lap in 3D. **FPV** is below the course."
+      },
+      "height": {
+        "alt": "The line rises after the gate and reaches 5.2 m beneath a 5.5 m ceiling.",
+        "legend": [
+          "Selected pass in the profile",
+          "Matching opening in 3D",
+          "Remaining space under **Hall**"
+        ]
+      },
+      "split": {
+        "alt": "Studio in split view: the 2D plan on the left, the course in 3D in the middle and the inspector on the right.",
+        "caption": "Split view on a desktop, with the inspector open on **Race Line**."
+      },
+      "projects": {
+        "alt": "The Projects dialog listing Friday practice under On this device.",
+        "caption": "Projects on this device. Earlier versions are under **Snapshots**."
+      },
+      "hall": {
+        "alt": "Friday practice in the Sports hall scene, with the 5.5 m ceiling marked.",
+        "caption": "Friday practice in the Sports hall scene. The court matches the field size."
+      },
+      "catalog": {
+        "alt": "The Catalog with obstacle types on the left and gates with their dimensions on the right.",
+        "caption": "Every item shows its real dimensions before you place it."
+      },
+      "review-route": {
+        "alt": "A suggested route through six obstacles. The tunnel has an amber number and asks to be checked.",
+        "caption": "The amber number marks a passage to check yourself."
+      },
+      "phone-check": {
+        "alt": "Track Check on a phone with three findings.",
+        "caption": "The list under **Inspect → Check**, and a finding opened on the course.",
+        "pairAlt": "The ceiling finding opened on the canvas, with All checks below it."
+      },
+      "fpv": {
+        "alt": "FPV view climbing through a hexagon gate towards the hall roof.",
+        "caption": "The player in **FPV**. The timeline shows the height of the lap."
+      },
+      "race-pack": {
+        "alt": "The Export dialog on Race Day with the Race Pack PDF selected.",
+        "caption": "The Race Pack is under **Race Day** in the Export dialog."
+      },
+      "phone-plus": {
+        "alt": "A selected Race Line on a phone with a blue plus between two waypoints.",
+        "caption": "Tap the blue plus to insert a point, or drag it to bend the line."
+      },
+      "track-info": {
+        "alt": "Friday practice in the shared viewer with the field dimensions, lap length and three gates.",
+        "caption": "Open **Track info** to check what the crew needs to bring."
+      },
+      "share-embed": {
+        "alt": "Embed options with 2D layout selected, a 3D preview option and the Copy code button.",
+        "caption": "Choose the initial view before copying the code. Your published link will have its own address."
+      },
+      "versions": {
+        "alt": "Two versions of Friday practice with different last change times on the device and in the account.",
+        "caption": "Check both timestamps before choosing the version to keep on this device."
+      },
+      "team": {
+        "alt": "The Friday Flyers workspace shows Sam editing Friday practice while a teammate views the saved track.",
+        "caption": "The top bar shows who is editing. Other team members can still export the saved version."
+      },
+      "consent": {
+        "alt": "The example Practice Assistant requests permission to read saved projects. The connection can be declined or allowed.",
+        "caption": "This example grants read access to all saved cloud projects. Check the app name and scope before connecting."
+      },
+      "cinematic": {
+        "alt": "Four drones racing through the sports hall with coloured trails, the director camera and the lap timeline.",
+        "caption": "Switch from **FPV** to **Cinematic race** to watch the same lap from outside the drone."
+      },
+      "daylight": {
+        "alt": "The three gates of Friday practice on an outdoor field in Daylight.",
+        "caption": "Select **Daylight** to review the course outdoors. Changing the scene keeps the same field dimensions."
+      }
+    },
+    "brand": "TrackDraw",
+    "ceilingValue": "5.5 m",
+    "escKey": "Esc",
+    "enterKey": "Enter"
   }
 }

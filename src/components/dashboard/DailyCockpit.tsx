@@ -374,7 +374,7 @@ export default function DailyCockpit({
           <ul className="divide-y">
             {data?.warning ? (
               <li className="flex gap-3 px-4 py-3">
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-800 dark:text-amber-300">
                   <TriangleAlert className="size-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -414,7 +414,7 @@ export default function DailyCockpit({
                     preload={false}
                     className="hover:bg-muted/35 focus-visible:ring-ring group flex items-center gap-3 px-4 py-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                   >
-                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-800 dark:text-amber-300">
                       <Icon className="size-4" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">

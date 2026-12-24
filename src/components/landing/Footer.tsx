@@ -1,5 +1,7 @@
+import { developersUrl } from "@/lib/developers-url";
 import { Link } from "@tanstack/react-router";
 import {
+  BookOpen,
   Bug,
   Coffee,
   CodeXml,
@@ -59,8 +61,8 @@ export function Footer() {
   const currentYear = useNow().getUTCFullYear();
   return (
     <footer className="border-border bg-muted/20 border-t">
-      <div className="mx-auto max-w-6xl px-6 py-10 md:py-14">
-        <div className="mb-10 grid gap-x-8 gap-y-8 md:grid-cols-[minmax(0,1.25fr)_minmax(0,3fr)] lg:gap-x-12">
+      <div className="mx-auto max-w-6xl px-3 py-10 min-[360px]:px-4 min-[390px]:px-6 md:py-14">
+        <div className="mb-10 grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,3fr)] lg:gap-x-12">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex">
@@ -100,9 +102,9 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 md:gap-x-8">
+          <div className="grid grid-cols-[1fr_1fr] gap-x-3 gap-y-8 wrap-anywhere hyphens-none sm:gap-x-6 md:grid-cols-[repeat(4,1fr)] xl:gap-x-8 max-[360px]:[&_a]:gap-1 max-[360px]:[&_svg]:size-3.5">
             <div className="space-y-3">
-              <h3 className="text-foreground/50 text-xs font-semibold tracking-widest uppercase">
+              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.productTitle")}
               </h3>
               <ul className="space-y-2.5 text-sm">
@@ -114,6 +116,16 @@ export function Footer() {
                   >
                     <Pencil className="size-4 shrink-0" />
                     {t("footer.openStudio")}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/docs"
+                    preload={false}
+                    className="text-muted-foreground hover:text-foreground flex items-center gap-2"
+                  >
+                    <BookOpen className="size-4" />
+                    {t("docs.name")}
                   </Link>
                 </li>
                 <li>
@@ -129,13 +141,13 @@ export function Footer() {
                 </li>
                 <li>
                   <a
-                    href="https://viewer.trackdraw.app"
+                    href={developersUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
                   >
                     <CodeXml aria-hidden="true" className="size-4 shrink-0" />
-                    {t("footer.viewer")}
+                    {t("docs.developers")}
                   </a>
                 </li>
                 <li>
@@ -164,7 +176,7 @@ export function Footer() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-foreground/50 text-xs font-semibold tracking-widest uppercase">
+              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.legalTitle")}
               </h3>
               <ul className="space-y-2.5 text-sm">
@@ -182,7 +194,7 @@ export function Footer() {
                   <Link
                     to="/terms"
                     preload={false}
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
+                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 wrap-normal transition-colors"
                   >
                     <FileText className="size-4 shrink-0" />
                     {t("footer.terms")}
@@ -192,7 +204,7 @@ export function Footer() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-foreground/50 text-xs font-semibold tracking-widest uppercase">
+              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.communityTitle")}
               </h3>
               <ul className="space-y-2.5 text-sm">
@@ -254,7 +266,7 @@ export function Footer() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-foreground/50 text-xs font-semibold tracking-widest uppercase">
+              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
                 {t("footer.supportTitle")}
               </h3>
               <ul className="space-y-2.5 text-sm">

@@ -56,7 +56,8 @@ export const productEventExportFormats = [
   "svg",
   "json",
   "pdf",
-  "webm",
+  "mp4",
+  "webm", // Historical exports and older clients.
   "race_pack",
   "velocidrone",
   "render_3d",
@@ -293,7 +294,7 @@ export function classifyProductExportFailure(
     return { category: "validation", reason: "invalid_design" };
   }
 
-  if (format === "webm") {
+  if (format === "mp4" || format === "webm") {
     return { category: "rendering", reason: "recording_failed" };
   }
   if (format === "json" || format === "viewer_snapshot") {

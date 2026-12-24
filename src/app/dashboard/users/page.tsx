@@ -24,7 +24,7 @@ export default function Page({
           icon={UsersIcon}
           title={t("pages.users")}
           description={t("pages.usersIntro")}
-          accent="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+          accent="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
         />
         <DashboardUsersManager
           currentUserId={currentUser.id}

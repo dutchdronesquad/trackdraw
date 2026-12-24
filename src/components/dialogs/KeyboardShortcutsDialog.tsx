@@ -93,7 +93,7 @@ function ShortcutKeys({
       {item.shortcuts.map((chord, chordIndex) => (
         <div key={`${item.id}-${chord.join("-")}`} className="contents">
           {chordIndex > 0 ? (
-            <span className="text-muted-foreground/65 px-0.5 text-[11px]">
+            <span className="text-muted-foreground px-0.5 text-[11px]">
               {alternativeLabel}
             </span>
           ) : null}
@@ -104,9 +104,7 @@ function ShortcutKeys({
                 className="inline-flex items-center gap-1"
               >
                 {keyIndex > 0 ? (
-                  <span className="text-muted-foreground/55 text-[11px]">
-                    +
-                  </span>
+                  <span className="text-muted-foreground text-[11px]">+</span>
                 ) : null}
                 <Kbd className="border-border/70 bg-muted/65 text-foreground/80 h-6 min-w-6 border px-1.5 text-[11px] shadow-[0_1px_0_rgba(0,0,0,0.06)]">
                   {key}
@@ -117,7 +115,7 @@ function ShortcutKeys({
         </div>
       ))}
       {item.note ? (
-        <span className="text-muted-foreground/70 ml-1 text-[11px]">
+        <span className="text-muted-foreground ml-1 text-[11px]">
           {item.note}
         </span>
       ) : null}
@@ -470,7 +468,7 @@ function KeyboardShortcutBrowser({ mobile = false }: { mobile?: boolean }) {
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   <span className="font-medium">{category.label}</span>
-                  <span className="text-muted-foreground/70 ml-auto text-xs tabular-nums">
+                  <span className="text-muted-foreground ml-auto text-xs tabular-nums">
                     {category.items.length}
                   </span>
                 </button>
@@ -480,7 +478,7 @@ function KeyboardShortcutBrowser({ mobile = false }: { mobile?: boolean }) {
         </nav>
 
         <section className="bg-background/35 min-h-0" aria-live="polite">
-          <div className="border-border/60 text-muted-foreground/75 grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b px-4 py-2 text-[10px] font-semibold tracking-[0.14em] uppercase sm:grid-cols-[13.5rem_minmax(10rem,1fr)_16rem]">
+          <div className="border-border/60 text-muted-foreground grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b px-4 py-2 text-[10px] font-semibold tracking-[0.14em] uppercase sm:grid-cols-[13.5rem_minmax(10rem,1fr)_16rem]">
             <span>{activeCategoryLabel}</span>
             <span className="hidden sm:block">{t("table.description")}</span>
             <span className="text-right">{t("table.shortcut")}</span>
@@ -520,7 +518,7 @@ function KeyboardShortcutBrowser({ mobile = false }: { mobile?: boolean }) {
         </section>
       </div>
 
-      <p className="text-muted-foreground/75 text-[11px] leading-relaxed">
+      <p className="text-muted-foreground text-[11px] leading-relaxed">
         {t("systemLayoutHint")}
       </p>
     </div>

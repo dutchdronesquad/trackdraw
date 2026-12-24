@@ -218,6 +218,7 @@ export interface MapReference {
 
 export interface ProjectLocation {
   id: LocationId;
+  courseOffset?: { x: number; y: number };
   previousDimensions?: Pick<FieldSpec, "width" | "height" | "ceilingHeight">;
 }
 

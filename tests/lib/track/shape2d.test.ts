@@ -3,6 +3,9 @@ import {
   getCone2DShape,
   getTower2DShape,
   getDiveGate2DShape,
+  getDiveGateFrame,
+  getFrameSymbol,
+  getBarrierMarks,
   getFlag2DShape,
   getGate2DShape,
   getLadder2DShape,
@@ -37,7 +40,9 @@ describe("track 2d shape helpers", () => {
         ppm
       )
     ).toMatchObject({
-      width: 40,
+      openingWidth: 40,
+      // The 0.34 m panels stand outside the stated opening.
+      width: expect.closeTo(53.6),
       depth: 4,
       color: "#3b82f6",
       variant: "frame-only",
@@ -58,7 +63,7 @@ describe("track 2d shape helpers", () => {
         ppm
       )
     ).toMatchObject({
-      width: 40,
+      width: expect.closeTo(53.6),
       color: "#14b8a6",
     });
     expect(
@@ -124,6 +129,17 @@ describe("track 2d shape helpers", () => {
     expect(diveGate.size).toBe(56);
     expect(diveGate.visibleDepth).toBeGreaterThan(0);
     expect(diveGate.postRadius).toBeGreaterThan(0);
+    if (diveGate.variant === "arch" || diveGate.variant === "launch") {
+      throw new Error("expected a plain dive gate");
+    }
+
+    // The fabric and its white line stand outside the clear opening.
+    const { fabric, trim } = getDiveGateFrame(diveGate);
+    expect(fabric.width - fabric.strokeWidth).toBeCloseTo(diveGate.size);
+    expect(trim.width - trim.strokeWidth).toBeCloseTo(diveGate.size);
+    expect(fabric.depth - fabric.strokeWidth).toBeCloseTo(
+      diveGate.visibleDepth
+    );
   });
 
   it("uses catalog panel-frame dimensions for official gate 2d metrics", () => {
@@ -240,5 +256,30 @@ describe("track 2d shape helpers", () => {
     expect(launchGate.couplerPoints).toHaveLength(4);
     expect(launchGate.bounds.width).toBeGreaterThan(launchGate.openingW);
     expect(launchGate.bounds.height).toBeGreaterThan(launchGate.openingDepth);
+  });
+
+  it("marks every stacked opening on the bar of an upright frame", () => {
+    const options = { width: 100, depth: 8, panelWidth: 14 };
+    const gate = getFrameSymbol(options);
+    expect(gate.posts).toEqual([]);
+    expect(gate.barOpacity).toBe(1);
+    expect(gate.openings).toHaveLength(1);
+
+    const ladder = getFrameSymbol({ ...options, levels: 3, raised: true });
+    expect(ladder.posts).toEqual([-50, 36]);
+    expect(ladder.barOpacity).toBeLessThan(1);
+    expect(ladder.openings).toHaveLength(3);
+    expect(ladder.openings[0][0]).toBeGreaterThan(-36);
+    expect(ladder.openings[2][1]).toBeLessThan(36);
+  });
+
+  it("keeps the marks of every barrier inside its bar", () => {
+    for (const variant of ["banner", "hurdle", "fence", "net"] as const) {
+      const { lines } = getBarrierMarks(variant, 60, 6);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const value of lines.flat()) {
+        expect(Math.abs(value)).toBeLessThanOrEqual(30);
+      }
+    }
   });
 });

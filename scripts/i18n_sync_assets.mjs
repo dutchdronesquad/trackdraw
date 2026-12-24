@@ -115,6 +115,35 @@ function loadNamespace(locale, namespace) {
   );
 }
 
+// Publish only reviewed pages. A partially translated article stays in English.
+function complete(source, candidate) {
+  if (typeof source === "string")
+    return typeof candidate === "string" && candidate.trim() !== "";
+  return Object.entries(source).every(([key, value]) =>
+    complete(value, candidate?.[key])
+  );
+}
+function writeGuides(directory, destination) {
+  const file = join(root, "docs/guides/manifest.json");
+  if (!existsSync(file)) return;
+  const manifest = JSON.parse(readFileSync(file, "utf8"));
+  const catalog = {};
+  for (const slug of ["groups", ...Object.keys(manifest)]) {
+    const name = "guides/" + slug;
+    const source = loadNamespace(sourceLocaleDirectory, name);
+    const target = existsSync(join(langDir, directory, name + ".json"))
+      ? loadNamespace(directory, name)
+      : null;
+    const translated = complete(source, target);
+    const copy = mergeMessagesWithFallback(source, translated ? target : null);
+    catalog[slug] =
+      slug === "groups"
+        ? copy
+        : { ...copy, language: translated ? directory : sourceLocaleDirectory };
+  }
+  writeFileSync(join(destination, "guides.json"), JSON.stringify(catalog));
+}
+
 rmSync(outDir, { recursive: true, force: true });
 
 for (const [locale, localeDirectory] of localeDirectories) {
@@ -125,6 +154,7 @@ for (const [locale, localeDirectory] of localeDirectories) {
   const localeOutDir = join(outDir, localeDirectory);
   mkdirSync(localeOutDir, { recursive: true });
 
+  writeGuides(localeDirectory, localeOutDir);
   for (const namespace of namespaces) {
     const destination = join(localeOutDir, `${namespace}.json`);
     if (locale === sourceLocale) {

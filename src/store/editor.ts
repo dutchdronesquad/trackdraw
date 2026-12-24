@@ -1,3 +1,7 @@
+import {
+  locationPlacement,
+  translateCourse,
+} from "@/lib/track/location-placement";
 import { locationDimensions } from "@/lib/track/locations";
 import { syncPassages } from "@/lib/track/passages";
 import { getShapeTimingMarker } from "@/lib/track/timing";
@@ -706,13 +710,20 @@ export const useEditor = create<EditorState>()(
           draft.ui.panOffset = offset;
         }),
 
-      setLocation: (id) => {
-        if (get().track.design.location?.id === id) return;
+      setLocation: (id, restore) => {
+        const current = get().track.design;
+        if (current.location?.id === id) return;
+        const target = id && locationDimensions(id);
+        const placement =
+          target && !restore ? locationPlacement(current, target) : undefined;
+        const offset = restore?.courseOffset ?? placement?.offset;
         set((draft) => {
           const design = draft.track.design;
           const { width, height, ceilingHeight } = design.field;
-          if (id) {
-            design.location = {
+          if (id && target) {
+            if (offset) translateCourse(design, offset, 1);
+            design.location = restore ?? {
+              ...(offset && { courseOffset: offset }),
               id,
               previousDimensions: design.location?.previousDimensions ?? {
                 width,
@@ -720,9 +731,11 @@ export const useEditor = create<EditorState>()(
                 ceilingHeight,
               },
             };
-            Object.assign(design.field, locationDimensions(id));
+            Object.assign(design.field, target);
           } else {
             const previous = design.location?.previousDimensions;
+            if (design.location?.courseOffset)
+              translateCourse(design, design.location.courseOffset, -1);
             delete design.field.ceilingHeight;
             if (previous) Object.assign(design.field, previous);
             delete design.location;
@@ -730,6 +743,7 @@ export const useEditor = create<EditorState>()(
           touchTrackDesign(draft);
         });
         trackMeaningfulEdit("layout");
+        if (placement) return placement.oversized ? "oversized" : "centered";
       },
       updateField: (patch) => {
         set((draft) => {

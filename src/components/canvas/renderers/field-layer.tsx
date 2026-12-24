@@ -177,7 +177,7 @@ export const StableFieldContent = memo(function StableFieldContent({
         y={6}
         text="0,0"
         fontSize={9}
-        fill={isDark ? "#3a5878" : "#6888a8"}
+        fill={isDark ? "#7d9cbc" : "#3f5a76"}
         listening={false}
       />
       <Text
@@ -185,7 +185,7 @@ export const StableFieldContent = memo(function StableFieldContent({
         y={heightPx - 14}
         text={fieldLabel}
         fontSize={9}
-        fill={isDark ? "#3a5878" : "#6888a8"}
+        fill={isDark ? "#7d9cbc" : "#3f5a76"}
         align="right"
         listening={false}
       />

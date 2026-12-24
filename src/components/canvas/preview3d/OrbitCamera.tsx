@@ -64,6 +64,7 @@ export function OrbitCamera({
   mobileLayout,
   orbitControlsRef,
   savedFrame,
+  takeoverRef,
   shapes,
 }: {
   active: boolean;
@@ -74,6 +75,8 @@ export function OrbitCamera({
   mobileLayout: boolean;
   orbitControlsRef: RefObject<OrbitControlsImpl | null>;
   savedFrame: RefObject<CameraFrame | null>;
+  /** A pose from another camera, adopted in place once this one is enabled. */
+  takeoverRef?: RefObject<CameraFrame | null>;
   shapes: readonly Shape[];
 }) {
   const { camera, gl, scene, size } = useThree();
@@ -230,7 +233,13 @@ export function OrbitCamera({
       wheelDistance.current = null;
       restored.current = true;
     }
-    if (!restored.current && savedFrame.current) {
+    if (enabled && takeoverRef?.current) {
+      transition.current = null;
+      wheelDistance.current = null;
+      applyFrame(takeoverRef.current, controls);
+      takeoverRef.current = null;
+      lastFraming.current = null;
+    } else if (enabled && !restored.current && savedFrame.current) {
       applyFrame(savedFrame.current, controls);
       lastFraming.current = null;
     } else if (
@@ -245,8 +254,10 @@ export function OrbitCamera({
         controls
       );
     }
-    restored.current = true;
-    if (enabled) frameSize.current = viewport;
+    if (enabled) {
+      restored.current = true;
+      frameSize.current = viewport;
+    }
 
     const motion = transition.current;
     if (motion) {

@@ -118,7 +118,7 @@ function FpvSlider({
 }
 
 /**
- * Shared controls: the same browser preferences drive preview and WebM export.
+ * Shared controls: the same browser preferences drive preview and MP4 export.
  * The fly-through panel shows a hint that the export reuses them; the export
  * dialog itself does not need it.
  */

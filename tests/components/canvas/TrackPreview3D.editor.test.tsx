@@ -154,10 +154,13 @@ vi.mock("@/components/canvas/preview3d/shared-scene", () => ({
   WheelBridge: () => <div data-testid="wheel-bridge" />,
 }));
 
+vi.mock("@/components/canvas/editor/rotation-ring", () => ({
+  GateRotateHandle3D: () => <div data-testid="compass" />,
+}));
+
 vi.mock("@/components/canvas/editor/edit-scene-content", () => ({
   ObstacleElevationHandle3D: () => null,
   DiveGateTiltHandle3D: () => null,
-  GateRotateHandle3D: () => <div data-testid="compass" />,
   PolylineElevationHandles3D: ({ path }: { path: PolylineShape }) => (
     <div data-path-id={path.id} data-testid="polyline-elevation-handles" />
   ),
@@ -166,8 +169,10 @@ vi.mock("@/components/canvas/editor/edit-scene-content", () => ({
 vi.mock("@/components/canvas/preview3d/overlays", () => ({
   CameraFramingOverlay: () => <div data-testid="camera-framing" />,
   FieldWatermark: () => <div data-testid="field-watermark" />,
-  FlyThroughControlsOverlay: () => <div data-testid="fly-controls" />,
-  StartFlyThroughButton: () => (
+}));
+
+vi.mock("@/components/canvas/preview3d/fly-player/Launcher", () => ({
+  FlyPlayerLauncher: () => (
     <button data-testid="start-fly-through">Fly-Through</button>
   ),
 }));

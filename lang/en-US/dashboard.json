@@ -545,6 +545,7 @@
           "svg": "SVG",
           "json": "JSON",
           "pdf": "PDF",
+          "mp4": "MP4",
           "webm": "WebM",
           "race_pack": "Race Pack PDF",
           "velocidrone": "Velocidrone TRK",
@@ -823,6 +824,7 @@
         "render3d": "3D image (PNG)",
         "racePack": "Race Pack (PDF)",
         "json": "Project file (JSON)",
+        "mp4": "Cinematic FPV (MP4)",
         "webm": "Cinematic FPV (WebM)",
         "velocidrone": "Velocidrone track",
         "viewerSnapshot": "Viewer snapshot"

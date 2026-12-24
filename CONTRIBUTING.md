@@ -281,6 +281,14 @@ When changing routes, deployed runtime behavior, Cloudflare bindings, Worker gua
 
 Do not include machine-specific absolute paths in committed docs.
 
+### Maintaining public guides
+
+- When a feature changes a Studio task, its prerequisites or a warning, update the [English guide sources](docs/guides/README.md) in the same PR. Keep slugs and section IDs stable. Update search aliases and related links when terminology or next steps change. Crowdin owns translations.
+- Link to the guide from other pages. Update the homepage when a product claim, demo or FAQ changes and the README when the product overview or getting started changes. Keep integration instructions on Developers and contributor workflows in the repository.
+- When a control, label or layout changes, check the [media inventory](docs/guides/media.md) for every use of the capture. Replace misleading screenshots with current Studio examples and check phone crops, both themes, annotations and alt text.
+- Before release, test the built site on desktop and phone. Follow the first guide into Studio, search for a warning, use Back and follow the Developers link. Check deep links, keyboard focus, English fallback, metadata and missing pages. Only user guides belong in navigation and search.
+- After deployment, the release maintainer repeats these checks on the public URLs and verifies links from the README, homepage and contact page. Verify a new Developers destination before switching [the shared URL](src/lib/developers-url.ts) and repository links together. Record results and follow-ups in the release issue.
+
 ## Pull Requests
 
 - Keep PRs focused on one feature, fix, or documentation change.
@@ -305,7 +313,13 @@ Write for end users first:
 
 ## Viewer package integration
 
-The shared snapshot contract lives alongside the renderer in `dutchdronesquad/track-viewer` and is consumed here from npm as `@trackdraw/schema`. Studio uses its own renderers; snapshot/API/export generation does not depend on `@trackdraw/viewer`. Test and release changes in that repository before upgrading the dependency here. Do not restore source aliases into the app. The [viewer demo](https://viewer.trackdraw.app/) shows practical website integrations; its [developer examples](https://viewer.trackdraw.app/develop) include live previews, copyable code and downloadable sample snapshots. Demo examples follow development source and may include options not yet released on npm.
+Run `node tests/browser/viewer-parity.cjs` with Playwright and Chromium available to compare Studio with the installed static viewer. The fixture writes paired sports hall and Alkmaar screenshots plus a 2D capture to a temporary directory. It compares RGB channels at matching camera poses. Check the rendered gate, dashed approach, equipment and Race Line colours when reviewing changes.
+
+Portable exports carry the venue ID and ceiling height. Local scene and overlay preferences stay with the host. Sample authored curves as XYZ points and keep the approach separate from the lap. Derive renderer requirements from the exported shapes and field with `getRequiredViewer`.
+
+Public team links use Studio geometry. Preserve the controls needed to render bends, obstacle passages and the approach in `publicTeamSnapshot`. Check the published and reloaded design for private metadata. When an older publication has already discarded geometry, republish from the original project to update the same link.
+
+The shared snapshot contract lives alongside the renderer in `dutchdronesquad/track-sdk` and is consumed here from npm as `@trackdraw/schema`. Studio uses its own renderers; snapshot/API/export generation does not depend on `@trackdraw/viewer`. Test and release changes in that repository before upgrading the dependency here. Do not restore source aliases into the app. The [viewer demo](https://viewer.trackdraw.app/) shows practical website integrations; its [developer examples](https://viewer.trackdraw.app/develop) include live previews, copyable code and downloadable sample snapshots. Demo examples follow development source and may include options not yet released on npm.
 
 Obstacle artwork and maintenance scripts live in [dutchdronesquad/track-assets](https://github.com/dutchdronesquad/track-assets). TrackDraw and the viewer load stable URLs from `https://assets.trackdraw.app/multigp/`; updates publish automatically from that repository's default branch without asset version bumps. Geometry, dimensions and catalog identities remain in TrackDraw.
 

@@ -2,6 +2,7 @@ import { Line, Rect } from "react-konva";
 import { getTower2DShape } from "@/lib/track/shape2d";
 import { m2px } from "@/lib/track/units";
 import type { TowerShape } from "@/lib/types";
+import { FrameSymbol } from "./frame-symbol";
 
 export function renderTower(shape: TowerShape, selected: boolean, ppm: number) {
   const tower = getTower2DShape(shape, ppm);
@@ -60,15 +61,13 @@ export function renderTower(shape: TowerShape, selected: boolean, ppm: number) {
           />
         </>
       ) : (
-        <Rect
+        <FrameSymbol
           width={width}
-          height={barHeight}
-          offsetX={width / 2}
-          offsetY={barHeight / 2}
-          fill={tower.color}
-          opacity={0.88}
-          cornerRadius={radius}
-          strokeEnabled={false}
+          depth={barHeight}
+          panelWidth={tower.panelWidth}
+          levels={levelCount}
+          raised={(shape.elevation ?? 0) > 0}
+          color={tower.color}
         />
       )}
       {tower.variant === "panel-frame" ? (
@@ -84,7 +83,7 @@ export function renderTower(shape: TowerShape, selected: boolean, ppm: number) {
           cornerRadius={radius}
         />
       ) : null}
-      {levelCount > 1 ? (
+      {levelCount > 1 && tower.variant === "panel-frame" ? (
         <Line
           points={[-width / 2, 0, width / 2, 0]}
           stroke={strokeColor}

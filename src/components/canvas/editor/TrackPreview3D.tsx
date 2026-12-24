@@ -1,12 +1,15 @@
+import { FlyPlayer } from "@/components/canvas/preview3d/fly-player/FlyPlayer";
+import { FlyPlayerLauncher } from "@/components/canvas/preview3d/fly-player/Launcher";
+import { useFlyPlayer } from "@/components/canvas/preview3d/fly-player/useFlyPlayer";
+import { RaceSimulation } from "@/components/canvas/preview3d/RaceSimulation";
 import { CeilingOutline } from "@/components/canvas/preview3d/CeilingOutline";
 import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
 import { LineInsertion3D } from "./LineInsertion3D";
 import { RaceLinePointMenu } from "./RaceLinePointMenu";
-import { useFlyThrough } from "@/components/canvas/preview3d/useFlyThrough";
 import { useFpvSettings } from "@/store/fpv-settings";
-import { createClientOnlyFn } from "@tanstack/react-start";
 
+import { DroneCamera } from "@/components/canvas/preview3d/flythrough";
 import { FlagMotion } from "@/components/canvas/preview3d/flag-motion";
 
 import { Loading3D } from "./Loading3D";
@@ -35,7 +38,7 @@ import {
 } from "@/components/canvas/preview3d/OrbitCamera";
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
 import { useSceneryQuality } from "@/store/presentation";
-import { ObstacleNumbersVisible } from "@/components/canvas/preview3d/items/RaceLineElevation";
+import { RaceLineOverlays } from "@/components/canvas/preview3d/RaceLineOverlays";
 import { ObstacleNumbers3D } from "./ObstacleNumbers3D";
 
 import { GroundMarkers3D } from "@/components/canvas/preview3d/GroundMarkers3D";
@@ -44,13 +47,6 @@ import { SCENE_3D_THEME } from "@/components/canvas/preview3d/theme";
 import { useIsMobileLayout, useIsTouchDevice } from "@/hooks/use-mobile";
 import { usePerfMetric } from "@/hooks/usePerfMetric";
 import { useTheme } from "@/hooks/useTheme";
-import type {
-  DiveGateShape,
-  FlagShape,
-  GateShape,
-  LadderShape,
-  TowerShape,
-} from "@/lib/types";
 import {
   selectDesignShapes,
   selectHasPath,
@@ -76,17 +72,15 @@ import {
   ScreenshotHelper,
   useCatalogTextureWarmup,
 } from "@/components/canvas/preview3d/shared-scene";
+import { GateRotateHandle3D } from "./rotation-ring";
 import {
   ObstacleElevationHandle3D,
   DiveGateTiltHandle3D,
-  GateRotateHandle3D,
   PolylineElevationHandles3D,
 } from "@/components/canvas/editor/edit-scene-content";
 import {
   CameraFramingOverlay,
   FieldWatermark,
-  FlyThroughControlsOverlay,
-  StartFlyThroughButton,
 } from "@/components/canvas/preview3d/overlays";
 import {
   EDGES,
@@ -104,22 +98,8 @@ import { useDeveloperMode } from "@/hooks/account/useDeveloperMode";
 import { useTrackPreview3DInteractions } from "@/components/canvas/editor/useTrackPreview3DInteractions";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslations } from "use-intl";
-import { browserLazy } from "@/lib/browser-lazy";
 
 const PREVIEW_CAMERA = { fov: PRESENTATION_FOV, near: 0.1, far: 500 };
-
-const DroneCamera = browserLazy<
-  Parameters<
-    typeof import("@/components/canvas/preview3d/flythrough").DroneCamera
-  >[0]
->(
-  createClientOnlyFn(() =>
-    import("@/components/canvas/preview3d/flythrough").then((mod) => ({
-      default: mod.DroneCamera,
-    }))
-  ),
-  {}
-);
 
 const POPUP_TRANSITION = { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
 
@@ -203,11 +183,11 @@ function TextureDebugPopup({ catalogId }: { catalogId: string }) {
     ? "bg-white/12 text-white"
     : "bg-white text-slate-900 shadow-sm";
   const segIdle = isDark
-    ? "text-white/36 hover:bg-white/6 hover:text-white/70"
-    : "text-slate-400 hover:bg-black/5 hover:text-slate-700";
+    ? "text-white/60 hover:bg-white/6 hover:text-white/70"
+    : "text-slate-600 hover:bg-black/5 hover:text-slate-700";
   const flipActive = isDark
     ? "border-sky-400/35 bg-sky-500/15 text-sky-300"
-    : "border-sky-500/30 bg-sky-500/10 text-sky-600";
+    : "border-sky-500/30 bg-sky-500/10 text-sky-700";
 
   return (
     <motion.div
@@ -457,16 +437,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const t = SCENE_3D_THEME[theme];
 
     const [ready, setReady] = useState(false);
-    const {
-      flyMode,
-      returning,
-      playing,
-      setPlaying,
-      startFlyThrough,
-      stopFlyThrough,
-      releaseCamera,
-      finishFlyThrough,
-    } = useFlyThrough(hasPath, active);
     const fpvSettings = useFpvSettings((state) => state.settings);
     const screenshotFnRef = useRef<(() => string) | null>(null);
     const orbitControlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -532,6 +502,24 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       towerElevationDrag ||
       diveGateElevationDrag
     );
+    const player = useFlyPlayer({
+      shapes: committed,
+      field,
+      speedMps: fpvSettings.speedMps,
+      hasPath,
+      active,
+      cinematic: !readOnly,
+      cameraRef,
+    });
+    const { simulation, racing } = player;
+    const { flyMode, returning, playing, releaseCamera } = player.flight;
+    const cameraBusy =
+      !!simulation && (simulation.view !== "orbit" || !!simulation.video);
+    // Keep Studio's saved frame intact while the simulation owns orbit.
+    const simulationOrbit = useRef<CameraFrame | null>(null);
+    useEffect(() => {
+      if (!racing) simulationOrbit.current = null;
+    }, [racing]);
     const showMiddleMousePanningCursor =
       isMiddleMousePanning && !isMobile && !flyMode && !isManipulating;
     const focusItemId =
@@ -544,8 +532,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     }, [selection]);
 
     useEffect(() => {
-      onFlyModeChange?.(flyMode);
-    }, [flyMode, onFlyModeChange]);
+      onFlyModeChange?.(flyMode || racing);
+    }, [flyMode, onFlyModeChange, racing]);
 
     useImperativeHandle(ref, () => ({
       screenshot: () => screenshotFnRef.current?.() ?? "",
@@ -557,8 +545,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         cameraRef.current instanceof THREE.PerspectiveCamera
           ? cameraRef.current.clone()
           : null,
-      startFlyThrough,
-      stopFlyThrough,
+      startFlyThrough: player.startFpv,
+      stopFlyThrough: player.close,
     }));
 
     const handleScreenshotReady = useCallback((fn: () => string) => {
@@ -568,7 +556,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const handleShapeSelect = useCallback(
       (event: ThreeEvent<MouseEvent>, shapeId: string) => {
         event.stopPropagation();
-        if (event.delta > 3 || !shapeId) return;
+        if (racing || flyMode || event.delta > 3 || !shapeId) return;
 
         if (event.ctrlKey || event.metaKey || event.shiftKey) {
           const current = new Set(selectionRef.current);
@@ -580,7 +568,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
 
         setSelection([shapeId]);
       },
-      [setSelection]
+      [flyMode, racing, setSelection]
     );
 
     const line =
@@ -596,6 +584,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
     const index =
       active &&
       !readOnly &&
+      !racing &&
       !flyMode &&
       vertex &&
       vertex.shapeId === displayLine?.id
@@ -625,29 +614,48 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           // react-use-measure also applies the scroll debounce to its resize observer.
           resize={syncSplitView ? { debounce: 0 } : undefined}
           shadows="percentage"
-          frameloop={mobileLayout && !active ? "never" : "always"}
+          frameloop={
+            (mobileLayout && !active) || player.video
+              ? "never"
+              : player.open && !player.playing
+                ? "demand"
+                : "always"
+          }
           dpr={sceneryQuality === "low" ? 1 : [1, mobileSplit ? 1.5 : 2]}
           camera={PREVIEW_CAMERA}
           gl={{ antialias: true, preserveDrawingBuffer: true }}
         >
           {!ready && <FirstFrame onReady={setReady} />}
           {syncSplitView && <SyncSplitCanvasSize />}
-          {!flyMode && !hasLocation && field.ceilingHeight !== undefined && (
-            <CeilingOutline
-              dark={theme === "dark"}
-              width={field.width}
-              depth={field.height}
-              height={field.ceilingHeight}
-            />
-          )}
+          {!racing &&
+            !flyMode &&
+            !hasLocation &&
+            field.ceilingHeight !== undefined && (
+              <CeilingOutline
+                dark={theme === "dark"}
+                width={field.width}
+                depth={field.height}
+                height={field.ceilingHeight}
+              />
+            )}
           <PreviewEnvironment
+            raceView={
+              simulation
+                ? [
+                    simulation.count,
+                    simulation.restart,
+                    simulation.lineId,
+                  ].join(":")
+                : undefined
+            }
+            cameraMoving={player.switched}
             flyMode={flyMode}
             field={field}
             theme={t}
             sceneryQuality={sceneryQuality}
             onGroundClick={(event) => {
               event.stopPropagation();
-              if (event.delta > 3) return;
+              if (racing || flyMode || event.delta > 3) return;
               setSelection([]);
             }}
           />
@@ -656,63 +664,97 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             <GroundMarkers3D markers={groundMarkers.preview.markers} />
           ) : null}
 
-          {active && !flyMode && showObstacleNumbers && (
+          {active && !racing && !flyMode && showObstacleNumbers && (
             <ObstacleNumbers3D shapes={shapes} draft={draft} />
           )}
-          <ObstacleNumbersVisible value={showObstacleNumbers && !flyMode}>
-            <FlagMotion playing={active && (!flyMode || playing)}>
-              {shapes.map((shape) => (
-                <Suspense key={shape.id} fallback={null}>
-                  {shape.id === displayLine?.id &&
-                  displayLine &&
-                  !readOnly &&
-                  !flyMode &&
-                  !elevationDrag ? (
-                    <LineInsertion3D path={displayLine}>
+          <RaceLineOverlays
+            view={flyMode ? "flight" : "orbit"}
+            showObstacleNumbers={showObstacleNumbers}
+          >
+            <FlagMotion
+              playing={
+                active &&
+                (simulation ? simulation.playing : !flyMode || playing)
+              }
+            >
+              {shapes.map((shape) => {
+                if (flyMode && !player.guide && shape.kind === "polyline")
+                  return null;
+                if (racing) {
+                  if (shape.kind === "polyline") return null;
+                  return (
+                    <Suspense key={shape.id} fallback={null}>
+                      <group
+                        userData={{
+                          startPadId:
+                            shape.kind === "startfinish" ? shape.id : undefined,
+                          raceObstacle:
+                            shape.kind !== "label" ? shape.kind : null,
+                        }}
+                      >
+                        <MemoShape3D
+                          shape={shape}
+                          isSelected={false}
+                          onSelect={handleShapeSelect}
+                          theme={t}
+                        />
+                      </group>
+                    </Suspense>
+                  );
+                }
+                return (
+                  <Suspense key={shape.id} fallback={null}>
+                    {shape.id === displayLine?.id &&
+                    displayLine &&
+                    !readOnly &&
+                    !flyMode &&
+                    !elevationDrag ? (
+                      <LineInsertion3D path={displayLine}>
+                        <MemoShape3D
+                          shape={displayLine}
+                          theme={t}
+                          isSelected
+                          onSelect={handleShapeSelect}
+                        />
+                      </LineInsertion3D>
+                    ) : (
                       <MemoShape3D
-                        shape={displayLine}
-                        theme={t}
-                        isSelected
+                        isSelected={!racing && selectedIdSet.has(shape.id)}
                         onSelect={handleShapeSelect}
+                        theme={t}
+                        shape={
+                          elevationDrag?.shapeId === shape.id && previewPolyline
+                            ? previewPolyline
+                            : shape
+                        }
+                        outerRef={
+                          rotationDrag?.shapeId === shape.id
+                            ? dragRotationGroupRef
+                            : undefined
+                        }
+                        tiltDragRef={
+                          tiltDrag?.shapeId === shape.id
+                            ? tiltDragValueRef
+                            : undefined
+                        }
+                        elevationOverrideRef={
+                          ladderElevationDrag?.shapeId === shape.id
+                            ? ladderElevationDragValueRef
+                            : towerElevationDrag?.shapeId === shape.id
+                              ? towerElevationDragValueRef
+                              : diveGateElevationDrag?.shapeId === shape.id
+                                ? diveGateElevationDragValueRef
+                                : undefined
+                        }
                       />
-                    </LineInsertion3D>
-                  ) : (
-                    <MemoShape3D
-                      isSelected={selectedIdSet.has(shape.id)}
-                      onSelect={handleShapeSelect}
-                      theme={t}
-                      shape={
-                        elevationDrag?.shapeId === shape.id && previewPolyline
-                          ? previewPolyline
-                          : shape
-                      }
-                      outerRef={
-                        rotationDrag?.shapeId === shape.id
-                          ? dragRotationGroupRef
-                          : undefined
-                      }
-                      tiltDragRef={
-                        tiltDrag?.shapeId === shape.id
-                          ? tiltDragValueRef
-                          : undefined
-                      }
-                      elevationOverrideRef={
-                        ladderElevationDrag?.shapeId === shape.id
-                          ? ladderElevationDragValueRef
-                          : towerElevationDrag?.shapeId === shape.id
-                            ? towerElevationDragValueRef
-                            : diveGateElevationDrag?.shapeId === shape.id
-                              ? diveGateElevationDragValueRef
-                              : undefined
-                      }
-                    />
-                  )}
-                </Suspense>
-              ))}
+                    )}
+                  </Suspense>
+                );
+              })}
             </FlagMotion>
-          </ObstacleNumbersVisible>
+          </RaceLineOverlays>
 
-          {displayLine && !flyMode && !readOnly ? (
+          {displayLine && !racing && !flyMode && !readOnly ? (
             <PolylineElevationHandles3D
               isMobile={isMobile}
               path={displayLine}
@@ -723,7 +765,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             />
           ) : null}
 
-          {!flyMode &&
+          {!racing &&
+            !flyMode &&
             !readOnly &&
             shapes.map((shape) => {
               if (
@@ -761,7 +804,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               );
             })}
 
-          {!flyMode &&
+          {!racing &&
+            !flyMode &&
             !readOnly &&
             shapes.map((shape) => {
               if (
@@ -799,7 +843,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               );
             })}
 
-          {!flyMode &&
+          {!racing &&
+            !flyMode &&
             !readOnly &&
             shapes.map((shape) => {
               if (
@@ -836,7 +881,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               );
             })}
 
-          {!flyMode &&
+          {!racing &&
+            !flyMode &&
             !readOnly &&
             shapes.map((shape) => {
               if (!selectedIdSet.has(shape.id) || shape.locked) return null;
@@ -846,14 +892,12 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               return (
                 <GateRotateHandle3D
                   key={`rotate-${shape.id}`}
-                  shape={
-                    shape as
-                      | GateShape
-                      | FlagShape
-                      | LadderShape
-                      | TowerShape
-                      | DiveGateShape
+                  initialRotation={
+                    rotationSession?.shapeId === shape.id
+                      ? rotationSession.initialRotation
+                      : shape.rotation
                   }
+                  shape={shape}
                   onDragStart={(event) =>
                     handleRotateDragStart(event, shape.id, shape.rotation)
                   }
@@ -865,7 +909,8 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
               );
             })}
 
-          {!flyMode &&
+          {!racing &&
+            !flyMode &&
             !readOnly &&
             shapes.map((shape) => {
               if (
@@ -901,29 +946,47 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           <ScreenshotHelper onReady={handleScreenshotReady} />
           <CameraCapture onCamera={handleCameraCapture} />
           {flyMode ? (
-            <Suspense fallback={null}>
-              <DroneCamera
-                shapes={shapes}
-                playing={playing}
-                settings={fpvSettings}
-                onFinish={finishFlyThrough}
-                returning={returning}
-                onReturned={releaseCamera}
-                onUnavailable={releaseCamera}
-              />
-            </Suspense>
+            <DroneCamera
+              shapes={shapes}
+              playing={playing}
+              settings={fpvSettings}
+              lineId={player.course?.line.id}
+              rate={player.rate}
+              handoffRef={player.handoffRef}
+              video={player.video}
+              onProgress={player.onProgress}
+              onFinish={player.flight.finishFlyThrough}
+              returning={returning}
+              onReturned={releaseCamera}
+              onUnavailable={releaseCamera}
+            />
           ) : null}
           <OrbitCamera
+            key={racing ? "simulation" : "editor"}
             active={active}
-            enabled={!flyMode && !isManipulating}
+            enabled={!cameraBusy && !flyMode && !isManipulating}
             field={field}
             frameRef={frameTrackRef}
             isTouchDevice={isMobile}
             mobileLayout={mobileLayout && !mobileSplit}
             orbitControlsRef={orbitControlsRef}
-            savedFrame={savedOrbitFrame}
+            savedFrame={racing ? simulationOrbit : savedOrbitFrame}
+            takeoverRef={player.takeoverRef}
             shapes={shapes}
           />
+          {simulation && (
+            <RaceSimulation
+              simulation={simulation}
+              shapes={committed}
+              reduced={isMobile || sceneryQuality === "low"}
+              handoffRef={player.handoffRef}
+              takeoverRef={player.takeoverRef}
+              grabRef={player.grabRef}
+              onFinish={player.onFinish}
+              onBlocked={player.onBlocked}
+              onProgress={player.onProgress}
+            />
+          )}
         </Canvas>
         {!ready && <Loading3D />}
         {selectedPoint && displayLine && (
@@ -941,7 +1004,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           />
         )}
 
-        {!flyMode && !mobileSplit && !expandedPane && (
+        {!racing && !flyMode && !mobileSplit && !expandedPane && (
           <CameraFramingOverlay
             active={active}
             disabled={isManipulating}
@@ -950,18 +1013,30 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           />
         )}
 
-        <FlyThroughControlsOverlay
-          compactPane={!!mobileSplit}
-          flyMode={flyMode && !returning}
-          playing={playing}
-          onExit={stopFlyThrough}
-          setPlaying={setPlaying}
-        />
-
-        {hasPath &&
+        {player.open && (
+          <FlyPlayer
+            player={player}
+            host={containerRef}
+            active={active}
+            onExit={player.close}
+          />
+        )}
+        {!racing &&
           !flyMode &&
-          (mobileSplit === "columns" || (!mobileSplit && !isMobile)) && (
-            <StartFlyThroughButton onClick={startFlyThrough} />
+          !isManipulating &&
+          (hasPath
+            ? (active && !readOnly) ||
+              mobileSplit === "columns" ||
+              (!mobileSplit && !isMobile)
+            : active && !readOnly && !mobileSplit) && (
+            <FlyPlayerLauncher
+              hasPath={hasPath}
+              raised={mobileLayout && mobileSplit !== "columns"}
+              onFpv={player.startFpv}
+              onCinematic={
+                active && !readOnly ? player.startCinematic : undefined
+              }
+            />
           )}
 
         {devMode && selectedDebugCatalogId && (

@@ -260,7 +260,7 @@ function UserPresetCard({
                 <button
                   type="button"
                   onClick={() => onRemove(preset.id)}
-                  className="rounded-md bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-500 transition-colors hover:bg-red-500/20"
+                  className="rounded-md bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-700 transition-colors hover:bg-red-500/20 dark:text-red-400"
                 >
                   {tCommon("actions.delete")}
                 </button>
@@ -334,7 +334,7 @@ function MyPresetsContent({
   if (!isSignedIn) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-        <LogIn className="text-muted-foreground/40 size-8" />
+        <LogIn className="text-muted-foreground/75 size-8" />
         <div className="space-y-1">
           <p className="text-foreground/70 text-sm font-medium">
             {t("signInTitle")}
@@ -350,7 +350,7 @@ function MyPresetsContent({
   if (preparedUserPresets.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-        <BookmarkPlus className="text-muted-foreground/40 size-8" />
+        <BookmarkPlus className="text-muted-foreground/75 size-8" />
         <div className="space-y-1">
           <p className="text-foreground/70 text-sm font-medium">
             {t("noPresetsTitle")}
@@ -380,7 +380,7 @@ function StoreContent() {
   const t = useTranslations("editor.layoutPresetPicker");
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-      <Store className="text-muted-foreground/40 size-8" />
+      <Store className="text-muted-foreground/75 size-8" />
       <div className="space-y-1">
         <p className="text-foreground/70 text-sm font-medium">
           {t("comingSoonTitle")}
@@ -549,7 +549,7 @@ export function LayoutPresetPicker({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="text-muted-foreground/75 hover:text-foreground hover:bg-muted shrink-0 cursor-pointer rounded-full p-1.5 transition-colors"
+              className="text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer rounded-full p-1.5 transition-colors"
               aria-label={tCommon("actions.close")}
             >
               <X className="size-4" />
@@ -576,7 +576,7 @@ export function LayoutPresetPicker({
 
             <div className="mt-auto rounded-xl border border-amber-400/20 bg-amber-400/6 px-4 py-3">
               <div className="flex gap-2.5">
-                <Lightbulb className="mt-px size-3.5 shrink-0 text-amber-400/80" />
+                <Lightbulb className="mt-px size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                 <p className="text-muted-foreground text-[11px] leading-relaxed">
                   {t.rich("tipText", {
                     strong: (chunks) => (

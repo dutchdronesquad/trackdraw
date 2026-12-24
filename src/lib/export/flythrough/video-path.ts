@@ -2,7 +2,7 @@ import type { PolylineShape } from "@/lib/types";
 import { createFpvFlightPath } from "@/lib/track/fpvCamera";
 import { advanceFpvProgress, type FpvSettings } from "@/lib/track/fpv-settings";
 
-const FPS = 60;
+export const FPS = 60;
 
 export function createVideoPath(route: PolylineShape, seamless: boolean) {
   const loop = seamless && !!route.closed;

@@ -125,7 +125,7 @@ export function ViewControls({
       </div>
       {readOnly && showShareActions ? (
         <div>
-          <p className="text-muted-foreground/60 mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
+          <p className="text-muted-foreground mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
             {t("share.sectionLabel")}
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -154,7 +154,7 @@ export function ViewControls({
       ) : null}
       {readOnly && onFeedback ? (
         <div>
-          <p className="text-muted-foreground/60 mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
+          <p className="text-muted-foreground mb-2.5 text-[11px] font-semibold tracking-widest uppercase">
             {t("support.sectionLabel")}
           </p>
           <button
@@ -170,7 +170,7 @@ export function ViewControls({
               <span className="block text-[11px] font-medium">
                 {t("support.label")}
               </span>
-              <span className="text-muted-foreground/75 mt-0.5 block text-[11px] leading-snug">
+              <span className="text-muted-foreground mt-0.5 block text-[11px] leading-snug">
                 {t("support.description")}
               </span>
             </span>

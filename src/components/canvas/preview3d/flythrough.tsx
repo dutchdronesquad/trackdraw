@@ -5,12 +5,23 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  type RefObject,
 } from "react";
 import * as THREE from "three";
 import { createFpvFlightPath } from "@/lib/track/fpvCamera";
 import { advanceFpvProgress, type FpvSettings } from "@/lib/track/fpv-settings";
 import type { PolylineShape, Shape } from "@/lib/types";
-import { useFlythroughPlayback } from "@/store/flythrough-playback";
+import type { LapVideo } from "@/lib/export/exportRace";
+import { playhead, useFlythroughPlayback } from "@/store/flythrough-playback";
+import {
+  CAMERA_BLEND_SECONDS,
+  cameraPose,
+  restorePose,
+  setFov,
+  type CameraPose,
+} from "./camera-pose";
+import { drawNextPreview, usePausedFrames } from "./fly-player/previews";
+import type { Handoff } from "./RaceSimulation";
 
 /** Progress updates for the controls; the camera itself still moves every frame. */
 const PUBLISH_INTERVAL_SECONDS = 0.1;
@@ -25,42 +36,18 @@ function routeTime(elapsed: number, duration: number, overlap: number) {
   return overlap * t * t * t * (1 - 0.5 * t);
 }
 
-function cameraPose(camera: THREE.Camera) {
-  return {
-    position: camera.position.clone(),
-    quaternion: camera.quaternion.clone(),
-    up: camera.up.clone(),
-    fov: camera instanceof THREE.PerspectiveCamera ? camera.fov : 0,
-  };
-}
-
-type Pose = ReturnType<typeof cameraPose>;
-
-function setFov(camera: THREE.Camera, fov: number) {
-  if (camera instanceof THREE.PerspectiveCamera && camera.fov !== fov) {
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-  }
-}
-
-function restore(camera: THREE.Camera, pose: Pose) {
-  camera.position.copy(pose.position);
-  camera.quaternion.copy(pose.quaternion);
-  camera.up.copy(pose.up);
-  setFov(camera, pose.fov);
-}
-
 function blendCamera(
   camera: THREE.Camera,
-  from: Pose,
-  to: Pose,
-  fraction: number
+  from: CameraPose,
+  to: CameraPose,
+  fraction: number,
+  // Stay higher through the middle of the approach and rise early on the way back.
+  arc = 0.8
 ) {
   const t = THREE.MathUtils.smootherstep(fraction, 0, 1);
   camera.position.lerpVectors(from.position, to.position, t);
-  // Stay higher through the middle of the approach and rise early on the way back.
   camera.position.y +=
-    Math.abs(from.position.y - to.position.y) * 0.8 * t * (1 - t);
+    Math.abs(from.position.y - to.position.y) * arc * t * (1 - t);
   camera.quaternion.slerpQuaternions(from.quaternion, to.quaternion, t);
   camera.up.lerpVectors(from.up, to.up, t).normalize();
   setFov(camera, THREE.MathUtils.lerp(from.fov, to.fov, t));
@@ -72,6 +59,11 @@ export function DroneCamera({
   shapes,
   playing,
   settings,
+  lineId,
+  rate = 1,
+  handoffRef,
+  video = null,
+  onProgress,
   onFinish,
   onUnavailable,
 }: {
@@ -80,26 +72,39 @@ export function DroneCamera({
   shapes: Shape[];
   playing: boolean;
   settings: FpvSettings;
+  /** The Race Line to fly, or the first one. */
+  lineId?: string;
+  rate?: number;
+  /** Set when another camera hands over in the middle of a lap. */
+  handoffRef?: RefObject<Handoff | null>;
+  video?: LapVideo | null;
+  onProgress?: (value: number | null) => void;
   onFinish: () => void;
   onUnavailable: () => void;
 }) {
-  const { camera } = useThree();
-  const orbit = useRef<Pose | null>(null);
+  const { camera, scene, gl, size, invalidate } = useThree();
+  const paused = !playing && !returning && !video;
+  const refresh = usePausedFrames(paused, invalidate);
+  useEffect(() => refresh(), [refresh, settings, lineId]);
+  const orbit = useRef<CameraPose | null>(null);
   const motion = useRef<{
-    from: Pose;
-    to: Pose;
+    from: CameraPose;
+    to: CameraPose;
     elapsed: number;
     duration: number;
     overlap: number;
     followsRoute: boolean;
+    /** The lap runs on while the picture flies over from another camera. */
+    live?: boolean;
   } | null>(null);
   const progress = useRef(0);
   const bank = useRef(0);
   const sincePublish = useRef(0);
-  const route = shapes.find(
+  const routes = shapes.filter(
     (shape): shape is PolylineShape =>
       shape.kind === "polyline" && shape.points.length >= 2
   );
+  const route = routes.find(({ id }) => id === lineId) ?? routes[0];
   const flightPath = useMemo(
     () => (route ? createFpvFlightPath(route) : null),
     [route]
@@ -112,7 +117,7 @@ export function DroneCamera({
     orbit.current = saved;
     return () => {
       motion.current = null;
-      restore(camera, saved);
+      restorePose(camera, saved);
     };
   }, [camera]);
 
@@ -139,15 +144,43 @@ export function DroneCamera({
     flightPath && settings.speedMps > 0
       ? flightPath.playbackLength / settings.speedMps
       : null;
+  // The route runs from the pads to the finish. The timeline counts the lap
+  // from 0 to 1 and keeps the lead-in below zero, like the race does.
+  const lead = flightPath
+    ? flightPath.leadLength / flightPath.playbackLength
+    : 0;
+  const toLap = useCallback(
+    (at: number) => (at < lead ? at / lead - 1 : (at - lead) / (1 - lead)),
+    [lead]
+  );
+  const toRoute = useCallback(
+    (at: number) => (at < 0 ? (1 + at) * lead : lead + at * (1 - lead)),
+    [lead]
+  );
   const publish = useCallback(() => {
     sincePublish.current = 0;
-    useFlythroughPlayback.getState().publish(progress.current, durationSeconds);
-  }, [durationSeconds]);
+    useFlythroughPlayback
+      .getState()
+      .publish(
+        toLap(progress.current),
+        durationSeconds && durationSeconds * (1 - lead),
+        (durationSeconds ?? 0) * lead
+      );
+  }, [durationSeconds, lead, toLap]);
 
+  const flown = useRef<typeof flightPath>(null);
+  useLayoutEffect(
+    () => () => {
+      flown.current = null;
+    },
+    []
+  );
   useLayoutEffect(() => {
-    progress.current = 0;
+    const entering = !flown.current && handoffRef?.current;
+    flown.current = flightPath;
+    progress.current = entering ? toRoute(entering.progress) : 0;
     bank.current = 0;
-  }, [flightPath]);
+  }, [flightPath, handoffRef, toRoute]);
 
   useEffect(() => {
     publish();
@@ -159,24 +192,53 @@ export function DroneCamera({
   useEffect(
     () =>
       useFlythroughPlayback.subscribe((state) => {
-        if (state.seekRequest === null) return;
+        const { seekRequest, nudgeRequest } = state;
+        if (seekRequest === null && nudgeRequest === null) return;
         if (returning) return;
         motion.current = null;
-        progress.current = state.seekRequest;
+        if (seekRequest !== null) progress.current = toRoute(seekRequest);
+        if (nudgeRequest !== null && durationSeconds) {
+          const next = progress.current + nudgeRequest / durationSeconds;
+          progress.current = flightPath?.closed
+            ? THREE.MathUtils.euclideanModulo(next, 1)
+            : THREE.MathUtils.clamp(next, 0, 1);
+        }
         state.clearSeek();
         applyPose(0);
         publish();
+        refresh();
       }),
-    [applyPose, publish, returning]
+    [
+      applyPose,
+      durationSeconds,
+      flightPath,
+      publish,
+      refresh,
+      returning,
+      toRoute,
+    ]
   );
 
   // A change of direction always starts at the currently displayed pose.
   useLayoutEffect(() => {
     const saved = orbit.current;
     if (!saved) return;
+    const entering = returning ? null : handoffRef?.current;
     if (!returning) {
-      progress.current = 0;
+      if (!entering) progress.current = 0;
       bank.current = 0;
+    }
+    if (entering?.pose) {
+      motion.current = {
+        from: entering.pose,
+        to: saved,
+        elapsed: 0,
+        duration: 0,
+        overlap: 0,
+        followsRoute: true,
+        live: true,
+      };
+      return;
     }
     const from = cameraPose(camera);
     // An interrupted approach is still between the orbit and the route.
@@ -190,7 +252,7 @@ export function DroneCamera({
       overlap: 0,
       followsRoute,
     };
-  }, [camera, returning]);
+  }, [camera, handoffRef, returning]);
 
   // Retarget an approach when FPV settings change, including while paused.
   useLayoutEffect(() => {
@@ -210,8 +272,13 @@ export function DroneCamera({
           move.from.quaternion.angleTo(move.to.quaternion) < 0.001)
       ) {
         motion.current = null;
-        restore(camera, move.to);
+        restorePose(camera, move.to);
         if (returning) onReturned?.();
+        return;
+      }
+      if (move.live) {
+        move.duration = CAMERA_BLEND_SECONDS;
+        blendCamera(camera, move.from, move.to, 0, 0);
         return;
       }
       const duration = THREE.MathUtils.clamp(
@@ -229,7 +296,13 @@ export function DroneCamera({
         );
       }
     }
-    blendCamera(camera, move.from, move.to, move.elapsed / move.duration);
+    blendCamera(
+      camera,
+      move.from,
+      move.to,
+      move.elapsed / move.duration,
+      move.live ? 0 : undefined
+    );
   }, [
     applyPose,
     camera,
@@ -247,8 +320,10 @@ export function DroneCamera({
     }
   }, [flightPath, playing, onUnavailable, publish]);
 
-  function advanceFlight(delta: number) {
-    if (!playing || !flightPath || delta <= 0) return;
+  function advanceFlight(seconds: number) {
+    if (!playing || !flightPath || seconds <= 0) return;
+    if (useFlythroughPlayback.getState().scrubbing) return;
+    const delta = seconds * rate;
     progress.current = advanceFpvProgress(
       progress.current,
       delta,
@@ -257,6 +332,7 @@ export function DroneCamera({
       flightPath.closed
     );
     applyPose(delta);
+    playhead.progress = toLap(progress.current);
     // The short coast is visual only. Do not publish a finish or restart playback.
     if (returning) return;
     sincePublish.current += delta;
@@ -265,15 +341,47 @@ export function DroneCamera({
     if (finished) onFinish();
   }
 
+  const spy = useMemo(
+    () => new THREE.PerspectiveCamera(settings.fov, 16 / 9, 0.1, 500),
+    [settings.fov]
+  );
+  const frame = useRef(0);
   useFrame((_, delta) => {
+    if (video) return;
+    if (
+      flightPath &&
+      !returning &&
+      (paused || ++frame.current % 2 === 0) &&
+      scene instanceof THREE.Scene
+    ) {
+      const drawn = drawNextPreview(
+        gl,
+        scene,
+        spy,
+        size,
+        (preview) => {
+          const pose = flightPath.poseAt(toRoute(preview.at()), 0, 0, settings);
+          spy.position.copy(pose.position);
+          spy.up.copy(pose.up);
+          spy.lookAt(pose.lookTarget);
+        },
+        paused
+      );
+      if (drawn && paused) invalidate();
+    }
     const move = motion.current;
     if (!move) {
       if (!returning) advanceFlight(delta);
       return;
     }
     const { duration, overlap, elapsed } = move;
+    if (paused) invalidate();
     move.elapsed += Math.min(delta, 0.08);
-    if (playing && flightPath && overlap > 0) {
+    if (move.live) {
+      advanceFlight(delta);
+      if (motion.current !== move) return;
+      if (playing) move.to = cameraPose(camera);
+    } else if (playing && flightPath && overlap > 0) {
       // Read the same easing curve backwards on exit. The camera keeps its
       // flight speed at the handoff, then gradually leaves the route.
       const before = returning ? duration - move.elapsed : elapsed;
@@ -289,11 +397,72 @@ export function DroneCamera({
     }
     if (move.elapsed >= duration) {
       motion.current = null;
-      restore(camera, move.to);
+      restorePose(camera, move.to);
       if (returning) onReturned?.();
     } else {
-      blendCamera(camera, move.from, move.to, move.elapsed / duration);
+      blendCamera(
+        camera,
+        move.from,
+        move.to,
+        move.elapsed / duration,
+        move.live ? 0 : undefined
+      );
     }
   });
+
+  useEffect(() => {
+    if (
+      !video ||
+      !flightPath ||
+      !durationSeconds ||
+      !(camera instanceof THREE.PerspectiveCamera)
+    )
+      return;
+    const abort = new AbortController();
+    const { signal } = abort;
+    const before = progress.current;
+    motion.current = null;
+    bank.current = 0;
+    void import("@/lib/export/exportRace")
+      .then(({ exportLap }) =>
+        exportLap({
+          gl,
+          camera,
+          video,
+          duration: durationSeconds,
+          filename: "trackdraw-fpv.mp4",
+          render: (seconds) => {
+            progress.current = Math.min(1, seconds / durationSeconds);
+            applyPose(1 / video.fps);
+            playhead.progress = toLap(progress.current);
+            gl.render(scene, camera);
+          },
+          progress: (value) => onProgress?.(value),
+          signal,
+        })
+      )
+      .then(() => {
+        if (!signal.aborted) onProgress?.(null);
+      })
+      .catch(() => {
+        if (!signal.aborted) onProgress?.(-1);
+      });
+    return () => {
+      abort.abort();
+      progress.current = before;
+      applyPose(0);
+      playhead.progress = toLap(before);
+    };
+  }, [
+    applyPose,
+    camera,
+    durationSeconds,
+    flightPath,
+    gl,
+    onProgress,
+    scene,
+    toLap,
+    video,
+  ]);
   return null;
 }

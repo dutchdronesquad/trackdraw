@@ -18,7 +18,7 @@ The gate opening, ladder, flag and selection outline remain visible against the 
 
 ## Output and quality
 
-Opaque PNGs use the current canvas or the same landscape in the fitted renderer. Transparent PNGs keep the existing bounded design surface and omit the environment. WebM uses the shared landscape and renderer tone mapping; it retains the existing export's route tint, simpler course renderer and fixed 720p/60 fps output. Lighting and scenery are statically seeded, with no clock, random animation, remote HDRI or extra texture download. The landscape is rendered in the app and raster exports; archived track snapshots and future portable 3D models (#1042) do not include its scenery.
+Opaque PNGs use the current canvas or the same landscape in the fitted renderer. Transparent PNGs keep the existing bounded design surface and omit the environment. MP4 uses the shared landscape and renderer tone mapping; it retains the export's route tint and simpler course renderer. Cinematic FPV requests anti-aliasing and exports H.264 at 60 fps in Standard (720p, 8 Mbps), High (1080p, 20 Mbps, default) or Ultra (4K UHD, 50 Mbps). Lighting and scenery are statically seeded, with no clock, random animation, remote HDRI or extra texture download. The landscape is rendered in the app and raster exports; archived track snapshots and future portable 3D models (#1042) do not include its scenery.
 
 ![Opaque PNG on the left and a frame from the recorded WebM on the right](assets/outdoor-presentation/exports.webp)
 
@@ -64,7 +64,7 @@ At overview distances the grid progressively fades from individual cells to mult
 
 ![Same 400 × 195 m course in Pixel 7 emulation, initial grid on the left and adaptive grid on the right](assets/outdoor-presentation/daylight-large-grid.webp)
 
-Opaque PNGs and recorded WebM receive the same explicit grid preference. Transparent PNGs retain their existing bounded design presentation. The standalone Viewer package still uses its existing environment; this change does not add scene settings to the portable snapshot contract.
+Opaque PNGs and recorded MP4 receive the same explicit grid preference. Transparent PNGs retain their existing bounded design presentation. The standalone Viewer package still uses its existing environment; this change does not add scene settings to the portable snapshot contract.
 
 ![Planning grid in an opaque PNG and a recorded WebM frame](assets/outdoor-presentation/daylight-grid-exports.webp)
 

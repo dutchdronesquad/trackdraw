@@ -1,3 +1,4 @@
+import { snapRotationDegrees } from "@/lib/canvas/rotation";
 import { showReading, clearReading } from "@/store/handle-reading";
 import { snapOpeningHeight } from "@/lib/track/race-line-points";
 import { useEditor } from "@/store/editor";
@@ -32,7 +33,6 @@ import { getShapeCanvasRenderRotationOffset } from "@/lib/track/items/registry";
 import {
   groundAngle,
   sideGateTiltAngle,
-  snapRotationDegrees,
 } from "@/components/canvas/preview3d/math";
 
 const elevationDragRaycaster = new THREE.Raycaster();
@@ -590,7 +590,7 @@ export function useTrackPreview3DInteractions({
 
     let finished = false;
     const cleanupListeners = () => {
-      window.removeEventListener("keydown", handleShift);
+      window.removeEventListener("keydown", handleShift, true);
       window.removeEventListener("keyup", handleShift);
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", stopDrag);
@@ -634,6 +634,12 @@ export function useTrackPreview3DInteractions({
     };
 
     const handleShift = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        cancelDrag();
+        return;
+      }
       if (event.key !== "Shift" || event.repeat) return;
       const point = pendingRotationClientRef.current;
       if (!point) {
@@ -702,7 +708,7 @@ export function useTrackPreview3DInteractions({
       cancelDrag();
     };
 
-    window.addEventListener("keydown", handleShift);
+    window.addEventListener("keydown", handleShift, true);
     window.addEventListener("keyup", handleShift);
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", stopDrag);

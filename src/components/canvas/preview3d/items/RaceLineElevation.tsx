@@ -1,13 +1,15 @@
+import {
+  useRaceLineCurtain,
+  useObstacleNumbersVisible,
+} from "../RaceLineOverlays";
 import { SceneLabel } from "../SceneLabel";
 import { getLeadIn } from "@/lib/track/lead-in";
 import { createLeadIn3D } from "@/lib/track/lead-in-3d";
 import { POLYLINE_3D_HEIGHT_OFFSET } from "@/lib/track/constants";
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useTranslations } from "use-intl";
 import type { PolylineShape } from "@/lib/types";
-
-export const ObstacleNumbersVisible = createContext(false);
 
 function StartPill({
   point,
@@ -19,7 +21,7 @@ function StartPill({
   pad?: boolean;
 }) {
   const t = useTranslations("shapes");
-  const numbered = useContext(ObstacleNumbersVisible);
+  const numbered = useObstacleNumbersVisible();
   const start = finish ? "⚑ " + t("raceLineStartFinish") : t("raceLineStart");
   return (
     <SceneLabel
@@ -40,6 +42,7 @@ export function RaceLineElevation({
   shape: PolylineShape;
   dark: boolean;
 }) {
+  const showCurtain = useRaceLineCurtain();
   const entry = useMemo(() => {
     const branch = getLeadIn(shape);
     return branch ? createLeadIn3D(branch, POLYLINE_3D_HEIGHT_OFFSET) : null;
@@ -142,7 +145,7 @@ export function RaceLineElevation({
   );
   return (
     <>
-      <mesh geometry={curtain} raycast={() => null}>
+      <mesh visible={showCurtain} geometry={curtain} raycast={() => null}>
         <meshBasicMaterial
           vertexColors
           transparent

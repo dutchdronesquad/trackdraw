@@ -1,10 +1,11 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
   DEFAULT_LANDING_DEMO_POSTER,
   SITE_AUTHOR,
-  SITE_DESCRIPTION,
   SITE_NAME,
-  getLandingDemoVideoUrl,
+  LANDING_DEMO_VIDEO_URL,
+  LANDING_DEMO_MOBILE_URL,
   getSiteUrl,
   serializeJsonLd,
 } from "@/lib/seo";
@@ -23,9 +24,10 @@ import {
   Orbit,
   Route,
   Share2,
-  FileText,
+  Film,
   Languages,
 } from "lucide-react";
+import { GuideLink } from "@/app/docs/links";
 import { ScreenFrame, Screenshot } from "@/components/landing/Screenshot";
 import { FaqAccordion } from "@/components/landing/FaqAccordion";
 import { PricingSection } from "@/components/landing/PricingSection";
@@ -57,7 +59,6 @@ function Eyebrow({
 
 // ── Data ────────────────────────────────────────────────────────
 
-const landingDemoVideoSrc = getLandingDemoVideoUrl();
 const landingDemoPosterSrc = DEFAULT_LANDING_DEMO_POSTER;
 const landingPageUrl = getSiteUrl();
 
@@ -67,7 +68,7 @@ const softwareApplicationJsonLd = {
   name: SITE_NAME,
   applicationCategory: "DesignApplication",
   operatingSystem: "Web",
-  description: SITE_DESCRIPTION,
+
   url: landingPageUrl,
   author: {
     "@type": "Organization",
@@ -84,38 +85,123 @@ const softwareApplicationJsonLd = {
 const videoObjectJsonLd = {
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  name: "TrackDraw drone race track builder demo",
-  description:
-    "A quick product demo showing how TrackDraw helps FPV race directors build a drone race track layout, review it in 3D, and share it with pilots and crew.",
   thumbnailUrl: [new URL(landingDemoPosterSrc, landingPageUrl).toString()],
-  contentUrl: landingDemoVideoSrc,
+  contentUrl: LANDING_DEMO_VIDEO_URL,
   embedUrl: landingPageUrl,
 };
 
 function LandingVideo({ className = "" }: { className?: string }) {
+  const t = useTranslations("landing.hero");
+  const [unavailable, setUnavailable] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !window.IntersectionObserver) return;
+
+    // Try once so scrolling back never overrides a manual pause.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (
+        video.played.length ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        return;
+
+      video.muted = true;
+      // Browsers can block autoplay. Keep the native play button available.
+      void video.play().catch(() => {});
+    });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [unavailable]);
+
   return (
-    <div className={className}>
+    <figure className={className}>
       <ScreenFrame>
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          controls
-          controlsList="nodownload"
-          disablePictureInPicture
-          preload="metadata"
-          poster={landingDemoPosterSrc}
-          className="block h-auto w-full bg-black"
-        >
-          <source src={landingDemoVideoSrc} type="video/webm" />
-        </video>
+        {unavailable ? (
+          <img
+            src={landingDemoPosterSrc}
+            width={1280}
+            height={704}
+            alt={t("videoAlt")}
+            className="block h-auto w-full"
+          />
+        ) : (
+          <video
+            ref={videoRef}
+            aria-label={t("videoAlt")}
+            aria-describedby="studio-demo-description"
+            muted
+            playsInline
+            loop
+            controls
+            preload="none"
+            poster={landingDemoPosterSrc}
+            width={1280}
+            height={704}
+            className="block aspect-[20/11] h-auto w-full bg-black object-contain"
+            onError={() => setUnavailable(true)}
+          >
+            <source
+              media="(min-width: 768px)"
+              src={LANDING_DEMO_VIDEO_URL}
+              type="video/webm"
+            />
+            <source
+              src={LANDING_DEMO_MOBILE_URL}
+              type="video/mp4"
+              onError={() => setUnavailable(true)}
+            />
+          </video>
+        )}
       </ScreenFrame>
-    </div>
+      <figcaption
+        id="studio-demo-description"
+        className={
+          unavailable ? "text-muted-foreground mt-3 text-sm" : "sr-only"
+        }
+      >
+        {t("videoDescription")}
+        {unavailable && <span role="status"> {t("videoUnavailable")}</span>}
+      </figcaption>
+    </figure>
   );
 }
 
 // ── Page ────────────────────────────────────────────────────────
+const walkthrough = [
+  {
+    step: "layout",
+    image: "catalog",
+    guide: "venue",
+    icon: Route,
+    accent: "blue",
+  },
+  {
+    step: "preview",
+    image: "split",
+    guide: "edit-race-line",
+    icon: Orbit,
+    accent: "purple",
+  },
+  {
+    step: "fineTune",
+    image: "phone-check",
+    guide: "track-check",
+    icon: ClipboardCheck,
+    accent: "green",
+  },
+  {
+    step: "handOff",
+    image: "race-pack",
+    guide: "race-pack",
+    icon: Share2,
+    accent: "orange",
+  },
+] as const;
+
 export default function Home() {
   const t = useTranslations("landing");
 
@@ -129,7 +215,7 @@ export default function Home() {
   const features = [
     {
       icon: Route,
-      color: "text-brand-primary",
+      color: "text-brand-primary-text",
       bg: "bg-brand-primary/12",
       border: "border-brand-primary/20",
       surface:
@@ -140,7 +226,7 @@ export default function Home() {
     },
     {
       icon: Boxes,
-      color: "text-brand-secondary",
+      color: "text-brand-secondary-text",
       bg: "bg-brand-secondary/12",
       border: "border-brand-secondary/20",
       surface:
@@ -151,7 +237,7 @@ export default function Home() {
     },
     {
       icon: Orbit,
-      color: "text-emerald-400",
+      color: "text-emerald-700 dark:text-emerald-400",
       bg: "bg-emerald-500/12",
       border: "border-emerald-500/20",
       surface: "from-emerald-500/[0.13] via-emerald-500/[0.035] to-transparent",
@@ -161,7 +247,7 @@ export default function Home() {
     },
     {
       icon: Share2,
-      color: "text-violet-400",
+      color: "text-violet-700 dark:text-violet-400",
       bg: "bg-violet-500/12",
       border: "border-violet-500/20",
       surface: "from-violet-500/[0.13] via-violet-500/[0.035] to-transparent",
@@ -171,7 +257,7 @@ export default function Home() {
     },
     {
       icon: Bookmark,
-      color: "text-amber-400",
+      color: "text-amber-700 dark:text-amber-400",
       bg: "bg-amber-500/12",
       border: "border-amber-500/20",
       surface: "from-amber-500/[0.13] via-amber-500/[0.035] to-transparent",
@@ -180,8 +266,8 @@ export default function Home() {
       text: t("features.sections.description"),
     },
     {
-      icon: FileText,
-      color: "text-rose-400",
+      icon: Film,
+      color: "text-rose-700 dark:text-rose-400",
       bg: "bg-rose-500/12",
       border: "border-rose-500/20",
       surface: "from-rose-500/[0.13] via-rose-500/[0.035] to-transparent",
@@ -213,14 +299,21 @@ export default function Home() {
         id="software-application-jsonld"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: serializeJsonLd(softwareApplicationJsonLd),
+          __html: serializeJsonLd({
+            ...softwareApplicationJsonLd,
+            description: t("metadata.homeDescription"),
+          }),
         }}
       />
       <script
         id="video-object-jsonld"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: serializeJsonLd(videoObjectJsonLd),
+          __html: serializeJsonLd({
+            ...videoObjectJsonLd,
+            name: t("hero.videoAlt"),
+            description: t("hero.videoDescription"),
+          }),
         }}
       />
       <script
@@ -242,44 +335,35 @@ export default function Home() {
           <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.45fr] lg:gap-16">
             {/* Left: text */}
             <div>
-              <Reveal>
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`border-brand-primary/25 bg-brand-primary/8 text-brand-primary ${heroPillClassName} gap-2`}
-                  >
-                    <span className="bg-brand-primary size-1.5 animate-pulse rounded-full" />
-                    {t("hero.eyebrow")}
-                  </span>
-                  <VersionTag
-                    className={`${heroPillClassName} border-amber-500/30 bg-amber-500/10 font-sans text-amber-500 hover:bg-amber-500/15 hover:text-amber-400`}
-                  />
-                </div>
-              </Reveal>
+              <div className="flex flex-wrap items-center gap-3">
+                <span
+                  className={`border-brand-primary/25 bg-brand-primary/8 text-brand-primary-text ${heroPillClassName} gap-2`}
+                >
+                  <span className="bg-brand-primary size-1.5 rounded-full motion-safe:animate-pulse" />
+                  {t("hero.eyebrow")}
+                </span>
+                <VersionTag
+                  className={`${heroPillClassName} border-amber-500/30 bg-amber-500/10 font-sans text-amber-800 hover:bg-amber-500/15 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300`}
+                />
+              </div>
 
-              <Reveal delay={0.07} className="mt-5">
-                <h1 className="text-[clamp(40px,11vw,58px)] leading-[1.04] font-semibold tracking-[-0.04em] sm:leading-[1.08]">
-                  {t("hero.headingLine1")}
-                  <br />
-                  <span className="from-brand-primary bg-linear-to-r to-sky-300 bg-clip-text text-transparent">
-                    {t("hero.headingLine2")}
-                  </span>
-                </h1>
-              </Reveal>
+              <h1 className="mt-5 text-[clamp(40px,11vw,58px)] leading-[1.04] font-semibold tracking-[-0.04em] sm:leading-[1.08]">
+                {t("hero.headingLine1")}
+                <br />
+                <span className="from-brand-primary-text to-brand-primary bg-linear-to-r bg-clip-text text-transparent dark:to-sky-300">
+                  {t("hero.headingLine2")}
+                </span>
+              </h1>
 
-              <Reveal delay={0.13} className="mt-5">
-                <p className="text-muted-foreground max-w-sm text-[15px] leading-7">
-                  {t("hero.description")}
-                </p>
-              </Reveal>
+              <p className="text-muted-foreground mt-5 max-w-sm text-[15px] leading-7">
+                {t("hero.description")}
+              </p>
 
-              <Reveal
-                delay={0.18}
-                className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
-              >
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link
                   to="/studio"
                   preload={false}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#1E93DB] px-6 text-sm font-medium text-white shadow-lg shadow-[#1E93DB]/25 transition hover:brightness-110"
+                  className="bg-brand-primary-solid inline-flex h-10 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium text-white shadow-lg shadow-[#1E93DB]/25 transition hover:brightness-90"
                 >
                   {t("hero.ctaStudio")} <ArrowRight className="size-3.5" />
                 </Link>
@@ -289,34 +373,30 @@ export default function Home() {
                 >
                   {t("hero.ctaFeatures")}
                 </a>
-              </Reveal>
-
-              <Reveal delay={0.23}>
-                <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-2.5">
-                  {[
-                    t("hero.feature1"),
-                    t("hero.feature2"),
-                    t("hero.feature3"),
-                    t("hero.feature4"),
-                  ].map((item) => (
-                    <li
-                      key={item}
-                      className="text-muted-foreground flex items-center gap-2 text-sm"
-                    >
-                      <span className="bg-brand-primary/15 flex size-4 shrink-0 items-center justify-center rounded-full">
-                        <Check className="text-brand-primary size-2.5" />
-                      </span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </Reveal>
+              </div>
+              <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-2.5">
+                {[
+                  t("hero.feature1"),
+                  t("hero.feature2"),
+                  t("hero.feature3"),
+                  t("hero.feature4"),
+                ].map((item) => (
+                  <li
+                    key={item}
+                    className="text-muted-foreground flex items-center gap-2 text-sm"
+                  >
+                    <span className="bg-brand-primary/15 flex size-4 shrink-0 items-center justify-center rounded-full">
+                      <Check className="text-brand-primary-text size-2.5" />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* Right: product demo */}
-            <Reveal delay={0.12}>
-              <LandingVideo className="sm:min-h-90" />
-            </Reveal>
+
+            <LandingVideo className="sm:min-h-90" />
           </div>
         </section>
       </div>
@@ -384,146 +464,70 @@ export default function Home() {
             </Reveal>
 
             <div className="space-y-16 sm:space-y-28">
-              <Reveal>
-                <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-10">
-                  <Screenshot
-                    src="/assets/screenshots/studio-tiny-whoop-catalog-content.jpg"
-                    alt={t("workflow.layout.screenshotAlt")}
-                    className="order-last lg:order-first"
-                  />
-                  <div className="order-first lg:order-last">
-                    <div className="border-brand-primary/20 bg-brand-primary/8 text-brand-primary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
-                      <Route className="size-3" /> {t("workflow.layout.title")}
+              {walkthrough.map(
+                ({ step, image, guide, icon: Icon, accent }, index) => (
+                  <Reveal key={step}>
+                    <div
+                      className={
+                        index % 2 === 0
+                          ? "grid items-center gap-8 sm:gap-10 lg:grid-cols-[1.2fr_1fr]"
+                          : "grid items-center gap-8 sm:gap-10 lg:grid-cols-[1fr_1.2fr]"
+                      }
+                    >
+                      <Screenshot
+                        image={image}
+                        alt={t(`docs.figures.${image}.alt`)}
+                        accent={accent}
+                        presentation={
+                          image === "phone-check" ? "phone" : "screen"
+                        }
+                        className={
+                          image === "phone-check"
+                            ? "order-last mx-auto w-full max-w-76 lg:order-first"
+                            : index % 2 === 0
+                              ? "order-last lg:order-first"
+                              : "order-last"
+                        }
+                      />
+                      <div>
+                        <div className="text-brand-primary-text inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.15em] uppercase">
+                          <Icon aria-hidden="true" className="size-4" />{" "}
+                          {t(`workflow.${step}.title`)}
+                        </div>
+                        <h3 className="mt-4 text-xl font-semibold tracking-tight">
+                          {t(`workflow.${step}.subtitle`)}
+                        </h3>
+                        <p className="text-muted-foreground mt-3 text-sm leading-7">
+                          {t(`workflow.${step}.description`)}
+                        </p>
+                        <ul className="mt-5 space-y-2.5">
+                          {(t.raw(`workflow.${step}.bullets`) as string[]).map(
+                            (b) => (
+                              <li
+                                key={b}
+                                className="text-muted-foreground flex items-center gap-2.5 text-sm"
+                              >
+                                <CheckCircle2
+                                  aria-hidden="true"
+                                  className="text-brand-primary-text size-3.5 shrink-0"
+                                />{" "}
+                                {b}
+                              </li>
+                            )
+                          )}
+                        </ul>
+                        <GuideLink
+                          slug={guide}
+                          className="text-brand-primary-text mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline"
+                        >
+                          {t(`workflow.${step}.guide`)}{" "}
+                          <ArrowRight aria-hidden="true" className="size-4" />
+                        </GuideLink>
+                      </div>
                     </div>
-                    <h3 className="mt-4 text-xl font-semibold tracking-tight">
-                      {t("workflow.layout.subtitle")}
-                    </h3>
-                    <p className="text-muted-foreground mt-3 text-sm leading-7">
-                      {t("workflow.layout.description")}
-                    </p>
-                    <ul className="mt-5 space-y-2.5">
-                      {(t.raw("workflow.layout.bullets") as string[]).map(
-                        (b) => (
-                          <li
-                            key={b}
-                            className="text-muted-foreground flex items-center gap-2.5 text-sm"
-                          >
-                            <CheckCircle2 className="text-brand-primary size-3.5 shrink-0" />{" "}
-                            {b}
-                          </li>
-                        )
-                      )}
-                    </ul>
-                  </div>
-                </div>
-              </Reveal>
-
-              <Reveal>
-                <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-10">
-                  <Screenshot
-                    src="/assets/screenshots/studio-daylight-split.jpg"
-                    alt={t("workflow.preview.screenshotAlt")}
-                    accent="purple"
-                    className="order-last"
-                  />
-                  <div className="order-first">
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/20 bg-purple-500/8 px-3 py-1 text-[11px] font-semibold tracking-[0.15em] text-purple-400 uppercase">
-                      <Orbit className="size-3" /> {t("workflow.preview.title")}
-                    </div>
-                    <h3 className="mt-4 text-xl font-semibold tracking-tight">
-                      {t("workflow.preview.subtitle")}
-                    </h3>
-                    <p className="text-muted-foreground mt-3 text-sm leading-7">
-                      {t("workflow.preview.description")}
-                    </p>
-                    <ul className="mt-5 space-y-2.5">
-                      {(t.raw("workflow.preview.bullets") as string[]).map(
-                        (b) => (
-                          <li
-                            key={b}
-                            className="text-muted-foreground flex items-center gap-2.5 text-sm"
-                          >
-                            <CheckCircle2 className="size-3.5 shrink-0 text-purple-400" />{" "}
-                            {b}
-                          </li>
-                        )
-                      )}
-                    </ul>
-                  </div>
-                </div>
-              </Reveal>
-
-              <Reveal>
-                <div className="grid items-center gap-8 sm:gap-9 lg:grid-cols-2 lg:gap-14">
-                  <div className="order-first lg:order-last">
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/8 px-3 py-1 text-[11px] font-semibold tracking-[0.15em] text-emerald-400 uppercase">
-                      <ClipboardCheck className="size-3" />{" "}
-                      {t("workflow.fineTune.title")}
-                    </div>
-                    <h3 className="mt-4 text-xl font-semibold tracking-tight">
-                      {t("workflow.fineTune.subtitle")}
-                    </h3>
-                    <p className="text-muted-foreground mt-3 text-sm leading-7">
-                      {t("workflow.fineTune.description")}
-                    </p>
-                    <ul className="mt-5 space-y-2.5">
-                      {(t.raw("workflow.fineTune.bullets") as string[]).map(
-                        (b) => (
-                          <li
-                            key={b}
-                            className="text-muted-foreground flex items-center gap-2.5 text-sm"
-                          >
-                            <CheckCircle2 className="size-3.5 shrink-0 text-emerald-400" />{" "}
-                            {b}
-                          </li>
-                        )
-                      )}
-                    </ul>
-                  </div>
-                  <Screenshot
-                    src="/assets/screenshots/studio-fine-tune-phone.jpg"
-                    alt={t("workflow.fineTune.screenshotAlt")}
-                    presentation="phone"
-                    accent="green"
-                    className="order-last mx-auto w-full max-w-76 self-center lg:order-first"
-                  />
-                </div>
-              </Reveal>
-
-              <Reveal>
-                <div className="grid items-center gap-8 sm:gap-9 lg:grid-cols-2 lg:gap-14">
-                  <div>
-                    <div className="border-brand-secondary/20 bg-brand-secondary/8 text-brand-secondary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase">
-                      <Share2 className="size-3" />{" "}
-                      {t("workflow.handOff.title")}
-                    </div>
-                    <h3 className="mt-4 text-xl font-semibold tracking-tight">
-                      {t("workflow.handOff.subtitle")}
-                    </h3>
-                    <p className="text-muted-foreground mt-3 text-sm leading-7">
-                      {t("workflow.handOff.description")}
-                    </p>
-                    <ul className="mt-5 space-y-2.5">
-                      {(t.raw("workflow.handOff.bullets") as string[]).map(
-                        (b) => (
-                          <li
-                            key={b}
-                            className="text-muted-foreground flex items-center gap-2.5 text-sm"
-                          >
-                            <CheckCircle2 className="text-brand-secondary size-3.5 shrink-0" />{" "}
-                            {b}
-                          </li>
-                        )
-                      )}
-                    </ul>
-                  </div>
-                  <Screenshot
-                    src="/assets/screenshots/shared-track-info-desktop.jpg"
-                    alt={t("workflow.handOff.screenshotAlt")}
-                    accent="orange"
-                  />
-                </div>
-              </Reveal>
+                  </Reveal>
+                )
+              )}
             </div>
           </div>
         </section>
@@ -550,7 +554,7 @@ export default function Home() {
         <section className="border-border/40 border-t">
           <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between sm:py-14">
             <Reveal className="max-w-2xl">
-              <div className="text-brand-primary mb-3 flex items-center gap-2 text-sm font-medium">
+              <div className="text-brand-primary-text mb-3 flex items-center gap-2 text-sm font-medium">
                 <Languages className="size-4" />
                 {t("translationCta.eyebrow")}
               </div>
@@ -566,7 +570,7 @@ export default function Home() {
                 href="https://crowdin.com/project/trackdraw"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-brand-primary text-primary-foreground hover:bg-brand-primary/90 inline-flex shrink-0 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors"
+                className="bg-brand-primary-solid hover:bg-brand-primary-solid/90 inline-flex shrink-0 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors"
               >
                 {t("translationCta.action")}
                 <ArrowRight className="size-4" />

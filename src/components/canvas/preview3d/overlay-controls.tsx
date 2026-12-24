@@ -1,4 +1,4 @@
-import { Grid3x3, Hash, Goal } from "lucide-react";
+import { Grid3x3, Hash, Goal, ChartArea } from "lucide-react";
 import { useTranslations } from "use-intl";
 import {
   useEnvironmentMode,
@@ -47,6 +47,8 @@ export function OverlayControls({
 }) {
   const t = useTranslations("editor");
   const mode = useEnvironmentMode();
+  const curtain = usePresentationStore((s) => s.raceLineCurtain);
+  const setCurtain = usePresentationStore((s) => s.setRaceLineCurtain);
   const grid = usePlanningGrid();
   const setGrid = usePresentationStore((s) =>
     isIndoor(mode) ? s.setHallGrid : s.setOutdoorGrid
@@ -62,6 +64,13 @@ export function OverlayControls({
       />
       {preview && (
         <>
+          <OverlayToggle
+            icon={ChartArea}
+            label={t("preview3dOverlay.raceLineCurtain")}
+            pressed={curtain}
+            onChange={setCurtain}
+            drawer={drawer}
+          />
           <GroundMarkerSettings drawer={drawer} />
           {mode !== "design" && (
             <OverlayToggle

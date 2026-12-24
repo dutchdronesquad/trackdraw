@@ -51,12 +51,12 @@ export function getEditableTitle(title: string | null | undefined): string {
 }
 
 const AVATAR_COLORS = [
-  "bg-blue-500/15 text-blue-400",
-  "bg-violet-500/15 text-violet-400",
-  "bg-emerald-500/15 text-emerald-400",
-  "bg-amber-500/15 text-amber-400",
-  "bg-rose-500/15 text-rose-400",
-  "bg-cyan-500/15 text-cyan-400",
+  "bg-blue-500/15 text-blue-800 dark:text-blue-400",
+  "bg-violet-500/15 text-violet-800 dark:text-violet-400",
+  "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
+  "bg-amber-500/15 text-amber-800 dark:text-amber-400",
+  "bg-rose-500/15 text-rose-800 dark:text-rose-400",
+  "bg-cyan-500/15 text-cyan-800 dark:text-cyan-400",
 ];
 
 function avatarColor(id: string): string {
@@ -101,10 +101,10 @@ export function EmptyState({
 }) {
   return (
     <div className="border-border/40 flex flex-col items-center gap-2.5 rounded-xl border border-dashed px-4 py-8 text-center">
-      <div className="text-muted-foreground/35">{icon}</div>
+      <div className="text-muted-foreground">{icon}</div>
       <div>
         <p className="text-muted-foreground text-sm font-medium">{title}</p>
-        <p className="text-muted-foreground/60 mt-0.5 text-[11px] leading-relaxed">
+        <p className="text-muted-foreground mt-0.5 text-[11px] leading-relaxed">
           {description}
         </p>
       </div>

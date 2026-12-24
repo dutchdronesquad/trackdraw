@@ -48,22 +48,22 @@ const EVENT_CONFIG: Record<string, EventConfig> = {
   "account.role.changed": {
     icon: ShieldCheck,
     labelKey: "accountRoleChanged",
-    tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+    tone: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
   },
   "api_key.created": {
     icon: KeyRound,
     labelKey: "apiKeyCreated",
-    tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    tone: "bg-amber-500/10 text-amber-800 dark:text-amber-400",
   },
   "api_key.revoked": {
     icon: KeyRound,
     labelKey: "apiKeyRevoked",
-    tone: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+    tone: "bg-rose-500/10 text-rose-700 dark:text-rose-400",
   },
   "gallery.entry.featured": {
     icon: Sparkles,
     labelKey: "galleryEntryFeatured",
-    tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    tone: "bg-amber-500/10 text-amber-800 dark:text-amber-400",
   },
   "gallery.entry.unfeatured": {
     icon: Sparkles,
@@ -78,12 +78,12 @@ const EVENT_CONFIG: Record<string, EventConfig> = {
   "gallery.entry.restored": {
     icon: Eye,
     labelKey: "galleryEntryRestored",
-    tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   },
   "gallery.entry.deleted": {
     icon: Trash2,
     labelKey: "galleryEntryDeleted",
-    tone: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+    tone: "bg-rose-500/10 text-rose-700 dark:text-rose-400",
   },
 };
 const DEFAULT_EVENT_CONFIG: EventConfig = {

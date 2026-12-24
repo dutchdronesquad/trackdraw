@@ -1,0 +1,26 @@
+{
+  "nav": "Prepare a Race Pack",
+  "title": "Prepare a Race Pack and choose the right export",
+  "intro": "Turn the layout into a packing list and a plan that the crew can use at the field.",
+  "aliases": "PDF, inventory, materials, SVG, transparent PNG, Velocidrone, setup",
+  "sections": {
+    "compare-stock": {
+      "heading": "Compare stock",
+      "body": "Open **Project → Inventory** and enter the quantities available for this event. If Friday practice uses three gates and you have two, the crew needs one more. Borrow another gate or change the course, then recheck the shortage in **Track Check**."
+    },
+    "read-setup-estimates": {
+      "heading": "Read setup estimates",
+      "body": "Check the **Setup sequence** in the Race Pack. Its time range assumes a crew of two or three people.\n\nIf the sequence is missing, add a route and obstacles and enable obstacle numbers in the export. Compare it with the time and people available to build the course.\n\nAllow extra time for the venue and equipment checks. A gate flown twice still needs to be built only once."
+    },
+    "export-the-pdf": {
+      "heading": "Export the PDF",
+      "body": "Choose **Export → Race Pack** and save the PDF.\n\nOpen it before sharing. Check the project name, course map, obstacle numbers, route and stock against the current layout.\n\nIf anything changes, export a fresh PDF. An earlier download stays unchanged."
+    },
+    "choose-another-format": {
+      "heading": "Choose another format",
+      "body": "Use **Image** for a PNG, **Vector** for SVG and **Project File** for editable JSON. Choose **Viewer Snapshot** for a ZIP with textures, or **Cinematic FPV** for a lap video.\n\nVelocidrone is experimental. Check the imported layout in the simulator.",
+      "tip": "For a cutout, choose **3D Render → Transparent background → Entire track**. The floor plate stays visible. **Current 3D view** keeps your framing and can crop obstacles. If the image is clipped, return to **Entire track**."
+    }
+  },
+  "outcome": "Print the plan and pack the right gear."
+}

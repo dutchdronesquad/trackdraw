@@ -262,7 +262,7 @@ export function ApiKeyProjectAccessSelector({
                     <p>{t("error")}</p>
                     <button
                       type="button"
-                      className="text-brand-primary underline"
+                      className="text-brand-primary-text underline"
                       onClick={() => {
                         setStatus("loading");
                         setAttempt((current) => current + 1);
@@ -311,7 +311,7 @@ export function ApiKeyProjectAccessSelector({
                 {nextCursor && value.teamId ? (
                   <button
                     type="button"
-                    className="text-brand-primary mt-2 text-xs underline"
+                    className="text-brand-primary-text mt-2 text-xs underline"
                     disabled={loadingMore}
                     onClick={() => {
                       const generation = requestGeneration.current;

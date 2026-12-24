@@ -13,16 +13,27 @@ import * as THREE from "three";
 import {
   BufferTarget,
   CanvasSource,
+  canEncodeVideo,
   Output,
-  WebMOutputFormat,
+  Mp4OutputFormat,
 } from "mediabunny";
 import { REDUCED_MOTION_QUERY } from "@/lib/track/beachflag";
 import type { addFlagSceneShapes } from "./flythrough/flag";
 import { addFlythroughShapes } from "@/lib/export/flythroughSceneShapes";
 import { isSharedFlythroughTexture } from "@/lib/export/flythrough/shared";
-import type { FlythroughProgress, FlythroughTheme } from "@/lib/export/shared";
+import {
+  DEFAULT_FLYTHROUGH_QUALITY,
+  FLYTHROUGH_QUALITIES,
+  type FlythroughProgress,
+  type FlythroughQuality,
+  type FlythroughTheme,
+} from "@/lib/export/shared";
 import { FPV_PATH_HEIGHT_OFFSET } from "@/lib/track/fpvCamera";
-import { createVideoPath, createVideoSampler } from "./flythrough/video-path";
+import {
+  FPS,
+  createVideoPath,
+  createVideoSampler,
+} from "./flythrough/video-path";
 import {
   normalizeFpvSettings,
   type FpvSettings,
@@ -30,9 +41,6 @@ import {
 
 import type { PolylineShape, Shape, TrackDesign } from "@/lib/types";
 
-const BITRATE = 8_000_000;
-const WIDTH = 1280;
-const HEIGHT = 720;
 const MAX_GRID_CELLS_PER_AXIS = 4096;
 const TRACK_BORDER_WIDTH = 0.45;
 const TRACK_BORDER_HEIGHT = 0.08;
@@ -352,14 +360,15 @@ function loadWatermarkTexture(
   });
 }
 
-export function exportFlythrough(
+export async function exportFlythrough(
   design: TrackDesign,
   filename: string,
   themeName: FlythroughTheme,
   onProgress?: (progress: FlythroughProgress) => void,
   options?: Partial<FpvSettings>,
-  scenery?: SceneryOptions,
-  seamless = false
+  scenery?: SceneryOptions & { quality: "full" | null },
+  seamless = false,
+  quality: FlythroughQuality = DEFAULT_FLYTHROUGH_QUALITY
 ): Promise<void> {
   const {
     quality: sceneryQuality = null,
@@ -367,7 +376,14 @@ export function exportFlythrough(
     showGrid = false,
     safetyNets = true,
   } = scenery ?? {};
-  return new Promise((resolve, reject) => {
+  const { width, height, bitrate } = FLYTHROUGH_QUALITIES[quality];
+  if (
+    !(await canEncodeVideo("avc", { width, height, bitrate, frameRate: FPS }))
+  ) {
+    throw new DOMException("H.264 encoding unavailable", "NotSupportedError");
+  }
+
+  return new Promise<void>((resolve, reject) => {
     const shapes = getOrderedShapes(design);
     const polyline = shapes.find(
       (shape): shape is PolylineShape =>
@@ -392,19 +408,19 @@ export function exportFlythrough(
     const isDark = themeName === "dark";
 
     const canvas = document.createElement("canvas");
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
+    canvas.width = width;
+    canvas.height = height;
     canvas.style.cssText =
       "position:fixed;left:-9999px;top:-9999px;pointer-events:none;opacity:0;";
     document.body.appendChild(canvas);
 
     const renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: false,
+      antialias: true,
       powerPreference: "high-performance",
       preserveDrawingBuffer: false,
     });
-    renderer.setSize(WIDTH, HEIGHT, false);
+    renderer.setSize(width, height, false);
     renderer.setPixelRatio(1);
 
     const scene = new THREE.Scene();
@@ -434,25 +450,30 @@ export function exportFlythrough(
         scenery = attachScenery(
           scene,
           design.field,
-          sceneryQuality,
+          "full",
           hall,
           showGrid,
           safetyNets
         );
-      } catch {
-        // Retain the original render if the optional presentation cannot be created.
+      } catch (error) {
+        // Never silently replace the selected venue with the design surface.
+        skySphere.geometry.dispose();
+        skySphere.material.dispose();
+        renderer.dispose();
+        canvas.remove();
+        return reject(error);
       }
     }
     const camera = new THREE.PerspectiveCamera(
       settings.fov,
-      WIDTH / HEIGHT,
+      width / height,
       0.1,
       Math.max(500, scenery ? scenery.fog.far + 1 : 0)
     );
     const ownedTextures = new Set<THREE.Texture>();
     if (scenery) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.shadowMap.enabled = sceneryQuality === "full";
+      renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       // The course and lighting stay fixed for every frame of the recording.
       renderer.shadowMap.autoUpdate = false;
@@ -571,13 +592,13 @@ export function exportFlythrough(
 
         const target = new BufferTarget();
         const output = new Output({
-          format: new WebMOutputFormat(),
+          format: new Mp4OutputFormat(),
           target,
         });
 
         const videoSource = new CanvasSource(canvas, {
-          codec: "vp9",
-          bitrate: BITRATE,
+          codec: "avc",
+          bitrate,
           keyFrameInterval: 1,
         });
         output.addVideoTrack(videoSource);
@@ -609,7 +630,7 @@ export function exportFlythrough(
         await output.finalize();
         reportProgress(totalFrames);
         cleanup();
-        downloadBlob(new Blob([target.buffer!], { type: "video/webm" }));
+        downloadBlob(new Blob([target.buffer!], { type: "video/mp4" }));
         resolve();
       } catch (err) {
         cleanup();

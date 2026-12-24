@@ -11,7 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 export function MetaPill({ children }: { children: ReactNode }) {
   return (
-    <span className="bg-muted/25 text-muted-foreground/85 rounded-full px-2 py-0.5 text-[12px] font-medium">
+    <span className="bg-muted/25 text-muted-foreground rounded-full px-2 py-0.5 text-[12px] font-medium">
       {children}
     </span>
   );
@@ -33,7 +33,7 @@ export function InspectorLead({
           {title}
         </p>
         {subtitle ? (
-          <p className="text-muted-foreground/72 mt-2 text-[12px] leading-relaxed lg:text-[13px]">
+          <p className="text-muted-foreground mt-2 text-[12px] leading-relaxed lg:text-[13px]">
             {subtitle}
           </p>
         ) : null}

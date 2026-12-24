@@ -89,7 +89,7 @@ function CloseDialogButton({
     <button
       type="button"
       onClick={onClick}
-      className="text-muted-foreground/60 hover:text-foreground hover:bg-muted shrink-0 cursor-pointer rounded-full p-1.5 transition-colors"
+      className="text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer rounded-full p-1.5 transition-colors"
       aria-label={label}
     >
       <X className="size-4" />
@@ -185,13 +185,13 @@ function NavButton({
       >
         <span className="truncate">{item.label}</span>
         {compact && (item.badge ?? 0) > 0 ? (
-          <span className="text-muted-foreground/55 shrink-0 text-[10px] font-medium tabular-nums">
+          <span className="text-muted-foreground shrink-0 text-[10px] font-medium tabular-nums">
             {item.badge}
           </span>
         ) : null}
       </span>
       {!compact && (item.badge ?? 0) > 0 && (
-        <span className="text-muted-foreground/50 relative z-10 text-[10px] font-medium tabular-nums">
+        <span className="text-muted-foreground relative z-10 text-[10px] font-medium tabular-nums">
           {item.badge}
         </span>
       )}
@@ -392,7 +392,7 @@ export function SidebarDialog({
           <div className="flex shrink-0 items-start justify-between gap-4 px-7 pt-7 pb-4">
             <div className="min-w-0 flex-1">
               {eyebrow && (
-                <p className="text-muted-foreground/50 text-[10px] font-semibold tracking-[0.14em] uppercase">
+                <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">
                   {eyebrow}
                 </p>
               )}
@@ -439,7 +439,7 @@ export function SidebarDialog({
                 )}
               >
                 {eyebrow && (
-                  <p className="text-muted-foreground/50 text-[10px] font-semibold tracking-[0.14em] uppercase">
+                  <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">
                     {eyebrow}
                   </p>
                 )}

@@ -1,3 +1,5 @@
+import { clearReading, showReading } from "@/store/handle-reading";
+import { snapRotationDegrees } from "@/lib/canvas/rotation";
 import { useHiddenLine } from "@/components/editor/RouteSuggestion";
 import { SuggestedRoute } from "./SuggestedRoute";
 import { useRaceLineDraft } from "./useRaceLineDraft";
@@ -43,6 +45,7 @@ import {
 import { useTrackCanvasInteractions } from "@/components/canvas/editor/useTrackCanvasInteractions";
 import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { MapReferenceLayer } from "@/components/canvas/renderers/map-reference-layer";
+import { selectionRingRadius } from "./rotation-ring-size";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { TrackShapeNode } from "@/components/canvas/renderers/shape-node";
 import { findLocation } from "@/lib/track/locations";
@@ -76,7 +79,6 @@ import {
 } from "@/lib/canvas/snap";
 import {
   getCanvasRotationGuideAngleDeg,
-  hasFrontBackOrientation,
   normalizeRotationDegrees,
 } from "@/lib/track/orientation";
 import type { PolylinePoint, PolylineShape, Shape } from "@/lib/types";
@@ -100,11 +102,7 @@ import {
   getShapeDisplayLabel,
   type Translate,
 } from "@/lib/editor/tool-registry";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/AppTooltip";
+import { PlanControls } from "../PlanControls";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { RaceLineDrawingBar } from "./RaceLineDrawingBar";
 import { getPolylineSmoothPointsPx } from "@/lib/track/polyline-derived";
@@ -113,7 +111,6 @@ import {
   getDraftCloseRadius,
 } from "@/lib/canvas/interaction-helpers";
 import type { ContextMenuData } from "@/components/canvas/editor/CanvasContextMenu";
-import { Scan } from "lucide-react";
 import { MobileShapeHitTarget } from "@/components/canvas/editor/MobileShapeHitTarget";
 
 const TrackCanvasShortcuts = browserLazy(
@@ -179,7 +176,6 @@ const TrackCanvas = memo(
     const t = useTranslations("shapes") as unknown as Translate;
 
     const tDraw = useTranslations("editor.drawingBar");
-    const tCanvas = useTranslations("editor.canvasOverlay");
     const { unitSystem } = useMeasurementUnitSystem();
     const design = useEditor((state) => state.track.design);
     const designShapes = useEditor(selectDesignShapes);
@@ -300,15 +296,6 @@ const TrackCanvas = memo(
     const hoveredShapeId = useEditor((state) => state.ui.hoveredShapeId);
     const hoveredWaypoint = useEditor((state) => state.ui.hoveredWaypoint);
 
-    const estimateRotationGuideRadiusPx = useCallback(
-      (shape: Shape) => {
-        if (shape.kind === "polyline") return 0;
-        const bounds = getShapeLocalBounds(shape, design.field.ppm);
-        if (!bounds) return 18;
-        return Math.hypot(bounds.width, bounds.height) / 2 + 18;
-      },
-      [design.field.ppm]
-    );
     const stageRef = useRef<KonvaStage | null>(null);
     const [stageInstance, setStageInstance] = useState<KonvaStage | null>(null);
     const handleStageRef = useCallback((stage: KonvaStage | null) => {
@@ -413,8 +400,6 @@ const TrackCanvas = memo(
     const isNarrowViewport = useIsMobile();
     const isMobile = useIsTouchDevice();
     const showRulers = !isNarrowViewport || mobileRulersEnabled;
-    const showDesktopCanvasChrome = viewportSize.width >= 1024;
-    const canvasLabelTop = RULER_SIZE + 6;
     const selectionRef = useRef(selection);
     const selectionIdSet = useMemo(() => new Set(selection), [selection]);
     const groupDragIdSet = useMemo(
@@ -486,6 +471,7 @@ const TrackCanvas = memo(
     );
     const rotationGuide = useMemo(() => {
       if (
+        !singleSelectedShape ||
         !displaySingleSelectedShape ||
         displaySingleSelectedShape.kind === "polyline" ||
         displaySingleSelectedShape.kind === "cone" ||
@@ -500,15 +486,29 @@ const TrackCanvas = memo(
       };
 
       return {
-        angleDeg: getCanvasRotationGuideAngleDeg(displaySingleSelectedShape),
+        id: singleSelectedShape.id,
+        radius: selectionRingRadius(
+          displaySingleSelectedShape,
+          design.field.ppm
+        ),
+        offset:
+          getCanvasRotationGuideAngleDeg(displaySingleSelectedShape) -
+          displaySingleSelectedShape.rotation,
         center,
-        label: `${Math.round(displaySingleSelectedShape.rotation)}°`,
-        radius: estimateRotationGuideRadiusPx(displaySingleSelectedShape),
+        initialRotation: singleSelectedShape.rotation,
+        touch: isMobile || mobileLayout,
+        mobile: mobileLayout,
+        inset: showRulers ? RULER_SIZE : 0,
+        rotating: rotationSession !== null,
       };
     }, [
       design.field.ppm,
       displaySingleSelectedShape,
-      estimateRotationGuideRadiusPx,
+      singleSelectedShape,
+      isMobile,
+      mobileLayout,
+      showRulers,
+      rotationSession,
     ]);
 
     const syncTransform = useCallback(() => {
@@ -1733,44 +1733,50 @@ const TrackCanvas = memo(
       let finished = false;
       container.style.cursor = "grabbing";
 
+      let lastAngle: number | null = null;
+      function updatePreview(fine: boolean) {
+        if (!session || finished) return;
+        const previewRotation =
+          lastAngle === null
+            ? session.initialRotation
+            : normalizeRotationDegrees(
+                snapRotationDegrees(
+                  session.initialRotation + lastAngle - session.startAngle,
+                  fine
+                )
+              );
+        showReading(session.shapeId, "rotation", previewRotation, fine);
+        if (
+          useEditor.getState().ui.rotationSession?.previewRotation ===
+          previewRotation
+        )
+          return;
+        setRotationSession((current) =>
+          current ? { ...current, previewRotation } : current
+        );
+      }
       const updateRotationFromEvent = (event: MouseEvent | TouchEvent) => {
-        const activeSession = rotationSessionRef.current;
-        if (!activeSession) return;
-
         stage.setPointersPositions(event);
         const pointer = stage.getRelativePointerPosition();
         if (!pointer) return;
-
-        const currentAngle =
+        lastAngle =
           (Math.atan2(
-            pointer.y - activeSession.center.y,
-            pointer.x - activeSession.center.x
+            pointer.y - session.center.y,
+            pointer.x - session.center.x
           ) *
             180) /
           Math.PI;
-        const nextRotation =
-          (((activeSession.startRotation +
-            currentAngle -
-            activeSession.startAngle +
-            90) %
-            360) +
-            360) %
-          360;
-        const normalizedRotation =
-          "altKey" in event && event.altKey
-            ? Math.round(nextRotation)
-            : Math.round(nextRotation / 5) * 5;
-
-        const previewRotation = ((normalizedRotation % 360) + 360) % 360;
-        setRotationSession((current) =>
-          current && current.previewRotation !== previewRotation
-            ? {
-                ...current,
-                previewRotation,
-              }
-            : current
-        );
+        updatePreview(event.shiftKey || event.altKey);
       };
+      function handleKey(event: KeyboardEvent) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          handlePointerCancel();
+        } else if (event.key === "Shift" || event.key === "Alt") {
+          updatePreview(event.shiftKey || event.altKey);
+        }
+      }
 
       const handleMouseMove = (event: MouseEvent) => {
         updateRotationFromEvent(event);
@@ -1783,6 +1789,9 @@ const TrackCanvas = memo(
 
       const cleanupListeners = () => {
         container.style.cursor = "";
+        clearReading();
+        window.removeEventListener("keydown", handleKey, true);
+        window.removeEventListener("keyup", handleKey, true);
         window.removeEventListener("mousemove", handleMouseMove);
         window.removeEventListener("mouseup", handlePointerUp);
         window.removeEventListener("touchmove", handleTouchMove);
@@ -1835,6 +1844,8 @@ const TrackCanvas = memo(
         cancelRotationHistorySession();
       };
 
+      window.addEventListener("keydown", handleKey, true);
+      window.addEventListener("keyup", handleKey, true);
       window.addEventListener("mousemove", handleMouseMove);
       window.addEventListener("mouseup", handlePointerUp);
       window.addEventListener("touchmove", handleTouchMove, {
@@ -1962,6 +1973,18 @@ const TrackCanvas = memo(
       [designShapes]
     );
     const hiddenLine = useHiddenLine();
+    // Only selected items with a size tag need zoom-dependent placement.
+    const tagClearance =
+      rotationGuide &&
+      activeTool === "select" &&
+      !readOnly &&
+      (singleSelectedShape?.kind === "tunnel" ||
+        (singleSelectedShape?.kind === "gate" &&
+          singleSelectedShape.frameProfile))
+        ? rotationGuide.radius + 32 / stageTransform.scale
+        : undefined;
+    const tagScale =
+      tagClearance === undefined ? undefined : stageTransform.scale;
     const shapeNodes = useMemo(
       () => {
         // Render polylines first so obstacles (gates, flags, etc.) are drawn on
@@ -1985,7 +2008,14 @@ const TrackCanvas = memo(
               dragSnapRef={dragSnapRef}
               effectiveVertexSel={effectiveVertexSel}
               hoveredWaypoint={hoveredWaypoint}
-              viewportScale={shapeNodeViewportScale}
+              tagClearance={
+                selectionIdSet.has(shape.id) ? tagClearance : undefined
+              }
+              viewportScale={
+                tagScale && selectionIdSet.has(shape.id)
+                  ? tagScale
+                  : shapeNodeViewportScale
+              }
               isDark={isDark}
               isHovered={hoveredShapeId === shape.id}
               isMobile={isMobile}
@@ -2060,6 +2090,8 @@ const TrackCanvas = memo(
         snapEnabled,
         syncSplitView,
         shapeNodeViewportScale,
+        tagClearance,
+        tagScale,
         linkedIds,
         segmentSel,
         selectOnlyShape,
@@ -2196,54 +2228,13 @@ const TrackCanvas = memo(
                   : undefined,
             }}
           >
-            <div
-              className="border-border/60 bg-card/80 text-muted-foreground/70 pointer-events-none absolute right-2 z-20 rounded-md border px-2 py-1 text-[11px] backdrop-blur"
-              style={{
-                top: canvasLabelTop,
-                maxWidth:
-                  singleSelectedShape?.kind === "polyline"
-                    ? "calc(36% - 16px)"
-                    : undefined,
-                display: showDesktopCanvasChrome ? "block" : "none",
+            <PlanControls
+              belowBar={syncSplitView && viewportSize.width < 640}
+              onFit={() => {
+                setManualView(false);
+                fitFieldToViewport();
               }}
-            >
-              <span className="text-foreground/60 font-medium">
-                {tCanvas("midClick")}
-              </span>{" "}
-              {tCanvas("pan")} ·{" "}
-              <span className="text-foreground/60 font-medium">
-                {tCanvas("rightClick")}
-              </span>{" "}
-              {tCanvas("menu")} ·{" "}
-              <span className="text-foreground/60 font-medium">Alt</span>{" "}
-              {tCanvas("bypass")}
-            </div>
-            <div
-              className="absolute right-2 z-20"
-              style={{
-                top: RULER_SIZE + 34,
-                display: showDesktopCanvasChrome ? "block" : "none",
-              }}
-            >
-              <Tooltip>
-                <TooltipTrigger
-                  onClick={() => {
-                    setManualView(false);
-                    fitFieldToViewport();
-                  }}
-                  className="border-border/60 bg-card/85 text-muted-foreground hover:bg-card hover:text-foreground flex size-8 items-center justify-center rounded-md border shadow-xs backdrop-blur transition-colors"
-                  aria-label={tCanvas("fitToWindow")}
-                >
-                  <Scan className="size-3.5" />
-                </TooltipTrigger>
-                <TooltipContent side="left">
-                  {tCanvas("fitToWindow")}{" "}
-                  <span className="ml-1 font-mono text-[11px] opacity-65">
-                    0
-                  </span>
-                </TooltipContent>
-              </Tooltip>
-            </div>
+            />
             <Stage
               width={viewportSize.width}
               height={viewportSize.height}
@@ -2417,7 +2408,7 @@ const TrackCanvas = memo(
               {!readOnly ? (
                 <TrackCanvasEditorOverlays
                   activeTool={activeTool}
-                  cursor={drawing ? null : cursor}
+                  cursor={drawing || rotationSession ? null : cursor}
                   designPpm={design.field.ppm}
                   closing={!!draftCloseTarget}
                   preview={preview}
@@ -2439,7 +2430,6 @@ const TrackCanvas = memo(
                   effectiveSelectionFrame={
                     selection.length > 1 ? effectiveSelectionFrame : null
                   }
-                  frontLabel={t("canvas.frontLabel")}
                   hoverCell={hoverCell}
                   isDark={isDark}
                   magneticSnapRadiusPx={magneticSnapRadiusPx}
@@ -2467,6 +2457,12 @@ const TrackCanvas = memo(
                         180) /
                       Math.PI;
 
+                    showReading(
+                      singleSelectedShape.id,
+                      "rotation",
+                      singleSelectedShape.rotation,
+                      event.evt.shiftKey || event.evt.altKey
+                    );
                     setRotationSession({
                       center: rotationGuide.center,
                       shapeId: singleSelectedShape.id,
@@ -2477,11 +2473,6 @@ const TrackCanvas = memo(
                     });
                   }}
                   rotationGuide={rotationGuide}
-                  showAngleLabel={rotationSession !== null}
-                  showFrontLabel={
-                    !!displaySingleSelectedShape &&
-                    hasFrontBackOrientation(displaySingleSelectedShape)
-                  }
                   showRotationGuide={activeTool === "select"}
                   snapRadiusMeters={snapRadiusMeters}
                   snapTarget={bypass || radiusPreview ? null : snapTarget}

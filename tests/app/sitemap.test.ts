@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import manifest from "../../docs/guides/manifest.json";
 import sitemap from "@/app/sitemap";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -14,6 +15,10 @@ describe("sitemap metadata", () => {
       "https://trackdraw.test/contact",
       "https://trackdraw.test/privacy",
       "https://trackdraw.test/terms",
+      "https://trackdraw.test/docs",
+      ...Object.keys(manifest).map(
+        (slug) => "https://trackdraw.test/docs/" + slug
+      ),
     ]);
   });
 });

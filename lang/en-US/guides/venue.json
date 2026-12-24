@@ -1,0 +1,26 @@
+{
+  "nav": "Set up a venue",
+  "title": "Match the field to your venue",
+  "intro": "Set the real dimensions before placing obstacles. A starter layout gives you a course you can edit straight away.",
+  "aliases": "field size, map, ceiling, Tiny Whoop, Sportpaleis Alkmaar",
+  "sections": {
+    "dimensions-and-units": {
+      "heading": "Dimensions and units",
+      "body": "Choose **Metric** or **Imperial** in **Settings**. In **New project**, choose **Indoor hall**, **Outdoor field** or **Custom**.\n\nEnter the width and length of the usable area. For a ready-made indoor lap, choose **Tiny Whoop gym**. Its floor measures 22.3 × 15.4 m and its ceiling is 5.5 m high.\n\nFor a lap over the banked track, choose **New project → Sportpaleis Alkmaar**. Set waypoint heights relative to the flat floor."
+    },
+    "map-reference": {
+      "heading": "Map reference",
+      "body": "In Project, open **Map reference** and choose **Add map**. Centre the field over the venue, align its footprint and choose **Save map**.\n\nCheck the corners against landmarks. If location access fails, position the field manually. Hide the reference to inspect the plan without the map."
+    },
+    "ceiling-height": {
+      "heading": "Ceiling height",
+      "body": "Open **Project → Field** and set the indoor ceiling height above the floor. Select the line and check **Hall** for its highest point and remaining space.\n\nClearing the height removes this limit. A visible roof in **Sports hall** alone does not set a ceiling check.",
+      "hints": "ceiling"
+    },
+    "scenes-and-saved-locations": {
+      "heading": "Scenes and saved locations",
+      "body": "Use the environment thumbnail to try **Grid**, **Daylight** or **Sports hall** at the same scale. In the hall, turn off **Planning grid** to see the court markings.\n\nFor an existing design, choose **Sportpaleis Alkmaar** in the environment picker or **Project → Field**. Shared links open at this location. The floor is 46 × 42 m and the roof peaks at 11 m.\n\nStudio centres a course that extends beyond the floor without resizing it. Switching back to a scene restores the previous dimensions and reverses the shift.\n\nIf it still exceeds the floor, switch back or adjust the layout. Check the pillars in the plan and the banking in 3D. Track Check cannot detect venue collisions.\n\nTo fly between the infield and cycle track, turn off **Safety nets** in the canvas or fly-through bar. This preference also affects 3D images and videos. Other viewers choose their own net and grid settings."
+    }
+  },
+  "outcome": "Match the real field, indoors or outdoors."
+}

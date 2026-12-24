@@ -1,5 +1,7 @@
-import * as THREE from "three";
+import { useMemo } from "react";
 import type { ConeShape } from "@/lib/types";
+import { ObstacleModel3D } from "./ObstacleModel3D";
+import { createConeModel } from "@/lib/track/obstacle-models";
 
 export const DEFAULT_CONE_RADIUS = 0.2;
 export const DEFAULT_CONE_COLOR = "#f97316";
@@ -20,30 +22,15 @@ export function Cone3D({
   selected?: boolean;
   shape: ConeShape;
 }) {
-  const color = shape.color ?? DEFAULT_CONE_COLOR;
-  const { h, baseRadius, topRadius } = getConeDimensions(
-    shape.radius ?? DEFAULT_CONE_RADIUS
+  const { color = DEFAULT_CONE_COLOR, radius = DEFAULT_CONE_RADIUS } = shape;
+  const model = useMemo(
+    () => createConeModel({ radius, color }),
+    [radius, color]
   );
 
   return (
     <group position={[shape.x, 0, shape.y]}>
-      <mesh position={[0, h / 2, 0]} castShadow>
-        <cylinderGeometry args={[topRadius, baseRadius, h, 24]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={selected ? "#60a5fa" : color}
-          emissiveIntensity={selected ? 0.45 : 0.06}
-        />
-      </mesh>
-      <mesh position={[0, h + 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[topRadius * 0.28, topRadius * 0.86, 24]} />
-        <meshBasicMaterial
-          color={selected ? "#fdba74" : CONE_RING_COLOR}
-          transparent
-          opacity={0.85}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
+      <ObstacleModel3D model={model} selected={selected} />
     </group>
   );
 }

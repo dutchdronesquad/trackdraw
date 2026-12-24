@@ -1,7 +1,10 @@
 import { Circle, Group, Layer, Line, Rect, Text } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import { FieldOverlayContent } from "@/components/canvas/renderers/field-layer";
-import { RotationGuideOverlay } from "@/components/canvas/renderers/rotation-guide";
+import {
+  RotationGuideOverlay,
+  type RotationGuide,
+} from "@/components/canvas/renderers/rotation-guide";
 import { m2px } from "@/lib/track/units";
 import type { CursorState, RectLike } from "@/lib/canvas/shared";
 
@@ -31,20 +34,12 @@ interface TrackCanvasEditorOverlaysProps {
   draftPreviewSmoothPx: number[];
   dragSnapPreview: { x: number; y: number } | null;
   effectiveSelectionFrame: RectLike | null;
-  frontLabel: string;
   hoverCell: { x: number; y: number } | null;
   isDark: boolean;
   magneticSnapRadiusPx: number;
   marqueeRect: RectLike | null;
   onRotateStart: (event: KonvaEventObject<MouseEvent | TouchEvent>) => void;
-  rotationGuide: {
-    angleDeg: number;
-    center: { x: number; y: number };
-    label: string;
-    radius: number;
-  } | null;
-  showAngleLabel: boolean;
-  showFrontLabel: boolean;
+  rotationGuide: RotationGuide | null;
   showRotationGuide: boolean;
   snapRadiusMeters: number;
   snapTarget: { x: number; y: number; id: string } | null;
@@ -67,15 +62,12 @@ export default function TrackCanvasEditorOverlays({
   draftPreviewSmoothPx,
   dragSnapPreview,
   effectiveSelectionFrame,
-  frontLabel,
   hoverCell,
   isDark,
   magneticSnapRadiusPx,
   marqueeRect,
   onRotateStart,
   rotationGuide,
-  showAngleLabel,
-  showFrontLabel,
   showRotationGuide,
   snapRadiusMeters,
   snapTarget,
@@ -121,14 +113,11 @@ export default function TrackCanvasEditorOverlays({
         />
       </Group>
 
-      {showRotationGuide ? (
+      {showRotationGuide && rotationGuide ? (
         <RotationGuideOverlay
-          frontLabel={frontLabel}
           isDark={isDark}
           onRotateStart={onRotateStart}
           rotationGuide={rotationGuide}
-          showAngleLabel={showAngleLabel}
-          showFrontLabel={showFrontLabel}
         />
       ) : null}
 

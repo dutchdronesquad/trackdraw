@@ -8,5 +8,7 @@ export function coneToSvg(s: ConeShape, ppm: number): string {
   const { color, radius } = getCone2DShape(s, ppm);
   return `<g transform="translate(${cx},${cy})">
     <circle r="${radius}" fill="${color}" stroke="${color}" stroke-width="2"/>
+    <circle r="${radius * 0.62}" fill="#f8fafc"/>
+    <circle r="${radius * 0.34}" fill="${color}"/>
   </g>`;
 }

@@ -96,10 +96,10 @@ export default function Header({
           <span className="text-foreground/70 truncate text-center text-sm">
             {resolvedTitle}
           </span>
-          <span className="text-muted-foreground/55 hidden shrink-0 text-[11px] font-medium xl:inline">
+          <span className="text-muted-foreground hidden shrink-0 text-[11px] font-medium xl:inline">
             /
           </span>
-          <span className="text-muted-foreground/70 hidden shrink-0 text-[11px] font-medium xl:inline">
+          <span className="text-muted-foreground hidden shrink-0 text-[11px] font-medium xl:inline">
             {contextLabel ??
               (embedMode
                 ? t("sharedHeader.embedLabel")
@@ -126,7 +126,7 @@ export default function Header({
               href={studioHref}
               preload={false}
               className={cn(
-                "border-brand-primary/30 bg-brand-primary/8 text-brand-primary hover:bg-brand-primary/12 hidden h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors sm:h-7 sm:px-2.5",
+                "border-brand-primary/30 bg-brand-primary/8 text-brand-primary-text hover:bg-brand-primary/12 hidden h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors sm:h-7 sm:px-2.5",
                 trackInfoOpen ? "sm:hidden" : "sm:inline-flex"
               )}
             >

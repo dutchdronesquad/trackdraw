@@ -1,0 +1,275 @@
+{
+  "first-track": {
+    "group": "get-started",
+    "sections": [
+      "start-a-project",
+      "place-gates",
+      "close-a-lap",
+      "preview-and-save"
+    ],
+    "related": ["studio", "race-line", "video"],
+    "links": {
+      "start-a-project": "studio"
+    },
+    "images": {
+      "start-a-project": {
+        "id": "new-project",
+        "after": 0
+      },
+      "close-a-lap": {
+        "id": "lap-2d",
+        "after": 0
+      },
+      "preview-and-save": {
+        "id": "first-lap",
+        "after": 0
+      }
+    }
+  },
+  "studio": {
+    "group": "get-started",
+    "sections": [
+      "find-the-inspector",
+      "split-the-canvas",
+      "pan-and-zoom",
+      "shortcuts-and-touch-controls"
+    ],
+    "related": ["venue", "obstacles"],
+    "images": {
+      "split-the-canvas": {
+        "id": "split",
+        "after": 2
+      }
+    }
+  },
+  "save-and-restore": {
+    "group": "get-started",
+    "sections": [
+      "autosave-on-this-device",
+      "save-a-snapshot",
+      "restore-a-version",
+      "import-a-json-backup"
+    ],
+    "related": ["race-pack", "cloud-projects"],
+    "images": {
+      "autosave-on-this-device": {
+        "id": "projects",
+        "after": 1
+      }
+    }
+  },
+  "venue": {
+    "group": "design-the-course",
+    "sections": [
+      "dimensions-and-units",
+      "map-reference",
+      "ceiling-height",
+      "scenes-and-saved-locations"
+    ],
+    "related": ["first-track", "track-check"],
+    "images": {
+      "scenes-and-saved-locations": {
+        "id": "hall",
+        "after": 1
+      },
+      "dimensions-and-units": {
+        "id": "daylight",
+        "after": 1
+      }
+    }
+  },
+  "obstacles": {
+    "group": "design-the-course",
+    "sections": [
+      "search-the-catalog",
+      "place-and-rotate",
+      "adjust-height-and-tilt",
+      "change-artwork"
+    ],
+    "related": ["studio", "layout"],
+    "images": {
+      "search-the-catalog": {
+        "id": "catalog",
+        "after": 1
+      }
+    }
+  },
+  "layout": {
+    "group": "design-the-course",
+    "sections": [
+      "select-and-lock",
+      "align-and-duplicate",
+      "number-obstacles",
+      "save-a-section"
+    ],
+    "related": ["obstacles", "race-line", "teams"]
+  },
+  "race-line": {
+    "group": "plan-and-check",
+    "sections": [
+      "draw-or-suggest",
+      "review-passages",
+      "start-from-pads",
+      "finish-or-close-the-loop"
+    ],
+    "related": ["layout", "edit-race-line", "track-check"],
+    "images": {
+      "review-passages": {
+        "id": "review-route",
+        "after": 0
+      }
+    }
+  },
+  "edit-race-line": {
+    "group": "plan-and-check",
+    "sections": [
+      "select-a-passage",
+      "shape-a-bend",
+      "change-height",
+      "check-clearance"
+    ],
+    "related": ["venue", "race-line", "track-check"],
+    "images": {
+      "change-height": {
+        "id": "height",
+        "after": 0
+      },
+      "check-clearance": {
+        "id": "clearance",
+        "after": 1
+      },
+      "shape-a-bend": {
+        "id": "phone-plus",
+        "after": 1
+      }
+    }
+  },
+  "track-check": {
+    "group": "plan-and-check",
+    "sections": [
+      "open-track-check",
+      "review-a-finding",
+      "check-timing-and-inventory",
+      "recheck-the-course"
+    ],
+    "related": ["edit-race-line", "race-pack"],
+    "images": {
+      "open-track-check": {
+        "id": "phone-check",
+        "after": 1
+      }
+    }
+  },
+  "video": {
+    "group": "preview-and-share",
+    "sections": [
+      "fly-in-fpv",
+      "watch-a-cinematic-race",
+      "frame-and-export",
+      "fix-encoding-problems"
+    ],
+    "related": ["race-line", "race-pack"],
+    "images": {
+      "fly-in-fpv": {
+        "id": "fpv",
+        "after": 1
+      },
+      "watch-a-cinematic-race": {
+        "id": "cinematic",
+        "after": 1
+      }
+    }
+  },
+  "race-pack": {
+    "group": "preview-and-share",
+    "sections": [
+      "compare-stock",
+      "read-setup-estimates",
+      "export-the-pdf",
+      "choose-another-format"
+    ],
+    "related": ["save-and-restore", "track-check", "share"],
+    "images": {
+      "export-the-pdf": {
+        "id": "race-pack",
+        "after": 1
+      }
+    }
+  },
+  "share": {
+    "group": "preview-and-share",
+    "sections": [
+      "create-a-link",
+      "review-track-info",
+      "embed-a-track",
+      "update-or-revoke",
+      "take-a-copy-offline"
+    ],
+    "related": ["race-pack", "cloud-projects", "teams"],
+    "links": {
+      "embed-a-track": "developers"
+    },
+    "images": {
+      "review-track-info": {
+        "id": "track-info",
+        "after": 1
+      },
+      "embed-a-track": {
+        "id": "share-embed",
+        "after": 0
+      }
+    }
+  },
+  "cloud-projects": {
+    "group": "work-together",
+    "sections": [
+      "save-to-your-account",
+      "resolve-competing-versions",
+      "archive-a-project"
+    ],
+    "related": ["save-and-restore", "share"],
+    "images": {
+      "resolve-competing-versions": {
+        "id": "versions",
+        "after": 1
+      }
+    }
+  },
+  "teams": {
+    "group": "work-together",
+    "sections": [
+      "invite-a-member",
+      "move-a-project",
+      "take-turns-editing",
+      "publish-a-team-snapshot",
+      "transfer-ownership"
+    ],
+    "related": ["share", "cloud-projects"],
+    "images": {
+      "take-turns-editing": {
+        "id": "team",
+        "after": 1
+      }
+    }
+  },
+  "connected-apps": {
+    "group": "work-together",
+    "sections": [
+      "prepare-a-cloud-project",
+      "review-permissions",
+      "try-a-material-list",
+      "disconnect"
+    ],
+    "related": ["cloud-projects", "teams"],
+    "links": {
+      "prepare-a-cloud-project": "assistantSetup",
+      "disconnect": "connections"
+    },
+    "images": {
+      "review-permissions": {
+        "id": "consent",
+        "after": 1
+      }
+    }
+  }
+}

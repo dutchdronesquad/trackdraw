@@ -1,6 +1,7 @@
 import {
   getDiveGateArchPanelPath,
   getDiveGate2DShape,
+  getDiveGateFrame,
 } from "@/lib/track/shape2d";
 import type { DiveGateShape } from "@/lib/types";
 import { m } from "./utils";
@@ -45,13 +46,16 @@ export function diveGateToSvg(s: DiveGateShape, ppm: number): string {
     </g>`;
   }
 
-  const { color, inset, postRadius, size, visibleDepth } = diveGate;
-  return `<g transform="rotate(${s.rotation},${cx},${cy})">
-    <rect x="${cx - size / 2}" y="${cy - visibleDepth / 2}" width="${size}" height="${visibleDepth}" fill="${color}" fill-opacity="0.03" rx="4"/>
-    <rect x="${cx - size / 2}" y="${cy - visibleDepth / 2}" width="${size}" height="${visibleDepth}" stroke="${color}" stroke-width="2" fill="none" rx="4" opacity="0.95"/>
-    <circle cx="${cx - size / 2 + inset}" cy="${cy - visibleDepth / 2 + inset}" r="${postRadius}" fill="${color}"/>
-    <circle cx="${cx + size / 2 - inset}" cy="${cy - visibleDepth / 2 + inset}" r="${postRadius}" fill="${color}"/>
-    <circle cx="${cx - size / 2 + inset}" cy="${cy + visibleDepth / 2 - inset}" r="${postRadius}" fill="${color}"/>
-    <circle cx="${cx + size / 2 - inset}" cy="${cy + visibleDepth / 2 - inset}" r="${postRadius}" fill="${color}"/>
-  </g>`;
+  const { color } = diveGate;
+  const { fabric, trim } = getDiveGateFrame(diveGate);
+  const rings = [
+    { ...fabric, stroke: color },
+    { ...trim, stroke: "#f8fafc" },
+  ]
+    .map(
+      (ring) =>
+        `<rect x="${-ring.width / 2}" y="${-ring.depth / 2}" width="${ring.width}" height="${ring.depth}" stroke="${ring.stroke}" stroke-width="${ring.strokeWidth}" rx="${ring.radius}" fill="none"/>`
+    )
+    .join("");
+  return `<g transform="translate(${cx},${cy}) rotate(${s.rotation})">${rings}</g>`;
 }

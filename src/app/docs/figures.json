@@ -1,0 +1,153 @@
+{
+  "new-project": {
+    "themed": true,
+    "w": 603,
+    "h": 852,
+    "width": 400,
+    "base": "new-project"
+  },
+  "lap-2d": {
+    "themed": true,
+    "base": "first-lap-2d",
+    "w": 780,
+    "h": 430
+  },
+  "first-lap": {
+    "themed": true,
+    "base": "first-lap-3d",
+    "w": 874,
+    "h": 800
+  },
+  "height": {
+    "themed": true,
+    "base": "height-3d",
+    "w": 754,
+    "h": 596,
+    "phone": [
+      {
+        "base": "height-panel",
+        "w": 318,
+        "h": 274,
+        "marks": [
+          ["A", 47, 45],
+          ["C", 60, 12]
+        ]
+      },
+      {
+        "base": "height-scene",
+        "w": 372,
+        "h": 310,
+        "marks": [["B", 70, 61]]
+      }
+    ],
+    "marks": [
+      ["A", 77, 50],
+      ["B", 50, 70],
+      ["C", 81.5, 38.4]
+    ]
+  },
+  "split": {
+    "themed": true,
+    "base": "friday-split",
+    "w": 1384,
+    "h": 800
+  },
+  "projects": {
+    "themed": true,
+    "w": 1022,
+    "h": 571,
+    "base": "projects"
+  },
+  "hall": {
+    "base": "hall",
+    "w": 2000,
+    "h": 882
+  },
+  "catalog": {
+    "themed": true,
+    "w": 998,
+    "h": 638,
+    "base": "catalog"
+  },
+  "review-route": {
+    "themed": true,
+    "w": 1192,
+    "h": 800,
+    "base": "review-route"
+  },
+  "phone-check": {
+    "themed": true,
+    "w": 390,
+    "h": 844,
+    "width": 270,
+    "pair": "friday-finding",
+    "base": "friday-check"
+  },
+  "fpv": {
+    "base": "fpv",
+    "w": 874,
+    "h": 772
+  },
+  "race-pack": {
+    "themed": true,
+    "w": 896,
+    "h": 544,
+    "base": "race-pack"
+  },
+  "phone-plus": {
+    "base": "phone-plus",
+    "w": 390,
+    "h": 844,
+    "themed": true,
+    "width": 270
+  },
+  "track-info": {
+    "base": "track-info",
+    "w": 1120,
+    "h": 740,
+    "themed": true,
+    "phone": [
+      {
+        "base": "track-phone",
+        "w": 390,
+        "h": 844
+      }
+    ]
+  },
+  "share-embed": {
+    "base": "share-embed",
+    "w": 590,
+    "h": 470,
+    "themed": true
+  },
+  "versions": {
+    "base": "versions",
+    "w": 448,
+    "h": 384,
+    "themed": true,
+    "width": 448
+  },
+  "team": {
+    "base": "team",
+    "w": 1280,
+    "h": 800,
+    "themed": true
+  },
+  "consent": {
+    "base": "consent",
+    "w": 540,
+    "h": 986,
+    "themed": true,
+    "width": 460
+  },
+  "cinematic": {
+    "base": "cinematic",
+    "w": 1168,
+    "h": 722
+  },
+  "daylight": {
+    "base": "daylight",
+    "w": 1328,
+    "h": 832
+  }
+}

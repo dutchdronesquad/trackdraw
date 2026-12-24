@@ -132,7 +132,7 @@ export function FrameGateSection({
       <Row label={t("frameGate.frameLabel")}>
         <div className="grid grid-cols-2 gap-2">
           <label className="min-w-0" {...focusProps("thick")}>
-            <span className="text-muted-foreground/65 mb-1 block text-[12px] font-semibold tracking-[0.12em] uppercase">
+            <span className="text-muted-foreground mb-1 block text-[12px] font-semibold tracking-[0.12em] uppercase">
               {t("frameGate.thicknessLabel")}
             </span>
             <MeasurementNum
@@ -150,7 +150,7 @@ export function FrameGateSection({
             />
           </label>
           <label className="min-w-0" {...focusProps("elevation")}>
-            <span className="text-muted-foreground/65 mb-1 block text-[12px] font-semibold tracking-[0.12em] uppercase">
+            <span className="text-muted-foreground mb-1 block text-[12px] font-semibold tracking-[0.12em] uppercase">
               {t("frameGate.offFloorLabel")}
             </span>
             <MeasurementNum

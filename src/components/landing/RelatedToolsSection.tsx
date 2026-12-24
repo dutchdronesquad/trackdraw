@@ -1,3 +1,4 @@
+import { developersUrl } from "@/lib/developers-url";
 import { ArrowUpRight, CodeXml, Palette } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Reveal } from "@/components/landing/Motion";
@@ -29,7 +30,10 @@ export function RelatedToolsSection() {
 
         <div className="grid gap-10 md:grid-cols-2 md:gap-12">
           <Reveal className="border-border/50 border-t pt-6">
-            <Palette aria-hidden="true" className="text-brand-primary size-6" />
+            <Palette
+              aria-hidden="true"
+              className="text-brand-primary-text size-6"
+            />
             <h3 className="mt-4 text-xl font-semibold tracking-tight">
               {t("artwork.title")}
             </h3>
@@ -41,7 +45,7 @@ export function RelatedToolsSection() {
                 href="https://designer.trackdraw.app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-brand-primary hover:text-brand-primary/85 inline-flex items-center gap-2 text-sm font-medium transition-colors"
+                className="text-brand-primary-text hover:text-foreground inline-flex items-center gap-2 text-sm font-medium transition-colors"
               >
                 {t("artwork.action")}
                 <ArrowUpRight aria-hidden="true" className="size-4" />
@@ -61,7 +65,7 @@ export function RelatedToolsSection() {
           <Reveal className="border-border/50 border-t pt-6">
             <CodeXml
               aria-hidden="true"
-              className="text-brand-secondary size-6"
+              className="text-brand-secondary-text size-6"
             />
             <h3 className="mt-4 text-xl font-semibold tracking-tight">
               {t("viewer.title")}
@@ -71,16 +75,16 @@ export function RelatedToolsSection() {
             </p>
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3">
               <a
-                href="https://viewer.trackdraw.app"
+                href={developersUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-brand-secondary hover:text-brand-secondary/85 inline-flex items-center gap-2 text-sm font-medium transition-colors"
+                className="text-brand-secondary-text hover:text-foreground inline-flex items-center gap-2 text-sm font-medium transition-colors"
               >
                 {t("viewer.action")}
                 <ArrowUpRight aria-hidden="true" className="size-4" />
               </a>
               <a
-                href="https://github.com/dutchdronesquad/track-viewer"
+                href="https://github.com/dutchdronesquad/track-sdk"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm transition-colors"

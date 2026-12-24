@@ -1,0 +1,26 @@
+{
+  "nav": "Place and adjust obstacles",
+  "title": "Place obstacles and adjust their appearance",
+  "intro": "Start with the opening you need, then match the position and artwork to the equipment your crew will bring.",
+  "aliases": "gate, ladder, tunnel, gym equipment, rotation, artwork",
+  "sections": {
+    "search-the-catalog": {
+      "heading": "Search the Catalog",
+      "body": "Search the **Catalog** by obstacle or collection. Compare dimensions before placing a frame gate or tunnel.\n\nFor a gym course, look under **Gym equipment** for a bench or vaulting box. Adjust length, depth, height and rotation in the inspector. Use TrackDraw Viewer 1.3.0 or later for offline snapshots with gym equipment. Both items count towards setup, outside gate numbering."
+    },
+    "place-and-rotate": {
+      "heading": "Place and rotate",
+      "body": "Choose an item and click or tap its position. Select it and drag the blue grip or ring to rotate in 15° steps. Hold Shift on desktop for 1° steps. Alt also works in 2D. On phones, watch the bottom bar for the angle as you drag. Press Escape to cancel a rotation.",
+      "phone": "On a phone, watch the value in the bottom bar as you turn the item."
+    },
+    "adjust-height-and-tilt": {
+      "heading": "Adjust height and tilt",
+      "body": "Switch to 3D and select the item. Where available, use the purple control for height and the orange arc for tilt.\n\nCheck the opening from the approach side. If the controls are missing, check the selection and lock state, then inspect the dimensions supported by that item."
+    },
+    "change-artwork": {
+      "heading": "Change artwork",
+      "body": "On a compatible gate, open **Appearance → Artwork** and choose a set. You can change compatible selections together.\n\nMultiGP artwork follows the race timing role, including the red start/finish gate. Locked items keep their appearance. Switching to an incompatible gate type clears the artwork selection.\n\nChoose the artwork again if you switch back. If a texture fails to load, retry from the inspector before exporting an offline copy."
+    }
+  },
+  "outcome": "Build with gates and gear at their real size."
+}

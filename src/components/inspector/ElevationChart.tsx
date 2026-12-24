@@ -319,7 +319,7 @@ function RouteWarningDetails({
                 className={cn(
                   "flex items-start gap-2 rounded px-2.5 py-2 text-xs leading-snug",
                   warn
-                    ? "bg-amber-500/8 text-amber-700 dark:text-amber-300"
+                    ? "bg-amber-500/8 text-amber-800 dark:text-amber-300"
                     : "bg-muted/40 text-muted-foreground"
                 )}
               >

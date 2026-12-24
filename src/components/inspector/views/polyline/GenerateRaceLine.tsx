@@ -97,7 +97,7 @@ function OrderRow({
       </span>
       <InspectorActionButton
         size="icon"
-        className="aria-pressed:bg-brand-primary/15 aria-pressed:text-brand-primary size-9"
+        className="aria-pressed:bg-brand-primary/15 aria-pressed:text-brand-primary-text size-9"
         aria-label={flip}
         title={flip}
         aria-pressed={controls.preview?.flipped.has(id)}
@@ -151,7 +151,7 @@ export function SuggestedRoutePanel({ mobile }: { mobile: boolean }) {
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="border-border/60 space-y-3 border-b p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Sparkles className="text-brand-primary size-4" />
+          <Sparkles className="text-brand-primary-text size-4" />
           {t("title")}
         </h2>
         {preview.quality.issues.size > 0 && (

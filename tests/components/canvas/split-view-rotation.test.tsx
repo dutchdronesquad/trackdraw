@@ -22,6 +22,7 @@ afterEach(() => {
 it.each([
   ["mouseup", false, 50, -90],
   ["blur", false, 50, -90],
+  ["Escape", false, 50, -90],
   ["mouseup", false, 54, -75],
   ["mouseup", true, 54, -81],
 ] as const)(
@@ -105,7 +106,11 @@ it.each([
     expectPastStatesCount(0);
 
     act(() => {
-      window.dispatchEvent(new Event(endEvent));
+      window.dispatchEvent(
+        endEvent === "Escape"
+          ? new KeyboardEvent("keydown", { key: "Escape" })
+          : new Event(endEvent)
+      );
     });
 
     const state = useEditor.getState();

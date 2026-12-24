@@ -10,8 +10,8 @@ export function flagToSvg(s: FlagShape, ppm: number): string {
     ppm
   );
   return `<g transform="translate(${cx},${cy}) rotate(${s.rotation})">
-    <path d="M${mastRadius * 0.2} ${-bannerWidth * 0.34} C ${bannerLength * 0.22} ${-bannerWidth * 0.62}, ${bannerLength * 0.76} ${-bannerWidth * 0.42}, ${bannerLength} 0 C ${bannerLength * 0.76} ${bannerWidth * 0.42}, ${bannerLength * 0.22} ${bannerWidth * 0.62}, ${mastRadius * 0.2} ${bannerWidth * 0.34} Q 0 ${bannerWidth * 0.14}, 0 0 Q 0 ${-bannerWidth * 0.14}, ${mastRadius * 0.2} ${-bannerWidth * 0.34} Z" fill="${color}" fill-opacity="0.8"/>
+    <path d="M${mastRadius * 0.2} ${-bannerWidth * 0.34} C ${bannerLength * 0.22} ${-bannerWidth * 0.62}, ${bannerLength * 0.76} ${-bannerWidth * 0.42}, ${bannerLength} 0 C ${bannerLength * 0.76} ${bannerWidth * 0.42}, ${bannerLength * 0.22} ${bannerWidth * 0.62}, ${mastRadius * 0.2} ${bannerWidth * 0.34} Q 0 ${bannerWidth * 0.14}, 0 0 Q 0 ${-bannerWidth * 0.14}, ${mastRadius * 0.2} ${-bannerWidth * 0.34} Z" fill="${color}"/>
     <circle r="${mastRadius}" fill="${color}"/>
-    <circle r="${Math.max(1.5, mastRadius * 0.38)}" fill="#ffffff" fill-opacity="0.78"/>
+    <circle r="${Math.max(1.5, mastRadius * 0.38)}" fill="#f8fafc"/>
   </g>`;
 }

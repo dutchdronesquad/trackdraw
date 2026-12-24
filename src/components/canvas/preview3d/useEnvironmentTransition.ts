@@ -26,7 +26,14 @@ function captureFrame(source: HTMLCanvasElement, previous?: HTMLCanvasElement) {
   return frame;
 }
 
-export function useEnvironmentTransition(mode: PresentationMode) {
+export function useEnvironmentTransition(
+  mode: PresentationMode,
+  raceView?: string,
+  // The camera itself flies between modes, so the picture must not dissolve.
+  moving = false
+) {
+  const previousView = useRef(raceView);
+  const transition = useRef<((duration: number) => void) | null>(null);
   const canvas = useThree((state) => state.gl.domElement);
   const pending = useRef<(() => void) | null>(null);
 
@@ -48,7 +55,7 @@ export function useEnvironmentTransition(mode: PresentationMode) {
     }
 
     // Capture before Fiber replaces the scenery or changes the pixel ratio.
-    function capture() {
+    function capture(duration = 360) {
       if (
         !canvas.width ||
         !canvas.height ||
@@ -68,7 +75,7 @@ export function useEnvironmentTransition(mode: PresentationMode) {
       pending.current = () => {
         raf = requestAnimationFrame(() => {
           animation = snapshot.animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration: 360,
+            duration,
             easing: "ease-in-out",
             fill: "forwards",
           });
@@ -77,6 +84,7 @@ export function useEnvironmentTransition(mode: PresentationMode) {
         });
       };
     }
+    transition.current = capture;
     const unsubscribe = usePresentationStore.subscribe((next, prev) => {
       if (
         next.mode !== prev.mode &&
@@ -91,6 +99,7 @@ export function useEnvironmentTransition(mode: PresentationMode) {
     canvas.addEventListener("pointerdown", clear, true);
     canvas.addEventListener("wheel", clear, true);
     return () => {
+      transition.current = null;
       unsubscribe();
       unsubscribeLocation();
       canvas.removeEventListener("pointerdown", clear, true);
@@ -101,11 +110,20 @@ export function useEnvironmentTransition(mode: PresentationMode) {
 
   // Start the fade after the next WebGL draw, including first-use shader compilation.
   useFrame(() => {
+    // At this point the retained drawing buffer still holds the previous
+    // scene. Only user changes trigger a dissolve, never director cuts.
+    const switching = previousView.current !== raceView;
+    if (switching) {
+      const enteringOrLeaving = !raceView || !previousView.current;
+      previousView.current = raceView;
+      if (!moving) transition.current?.(enteringOrLeaving ? 340 : 220);
+    }
     if (
       !pending.current ||
-      mode !==
-        (useEditor.getState().track.design.location?.id ??
-          usePresentationStore.getState().mode)
+      (!switching &&
+        mode !==
+          (useEditor.getState().track.design.location?.id ??
+            usePresentationStore.getState().mode))
     )
       return;
     pending.current();

@@ -134,14 +134,14 @@ export function buildEmailShell({
                             style="border-collapse: separate; margin: 0 0 24px;"
                           >
                             <tr>
-                              <td bgcolor="#1e93db" style="border-radius: 14px; background-color: #1e93db;">
+                              <td bgcolor="#1878b3" style="border-radius: 14px; background-color: #1878b3;">
                                 <!--[if mso]>
                                 <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word"
                                   href="${escapedUrl}"
                                   style="height:42px;v-text-anchor:middle;width:200px;"
                                   arcsize="33%"
                                   stroke="f"
-                                  fillcolor="#1e93db">
+                                  fillcolor="#1878b3">
                                   <w:anchorlock/>
                                   <center style="color:#ffffff;font-family:Arial,sans-serif;font-size:14px;font-weight:700;">${escapedActionLabel}</center>
                                 </v:roundrect>

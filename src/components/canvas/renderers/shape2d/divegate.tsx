@@ -2,6 +2,7 @@ import { Circle, Line, Rect, Shape as KonvaShape } from "react-konva";
 import {
   getDiveGateArchPanelPath,
   getDiveGate2DShape,
+  getDiveGateFrame,
 } from "@/lib/track/shape2d";
 import { m2px } from "@/lib/track/units";
 import type { DiveGateShape } from "@/lib/types";
@@ -148,15 +149,18 @@ export function renderDiveGate(
     );
   }
 
-  const { color, inset, postRadius, size, visibleDepth } = diveGate;
+  const { color, size, visibleDepth } = diveGate;
+  const frame = getDiveGateFrame(diveGate);
+  const outerWidth = size + frame.panel * 2;
+  const outerDepth = visibleDepth + frame.panel * 2;
   return (
     <>
       {selected && (
         <Rect
-          width={size + m2px(0.3, ppm)}
-          height={visibleDepth + m2px(0.3, ppm)}
-          offsetX={(size + m2px(0.3, ppm)) / 2}
-          offsetY={(visibleDepth + m2px(0.3, ppm)) / 2}
+          width={outerWidth + m2px(0.3, ppm)}
+          height={outerDepth + m2px(0.3, ppm)}
+          offsetX={(outerWidth + m2px(0.3, ppm)) / 2}
+          offsetY={(outerDepth + m2px(0.3, ppm)) / 2}
           stroke="#60a5fa"
           strokeWidth={1}
           opacity={0.85}
@@ -164,6 +168,7 @@ export function renderDiveGate(
           listening={false}
         />
       )}
+      {/* Nearly invisible, so the opening can be clicked and dragged too. */}
       <Rect
         width={size}
         height={visibleDepth}
@@ -172,42 +177,23 @@ export function renderDiveGate(
         fill={color}
         opacity={0.03}
         strokeEnabled={false}
-        cornerRadius={4}
       />
-      <Rect
-        width={size}
-        height={visibleDepth}
-        offsetX={size / 2}
-        offsetY={visibleDepth / 2}
-        stroke={selected ? "#fb923c" : color}
-        strokeWidth={2}
-        opacity={0.95}
-        cornerRadius={4}
-      />
-      <Circle
-        x={-size / 2 + inset}
-        y={-visibleDepth / 2 + inset}
-        radius={postRadius}
-        fill={color}
-      />
-      <Circle
-        x={size / 2 - inset}
-        y={-visibleDepth / 2 + inset}
-        radius={postRadius}
-        fill={color}
-      />
-      <Circle
-        x={-size / 2 + inset}
-        y={visibleDepth / 2 - inset}
-        radius={postRadius}
-        fill={color}
-      />
-      <Circle
-        x={size / 2 - inset}
-        y={visibleDepth / 2 - inset}
-        radius={postRadius}
-        fill={color}
-      />
+      {[
+        { ...frame.fabric, stroke: color },
+        { ...frame.trim, stroke: "#f8fafc" },
+      ].map((ring) => (
+        <Rect
+          key={ring.stroke}
+          width={ring.width}
+          height={ring.depth}
+          offsetX={ring.width / 2}
+          offsetY={ring.depth / 2}
+          stroke={ring.stroke}
+          strokeWidth={ring.strokeWidth}
+          cornerRadius={ring.radius}
+          fillEnabled={false}
+        />
+      ))}
     </>
   );
 }

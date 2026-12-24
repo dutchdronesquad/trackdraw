@@ -1,0 +1,25 @@
+{
+  "nav": "Organise a layout",
+  "title": "Organise a layout and reuse a sequence of obstacles",
+  "intro": "Line up a row of gates once, then reuse it in another part of the course or save it for your next event.",
+  "aliases": "multi-select, duplicate, preset, save section, numbering",
+  "sections": {
+    "select-and-lock": {
+      "heading": "Select and lock",
+      "body": "Select the items you want to move together. On a phone use **Multi-select** and tap each item.\n\nCheck the selection before moving it. Lock finished items to keep them in place. If one item stays behind during an edit, check whether you locked it."
+    },
+    "align-and-duplicate": {
+      "heading": "Align and duplicate",
+      "body": "Select the gates and use **Arrange** to align their centres. With three or more, distribute them along the row.\n\nDuplicate the selection and move the copy into position. Check **Inventory** again because the second row needs its own equipment."
+    },
+    "number-obstacles": {
+      "heading": "Number obstacles",
+      "body": "Open **Layout** and review **Route numbering** against the order a pilot flies. Check repeated visits to the same obstacle.\n\nIf an obstacle is missing from the order, inspect its passage on the Race Line before changing the layout. A bench can be in the setup list without a gate number."
+    },
+    "save-a-section": {
+      "heading": "Save a section",
+      "body": "Sign in, select several items and choose **Save section** in the inspector. Give the sequence a recognisable name and choose **Save preset**.\n\nThe preset excludes paths. Draw the Race Line separately.\n\nFind it in your presets, select it and tap or click the field once. The inserted shapes can be edited individually. For a one-off copy without an account, use **Duplicate** instead."
+    }
+  },
+  "outcome": "Reuse a sequence and keep numbers in order."
+}
