@@ -1,3 +1,5 @@
+import { isDevelopmentBuild } from "../seo";
+
 /** Request-rendered documents and Start RPC may contain session or locale data. */
 export function protectDocumentResponse(request: Request, response: Response) {
   if (
@@ -7,6 +9,7 @@ export function protectDocumentResponse(request: Request, response: Response) {
     return response;
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");
+  if (isDevelopmentBuild()) headers.set("X-Robots-Tag", "noindex, nofollow");
   const vary = new Set(
     (headers.get("Vary") ?? "")
       .split(",")

@@ -16,7 +16,7 @@ describe("embed referrer privacy boundary", () => {
 
   it.each([
     ["https://trackdraw.app/embed/token", "trackdraw.app"],
-    ["https://dev.trackdraw.app/embed/token", "trackdraw.app"],
+    ["https://preview.trackdraw.app/embed/token", "trackdraw.app"],
     ["http://localhost:3000/event", "trackdraw.app"],
     ["http://192.168.1.2/event", "trackdraw.app"],
     ["notaurl", "trackdraw.app"],

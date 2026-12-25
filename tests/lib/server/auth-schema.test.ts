@@ -146,22 +146,22 @@ describe("full auth configuration and database schema", () => {
 
   it("reinitializes when the configured OAuth origin changes", async () => {
     await getInitializedAuth();
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://dev.trackdraw.app");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://preview.trackdraw.app");
     const response = await (
       await getInitializedAuth()
     ).handler(
       new Request(
-        "https://dev.trackdraw.app/.well-known/oauth-protected-resource/api/mcp"
+        "https://preview.trackdraw.app/.well-known/oauth-protected-resource/api/mcp"
       )
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
-      resource: "https://dev.trackdraw.app/api/mcp",
+      resource: "https://preview.trackdraw.app/api/mcp",
     });
     expect(getMcpOAuthPlugins).toHaveBeenCalledTimes(2);
   });
 
-  it.each(["https://trackdraw.app", "https://dev.trackdraw.app"])(
+  it.each(["https://trackdraw.app", "https://preview.trackdraw.app"])(
     "keeps lightweight discovery identical to the provider on %s",
     async (origin) => {
       vi.stubEnv("NEXT_PUBLIC_SITE_URL", origin);

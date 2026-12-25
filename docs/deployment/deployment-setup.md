@@ -3,7 +3,7 @@
 TrackDraw uses a split runtime setup:
 
 - `local` for fast development and local Cloudflare preview
-- `development` on `dev.trackdraw.app`
+- `development` on `preview.trackdraw.app`
 - `production` on `trackdraw.app`
 
 ## Runtime split
@@ -12,6 +12,16 @@ TrackDraw uses a split runtime setup:
 - `npm run preview` builds TanStack Start and starts a local Cloudflare Worker.
 - `wrangler.jsonc` defines the production Worker at the root and the development Worker under `env.dev`.
 - GitHub Actions deploys development from `main` using `cf-dev`. Production releases use `cf-prod`.
+
+### Private preview
+
+The `dev` build and GitHub environment `cf-dev` target the `trackdraw-preview` Worker. Set its GitHub environment variable `APP_URL` to `https://preview.trackdraw.app`. Keep the existing `trackdraw-dev` D1 database. The private R2 bucket `trackdraw-preview-media` isolates account deletion cleanup from production. Public landing assets still load from the public media host.
+
+Protect the entire hostname with a Cloudflare Access self-hosted application, including all API, asset, share and embed paths. Allow only the designated owner with a one-time PIN. Keep the address in Access. Do not configure public bypass rules. TrackDraw authentication still applies inside Access. External MCP clients, webhooks and anonymous embeds cannot use this private origin without passing Access first. Use local fixtures for anonymous integration tests.
+
+When moving the preview, protect both hostnames before attaching the new one. Verify that unauthenticated requests to the homepage, Studio and API reach Access. Rename the existing Worker in place before promoting its first build under the new name. Check its domains, secrets and scheduled triggers. Keep the previous hostname behind Access until DNS, TLS, owner login, email links and a saved project have been checked. Browser storage and passkeys may be origin-specific. Export local-only projects before retiring the old hostname.
+
+For rollback, keep both Access policies in place, restore the previous Worker name and deployment and revert the environment URL and build configuration together. Verify the media binding before allowing cleanup jobs to run.
 
 ### Build and deploy
 
@@ -114,7 +124,7 @@ For real Cloudflare development or production deployment, you need:
 - real `database_id` values filled into [`wrangler.jsonc`](../../wrangler.jsonc)
 - GitHub Environment secrets configured for the deploy workflows
 
-For account auth and real account email delivery on deployed environments, `dev.trackdraw.app` and `trackdraw.app` should also provide:
+For account auth and real account email delivery on deployed environments, `preview.trackdraw.app` and `trackdraw.app` should also provide:
 
 Worker secrets:
 

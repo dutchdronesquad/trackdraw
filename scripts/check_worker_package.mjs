@@ -6,10 +6,10 @@ const target = process.argv[2];
 assert.ok(["dev", "production"].includes(target), "Choose dev or production.");
 const config = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8"));
 const production = target === "production";
-assert.equal(config.name, production ? "trackdraw" : "trackdraw-dev");
+assert.equal(config.name, production ? "trackdraw" : "trackdraw-preview");
 assert.equal(
   config.vars.NEXT_PUBLIC_SITE_URL,
-  production ? "https://trackdraw.app" : "https://dev.trackdraw.app"
+  production ? "https://trackdraw.app" : "https://preview.trackdraw.app"
 );
 assert.equal(
   config.vars.NEXT_PUBLIC_APP_ENV,
@@ -22,7 +22,7 @@ assert.equal(
 assert.equal(
   config.r2_buckets.find((value) => value.binding === "MEDIA_BUCKET")
     ?.bucket_name,
-  "trackdraw-media"
+  production ? "trackdraw-media" : "trackdraw-preview-media"
 );
 assert.deepEqual(config.triggers.crons, ["0 0 * * *", "15,30,45 * * * *"]);
 assert.equal(config.keep_vars, true);

@@ -45,7 +45,7 @@
   },
   "env": {
     "dev": {
-      "name": "trackdraw-dev",
+      "name": "trackdraw-preview",
       "observability": {
         "enabled": true,
         "logs": {
@@ -55,7 +55,7 @@
       "r2_buckets": [
         {
           "binding": "MEDIA_BUCKET",
-          "bucket_name": "trackdraw-media",
+          "bucket_name": "trackdraw-preview-media",
         },
       ],
       "d1_databases": [
@@ -66,7 +66,7 @@
         },
       ],
       "vars": {
-        "NEXT_PUBLIC_SITE_URL": "https://dev.trackdraw.app",
+        "NEXT_PUBLIC_SITE_URL": "https://preview.trackdraw.app",
         "NEXT_PUBLIC_APP_ENV": "development",
         "PLUNK_FROM_EMAIL": "noreply@emails.trackdraw.app",
         "PLUNK_REPLY_TO_EMAIL": "info@trackdraw.app",
