@@ -90,7 +90,7 @@ function GuideMenu({
     <Drawer open={open} direction="right" onOpenChange={setOpen}>
       <PublicMenuTrigger label={t("menu")} className="lg:hidden" />
       <DrawerContent aria-describedby={undefined} className="guide-menu">
-        <PublicMenuHeader docs title={t("name")} />
+        <PublicMenuHeader title={t("name")} />
         <div className="overflow-y-auto px-5 pb-8">
           <PublicLinks
             items={items}

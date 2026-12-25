@@ -65,18 +65,26 @@ function BrandLogo({ markOnly = false }: { markOnly?: boolean }) {
 }
 
 const bar =
-  "flex h-16 w-full items-center justify-between px-6 max-[360px]:px-3";
+  "flex h-16 w-full items-center justify-between pr-[max(1.5rem,env(safe-area-inset-right))] pl-[max(1.5rem,env(safe-area-inset-left))] max-[360px]:px-3";
 
 export function PublicNavbar({
   children,
   markOnly = false,
+  menuOpen = false,
 }: {
   children: ReactNode;
   markOnly?: boolean;
+  menuOpen?: boolean;
 }) {
   const t = useTranslations("landing.header");
   return (
-    <header className="border-border/40 bg-background/75 sticky top-0 z-50 border-b backdrop-blur-xl backdrop-saturate-150">
+    <header
+      className={cn(
+        "border-border/40 bg-background/75 sticky top-0 z-50 border-b backdrop-blur-xl backdrop-saturate-150",
+        menuOpen &&
+          "bg-background menu-sheet:border-border/40 border-transparent"
+      )}
+    >
       <nav className={cn(bar, "mx-auto max-w-6xl")}>
         <Link
           to="/"
@@ -92,7 +100,7 @@ export function PublicNavbar({
   );
 }
 
-const menuButton =
+export const menuButton =
   "text-muted-foreground hover:text-foreground hover:bg-muted -mr-3 grid size-11 shrink-0 place-items-center rounded-md transition-colors";
 
 export function PublicMenuTrigger({
@@ -109,24 +117,16 @@ export function PublicMenuTrigger({
   );
 }
 
-export function PublicMenuHeader({
-  title,
-  docs = false,
-}: {
-  title: string;
-  docs?: boolean;
-}) {
+export function PublicMenuHeader({ title }: { title: string }) {
   const t = useTranslations("common.actions");
   return (
     <div className="border-border/40 shrink-0 border-b">
       <DrawerHeader className={cn(bar, "flex-row py-0")}>
         <DrawerTitle className="flex items-center">
           <span aria-hidden="true" className="flex">
-            <BrandLogo markOnly={docs} />
+            <BrandLogo markOnly />
           </span>
-          <span className={docs ? "ml-3 border-l pl-3 font-medium" : "sr-only"}>
-            {title}
-          </span>
+          <span className="ml-3 border-l pl-3 font-medium">{title}</span>
         </DrawerTitle>
         <DrawerClose className={menuButton} aria-label={t("close")}>
           <X size={20} />
@@ -139,7 +139,6 @@ export function PublicMenuHeader({
 type NavItem = {
   key: "home" | "features" | "faq" | "docs" | "contact";
   label: string;
-  description: string;
   icon: ReactNode;
   homeHref: string;
   fallbackHref: string;
@@ -149,7 +148,10 @@ export function SiteLink({
   href,
   children,
   ...props
-}: Pick<React.ComponentProps<"a">, "className" | "children" | "onClick"> & {
+}: Pick<
+  React.ComponentProps<"a">,
+  "aria-current" | "className" | "children" | "onClick"
+> & {
   href: string;
 }) {
   if (href === "/" || href === "/contact" || href === "/docs")
@@ -172,7 +174,6 @@ export function usePublicNavigation(
   const navItems: NavItem[] = [
     {
       key: "home",
-      description: t("header.homeTooltip"),
       icon: <Home className="size-4" />,
       label: t("header.homeAriaLabel"),
       homeHref: "#top",
@@ -180,7 +181,6 @@ export function usePublicNavigation(
     },
     {
       key: "features",
-      description: t("header.featuresTooltip"),
       icon: <Compass className="size-4" />,
       label: t("header.featuresNav"),
       homeHref: "#features",
@@ -189,14 +189,12 @@ export function usePublicNavigation(
     {
       key: "docs",
       label: t("docs.name"),
-      description: t("header.docsTooltip"),
       icon: <BookOpen className="size-4" />,
       homeHref: "/docs",
       fallbackHref: "/docs",
     },
     {
       key: "faq",
-      description: t("header.faqTooltip"),
       icon: <ListChecks className="size-4" />,
       label: t("header.faqNav"),
       homeHref: "#faq",
@@ -204,7 +202,6 @@ export function usePublicNavigation(
     },
     {
       key: "contact",
-      description: t("header.contactTooltip"),
       icon: <Mail className="size-4" />,
       label: t("header.contactNav"),
       homeHref: "/contact",

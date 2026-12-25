@@ -71,10 +71,33 @@ export function ThemeToggle({
   segmented = false,
 }: {
   className?: string;
-  segmented?: boolean;
+  segmented?: boolean | "icons";
 }) {
   const t = useTranslations("common");
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  if (segmented === "icons")
+    return (
+      <div
+        role="group"
+        aria-label={t("labels.theme")}
+        className={cn("flex", className)}
+      >
+        {(["light", "dark", "system"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-label={t(`themeToggle.labels.${value}`)}
+            aria-pressed={value === theme}
+            className="group text-muted-foreground hover:text-foreground aria-pressed:text-foreground grid size-11 place-items-center transition-colors"
+            onClick={() => applyTheme(value)}
+          >
+            <span className="group-aria-pressed:bg-muted grid size-9 place-items-center rounded-lg transition-colors [&_svg]:size-4.5">
+              {icons[value]}
+            </span>
+          </button>
+        ))}
+      </div>
+    );
   if (segmented)
     return (
       <div className="grid grid-cols-3 gap-2">
