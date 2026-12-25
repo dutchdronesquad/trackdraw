@@ -49,6 +49,8 @@ it("shows a self-contained login page and fails closed on missing configuration"
   const html = await (await previewAccess(request, env))?.text();
   expect(html).toContain("/studio?a=1&amp;b=2");
   expect(html).not.toContain(password);
+  // Everything else on the preview host is locked, and the CSP blocks it.
+  expect(html).not.toMatch(/<(img|script|link)\b|@import|url\((?!#)/);
   expect((await previewAccess(request, {}))?.status).toBe(503);
   expect(
     (await previewAccess(request, { PREVIEW_PASSWORD: password }))?.status
@@ -58,7 +60,11 @@ it("limits login attempts and checks the origin and password", async () => {
   expect((await login(password, "/", "https://trackdraw.app"))?.status).toBe(
     403
   );
-  expect((await login("wrong"))?.status).toBe(401);
+  const wrong = await login("wrong");
+  expect(wrong?.status).toBe(401);
+  expect(await wrong?.text()).toContain(
+    '<p class="error" id="error" role="alert">Incorrect password.'
+  );
   expect(env.PREVIEW_LOGIN_LIMIT.limit).toHaveBeenCalledWith({
     key: "192.0.2.1",
   });
