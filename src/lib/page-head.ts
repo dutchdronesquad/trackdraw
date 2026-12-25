@@ -4,6 +4,7 @@ import {
   DEFAULT_SOCIAL_IMAGE_WIDTH,
   DEFAULT_OG_IMAGE_ALT,
   getSiteUrl,
+  isDevelopmentBuild,
 } from "./seo";
 export function pageHead(
   title: string,
@@ -26,7 +27,9 @@ export function pageHead(
       { name: "description", content: description },
       {
         name: "robots",
-        content: `${options.index === false ? "noindex" : "index"}, ${options.follow === false ? "nofollow" : "follow"}`,
+        content: isDevelopmentBuild()
+          ? "noindex, nofollow"
+          : `${options.index === false ? "noindex" : "index"}, ${options.follow === false ? "nofollow" : "follow"}`,
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "TrackDraw" },

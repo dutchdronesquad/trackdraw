@@ -1,3 +1,4 @@
+import { previewAccess, type PreviewEnv } from "./preview-access";
 import { getEarlyMcpResponse } from "./mcp/request-guards";
 import { getMcpDiscoveryResponse } from "./mcp/oauth-metadata";
 import type { AccountDeletionMediaBucket } from "./account-deletion";
@@ -24,12 +25,13 @@ type D1Database = {
   batch<T>(statements: D1PreparedStatement[]): Promise<{ results: T[] }[]>;
 };
 
-type WorkerEnv = PlunkEnvironment & {
-  DB: D1Database;
-  MEDIA_BUCKET?: AccountDeletionMediaBucket;
-  NEXT_PUBLIC_SITE_URL?: string;
-  NEXT_PUBLIC_APP_ENV?: string;
-};
+type WorkerEnv = PlunkEnvironment &
+  PreviewEnv & {
+    DB: D1Database;
+    MEDIA_BUCKET?: AccountDeletionMediaBucket;
+    NEXT_PUBLIC_SITE_URL?: string;
+    NEXT_PUBLIC_APP_ENV?: string;
+  };
 
 type ScheduledController = {
   cron: string;
@@ -52,7 +54,26 @@ export function createTrackDrawWorker<
   return {
     ...handler,
 
-    fetch(request: Request, env: WorkerEnv, ctx: WorkerExecutionContext) {
+    async fetch(request: Request, env: WorkerEnv, ctx: WorkerExecutionContext) {
+      if (import.meta.env.VITE_PRIVATE_PREVIEW === "true") {
+        const denied = await previewAccess(request, env);
+        if (denied) return denied;
+        const path = new URL(request.url).pathname;
+        if (
+          path.startsWith("/assets/") ||
+          path.startsWith("/locales/") ||
+          path === "/favicon.ico" ||
+          path === "/file.svg" ||
+          path === "/globe.svg" ||
+          path === "/window.svg"
+        ) {
+          if (!env.ASSETS) return new Response(null, { status: 503 });
+          const asset = await env.ASSETS.fetch(request);
+          const response = new Response(asset.body, asset);
+          response.headers.set("Cache-Control", "private, no-store");
+          return response;
+        }
+      }
       const earlyResponse = getEarlyWorkerResponse(request);
       if (earlyResponse) return earlyResponse;
       const mcpRejection = getEarlyMcpResponse(

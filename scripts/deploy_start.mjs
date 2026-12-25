@@ -6,7 +6,7 @@ import { join } from "node:path";
 const [target, ...args] = process.argv.slice(2);
 const worker =
   target === "dev"
-    ? "trackdraw-dev"
+    ? "trackdraw-preview"
     : target === "production"
       ? "trackdraw"
       : null;

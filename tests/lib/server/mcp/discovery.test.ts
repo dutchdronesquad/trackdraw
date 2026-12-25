@@ -33,12 +33,12 @@ it("uses configured canonical URLs instead of caller supplied hosts", async () =
       "https://untrusted.invalid/.well-known/oauth-authorization-server/api/auth",
       { headers: { "x-forwarded-host": "untrusted.invalid" } }
     ),
-    "https://dev.trackdraw.app"
+    "https://preview.trackdraw.app"
   )!;
   const metadata = await response.json();
   expect(metadata).toMatchObject({
-    issuer: "https://dev.trackdraw.app/api/auth",
-    token_endpoint: "https://dev.trackdraw.app/api/auth/oauth2/token",
+    issuer: "https://preview.trackdraw.app/api/auth",
+    token_endpoint: "https://preview.trackdraw.app/api/auth/oauth2/token",
   });
 });
 it("preserves HEAD and unsupported-method behavior without touching auth", async () => {

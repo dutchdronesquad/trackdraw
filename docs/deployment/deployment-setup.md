@@ -3,7 +3,7 @@
 TrackDraw uses a split runtime setup:
 
 - `local` for fast development and local Cloudflare preview
-- `development` on `dev.trackdraw.app`
+- `development` on `preview.trackdraw.app`
 - `production` on `trackdraw.app`
 
 ## Runtime split
@@ -12,6 +12,16 @@ TrackDraw uses a split runtime setup:
 - `npm run preview` builds TanStack Start and starts a local Cloudflare Worker.
 - `wrangler.jsonc` defines the production Worker at the root and the development Worker under `env.dev`.
 - GitHub Actions deploys development from `main` using `cf-dev`. Production releases use `cf-prod`.
+
+### Private preview
+
+The `dev` build and GitHub environment `cf-dev` target the `trackdraw-preview` Worker. Set its GitHub environment variable `APP_URL` to `https://preview.trackdraw.app`. Keep the existing `trackdraw-dev` D1 database. The private R2 bucket `trackdraw-preview-media` isolates account deletion cleanup from production. Public landing assets still load from the public media host.
+
+Store a randomly generated password of at least 32 characters as the `PREVIEW_PASSWORD` Worker secret on the preview Worker only. Rotate it to revoke all preview sessions. The preview build sends every request through the Worker, including static files. Missing secrets or a missing rate limiter return 503. The login accepts five attempts per minute per connecting IP at each Cloudflare location. A successful login sets a secure, host-only, HTTP-only cookie for 30 days. TrackDraw account login remains independent. Share links, embedded content and API clients also require a preview cookie. Use local fixtures for anonymous external integrations.
+
+For the initial rollout, set the secret and rename the existing test Worker in place before merging. Validate the protected deployment on the old hostname before attaching the new hostname. Confirm that anonymous requests to Studio, static assets and API endpoints return 401 and the owner can sign in. Check DNS, TLS, bindings, scheduled triggers and a saved project before retiring the old hostname. Export local-only projects first because browser storage and passkeys may be origin-specific.
+
+Roll back only to a version with the preview gate and isolated media bucket. If none is available, detach preview hostnames before restoring an earlier build. Keep production independent.
 
 ### Build and deploy
 
@@ -114,7 +124,7 @@ For real Cloudflare development or production deployment, you need:
 - real `database_id` values filled into [`wrangler.jsonc`](../../wrangler.jsonc)
 - GitHub Environment secrets configured for the deploy workflows
 
-For account auth and real account email delivery on deployed environments, `dev.trackdraw.app` and `trackdraw.app` should also provide:
+For account auth and real account email delivery on deployed environments, `preview.trackdraw.app` and `trackdraw.app` should also provide:
 
 Worker secrets:
 

@@ -40,6 +40,10 @@ export function getSiteUrl() {
   return process.env.NEXT_PUBLIC_SITE_URL ?? "https://trackdraw.app";
 }
 
+export function isDevelopmentBuild() {
+  return process.env.NEXT_PUBLIC_APP_ENV === "development";
+}
+
 export function serializeJsonLd(value: unknown) {
   const json = JSON.stringify(value);
   if (typeof json !== "string") {

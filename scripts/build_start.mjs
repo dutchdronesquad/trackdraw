@@ -11,7 +11,7 @@ const siteUrl =
     ? "http://localhost:8787"
     : production
       ? "https://trackdraw.app"
-      : "https://dev.trackdraw.app";
+      : "https://preview.trackdraw.app";
 
 execFileSync("npm", ["run", "i18n:sync-assets"], { stdio: "inherit" });
 execFileSync("vite", ["build"], {

@@ -86,19 +86,19 @@ export function getAuthEmailPreviewContent(
   switch (key) {
     case "verify-email":
       return buildEmailVerificationEmail(
-        "https://dev.trackdraw.app/api/auth/verify-email?token=example",
+        "https://preview.trackdraw.app/api/auth/verify-email?token=example",
         "pilot@trackdraw.app"
       );
     case "change-email":
       return buildChangeEmailConfirmationEmail(
-        "https://dev.trackdraw.app/api/auth/change-email/confirm?token=example",
+        "https://preview.trackdraw.app/api/auth/change-email/confirm?token=example",
         "old@trackdraw.app",
         "new@trackdraw.app"
       );
     case "magic-link":
     default:
       return buildMagicLinkEmail(
-        "https://dev.trackdraw.app/api/auth/magic-link/verify?token=example&callbackURL=%2Fstudio"
+        "https://preview.trackdraw.app/api/auth/magic-link/verify?token=example&callbackURL=%2Fstudio"
       );
   }
 }

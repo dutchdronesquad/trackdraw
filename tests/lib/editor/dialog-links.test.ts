@@ -11,7 +11,7 @@ describe("studio dialog links", () => {
       dialog
     );
   });
-  it.each(["trackdraw.app", "dev.trackdraw.app"])(
+  it.each(["trackdraw.app", "preview.trackdraw.app"])(
     "preserves context on %s",
     (host) => {
       const href = `https://${host}/studio?view=3d&token=abc#canvas`;

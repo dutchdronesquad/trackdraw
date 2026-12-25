@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { getEarlyMcpResponse } from "@/lib/server/mcp/request-guards";
 
-const site = "https://dev.trackdraw.app";
+const site = "https://preview.trackdraw.app";
 function guard(path = "/api/mcp", headers?: HeadersInit, env = "production") {
   return getEarlyMcpResponse(
     new Request("https://untrusted.invalid" + path, {
@@ -16,7 +16,7 @@ it("challenges unauthenticated MCP requests using canonical discovery without Ne
   const response = guard()!;
   expect(response.status).toBe(401);
   expect(response.headers.get("www-authenticate")).toContain(
-    'resource_metadata="https://dev.trackdraw.app/.well-known/oauth-protected-resource/api/mcp"'
+    'resource_metadata="https://preview.trackdraw.app/.well-known/oauth-protected-resource/api/mcp"'
   );
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(response.headers.get("x-content-type-options")).toBe("nosniff");
