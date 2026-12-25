@@ -39,7 +39,7 @@ function LocaleBadge({ abbr }: { abbr: string }) {
 interface LanguagePickerProps {
   className?: string;
   contentClassName?: string;
-  variant?: "compact" | "full";
+  variant?: "compact" | "full" | "plain";
 }
 
 export function LanguagePicker({
@@ -70,7 +70,18 @@ export function LanguagePicker({
 
   return (
     <Select value={locale} onValueChange={handleChange}>
-      {variant === "compact" ? (
+      {variant === "plain" ? (
+        <SelectTrigger
+          className={cn(
+            "text-muted-foreground hover:text-foreground -mx-2 h-11 w-auto justify-start gap-2 border-0 bg-transparent px-2 text-[15px] shadow-none focus:ring-0 focus-visible:ring-1",
+            className
+          )}
+          aria-label={t("labels.language")}
+        >
+          <Languages className="size-4.5 shrink-0" />
+          <span>{config.label}</span>
+        </SelectTrigger>
+      ) : variant === "compact" ? (
         <SelectTrigger
           className={cn(
             "text-muted-foreground hover:bg-muted hover:text-foreground h-8 min-w-12 justify-center gap-1.5 rounded-md border-0 px-2 text-xs shadow-none [&>svg:last-child]:hidden",

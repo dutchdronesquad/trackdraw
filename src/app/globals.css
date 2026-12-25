@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* The public menu: a sheet on tablets, two columns on a phone on its side. */
+@custom-variant menu-sheet (@media (width >= 640px) and (height >= 500px));
+@custom-variant menu-wide (@media (width >= 640px) and (height < 500px));
 
 /* ─────────────────────────────────────────────────────────────
    TrackDraw — Vercel/GitHub dark aesthetic
@@ -208,4 +211,91 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: oklch(0.34 0 0);
+}
+
+/* Public site menu (PublicMobileMenu). The backdrop animates on the dialog, the panel inside it. */
+html:has(.public-menu[data-state="open"]) {
+  overflow: hidden;
+}
+.public-menu {
+  --menu-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --menu-from: inset(0 0 100% 0 round 0 0 20px 20px);
+  --menu-to: inset(0 0 0 0 round 0 0 20px 20px);
+  --menu-shift: none;
+  --menu-in: 280ms;
+  --menu-out: 180ms;
+  background: rgb(15 18 22 / 0.4);
+  backdrop-filter: blur(5px);
+}
+.dark .public-menu {
+  background: rgb(2 4 6 / 0.65);
+}
+@media (width >= 640px) and (height >= 500px) {
+  .public-menu {
+    --menu-from: none;
+    --menu-to: none;
+    --menu-shift: 100% 0;
+    --menu-in: 340ms;
+    --menu-out: 220ms;
+  }
+}
+.public-menu[data-state="open"] {
+  animation: public-menu-backdrop var(--menu-in) ease-out;
+}
+.public-menu[data-state="closed"] {
+  animation: public-menu-backdrop-out var(--menu-out) ease-out forwards;
+}
+.public-menu[data-state="open"] > .public-menu-panel {
+  animation: public-menu-panel var(--menu-in) var(--menu-ease);
+}
+.public-menu[data-state="closed"] > .public-menu-panel {
+  animation: public-menu-panel-out var(--menu-out) ease-out forwards;
+}
+@keyframes public-menu-backdrop {
+  from {
+    background-color: transparent;
+    backdrop-filter: blur(0);
+  }
+}
+@keyframes public-menu-backdrop-out {
+  to {
+    background-color: transparent;
+    backdrop-filter: blur(0);
+  }
+}
+@keyframes public-menu-panel {
+  from {
+    clip-path: var(--menu-from);
+    translate: var(--menu-shift);
+  }
+  to {
+    clip-path: var(--menu-to);
+    translate: none;
+  }
+}
+@keyframes public-menu-panel-out {
+  from {
+    clip-path: var(--menu-to);
+    translate: none;
+  }
+  to {
+    clip-path: var(--menu-from);
+    translate: var(--menu-shift);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-menu[data-state="open"] {
+    animation: public-menu-fade 120ms linear;
+  }
+  .public-menu[data-state="closed"] {
+    animation: none;
+  }
+  .public-menu[data-state] > .public-menu-panel {
+    animation: none;
+  }
+}
+@keyframes public-menu-fade {
+  from {
+    opacity: 0;
+  }
 }
