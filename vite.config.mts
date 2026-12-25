@@ -5,10 +5,14 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
 
+const privatePreview = process.env.TRACKDRAW_BUILD_TARGET === "dev";
 const uiPreview = process.env.TRACKDRAW_BUILD_TARGET === "ui-preview";
 
 export default defineConfig(({ command }) => ({
   define: {
+    "import.meta.env.VITE_PRIVATE_PREVIEW": JSON.stringify(
+      String(privatePreview)
+    ),
     "import.meta.env.VITE_UI_PREVIEW": JSON.stringify(String(uiPreview)),
     ...Object.fromEntries(
       [
@@ -47,6 +51,9 @@ export default defineConfig(({ command }) => ({
             config: (config) => ({
               ...(command === "serve"
                 ? { assets: { ...config.assets, run_worker_first: false } }
+                : {}),
+              ...(privatePreview
+                ? { assets: { ...config.assets, run_worker_first: true } }
                 : {}),
               vars: {
                 ...config.vars,

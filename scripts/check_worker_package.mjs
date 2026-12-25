@@ -24,6 +24,15 @@ assert.equal(
     ?.bucket_name,
   production ? "trackdraw-media" : "trackdraw-preview-media"
 );
+if (!production) {
+  assert.equal(config.assets.run_worker_first, true);
+  assert.equal(config.assets.binding, "ASSETS");
+  assert.deepEqual(
+    config.ratelimits.find((rule) => rule.name === "PREVIEW_LOGIN_LIMIT")
+      ?.simple,
+    { limit: 5, period: 60 }
+  );
+}
 assert.deepEqual(config.triggers.crons, ["0 0 * * *", "15,30,45 * * * *"]);
 assert.equal(config.keep_vars, true);
 assert.equal(config.upload_source_maps, true);
@@ -48,15 +57,20 @@ const secrets = [
   process.env.BETTER_AUTH_SECRET,
   process.env.AUTH_SECRET,
   process.env.PLUNK_API_KEY,
+  process.env.PREVIEW_PASSWORD,
   ...[
     ...localVars.matchAll(
-      /^(?:BETTER_AUTH_SECRET|AUTH_SECRET|PLUNK_API_KEY)=(.+)$/gm
+      /^(?:BETTER_AUTH_SECRET|AUTH_SECRET|PLUNK_API_KEY|PREVIEW_PASSWORD)=(.+)$/gm
     ),
   ].map((match) => match[1]),
 ].filter((value) => value && value.length >= 16);
 for (const file of client) {
   const source = readFileSync(file, "utf8");
-  for (const boundary of ["PLUNK_API_KEY", "cloudflare:workers"])
+  for (const boundary of [
+    "PREVIEW_PASSWORD",
+    "PLUNK_API_KEY",
+    "cloudflare:workers",
+  ])
     assert.ok(
       !source.includes(boundary),
       `Server boundary ${boundary} in ${file}`

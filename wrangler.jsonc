@@ -46,6 +46,13 @@
   "env": {
     "dev": {
       "name": "trackdraw-preview",
+      "ratelimits": [
+        {
+          "name": "PREVIEW_LOGIN_LIMIT",
+          "namespace_id": "1345",
+          "simple": { "limit": 5, "period": 60 },
+        },
+      ],
       "observability": {
         "enabled": true,
         "logs": {
