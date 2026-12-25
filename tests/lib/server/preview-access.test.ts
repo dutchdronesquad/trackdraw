@@ -9,7 +9,7 @@ const env = {
 function login(value = password, next = "/studio?a=1&b=2", source = origin) {
   const body = new URLSearchParams({ password: value, next });
   return previewAccess(
-    new Request(origin + "/_preview/login", {
+    new Request(origin + "/api/preview/login", {
       method: "POST",
       headers: {
         Origin: source,
@@ -100,4 +100,10 @@ it("issues a host-only session which expires after 30 days or on rotation", asyn
   ).toBe(401);
   vi.advanceTimersByTime(30 * 86400000);
   expect((await previewAccess(request, env))?.status).toBe(401);
+});
+
+it("returns only a disallow rule for public robots.txt", async () => {
+  const robots = await previewAccess(new Request(origin + "/robots.txt"), env);
+  expect(robots?.status).toBe(200);
+  expect(await robots?.text()).toBe("User-agent: *\nDisallow: /\n");
 });

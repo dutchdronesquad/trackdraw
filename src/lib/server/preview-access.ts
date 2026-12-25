@@ -3,7 +3,7 @@ import { previewLogin } from "./preview-login";
 
 const cookieName = "__Host-trackdraw-preview";
 const lifetime = 30 * 24 * 60 * 60;
-const login = "/_preview/login";
+const login = "/api/preview/login";
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Robots-Tag": "noindex, nofollow",
@@ -64,6 +64,18 @@ export async function previewAccess(
   env: PreviewEnv
 ): Promise<Response | null> {
   const url = new URL(request.url);
+  // Cloudflare appends origin rules only when robots.txt returns 200.
+  if (
+    url.pathname === "/robots.txt" &&
+    (request.method === "GET" || request.method === "HEAD")
+  ) {
+    return new Response(
+      request.method === "HEAD" ? null : "User-agent: *\nDisallow: /\n",
+      {
+        headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
+      }
+    );
+  }
   const secret = env.PREVIEW_PASSWORD;
   if (!secret || secret.length < 32 || !env.PREVIEW_LOGIN_LIMIT)
     return new Response("Preview unavailable", { status: 503, headers });
