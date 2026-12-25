@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { developersUrl } from "./developers-url";
 import type landing from "@lang/en-US/landing.json";
 
 const destination = z.string().refine((value) => {
@@ -41,7 +42,7 @@ export const bioConfig: BioConfig = bioConfigSchema.parse({
   featured: [],
   links: [
     { id: "studio", href: "/studio", primary: true },
-    { id: "viewer", href: "https://viewer.trackdraw.app" },
+    { id: "viewer", href: developersUrl },
     { id: "artwork", href: "https://designer.trackdraw.app" },
   ],
   socials: [

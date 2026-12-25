@@ -12,7 +12,7 @@
 
 ## Developer resources
 
-For website integrations, start with the [viewer examples](https://viewer.trackdraw.app/develop) and [TrackDraw SDK](https://github.com/dutchdronesquad/track-sdk). The planned home for developer documentation is `developers.trackdraw.app`.
+For website integrations, start with the [viewer examples](https://developers.trackdraw.app/examples) and [TrackDraw SDK](https://github.com/dutchdronesquad/track-sdk). The planned home for developer documentation is `developers.trackdraw.app`.
 
 - [REST API reference](https://trackdraw.app/api/docs) and [project access with API keys](api-key-project-access.md)
 - [Connect an AI assistant](mcp.md#quick-start) and [validate an MCP integration](mcp-validation.md)

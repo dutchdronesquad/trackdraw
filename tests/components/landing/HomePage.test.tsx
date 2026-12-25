@@ -37,7 +37,7 @@ it("links each Studio task to a guide and separates developer resources", () => 
     "/docs/race-pack",
   ]);
   expect(
-    page.querySelector('footer a[href="https://viewer.trackdraw.app/develop"]')
+    page.querySelector('footer a[href="https://developers.trackdraw.app/"]')
       ?.textContent
   ).toBe("Developers");
   expect(page.querySelector("video")?.getAttribute("preload")).toBe("none");

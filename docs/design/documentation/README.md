@@ -162,4 +162,4 @@ The design uses these and the sources in #1320 do not hold them yet:
 ## Decided and open
 
 - Name: "Docs" in the header, footer and buttons, "TrackDraw documentation" as page title. This replaces "TrackDraw guides" and "Search guides" from #1312. A single page is called a guide in this file, not in the interface.
-- Open: point Developers to `https://developers.trackdraw.app/` once that site is live. Until then it opens `https://viewer.trackdraw.app/develop`.
+- Developers opens `https://developers.trackdraw.app/`.
