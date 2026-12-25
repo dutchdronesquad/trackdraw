@@ -1,7 +1,7 @@
 /* Prototype behavior: routes, search, menu, contents, image zoom, theme and language. No dependencies. */
 (() => {
   const { GROUPS, GUIDES, FIGURES, ICONS, GERMAN } = window;
-  const DEVELOPERS = "https://viewer.trackdraw.app/develop"; // becomes https://developers.trackdraw.app/ once live
+  const DEVELOPERS = "https://developers.trackdraw.app/";
   const app = document.getElementById("app");
   const bySlug = Object.fromEntries(GUIDES.map((g) => [g.slug, g]));
   const store = {

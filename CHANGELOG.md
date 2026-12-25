@@ -96,7 +96,7 @@ The 2D editor handles dragging individual items and groups more efficiently, and
 
 Choose published artwork for compatible MultiGP Standard and Championship gates, individually or for multiple obstacles at once. Artwork stays with saved and shared designs, flythrough exports, and portable viewer archives when offline use is permitted. MultiGP artwork follows Race Timing automatically.
 
-Create your own gate and flag artwork with a 3D preview in [Artwork Designer](https://designer.trackdraw.app), or display interactive 2D and 3D tracks on your website with [TrackDraw Viewer](https://viewer.trackdraw.app), including support for offline track archives.
+Create your own gate and flag artwork with a 3D preview in [Artwork Designer](https://designer.trackdraw.app), or display interactive 2D and 3D tracks on your website with [TrackDraw Viewer](https://developers.trackdraw.app/), including support for offline track archives.
 
 ### Spanish language support
 
