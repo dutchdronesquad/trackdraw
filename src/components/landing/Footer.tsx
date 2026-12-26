@@ -151,7 +151,7 @@ export function Footer() {
                 )}
               />
             ))}
-            <p className="text-muted-foreground mt-4 max-w-md text-sm leading-relaxed lg:max-w-xs">
+            <p className="text-muted-foreground mt-4 max-w-md text-sm leading-relaxed text-pretty lg:max-w-xs">
               {t("footer.tagline")}
             </p>
             <ul className="mt-3 -ml-3 flex">
