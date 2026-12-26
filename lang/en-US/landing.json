@@ -249,13 +249,13 @@
       "title": "Artwork Designer",
       "description": "Put your club's logos and colours on gates and flags, then check them in 3D. Download the sheet as SVG or submit it to the shared collections.",
       "action": "Open artwork designer",
-      "imageAlt": "TrackDraw gate, hoop, ladder, tower, dive gate and beach flag in a race hall"
+      "imageAlt": "TrackDraw gate, hoop, ladder, tower, cones and beach flag with a race line through them"
     },
     "viewer": {
       "title": "TrackDraw Developers",
       "description": "Let visitors look around your track in 2D and 3D on your own site. Build it in with the viewer package, or show tracks offline.",
       "action": "Explore developer examples",
-      "imageAlt": "Example club website showing the same track in an interactive 3D viewer",
+      "imageAlt": "Example club website showing a track in an interactive 3D viewer",
       "example": {
         "club": "Harbour FPV",
         "training": "Training",
