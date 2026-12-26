@@ -434,9 +434,9 @@
       "description": "Get in touch with TrackDraw for questions, collaboration, privacy or account support, or share bugs and ideas on GitHub."
     },
     "eyebrow": "Get in touch",
-    "headingLine1": "Let’s talk about",
-    "headingLine2": "TrackDraw.",
-    "description": "Have a question, want to collaborate, or need a hand? We’d like to hear from you.",
+    "headingLine1": "Tell us what’s",
+    "headingLine2": "on your mind.",
+    "description": "Something broken, an idea, or a plan for your club? Write it here or send us an email.",
     "email": {
       "eyebrow": "Email the team",
       "title": "Questions, collaboration, or a private request?",
@@ -475,6 +475,71 @@
       "title": "Help translate TrackDraw",
       "description": "Know another language? Join the translation project on Crowdin and help more FPV clubs use TrackDraw.",
       "action": "Translate on Crowdin"
+    },
+    "form": {
+      "title": "Write to TrackDraw",
+      "topicLabel": "What is it about?",
+      "subject": "Subject",
+      "message": "Message",
+      "publicNote": "Opens as a public issue on GitHub, where you can check it before posting. Leave out account details.",
+      "privateNote": "Opens in your own email app, addressed to {email}.",
+      "openGitHub": "Review on GitHub",
+      "openEmail": "Open in email app",
+      "emailInstead": "Email it instead",
+      "copyMessage": "Copy message",
+      "messageCopied": "Message copied",
+      "copyFailed": "Could not copy the message. Select the text and copy it yourself.",
+      "studioHint": "Already in Studio? Feedback at the bottom of the sidebar adds your version and browser for you.",
+      "topics": {
+        "bug": {
+          "label": "Problem",
+          "subject": "What went wrong?",
+          "message": "What did you expect, and what happened instead?"
+        },
+        "idea": {
+          "label": "Idea",
+          "subject": "Summarize your idea",
+          "message": "What would it solve, and when would you use it?"
+        },
+        "question": {
+          "label": "Question",
+          "subject": "What would you like to know?",
+          "message": "What are you trying to do, and where do you get stuck?"
+        },
+        "collaboration": {
+          "label": "Working together",
+          "subject": "Your club, event or project",
+          "message": "What do you have in mind, and when?"
+        },
+        "account": {
+          "label": "Account or privacy",
+          "subject": "For example: delete my account",
+          "message": "Tell us what you need. Never send a password."
+        }
+      }
+    },
+    "answers": {
+      "title": "Maybe it is already answered",
+      "allGuides": "Browse the user guides"
+    },
+    "community": {
+      "title": "Join in",
+      "github": {
+        "title": "Open issues",
+        "description": "See what is already reported or planned."
+      },
+      "translate": {
+        "title": "Translate TrackDraw",
+        "description": "Add your language on Crowdin."
+      },
+      "instagram": {
+        "title": "Instagram",
+        "description": "Tracks and news in pictures."
+      },
+      "facebook": {
+        "title": "Facebook",
+        "description": "News and updates."
+      }
     }
   },
   "docs": {
