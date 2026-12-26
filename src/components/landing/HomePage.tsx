@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { GuideLink } from "@/app/docs/links";
 import { ScreenFrame, Screenshot } from "@/components/landing/Screenshot";
-import { FaqAccordion } from "@/components/landing/FaqAccordion";
+import { FaqSection } from "@/components/landing/FaqSection";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { CollaborationSection } from "@/components/landing/CollaborationSection";
 import { RelatedToolsSection } from "@/components/landing/RelatedToolsSection";
@@ -539,17 +539,7 @@ export default function Home() {
         <RelatedToolsSection />
 
         {/* ── FAQ ──────────────────────────────────────────── */}
-        <section id="faq" className="border-border/40 border-t">
-          <div className="mx-auto w-full max-w-2xl px-6 py-14 sm:py-20">
-            <Reveal className="mb-10">
-              <Eyebrow>{t("faq.sectionTitle")}</Eyebrow>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight">
-                {t("faq.sectionHeading")}
-              </h2>
-            </Reveal>
-            <FaqAccordion items={faq} />
-          </div>
-        </section>
+        <FaqSection items={faq} />
 
         <section className="border-border/40 border-t">
           <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between sm:py-14">

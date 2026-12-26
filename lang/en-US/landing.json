@@ -178,7 +178,21 @@
         "answer": "Yes. Connect a compatible assistant through MCP to work with cloud projects: prepare material lists, compare tracks, draft layouts or preview edits. You choose the permissions and approve proposed edits before they are applied. The assistant cannot publish tracks or change sharing."
       }
     ],
-    "accountAnswer": "No. Open Studio and start designing, saving on your device, sharing and exporting right away. An account adds cloud projects, teams, durable published links, embeds and connections to compatible AI assistants."
+    "accountAnswer": "No. Open Studio and start designing, saving on your device, sharing and exporting right away. An account adds cloud projects, teams, durable published links, embeds and connections to compatible AI assistants.",
+    "allGuides": "Browse the user guides",
+    "contact": "Ask us a question",
+    "guides": [
+      "Build your first track",
+      "Set up a venue",
+      "Share a track",
+      "Navigate Studio on mobile",
+      "Prepare a Race Pack",
+      "Manage cloud projects",
+      "Organise a layout",
+      "Check a track",
+      "Work with a team",
+      "Connect an AI assistant"
+    ]
   },
   "pricing": {
     "sectionEyebrow": "Your workspace",
@@ -230,16 +244,26 @@
   "relatedTools": {
     "eyebrow": "More from TrackDraw",
     "heading": "Tools for your club and website.",
-    "description": "Create obstacle artwork for your organization, or bring interactive track layouts to your own website.",
+    "description": "Design your own gates, then show the finished track on your site.",
     "artwork": {
       "title": "Artwork Designer",
-      "description": "Design gate and flag artwork with your club's logos and colours, then preview it in 3D. Download an editable SVG sheet, or submit your artwork for review and inclusion in the shared collections.",
-      "action": "Open artwork designer"
+      "description": "Put your club's logos and colours on gates and flags, then check them in 3D. Download the sheet as SVG or submit it to the shared collections.",
+      "action": "Open artwork designer",
+      "imageAlt": "TrackDraw gate, hoop, ladder, tower, dive gate and beach flag in a race hall"
     },
     "viewer": {
-      "title": "TrackDraw Viewer",
-      "description": "Display TrackDraw layouts in an interactive 2D and 3D viewer on your club or event website. Use the standalone viewer package to build your own integration, with support for offline track archives.",
-      "action": "Explore developer examples"
+      "title": "TrackDraw Developers",
+      "description": "Let visitors look around your track in 2D and 3D on your own site. Build it in with the viewer package, or show tracks offline.",
+      "action": "Explore developer examples",
+      "imageAlt": "Example club website showing the same track in an interactive 3D viewer",
+      "example": {
+        "club": "Harbour FPV",
+        "training": "Training",
+        "races": "Races",
+        "join": "Join us",
+        "title": "This week's track",
+        "time": "Friday 19:30"
+      }
     },
     "github": "View on GitHub"
   },
