@@ -1,20 +1,11 @@
-import { developersUrl } from "@/lib/developers-url";
+import type { RegisteredRouter } from "@tanstack/react-router";
+
 import { Link } from "@tanstack/react-router";
-import {
-  BookOpen,
-  Bug,
-  Coffee,
-  CodeXml,
-  FileText,
-  Heart,
-  Languages,
-  Mail,
-  Palette,
-  Pencil,
-  ScrollText,
-  ShieldCheck,
-} from "lucide-react";
+import { Heart } from "lucide-react";
 import { useNow, useTranslations } from "use-intl";
+import VersionTag from "@/components/VersionTag";
+import { developersUrl } from "@/lib/developers-url";
+import { cn } from "@/lib/utils";
 
 function GithubIcon({ className }: { className?: string }) {
   return (
@@ -54,271 +45,190 @@ function InstagramIcon({ className }: { className?: string }) {
     </svg>
   );
 }
-import VersionTag from "@/components/VersionTag";
+
+const repositoryUrl = "https://github.com/dutchdronesquad/trackdraw";
+
+const columns = [
+  {
+    title: "footer.productTitle",
+    links: [
+      { label: "footer.openStudio", href: "/studio" },
+      { label: "docs.name", href: "/docs" },
+      {
+        label: "footer.artworkDesigner",
+        href: "https://designer.trackdraw.app",
+      },
+      { label: "docs.developers", href: developersUrl },
+      { label: "footer.releaseNotes", href: `${repositoryUrl}/releases` },
+    ],
+  },
+  {
+    title: "footer.communityTitle",
+    links: [
+      { label: "footer.contact", href: "/contact" },
+      { label: "footer.reportIssue", href: `${repositoryUrl}/issues` },
+      {
+        label: "footer.translate",
+        href: "https://crowdin.com/project/trackdraw",
+      },
+    ],
+  },
+  {
+    title: "footer.supportTitle",
+    links: [
+      {
+        label: "footer.githubSponsors",
+        href: "https://github.com/sponsors/klaasnicolaas",
+      },
+      { label: "footer.kofi", href: "https://ko-fi.com/klaasnicolaas" },
+    ],
+  },
+] as const;
+
+// The GitHub mark has more padding inside its viewBox than the other two.
+const socialLinks = [
+  {
+    label: "footer.github",
+    href: repositoryUrl,
+    Icon: GithubIcon,
+    size: "size-5.5",
+  },
+  {
+    label: "footer.instagram",
+    href: "https://www.instagram.com/trackdraw.app/",
+    Icon: InstagramIcon,
+    size: "size-4.5",
+  },
+  {
+    label: "footer.facebook",
+    href: "https://www.facebook.com/trackdraw",
+    Icon: FacebookIcon,
+    size: "size-4.5",
+  },
+] as const;
+
+function FooterLink({ href, children }: { href: string; children: string }) {
+  const className =
+    "text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-sm transition-colors md:min-h-8";
+  if (href.startsWith("/"))
+    return (
+      <Link<RegisteredRouter, string, string>
+        href={href}
+        preload={false}
+        className={className}
+      >
+        {children}
+      </Link>
+    );
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+    >
+      {children}
+    </a>
+  );
+}
 
 export function Footer() {
   const t = useTranslations("landing");
   const currentYear = useNow().getUTCFullYear();
   return (
-    <footer className="border-border bg-muted/20 border-t">
-      <div className="mx-auto max-w-6xl px-3 py-10 min-[360px]:px-4 min-[390px]:px-6 md:py-14">
-        <div className="mb-10 grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,3fr)] lg:gap-x-12">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex">
-                <span className="relative block h-8 w-35 dark:hidden">
-                  <img
-                    src="/assets/brand/trackdraw-logo-mono-lightbg.svg"
-                    alt="TrackDraw"
-
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "contain",
-                    }}
-                  />
-                </span>
-                <span className="relative hidden h-8 w-35 dark:block">
-                  <img
-                    src="/assets/brand/trackdraw-logo-mono-darkbg.svg"
-                    alt="TrackDraw"
-
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "contain",
-                    }}
-                  />
-                </span>
-              </span>
-              <VersionTag />
-            </div>
-            <p className="text-muted-foreground max-w-xs text-sm leading-relaxed">
+    <footer className="border-border/40 border-t">
+      <div className="mx-auto w-full max-w-6xl px-3 pt-10 min-[360px]:px-4 min-[390px]:px-6 md:pt-14">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 wrap-anywhere hyphens-none md:grid-cols-3 md:gap-x-10 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div className="col-span-full lg:col-span-1">
+            {(["light", "dark"] as const).map((mode) => (
+              <img
+                key={mode}
+                src={`/assets/brand/trackdraw-logo-color-${mode}bg.svg`}
+                alt="TrackDraw"
+                className={cn(
+                  "h-8 w-auto",
+                  mode === "light" ? "dark:hidden" : "hidden dark:block"
+                )}
+              />
+            ))}
+            <p className="text-muted-foreground mt-4 max-w-md text-sm leading-relaxed text-pretty lg:max-w-xs">
               {t("footer.tagline")}
             </p>
+            <ul className="mt-3 -ml-3 flex">
+              {socialLinks.map(({ label, href, Icon, size }) => (
+                <li key={label}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={t(label)}
+                    className="text-muted-foreground hover:text-foreground flex size-11 items-center justify-center transition-colors"
+                  >
+                    <Icon className={size} />
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="grid grid-cols-[1fr_1fr] gap-x-3 gap-y-8 wrap-anywhere hyphens-none sm:gap-x-6 md:grid-cols-[repeat(4,1fr)] xl:gap-x-8 max-[360px]:[&_a]:gap-1 max-[360px]:[&_svg]:size-3.5">
-            <div className="space-y-3">
-              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
-                {t("footer.productTitle")}
+          {columns.map((column, index) => (
+            <div
+              key={column.title}
+              // On phones the two short columns stack beside the long one.
+              className={cn(index === 0 && "row-span-2 md:row-span-1")}
+            >
+              <h3 className="mb-1 text-sm font-semibold md:mb-2">
+                {t(column.title)}
               </h3>
-              <ul className="space-y-2.5 text-sm">
-                <li>
-                  <Link
-                    to="/studio"
-                    preload={false}
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <Pencil className="size-4 shrink-0" />
-                    {t("footer.openStudio")}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/docs"
-                    preload={false}
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2"
-                  >
-                    <BookOpen className="size-4" />
-                    {t("docs.name")}
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="https://designer.trackdraw.app"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <Palette aria-hidden="true" className="size-4 shrink-0" />
-                    {t("footer.artworkDesigner")}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={developersUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <CodeXml aria-hidden="true" className="size-4 shrink-0" />
-                    {t("docs.developers")}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://github.com/dutchdronesquad/trackdraw/releases"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <ScrollText className="size-4 shrink-0" />
-                    {t("footer.releaseNotes")}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://github.com/dutchdronesquad/trackdraw/issues"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <Bug className="size-4 shrink-0" />
-                    {t("footer.reportIssue")}
-                  </a>
-                </li>
+              <ul>
+                {column.links.map((link) => (
+                  <li key={link.label}>
+                    <FooterLink href={link.href}>{t(link.label)}</FooterLink>
+                  </li>
+                ))}
               </ul>
             </div>
-
-            <div className="space-y-3">
-              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
-                {t("footer.legalTitle")}
-              </h3>
-              <ul className="space-y-2.5 text-sm">
-                <li>
-                  <Link
-                    to="/privacy"
-                    preload={false}
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <ShieldCheck className="size-4 shrink-0" />
-                    {t("footer.privacy")}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/terms"
-                    preload={false}
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 wrap-normal transition-colors"
-                  >
-                    <FileText className="size-4 shrink-0" />
-                    {t("footer.terms")}
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-3">
-              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
-                {t("footer.communityTitle")}
-              </h3>
-              <ul className="space-y-2.5 text-sm">
-                <li>
-                  <Link
-                    to="/contact"
-                    preload={false}
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <Mail aria-hidden="true" className="size-4 shrink-0" />
-                    {t("footer.contact")}
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="https://github.com/dutchdronesquad/trackdraw"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <GithubIcon className="size-4 shrink-0" />
-                    {t("footer.github")}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://crowdin.com/project/trackdraw"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <Languages className="size-4 shrink-0" />
-                    {t("footer.translate")}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://www.facebook.com/trackdraw"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <FacebookIcon className="size-4 shrink-0" />
-                    {t("footer.facebook")}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://www.instagram.com/trackdraw.app/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <InstagramIcon className="size-4 shrink-0" />
-                    {t("footer.instagram")}
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-3">
-              <h3 className="text-foreground/65 text-xs font-semibold tracking-widest uppercase">
-                {t("footer.supportTitle")}
-              </h3>
-              <ul className="space-y-2.5 text-sm">
-                <li>
-                  <a
-                    href="https://github.com/sponsors/klaasnicolaas"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <Heart className="size-4 shrink-0" />
-                    {t("footer.githubSponsors")}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://ko-fi.com/klaasnicolaas"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors"
-                  >
-                    <Coffee className="size-4 shrink-0" />
-                    {t("footer.kofi")}
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
+          ))}
         </div>
 
-        {/* Bottom bar */}
-        <div className="border-border text-muted-foreground flex flex-col items-center justify-between gap-3 border-t pt-6 text-sm sm:flex-row">
-          <p>
-            {t.rich("footer.copyright", {
-              year: currentYear,
-              organization: (chunks) => (
-                <a
-                  href="https://dutchdronesquad.nl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-foreground underline-offset-4 transition-colors hover:underline"
-                >
-                  {chunks}
-                </a>
-              ),
-            })}
-          </p>
-          <p className="flex items-center gap-1.5">
-            {t("footer.madeWithPre")}{" "}
-            <Heart className="size-3.5 shrink-0 fill-current text-red-500" />{" "}
-            {t("footer.madeWithPost")}
-          </p>
+        <img
+          src="/assets/landing/footer-track.webp"
+          alt=""
+          width={2304}
+          height={440}
+          loading="lazy"
+          decoding="async"
+          className="mt-8 h-32 w-full [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)] object-cover object-[36%_100%] md:mt-6 md:h-auto"
+        />
+
+        <div className="border-border text-muted-foreground flex flex-col gap-x-6 gap-y-2 border-t py-4 text-sm lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-x-6 lg:order-last">
+            <FooterLink href="/privacy">{t("footer.privacy")}</FooterLink>
+            <FooterLink href="/terms">{t("footer.terms")}</FooterLink>
+            <VersionTag />
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <p>
+              {t.rich("footer.copyright", {
+                year: currentYear,
+                organization: (chunks) => (
+                  <a
+                    href="https://dutchdronesquad.nl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-foreground underline-offset-4 transition-colors hover:underline"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+            <p className="flex items-center gap-1.5">
+              {t("footer.madeWithPre")}{" "}
+              <Heart className="size-3.5 shrink-0 fill-current text-red-500" />{" "}
+              {t("footer.madeWithPost")}
+            </p>
+          </div>
         </div>
       </div>
     </footer>
