@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { IntlProvider } from "use-intl";
 import { expect, it, vi } from "vitest";
@@ -73,6 +73,27 @@ it("links each Studio task to a guide and separates developer resources", () => 
       (button) => button.textContent
     )
   );
+});
+
+it("shows one answer at a time, each with its own guide", () => {
+  const { container, unmount } = render(
+    <IntlProvider locale="en" timeZone="UTC" messages={{ landing }}>
+      <Home />
+    </IntlProvider>
+  );
+  const answers = container.querySelectorAll<HTMLElement>(
+    '#faq [id^="faq-answer-"]'
+  );
+  expect(
+    Array.from(answers, (answer) => answer.querySelector("a")?.textContent)
+  ).toEqual(landing.faq.guides);
+  const visible = () => Array.from(answers).filter(({ hidden }) => !hidden);
+  expect(visible()).toEqual([answers[0]]);
+  fireEvent.click(
+    screen.getByRole("button", { name: landing.faq.items[3].question })
+  );
+  expect(visible()).toEqual([answers[3]]);
+  unmount();
 });
 
 it.each([true, false])(
