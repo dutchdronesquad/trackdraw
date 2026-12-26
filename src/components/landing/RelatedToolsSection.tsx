@@ -5,39 +5,65 @@ import { SectionIntro } from "@/components/landing/SectionIntro";
 import { developersUrl } from "@/lib/developers-url";
 import { cn } from "@/lib/utils";
 
-/** A fictional club site with the track from the scene in the viewer. */
+/** The tinted panel the FAQ uses for its guide screenshots. */
+function ToolPanel({
+  children,
+  label,
+  className,
+}: {
+  children: ReactNode;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className={cn(
+        "border-brand-primary/20 from-brand-primary/[0.12] via-brand-primary/[0.03] flex h-56 justify-center overflow-hidden rounded-2xl border bg-linear-to-br to-transparent sm:h-80",
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A fictional club site with the same track items in the viewer. */
 function ClubSite() {
   const t = useTranslations("landing.relatedTools.viewer.example");
   return (
-    <div className="overflow-hidden rounded-xl bg-[#f4f7fb] text-[#15396b] shadow-[0_32px_64px_-24px_rgb(2_6_23/0.6)] ring-1 ring-black/10">
-      <div className="flex h-12 items-center justify-between bg-[#15396b] px-5 text-[#f4f7fb]">
-        <span className="text-sm font-bold tracking-tight">{t("club")}</span>
-        <span className="flex gap-4 text-xs opacity-85">
+    <div className="flex w-full flex-col overflow-hidden rounded-t-lg bg-[#f4f7fb] text-[#15396b] shadow-[0_16px_40px_-16px_rgb(2_6_23/0.45)] ring-1 ring-black/10 dark:ring-white/15">
+      <div className="flex h-9 shrink-0 items-center justify-between bg-[#15396b] px-4 text-[#f4f7fb] sm:h-10">
+        <span className="text-xs font-bold tracking-tight sm:text-sm">
+          {t("club")}
+        </span>
+        <span className="flex gap-4 text-[11px] opacity-85">
           <span>{t("training")}</span>
           <span>{t("races")}</span>
           <span className="hidden sm:inline">{t("join")}</span>
         </span>
       </div>
-      <div className="px-5 pt-5 pb-5">
-        <div className="flex items-end justify-between gap-4">
-          <p className="text-xl leading-tight font-bold tracking-tight sm:text-2xl">
+      <div className="flex min-h-0 flex-1 flex-col px-4 pt-3">
+        <div className="flex items-baseline justify-between gap-4">
+          <p className="text-sm font-bold tracking-tight sm:text-base">
             {t("title")}
           </p>
-          <p className="shrink-0 text-xs">{t("time")}</p>
+          <p className="shrink-0 text-[11px]">{t("time")}</p>
         </div>
-        <div className="relative mt-4 aspect-5/3 overflow-hidden rounded-lg">
+        <div className="relative mt-2.5 min-h-0 flex-1 overflow-hidden rounded-t-md">
           <img
-            src="/assets/landing/race-hall-viewer.webp"
+            src="/assets/landing/track-viewer.webp"
             alt=""
-            width={1050}
-            height={630}
+            width={1530}
+            height={690}
             loading="lazy"
             decoding="async"
             className="size-full object-cover"
           />
-          <div className="absolute top-3 left-3 flex rounded-md bg-white p-0.5 text-xs font-semibold text-slate-900 shadow-sm">
-            <span className="rounded px-2 py-1">2D</span>
-            <span className="rounded bg-slate-900 px-2 py-1 text-white">
+          <div className="absolute top-2.5 left-2.5 flex rounded-md bg-white p-0.5 text-[11px] font-semibold text-slate-900 shadow-sm">
+            <span className="rounded px-1.5 py-0.5">2D</span>
+            <span className="rounded bg-slate-900 px-1.5 py-0.5 text-white">
               3D
             </span>
           </div>
@@ -92,66 +118,62 @@ export function RelatedToolsSection() {
       aria-labelledby="related-tools-heading"
       className="border-border/40 border-t"
     >
-      <div className="mx-auto w-full max-w-6xl px-6 pt-14 sm:pt-20">
+      <div className="mx-auto w-full max-w-6xl px-6 py-14 sm:py-20">
         <SectionIntro
           id="related-tools-heading"
           eyebrow={t("eyebrow")}
           heading={t("heading")}
           description={t("description")}
         />
-      </div>
 
-      <div className="relative h-90 overflow-hidden sm:h-110 lg:h-[clamp(35rem,43vw,50rem)]">
-        <img
-          src="/assets/landing/race-hall.webp"
-          alt={t("artwork.imageAlt")}
-          width={2160}
-          height={930}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover object-[12%_50%] lg:object-[50%_60%]"
-        />
-      </div>
-
-      <div className="mx-auto grid w-full max-w-6xl gap-x-12 px-6 pb-14 sm:pb-20 lg:grid-cols-2">
-        <div className="pt-6 lg:row-start-2 lg:pt-10">
-          <h3 className="text-xl font-semibold tracking-tight">
-            {t("artwork.title")}
-          </h3>
-          <p className="text-muted-foreground mt-3 max-w-lg text-sm leading-7">
-            {t("artwork.description")}
-          </p>
-          <ToolLinks
-            href="https://designer.trackdraw.app"
-            github="https://github.com/dutchdronesquad/track-assets"
-            className="text-brand-primary-text"
-          >
-            {t("artwork.action")}
-          </ToolLinks>
-        </div>
-
-        <div
-          role="img"
-          aria-label={t("viewer.imageAlt")}
-          className="relative mt-10 lg:col-start-2 lg:row-start-1 lg:-mt-98"
-        >
-          <ClubSite />
-        </div>
-
-        <div className="pt-6 lg:row-start-2 lg:pt-10">
-          <h3 className="text-xl font-semibold tracking-tight">
-            {t("viewer.title")}
-          </h3>
-          <p className="text-muted-foreground mt-3 max-w-lg text-sm leading-7">
-            {t("viewer.description")}
-          </p>
-          <ToolLinks
-            href={developersUrl}
-            github="https://github.com/dutchdronesquad/track-sdk"
-            className="text-brand-primary-text"
-          >
-            {t("viewer.action")}
-          </ToolLinks>
+        <div className="grid gap-x-8 gap-y-12 lg:grid-cols-2">
+          <div>
+            <ToolPanel label={t("artwork.imageAlt")}>
+              <img
+                src="/assets/landing/track-items.webp"
+                alt=""
+                width={1320}
+                height={760}
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover"
+              />
+            </ToolPanel>
+            <h3 className="mt-6 text-xl font-semibold tracking-tight">
+              {t("artwork.title")}
+            </h3>
+            <p className="text-muted-foreground mt-3 max-w-lg text-sm leading-7">
+              {t("artwork.description")}
+            </p>
+            <ToolLinks
+              href="https://designer.trackdraw.app"
+              github="https://github.com/dutchdronesquad/track-assets"
+              className="text-brand-primary-text"
+            >
+              {t("artwork.action")}
+            </ToolLinks>
+          </div>
+          <div>
+            <ToolPanel
+              label={t("viewer.imageAlt")}
+              className="px-6 pt-6 sm:px-10 sm:pt-10"
+            >
+              <ClubSite />
+            </ToolPanel>
+            <h3 className="mt-6 text-xl font-semibold tracking-tight">
+              {t("viewer.title")}
+            </h3>
+            <p className="text-muted-foreground mt-3 max-w-lg text-sm leading-7">
+              {t("viewer.description")}
+            </p>
+            <ToolLinks
+              href={developersUrl}
+              github="https://github.com/dutchdronesquad/track-sdk"
+              className="text-brand-primary-text"
+            >
+              {t("viewer.action")}
+            </ToolLinks>
+          </div>
         </div>
       </div>
     </section>
