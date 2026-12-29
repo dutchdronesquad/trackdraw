@@ -80,6 +80,7 @@ describe("TrackDraw obstacle models", () => {
     for (const pose of [
       { elevation: 4, tilt: 40 },
       { elevation: 2, tilt: 0 },
+      { elevation: 1.8, tilt: 90 },
       { elevation: 1, tilt: 90 },
       { elevation: 3, tilt: 65 },
     ]) {
@@ -98,7 +99,10 @@ describe("TrackDraw obstacle models", () => {
         const tube = new THREE.Box3().setFromObject(post);
         expect(tube.max.y).toBeCloseTo(corner.y);
         expect(tube.min.y).toBeCloseTo(0);
-        expect(new THREE.Box3().setFromObject(foot).min.y).toBeCloseTo(0);
+        const base = new THREE.Box3().setFromObject(foot);
+        expect(base.min.y).toBeCloseTo(0);
+        const joint = new THREE.Box3().setFromObject(pivot);
+        expect(joint.min.y).toBeGreaterThanOrEqual(base.max.y - 1e-6);
       }
     }
     dive.dispose();

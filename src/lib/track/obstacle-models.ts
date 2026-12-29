@@ -417,28 +417,45 @@ export function createDiveGateModel({
 
   const panel = getFramePanelWidth(thick);
   const reach = size / 2 + panel / 2;
-  const radius = Math.min(0.06, panel * 0.2);
+  const radius = Math.min(0.055, panel * 0.2);
   const legs = new THREE.CylinderGeometry(radius, radius, 1, 16);
   legs.translate(0, 0.5, 0);
-  const graphite = litMaterial("#475569", 0.12, 0.85);
-  const rubber = litMaterial("#202935", 0.12);
-  const steel = litMaterial("#b9c5cf", 0.08, 0.45);
+  const aluminium = litMaterial("#788693", 0.17, 0.38);
+  const graphite = litMaterial("#36404c", 0.16, 0.65);
+  const steel = litMaterial("#dce3e9", 0.08, 0.38);
+  const accent = litMaterial(color, 0.12);
 
-  // A flared rubber base and raised socket, in one continuous profile.
+  // The raised socket carries the same colour as the fabric, above a rubber sole.
   const feet = new THREE.LatheGeometry(
     [
       [0, 0],
-      [3.8, 0],
-      [3.8, 0.65],
-      [3.4, 1],
-      [1.9, 1.15],
-      [1.45, 2.3],
-      [1.45, 3],
-      [1, 3],
-      [0, 3],
+      [3.7, 0],
+      [3.7, 0.55],
+      [3.3, 0.9],
+      [1.85, 1.15],
+      [1.45, 2.2],
+      [1.45, 4.9],
+      [1.32, 5.2],
+      [0, 5.2],
     ].map(([x, y]) => new THREE.Vector2(x * radius, y * radius)),
     24
   );
+  const band = new THREE.CylinderGeometry(
+    1.48 * radius,
+    1.48 * radius,
+    1.6 * radius,
+    20,
+    1,
+    true
+  );
+  band.translate(0, 3.65 * radius, 0);
+  const socket = new THREE.CylinderGeometry(
+    1.26 * radius,
+    1.26 * radius,
+    3.2 * radius,
+    16
+  );
+  socket.translate(0, -2 * radius, 0);
 
   // The posts meet the nominal square corners. Bridge the distance from
   // each pivot to the centreline of the rounded fabric corner along its diagonal.
@@ -467,9 +484,11 @@ export function createDiveGateModel({
     [-1, 1].map((end) => {
       const support = new THREE.Group();
       support.position.x = side * reach;
-      const leg = base.mesh(legs, graphite, support);
-      const foot = base.mesh(feet, rubber, support);
-      const pivot = base.mesh(hinge, rubber, support);
+      const leg = base.mesh(legs, aluminium, support);
+      const foot = base.mesh(feet, graphite, support);
+      base.mesh(band, accent, foot);
+      const pivot = base.mesh(hinge, graphite, support);
+      base.mesh(socket, graphite, pivot);
       base.mesh(pin, steel, pivot);
       const bracket = base.mesh(tab, graphite, frame);
       bracket.position.set(
@@ -495,8 +514,10 @@ export function createDiveGateModel({
       if (!support.visible) continue;
       leg.scale.y = height;
       pivot.position.y = height;
-      pivot.scale.y = Math.min(1, height / (1.6 * radius));
-      foot.scale.y = Math.min(1, height / (3 * radius));
+      // Compress both fittings together when a tilted corner nearly touches the ground.
+      const fittingScale = Math.min(1, height / ((3.6 + 5.2) * radius));
+      pivot.scale.y = fittingScale;
+      foot.scale.y = fittingScale;
     }
   };
   setPose({ elevation, tilt });
