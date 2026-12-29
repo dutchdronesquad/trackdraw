@@ -227,6 +227,7 @@ export default function EditorShell({
               >
                 {trackInfoOpen ? (
                   <TrackInfo
+                    showObstacleNumbers={showObstacleNumbers}
                     layout="panel"
                     title={effectiveTitle}
                     studioHref={studioHref ?? "/studio"}
@@ -362,6 +363,7 @@ export default function EditorShell({
           bodyClassName="flex flex-col px-0 pt-2 pb-0"
         >
           <TrackInfo
+            showObstacleNumbers={showObstacleNumbers}
             layout="sheet"
             title={effectiveTitle}
             studioHref={studioHref ?? "/studio"}

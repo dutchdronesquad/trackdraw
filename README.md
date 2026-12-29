@@ -50,7 +50,7 @@
 2. Place three gates from the **Catalog** in a wide triangle. Turn each opening towards the approaching pilot.
 3. Open **Race Line** with **Snap** on. Place a point before and after each gate, select **Close loop** and fly the lap in **FPV**.
 
-Studio saves your work in this browser. Check the save status beside the project name before leaving. Export a **Project File** for an editable backup or use **Share → Link** for a temporary read-only preview.
+Studio saves your work in this browser. Check the save status beside the project name before leaving. Export a **Project File** for an editable backup or use **Share → Link** for a temporary read-only preview. Anyone with the link can download the full 2D layout as a PNG from **Track info**.
 
 ## Plan a race day
 

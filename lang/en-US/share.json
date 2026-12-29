@@ -46,6 +46,8 @@
       "field": "Field",
       "lap": "Lap",
       "buildList": "What you need to build it",
+      "downloadPng": "Download 2D layout (PNG)",
+      "downloadFailed": "Couldn’t download the layout. Please try again.",
       "editCopy": "Edit a copy in Studio",
       "flyThrough": "Fly through in 3D"
     }
