@@ -14,6 +14,7 @@ const FOOT_COLOR = "#334155";
 const SELECTED_COLOR = "#60a5fa";
 const PANEL_WIDTH_FACTOR = 1.7;
 const LEG_RADIUS = 0.04;
+const CORNER_RADIUS_FACTOR = 0.08;
 // Keeps trim just in front of the panel it covers.
 const TRIM_LIFT = 0.004;
 
@@ -124,7 +125,7 @@ function createFramePanels({
   const panel = getFramePanelWidth(thick);
   // Stacked openings share a bar; keep some opening on very thick frames.
   const sharedHalf = Math.min(panel / 2, openingHeight * 0.4);
-  const radius = size * 0.08;
+  const radius = size * CORNER_RADIUS_FACTOR;
   const half = width / 2;
   const top = levels * openingHeight;
   const openings = Array.from({ length: levels }, (_, index): Opening => ({
@@ -414,19 +415,71 @@ export function createDiveGateModel({
   base.mesh(panels.body, base.selectable(litMaterial(color, 0.08), 0.5), frame);
   base.mesh(panels.trim, base.selectable(litMaterial(TRIM_COLOR, 0.06)), frame);
 
-  const reach = size / 2 + getFramePanelWidth(thick) / 2;
-  const legs = legGeometry();
-  const legMat = legMaterial();
-  const feet = footGeometry(0.16);
-  const footMat = footMaterial();
+  const panel = getFramePanelWidth(thick);
+  const reach = size / 2 + panel / 2;
+  const radius = Math.min(0.06, panel * 0.2);
+  const legs = new THREE.CylinderGeometry(radius, radius, 1, 16);
+  legs.translate(0, 0.5, 0);
+  const graphite = litMaterial("#475569", 0.12, 0.85);
+  const rubber = litMaterial("#202935", 0.12);
+  const steel = litMaterial("#b9c5cf", 0.08, 0.45);
+
+  // A flared rubber base and raised socket, in one continuous profile.
+  const feet = new THREE.LatheGeometry(
+    [
+      [0, 0],
+      [3.8, 0],
+      [3.8, 0.65],
+      [3.4, 1],
+      [1.9, 1.15],
+      [1.45, 2.3],
+      [1.45, 3],
+      [1, 3],
+      [0, 3],
+    ].map(([x, y]) => new THREE.Vector2(x * radius, y * radius)),
+    24
+  );
+
+  // The posts meet the nominal square corners. Bridge the distance from
+  // each pivot to the centreline of the rounded fabric corner along its diagonal.
+  const cornerRadius = size * CORNER_RADIUS_FACTOR + panel / 2;
+  const inset = cornerRadius * (1 - Math.SQRT1_2);
+  const tab = new THREE.BoxGeometry(
+    Math.SQRT2 * inset,
+    2.4 * radius,
+    2 * radius
+  );
+  const hinge = new THREE.CylinderGeometry(
+    1.6 * radius,
+    1.6 * radius,
+    2.6 * radius,
+    20
+  );
+  const pin = new THREE.CylinderGeometry(
+    0.78 * radius,
+    0.78 * radius,
+    2.85 * radius,
+    16
+  );
+  hinge.rotateZ(Math.PI / 2);
+  pin.rotateZ(Math.PI / 2);
   const supports = [-1, 1].flatMap((side) =>
     [-1, 1].map((end) => {
       const support = new THREE.Group();
       support.position.x = side * reach;
-      const leg = base.mesh(legs, legMat, support);
-      base.mesh(feet, footMat, support);
+      const leg = base.mesh(legs, graphite, support);
+      const foot = base.mesh(feet, rubber, support);
+      const pivot = base.mesh(hinge, rubber, support);
+      base.mesh(pin, steel, pivot);
+      const bracket = base.mesh(tab, graphite, frame);
+      bracket.position.set(
+        side * (reach - inset / 2),
+        end * (reach - inset / 2),
+        0
+      );
+      bracket.rotation.z = (side * end * Math.PI) / 4;
       base.group.add(support);
-      return { support, leg, end };
+      return { support, leg, foot, pivot, bracket, end };
     })
   );
 
@@ -434,11 +487,16 @@ export function createDiveGateModel({
     const angle = THREE.MathUtils.degToRad(pose.tilt);
     frame.position.y = pose.elevation;
     frame.rotation.x = -Math.PI / 2 + angle;
-    for (const { support, leg, end } of supports) {
+    for (const { support, leg, foot, pivot, bracket, end } of supports) {
       const height = pose.elevation + end * reach * Math.sin(angle);
       support.visible = height > 0.05;
       support.position.z = -end * reach * Math.cos(angle);
-      leg.scale.y = Math.max(height, 0.01);
+      bracket.visible = support.visible;
+      if (!support.visible) continue;
+      leg.scale.y = height;
+      pivot.position.y = height;
+      pivot.scale.y = Math.min(1, height / (1.6 * radius));
+      foot.scale.y = Math.min(1, height / (3 * radius));
     }
   };
   setPose({ elevation, tilt });
