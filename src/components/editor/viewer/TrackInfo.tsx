@@ -1,9 +1,12 @@
 import type { RegisteredRouter } from "@tanstack/react-router";
 
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Eye, Play } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
-import { useFormatter, useTranslations } from "use-intl";
+import { ArrowRight, Download, Eye, LoaderCircle, Play } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { sanitizeFilenameStem } from "@/lib/export/filename";
+import { useFormatter, useLocale, useTranslations } from "use-intl";
 import { CatalogTileIcon } from "@/components/editor/catalog-icons";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import {
@@ -26,6 +29,7 @@ interface TrackInfoProps {
   title: string;
   studioHref: string;
   onStartFlyThrough?: () => void;
+  showObstacleNumbers?: boolean;
   layout: "panel" | "sheet";
   /** Shown beside the eyebrow, e.g. the panel's collapse button. */
   headerAction?: ReactNode;
@@ -39,6 +43,7 @@ export function TrackInfo({
   title,
   studioHref,
   onStartFlyThrough,
+  showObstacleNumbers = true,
   layout,
   headerAction,
 }: TrackInfoProps) {
@@ -49,6 +54,32 @@ export function TrackInfo({
   const design = useEditor((state) => state.track.design);
   const route = useEditor(selectPrimaryPolyline);
   const isPanel = layout === "panel";
+
+  const secondaryActionClass = cn(
+    "bg-muted text-foreground hover:bg-muted/70 gap-1.5 rounded-lg px-1 py-1 text-[13px] leading-tight whitespace-normal shadow-none [&_svg]:size-[15px]",
+    isPanel ? "h-auto min-h-9" : "h-auto min-h-11"
+  );
+  const locale = useLocale();
+  const [downloading, setDownloading] = useState(false);
+
+  async function downloadLayout() {
+    setDownloading(true);
+    try {
+      const { exportPng } = await import("@/lib/export/exportPng");
+      const filename = sanitizeFilenameStem(design.title, "track", "png");
+      await exportPng(design, `${filename}.png`, "light", 3, {
+        includeObstacleNumbers: showObstacleNumbers,
+        locale,
+        titleFallback: title,
+        unitSystem,
+        maxEdgePixels: 4096,
+      });
+    } catch {
+      toast.error(t("downloadFailed"));
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   const { obstacleCount, buildList } = useMemo(() => {
     const shapes = getDesignShapes(design);
@@ -205,19 +236,33 @@ export function TrackInfo({
           {t("editCopy")}
           <ArrowRight className="size-3.5" />
         </Link>
-        {onStartFlyThrough ? (
-          <button
+        <div className={cn("grid gap-2", onStartFlyThrough && "grid-cols-2")}>
+          <Button
             type="button"
-            onClick={onStartFlyThrough}
-            className={cn(
-              "border-border text-foreground hover:bg-muted focus-visible:ring-ring inline-flex w-full items-center justify-center gap-1.5 rounded-lg border font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-              isPanel ? "h-9 text-[13px]" : "h-11 text-sm"
-            )}
+            variant="secondary"
+            disabled={downloading}
+            onClick={downloadLayout}
+            className={secondaryActionClass}
           >
-            <Play className="size-3.5" />
-            {t("flyThrough")}
-          </button>
-        ) : null}
+            {downloading ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <Download />
+            )}
+            {t("downloadPng")}
+          </Button>
+          {onStartFlyThrough ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onStartFlyThrough}
+              className={secondaryActionClass}
+            >
+              <Play />
+              {t("flyThrough")}
+            </Button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

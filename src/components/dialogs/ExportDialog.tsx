@@ -26,6 +26,7 @@ import {
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { buildStoredSharePath } from "@/lib/share";
 import { serializeDesign } from "@/lib/track/design";
+import { sanitizeFilenameStem } from "@/lib/export/filename";
 import { downloadJsonFile } from "@/lib/export/download-json";
 import { useEditor } from "@/store/editor";
 import {
@@ -202,23 +203,6 @@ function getFlythroughStatusText(
   );
 
   return `${percent}% - ${formatDuration(remainingSeconds)} left`;
-}
-
-function sanitizeFilenameStem(
-  value: string,
-  fallback: string,
-  extension?: string
-) {
-  const extensionSuffix = extension ? `.${extension.toLowerCase()}` : "";
-  const withoutExtension =
-    extensionSuffix && value.toLowerCase().endsWith(extensionSuffix)
-      ? value.slice(0, -extensionSuffix.length)
-      : value;
-  const sanitized = (withoutExtension.trim() || fallback)
-    .replace(/[^a-z0-9-_]+/gi, "_")
-    .replace(/^_+|_+$/g, "");
-
-  return sanitized || fallback;
 }
 
 function ExportFormatChoice({

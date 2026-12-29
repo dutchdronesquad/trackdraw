@@ -258,7 +258,16 @@ describe("scheduled cleanup", () => {
     );
   });
 
-  it("does not expire raw events while metric backfill is incomplete", async () => {
+  it("does not expire raw events while metric backfill is incomplete", async ({
+    onTestFinished,
+  }) => {
+    // Metric retention uses the wall clock, while the fixture uses a fixed schedule.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    vi.setSystemTime(scheduledContext.scheduledTime);
+
     const run = vi.fn(async () => ({}));
     const refreshStatement = {
       bind: vi.fn(() => refreshStatement),

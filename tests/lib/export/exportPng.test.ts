@@ -111,6 +111,15 @@ describe("exportPng", () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
   });
 
+  it("limits the longest edge without cropping the field", async () => {
+    await exportPng(createDensePracticalDesign(), "track.png", "light", 3, {
+      maxEdgePixels: 2048,
+    });
+    const canvas = vi.mocked(HTMLCanvasElement.prototype.toBlob).mock
+      .contexts[0];
+    expect(canvas).toMatchObject({ width: 2048, height: 1536 });
+  });
+
   it("renders a dense practical layout to a PNG download", async () => {
     await exportPng(
       createDensePracticalDesign(),
