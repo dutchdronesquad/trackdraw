@@ -67,6 +67,47 @@ describe("TrackDraw obstacle models", () => {
     expect(supports.filter((support) => support.visible)).toHaveLength(2);
   });
 
+  it("keeps all dive gate pivots on the moving frame and the feet on the ground", () => {
+    const dive = createDiveGateModel({
+      size: 3,
+      elevation: 4,
+      tilt: 40,
+      color: "#f09728",
+    });
+    const [frame, ...supports] = dive.group.children;
+    // The 3 m opening and 34 cm fabric panels put the post centres at ±1.67 m.
+    const reach = 1.67;
+    for (const pose of [
+      { elevation: 4, tilt: 40 },
+      { elevation: 2, tilt: 0 },
+      { elevation: 1.8, tilt: 90 },
+      { elevation: 1, tilt: 90 },
+      { elevation: 3, tilt: 65 },
+    ]) {
+      dive.setPose(pose);
+      dive.group.updateMatrixWorld(true);
+      for (const [i, support] of supports.entries()) {
+        const corner = frame.localToWorld(
+          new THREE.Vector3(i < 2 ? -reach : reach, i % 2 ? reach : -reach, 0)
+        );
+        expect(support.visible).toBe(corner.y > 0.05);
+        if (!support.visible) continue;
+        const [post, foot, pivot] = support.children;
+        expect(
+          pivot.getWorldPosition(new THREE.Vector3()).distanceTo(corner)
+        ).toBeCloseTo(0);
+        const tube = new THREE.Box3().setFromObject(post);
+        expect(tube.max.y).toBeCloseTo(corner.y);
+        expect(tube.min.y).toBeCloseTo(0);
+        const base = new THREE.Box3().setFromObject(foot);
+        expect(base.min.y).toBeCloseTo(0);
+        const joint = new THREE.Box3().setFromObject(pivot);
+        expect(joint.min.y).toBeGreaterThanOrEqual(base.max.y - 1e-6);
+      }
+    }
+    dive.dispose();
+  });
+
   it("matches the reported cone height", () => {
     const cone = createConeModel({ radius: 0.2, color: "#f97316" });
     const box = new THREE.Box3().setFromObject(cone.group);
