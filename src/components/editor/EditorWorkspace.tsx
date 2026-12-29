@@ -285,7 +285,7 @@ export function EditorWorkspace({
                   readOnly={readOnly}
                   syncSplitView={split.active}
                   onOpenFull3D={() => onTabChange("3d")}
-                  onOpenInspector={onOpenMobileInspector}
+                  onOpenInspector={isMobile ? onOpenMobileInspector : undefined}
                   onOpenSplit={split.available ? onOpenSplit : undefined}
                 />
                 {expand("3d")}

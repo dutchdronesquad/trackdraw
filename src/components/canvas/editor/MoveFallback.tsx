@@ -4,13 +4,15 @@ import { cn } from "@/lib/utils";
 import { useObstacleMove, type MoveGripBlocker } from "@/store/obstacle-move";
 
 type Props = {
+  /** Stay clear of the navigation at the bottom of the phone layout. */
+  compact: boolean;
   split: boolean;
   onOpenFull3D?: () => void;
   onOpenInspector?: () => void;
   onOpenSplit?: () => void;
 };
 
-/** Phones have no status bar, so say here how to move without the grip. */
+/** Says how to move the obstacle while the grip has no room. */
 export function MoveFallback(props: Props) {
   const blocker = useObstacleMove((state) => state.blocker);
   return blocker ? <MoveFallbackBar {...props} blocker={blocker} /> : null;
@@ -18,6 +20,7 @@ export function MoveFallback(props: Props) {
 
 function MoveFallbackBar({
   blocker,
+  compact,
   split,
   onOpenFull3D,
   onOpenInspector,
@@ -38,13 +41,15 @@ function MoveFallbackBar({
     <div
       role="status"
       className={cn(
-        "border-border bg-background text-muted-foreground absolute z-10 flex items-center rounded-xl border pl-3 text-[13px] whitespace-nowrap shadow-lg",
-        split
-          ? "top-3 left-3"
-          : "bottom-[calc(9.25rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2"
+        "border-border bg-background text-muted-foreground absolute z-10 flex items-center rounded-xl border px-3 text-[13px] whitespace-nowrap shadow-lg has-[button]:pr-0",
+        split ? "top-3 left-3" : "left-1/2 -translate-x-1/2",
+        !split &&
+          (compact
+            ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))]"
+            : "bottom-20")
       )}
     >
-      <span className="pr-1">
+      <span className="py-2.5 pr-1">
         {t(
           split
             ? "useSplit"
