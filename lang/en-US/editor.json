@@ -3,6 +3,22 @@
     "shiftKey": "Shift",
     "fineHint": "Hold Shift for 1° steps"
   },
+  "moveHandle": {
+    "grid": "Grid",
+    "obstacle": "Obstacle",
+    "waypoint": "Waypoint",
+    "raceLine": "Race Line",
+    "free": "Free",
+    "cancelled": "Move cancelled",
+    "dragHint": "Alt-drag to skip snapping",
+    "cancelHint": "Esc to cancel",
+    "zoomToMove": "Zoom in to move here",
+    "orbitToMove": "Orbit or pan to move here",
+    "useSplit": "Drag it in the 2D view",
+    "splitView": "Split view",
+    "full3d": "Full 3D",
+    "inspect": "Inspect"
+  },
   "raceLinePoint": {
     "changes": "{count, plural, one {# route warning} other {# route warnings}}",
     "mixed": "Route warnings",

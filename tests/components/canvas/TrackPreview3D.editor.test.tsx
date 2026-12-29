@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 
 import React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ThreeEvent } from "@react-three/fiber";
 import TrackPreview3D from "@/components/canvas/editor/TrackPreview3D";
@@ -158,6 +164,10 @@ vi.mock("@/components/canvas/editor/rotation-ring", () => ({
   GateRotateHandle3D: () => <div data-testid="compass" />,
 }));
 
+vi.mock("@/components/canvas/editor/move-grip", () => ({
+  ObstacleMoveGrip3D: () => <div data-testid="move-grip" />,
+}));
+
 vi.mock("@/components/canvas/editor/edit-scene-content", () => ({
   ObstacleElevationHandle3D: () => null,
   DiveGateTiltHandle3D: () => null,
@@ -253,6 +263,51 @@ describe("TrackPreview3D editor interactions", () => {
       expect(Boolean(screen.queryByTestId("compass"))).toBe(!locked);
     }
   );
+
+  it("offers the move grip for one editable obstacle only", () => {
+    const state = useEditor.getState();
+    state.replaceDesign(createPreviewDesign(false));
+    const other = state.addShape({
+      kind: "gate",
+      x: 30,
+      y: 20,
+      rotation: 0,
+      width: 2,
+      height: 2,
+    });
+    const cone = state.addShape({
+      kind: "cone",
+      x: 40,
+      y: 20,
+      rotation: 0,
+      radius: 0.2,
+    });
+    state.setSelection(["gate-1"]);
+    const view = render(<TrackPreview3D />);
+    const grip = () => screen.queryByTestId("move-grip");
+    expect(grip()).toBeTruthy();
+
+    for (const ids of [["gate-1", other], [cone], ["route-1"], []]) {
+      act(() => useEditor.getState().setSelection(ids));
+      expect(grip()).toBeNull();
+    }
+    act(() => useEditor.getState().setSelection(["gate-1"]));
+    expect(grip()).toBeTruthy();
+    act(() => useEditor.getState().setActiveTool("gate"));
+    expect(grip()).toBeNull();
+    act(() => {
+      useEditor.getState().setActiveTool("select");
+      useEditor.getState().setSelection(["gate-1"]);
+    });
+    expect(grip()).toBeTruthy();
+    view.rerender(<TrackPreview3D readOnly />);
+    expect(grip()).toBeNull();
+    view.rerender(<TrackPreview3D active={false} />);
+    expect(grip()).toBeNull();
+    view.rerender(<TrackPreview3D />);
+    act(() => useEditor.getState().updateShape("gate-1", { locked: true }));
+    expect(grip()).toBeNull();
+  });
 
   it("keeps a locked selected route selected without waypoint elevation controls", () => {
     const state = useEditor.getState();

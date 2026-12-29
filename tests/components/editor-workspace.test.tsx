@@ -48,6 +48,7 @@ function Workspace({
       tab={tab}
       onTabChange={onChange ?? vi.fn()}
       onOpenSplit={onChange ? () => onChange("split") : split.open}
+      onOpenMobileInspector={vi.fn()}
       flyMode={false}
       canvasAreaRef={canvasAreaRef}
       split={onChange ? { ...split, available: true } : split}

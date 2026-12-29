@@ -36,6 +36,7 @@ import { Stage, Layer, Circle, Line, Group, Rect, Text } from "react-konva";
 import type { Vector2d } from "konva/lib/types";
 import type { Group as KonvaGroup } from "konva/lib/Group";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
+import { boundShapeDrag, getSnapCellSize } from "@/lib/canvas/shape-drag";
 import { clamp } from "@/lib/utils";
 import {
   mergeClientRects,
@@ -563,8 +564,8 @@ const TrackCanvas = memo(
       [design.field.gridStep]
     );
     const waypointSnapCellSize = useMemo(
-      () => Math.max(waypointSnapRadiusMeters * 2, design.field.gridStep * 4),
-      [waypointSnapRadiusMeters, design.field.gridStep]
+      () => getSnapCellSize(design.field.gridStep),
+      [design.field.gridStep]
     );
     const waypointSnapIndex = useMemo(
       () => buildSnapIndex(designShapes, waypointSnapCellSize),
@@ -635,10 +636,8 @@ const TrackCanvas = memo(
     );
 
     const clampShapeDragPosition = useCallback(
-      (pos: Vector2d): Vector2d => ({
-        x: clamp(pos.x, -widthPx * 2, widthPx * 3),
-        y: clamp(pos.y, -heightPx * 2, heightPx * 3),
-      }),
+      (pos: Vector2d): Vector2d =>
+        boundShapeDrag(pos, { width: widthPx, height: heightPx }),
       [heightPx, widthPx]
     );
 

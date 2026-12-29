@@ -60,6 +60,7 @@ interface EditorWorkspaceProps {
   tab: EditorView;
   onTabChange: (value: EditorView) => void;
   onOpenSplit: () => void;
+  onOpenMobileInspector: () => void;
   expandedPane?: boolean;
   onExpandPane?: (view: EditorView) => void;
   flyMode: boolean;
@@ -91,6 +92,7 @@ export function EditorWorkspace({
   tab,
   onTabChange,
   onOpenSplit,
+  onOpenMobileInspector,
   expandedPane,
   onExpandPane,
   flyMode,
@@ -282,6 +284,9 @@ export function EditorWorkspace({
                   onFlyModeChange={onFlyModeChange}
                   readOnly={readOnly}
                   syncSplitView={split.active}
+                  onOpenFull3D={() => onTabChange("3d")}
+                  onOpenInspector={onOpenMobileInspector}
+                  onOpenSplit={split.available ? onOpenSplit : undefined}
                 />
                 {expand("3d")}
               </div>

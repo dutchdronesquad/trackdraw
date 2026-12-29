@@ -258,6 +258,13 @@ const rad = Math.PI / 180;
 const violet = "#9966ff";
 const orange = "#ff7823";
 
+/** Invisible hit areas in metres. The move grip keeps clear of these. */
+export const knobHitRadius = (isMobile: boolean) => (isMobile ? 0.52 : 0.33);
+export const tiltArcHitRadius = (isMobile: boolean) => (isMobile ? 0.55 : 0.42);
+export const elevationStaffOffset = (shape: { width?: number }) =>
+  (shape.width ?? 2.8) / 2 + 1.35;
+export const TILT_ARC_OFFSET = 0.68;
+
 function Knob({
   color,
   label,
@@ -332,7 +339,7 @@ function Knob({
         onPointerOver={() => setHover(true)}
         onPointerOut={() => setHover(false)}
       >
-        <sphereGeometry args={[isMobile ? 0.52 : 0.33, 12, 8]} />
+        <sphereGeometry args={[knobHitRadius(isMobile), 12, 8]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       {label && (!busy || active) && (
@@ -401,7 +408,7 @@ export function ObstacleElevationHandle3D({
       : (shape.elevation ?? 0);
   const height = useHandleValue(shape.id, "elevation", initial);
   const { unitSystem } = useMeasurementUnitSystem();
-  const x = (shape.width ?? 2.8) / 2 + 1.35;
+  const x = elevationStaffOffset(shape);
   const staff = useRef<THREE.Group>(null);
   // Keep the ruler on the screen-right side as the camera orbits or the gate turns.
   useFrame(({ camera }) => {
@@ -489,13 +496,15 @@ export function DiveGateTiltHandle3D({
       position={[shape.x, elevation, shape.y]}
       rotation={[0, -rotation * rad, 0]}
     >
-      <group position={[radius + 0.68, 0, 0]}>
+      <group position={[radius + TILT_ARC_OFFSET, 0, 0]}>
         <mesh>
           <tubeGeometry args={[curve, 22, 0.022, 8, false]} />
           <meshBasicMaterial color={orange} toneMapped={false} />
         </mesh>
         <mesh onPointerDown={onDragStart}>
-          <tubeGeometry args={[curve, 22, isMobile ? 0.55 : 0.42, 6, false]} />
+          <tubeGeometry
+            args={[curve, 22, tiltArcHitRadius(isMobile), 6, false]}
+          />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
         <group
