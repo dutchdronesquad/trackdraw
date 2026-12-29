@@ -55,6 +55,10 @@ export function TrackInfo({
   const route = useEditor(selectPrimaryPolyline);
   const isPanel = layout === "panel";
 
+  const secondaryActionClass = cn(
+    "bg-muted text-foreground hover:bg-muted/70 gap-1.5 rounded-lg px-1 py-1 text-[13px] leading-tight whitespace-normal shadow-none [&_svg]:size-[15px]",
+    isPanel ? "h-auto min-h-9" : "h-auto min-h-11"
+  );
   const locale = useLocale();
   const [downloading, setDownloading] = useState(false);
 
@@ -232,36 +236,33 @@ export function TrackInfo({
           {t("editCopy")}
           <ArrowRight className="size-3.5" />
         </Link>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={downloading}
-          onClick={downloadLayout}
-          className={cn(
-            "border-border w-full gap-1.5 rounded-lg bg-transparent shadow-none",
-            isPanel ? "h-9 text-[13px]" : "h-11 text-sm"
-          )}
-        >
-          {downloading ? (
-            <LoaderCircle className="animate-spin" />
-          ) : (
-            <Download />
-          )}
-          {t("downloadPng")}
-        </Button>
-        {onStartFlyThrough ? (
-          <button
+        <div className={cn("grid gap-2", onStartFlyThrough && "grid-cols-2")}>
+          <Button
             type="button"
-            onClick={onStartFlyThrough}
-            className={cn(
-              "border-border text-foreground hover:bg-muted focus-visible:ring-ring inline-flex w-full items-center justify-center gap-1.5 rounded-lg border font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-              isPanel ? "h-9 text-[13px]" : "h-11 text-sm"
-            )}
+            variant="secondary"
+            disabled={downloading}
+            onClick={downloadLayout}
+            className={secondaryActionClass}
           >
-            <Play className="size-3.5" />
-            {t("flyThrough")}
-          </button>
-        ) : null}
+            {downloading ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <Download />
+            )}
+            {t("downloadPng")}
+          </Button>
+          {onStartFlyThrough ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onStartFlyThrough}
+              className={secondaryActionClass}
+            >
+              <Play />
+              {t("flyThrough")}
+            </Button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

@@ -70,7 +70,7 @@ describe("TrackInfo", () => {
         .getByRole("link", { name: /Edit a copy in Studio/ })
         .getAttribute("href")
     ).toBe("/studio?token=seed&view=2d");
-    expect(screen.queryByRole("button", { name: /Fly through/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Fly in 3D/ })).toBeNull();
   });
 
   it.each(["panel", "sheet"] as const)(
@@ -85,7 +85,7 @@ describe("TrackInfo", () => {
           showObstacleNumbers={false}
         />
       );
-      const button = screen.getByRole("button", { name: /Download 2D layout/ });
+      const button = screen.getByRole("button", { name: /Download PNG/ });
       fireEvent.click(button);
       expect(button.hasAttribute("disabled")).toBe(true);
       await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
@@ -108,7 +108,7 @@ describe("TrackInfo", () => {
     render(
       <TrackInfo layout="sheet" title="Club night" studioHref="/studio" />
     );
-    const button = screen.getByRole("button", { name: /Download 2D layout/ });
+    const button = screen.getByRole("button", { name: /Download PNG/ });
     fireEvent.click(button);
     await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
     expect(button.hasAttribute("disabled")).toBe(false);
@@ -125,7 +125,7 @@ describe("TrackInfo", () => {
       />
     );
 
-    screen.getByRole("button", { name: /Fly through in 3D/ }).click();
+    screen.getByRole("button", { name: /Fly in 3D/ }).click();
     expect(onStartFlyThrough).toHaveBeenCalledOnce();
   });
 });
