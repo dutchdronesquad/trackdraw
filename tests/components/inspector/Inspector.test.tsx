@@ -8,6 +8,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MobileRouteControls } from "@/components/inspector/views/polyline/mobile-route-controls";
 import Inspector from "@/components/inspector/Inspector";
 import { TooltipProvider } from "@/components/AppTooltip";
 import { useEditor } from "@/store/editor";
@@ -50,6 +51,68 @@ describe("Inspector tab switching", () => {
     cleanup();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it("pins each pass to its own editable waypoint and records one undo per height", () => {
+    const editor = useEditor.getState();
+    editor.addShape({ ...gateDraft(), x: 4, y: 0 });
+    const id = editor.addShape(
+      polylineDraft({
+        points: [
+          { x: 0, y: 0 },
+          { x: 4, y: 0, z: 3.8 },
+          { x: 9, y: 0 },
+          { x: 4, y: 0, z: 0 },
+          { x: 0, y: 0 },
+        ],
+      })
+    );
+    editor.setSelection([id]);
+    editor.clearHistory();
+    const pin = document.createElement("div");
+    document.body.append(pin);
+    const { unmount } = render(
+      <TooltipProvider delayDuration={0}>
+        <MobileRouteControls.Provider
+          value={{ pin, body: { current: null }, saved: { current: null } }}
+        >
+          <Inspector mobileInline />
+        </MobileRouteControls.Provider>
+      </TooltipProvider>
+    );
+    for (const [pass, n, height] of [
+      [1, 2, "4.2"],
+      [2, 4, "1.1"],
+    ] as const) {
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: new RegExp("Pass " + pass + " of 2"),
+        })
+      );
+      expect(useEditor.getState().ui.vertexSelection).toEqual({
+        shapeId: id,
+        idx: n - 1,
+      });
+      const field = screen.getByRole("textbox", {
+        name: "Point " + n + " height",
+      });
+      expect(pin.contains(field)).toBe(true);
+      vi.advanceTimersByTime(1000);
+      field.focus();
+      fireEvent.change(field, { target: { value: height + " m" } });
+      fireEvent.keyDown(field, { key: "Enter" });
+      expect(useEditor.temporal.getState().pastStates).toHaveLength(pass);
+    }
+    const heights = () => {
+      const path = useEditor.getState().track.design.shapeById[id];
+      if (path.kind !== "polyline") throw new Error();
+      return [path.points[1].z, path.points[3].z];
+    };
+    expect(heights()).toEqual([4.2, 1.1]);
+    act(() => useEditor.temporal.getState().undo());
+    expect(heights()).toEqual([4.2, 0]);
+    unmount();
+    pin.remove();
   });
 
   it("returns to the selection tab when a selected track item is clicked again", () => {

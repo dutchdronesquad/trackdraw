@@ -10,6 +10,7 @@ type Props = {
   shape: PolylineShape;
   profile: RaceLineProfile;
   selected: number;
+  selectOnRelease?: boolean;
   measure: (value: number) => string;
   onSelect: (idx: number) => void;
   onHover: (idx: number | null) => void;
@@ -27,6 +28,7 @@ export function ProfileChart({
   shape,
   profile,
   selected,
+  selectOnRelease,
   measure,
   onSelect,
   onHover,
@@ -57,6 +59,7 @@ export function ProfileChart({
     if (!active || active.pointer !== pointer) return;
     drag.current = null;
     clear(shape.id);
+    if (commit && selectOnRelease) onSelect(active.idx);
     if (commit && !shape.locked && active.start !== active.value)
       onChange(active.idx, active.value);
   }
@@ -156,7 +159,7 @@ export function ProfileChart({
                 value: z,
                 scale: top / 80,
               };
-              onSelect(idx);
+              if (!selectOnRelease) onSelect(idx);
             }}
             onPointerMove={(e) => {
               const active = drag.current;

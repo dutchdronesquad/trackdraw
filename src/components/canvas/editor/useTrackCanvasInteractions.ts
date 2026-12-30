@@ -28,6 +28,7 @@ import {
 } from "@/lib/canvas/snap";
 import {
   createShapeForTool,
+  toolCatalogEntryIds,
   type EditorTool,
 } from "@/lib/editor/tool-registry";
 import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
@@ -44,7 +45,13 @@ import {
 } from "@/lib/canvas/shared";
 import type { PolylineShape, Shape, ShapeDraft } from "@/lib/types";
 
+export interface MobilePlacement {
+  repeat: boolean;
+  onPlaced: (id: string) => void;
+}
+
 interface TrackCanvasInteractionsParams {
+  mobilePlacement?: MobilePlacement;
   activeTool: EditorTool;
   activePresetId: string | null;
   activePlacementElementId: Partial<Record<EditorTool, TrackElementCatalogId>>;
@@ -124,6 +131,7 @@ function startAnimationLoop(
 
 export function useTrackCanvasInteractions({
   activeTool,
+  mobilePlacement,
   activePresetId,
   activePlacementElementId,
   addShape,
@@ -176,6 +184,7 @@ export function useTrackCanvasInteractions({
     ? Math.max(designField.gridStep * 0.7, 0.45)
     : 0.15;
   const mobileTapMoveThresholdPx = 10;
+  const placing = !!mobilePlacement && !!toolCatalogEntryIds[activeTool];
   const lastCursorKeyRef = useRef("");
   const lastHorizontalScrollTimeRef = useRef(0);
   const lastSnapTargetIdRef = useRef<string | null>(null);
@@ -394,27 +403,52 @@ export function useTrackCanvasInteractions({
     ]
   );
 
-  const stopActiveCanvasDrags = useCallback(() => {
-    stageRef.current?.stopDrag();
-    for (const node of Object.values(shapeRefs.current)) {
-      node?.stopDrag();
-    }
-  }, [shapeRefs, stageRef]);
+  const placeDraftPoint = useCallback(
+    (pos: Vector2d) => {
+      if (shouldCloseDraftLoop(pos)) {
+        finalizePath(true);
+        return;
+      }
+      setDraftForceClosed(false);
+      setDraftPath((previous) => {
+        if (shouldSkipDraftPoint(previous, pos)) return previous;
+        return [...previous, { ...pos, z: 0 }];
+      });
+      setSelection([]);
+    },
+    [
+      finalizePath,
+      setDraftForceClosed,
+      setDraftPath,
+      setSelection,
+      shouldCloseDraftLoop,
+      shouldSkipDraftPoint,
+    ]
+  );
+
+  const aim = useRef<Vector2d | null>(null);
+  const cancelAim = useCallback(() => {
+    if (!aim.current) return;
+    aim.current = null;
+    setCursor(null);
+    lastCursorKeyRef.current = "";
+  }, [setCursor]);
 
   const onTouchStart = useCallback(
     (event: { evt: TouchEvent; target: unknown }) => {
-      if (disableTouchGestures) return;
+      if (disableTouchGestures && event.evt.touches.length < 2) return;
       const stage = stageRef.current;
       if (!stage) return;
-      if (contentDragActiveRef.current) {
+      if (contentDragActiveRef.current && event.evt.touches.length < 2) {
         event.evt.preventDefault();
         touchInteractionModeRef.current = "content";
         return;
       }
 
+      cancelAim();
       if (event.evt.touches.length === 2) {
         event.evt.preventDefault();
-        stopActiveCanvasDrags();
+        contentDragActiveRef.current = false;
         touchInteractionModeRef.current = "viewportGesture";
         suppressTapRef.current = true;
         lastTouchPosRef.current = null;
@@ -428,6 +462,15 @@ export function useTrackCanvasInteractions({
           ? getPinchCenter(touch1, touch2, stageBox)
           : null;
       } else if (event.evt.touches.length === 1) {
+        // Konva handles placement on tap or release. Suppress the browser's
+        // compatibility mousedown, which can count nearby taps as a double-click.
+        if (
+          (activeTool === "polyline" || placing) &&
+          !readOnly &&
+          event.evt.cancelable
+        ) {
+          event.evt.preventDefault();
+        }
         const touch = event.evt.touches[0];
         lastTouchPosRef.current = { x: touch.clientX, y: touch.clientY };
         lastTouchStartClientRef.current = {
@@ -443,12 +486,14 @@ export function useTrackCanvasInteractions({
           isMobile,
           targetIsStage: event.target === stage,
         });
-        touchInteractionModeRef.current = nextTouchMode;
+        touchInteractionModeRef.current = placing ? "pan" : nextTouchMode;
         lastTouchStagePointRef.current = touchToStagePoint(touch, stage);
       }
     },
     [
       activeTool,
+      cancelAim,
+      placing,
       contentDragActiveRef,
       disableTouchGestures,
       isMobile,
@@ -457,8 +502,8 @@ export function useTrackCanvasInteractions({
       lastTouchPosRef,
       lastTouchStartClientRef,
       lastTouchStagePointRef,
+      readOnly,
       stageRef,
-      stopActiveCanvasDrags,
       suppressTapRef,
       touchMovedRef,
       touchToStagePoint,
@@ -472,7 +517,7 @@ export function useTrackCanvasInteractions({
         event.evt.preventDefault();
         return;
       }
-      if (contentDragActiveRef.current) {
+      if (contentDragActiveRef.current && event.evt.touches.length < 2) {
         event.evt.preventDefault();
         return;
       }
@@ -489,7 +534,39 @@ export function useTrackCanvasInteractions({
           touchMovedRef.current = true;
           suppressTapRef.current = true;
         }
+        // Keep the placement preview clear of the fingertip. A pinch owns
+        // the entire gesture, including the last finger left on the screen.
+        if (
+          isMobile &&
+          activeTool === "polyline" &&
+          !readOnly &&
+          touchMovedRef.current &&
+          touchInteractionModeRef.current === "content"
+        ) {
+          const stage = stageRef.current;
+          if (!stage) return;
+          event.evt.preventDefault();
+          const pointer = touchToStagePoint(touch, stage);
+          pointer.y -= 48 / stage.scaleY();
+          const raw = pointerToMeters(pointer, false);
+          const point = pointerToMeters(pointer);
+          if (!point || !raw) return;
+          aim.current = point;
+          setSnapTarget(null);
+          lastSnapTargetIdRef.current = null;
+          setCursor({
+            rawPx: pointer,
+            rawMeters: raw,
+            snappedMeters: point,
+            snappedPx: {
+              x: point.x * designField.ppm,
+              y: point.y * designField.ppm,
+            },
+          });
+          return;
+        }
         if (touchInteractionModeRef.current !== "pan") return;
+        if (placing && !touchMovedRef.current) return;
         event.evt.preventDefault();
         const stage = stageRef.current;
         if (!stage) return;
@@ -510,7 +587,6 @@ export function useTrackCanvasInteractions({
 
       if (event.evt.touches.length !== 2) return;
       event.evt.preventDefault();
-      stopActiveCanvasDrags();
       touchInteractionModeRef.current = "viewportGesture";
       suppressTapRef.current = true;
       touchMovedRef.current = true;
@@ -548,6 +624,15 @@ export function useTrackCanvasInteractions({
       lastPinchCenterRef.current = center;
     },
     [
+      activeTool,
+      designField.ppm,
+      isMobile,
+      placing,
+      pointerToMeters,
+      readOnly,
+      setCursor,
+      setSnapTarget,
+      touchToStagePoint,
       contentDragActiveRef,
       disableTouchGestures,
       lastPinchCenterRef,
@@ -557,7 +642,6 @@ export function useTrackCanvasInteractions({
       setManualView,
       setZoom,
       stageRef,
-      stopActiveCanvasDrags,
       suppressTapRef,
       syncTransform,
       touchMovedRef,
@@ -570,6 +654,16 @@ export function useTrackCanvasInteractions({
       const remainingTouches = event.evt.touches.length;
 
       if (remainingTouches === 0) {
+        const point = aim.current;
+        cancelAim();
+        if (
+          point &&
+          activeTool === "polyline" &&
+          !readOnly &&
+          touchInteractionModeRef.current === "content"
+        ) {
+          placeDraftPoint(point);
+        }
         lastPinchDistRef.current = null;
         lastPinchCenterRef.current = null;
         lastTouchPosRef.current = null;
@@ -589,12 +683,43 @@ export function useTrackCanvasInteractions({
       }
     },
     [
+      activeTool,
+      cancelAim,
+      placeDraftPoint,
+      readOnly,
       lastPinchCenterRef,
       lastPinchDistRef,
       lastTouchPosRef,
       lastTouchStartClientRef,
       suppressTapRef,
       touchInteractionModeRef,
+    ]
+  );
+
+  const placeCatalogItem = useCallback(
+    (meters: Vector2d, touch: boolean) => {
+      const shape = createShapeForTool(activeTool, meters, {
+        activePlacementElementId,
+      });
+      if (!shape) return;
+      const id = addShape(shape);
+      if (mobilePlacement) {
+        setSelection([]);
+        if (!mobilePlacement.repeat) setActiveTool("select");
+        mobilePlacement.onPlaced(id);
+      } else {
+        setSelection([id]);
+        if (touch && isMobile) setActiveTool("select");
+      }
+    },
+    [
+      activeTool,
+      activePlacementElementId,
+      addShape,
+      isMobile,
+      mobilePlacement,
+      setActiveTool,
+      setSelection,
     ]
   );
 
@@ -631,18 +756,7 @@ export function useTrackCanvasInteractions({
       if (!meters) return;
 
       if (activeTool === "polyline" && !readOnly) {
-        const pos = meters;
-        if (shouldCloseDraftLoop(pos)) {
-          finalizePath(true);
-          touchInteractionModeRef.current = "none";
-          return;
-        }
-        setDraftForceClosed(false);
-        setDraftPath((previous) => {
-          if (shouldSkipDraftPoint(previous, pos)) return previous;
-          return [...previous, { ...pos, z: 0 }];
-        });
-        setSelection([]);
+        placeDraftPoint(meters);
         touchInteractionModeRef.current = "none";
         return;
       }
@@ -661,15 +775,7 @@ export function useTrackCanvasInteractions({
           touchInteractionModeRef.current = "none";
           return;
         }
-        const shape = createShapeForTool(activeTool, meters, {
-          activePlacementElementId,
-        });
-        if (!shape) return;
-        const id = addShape(shape);
-        setSelection([id]);
-        if (isMobile) {
-          setActiveTool("select");
-        }
+        placeCatalogItem(meters, true);
         touchInteractionModeRef.current = "none";
         return;
       }
@@ -689,21 +795,16 @@ export function useTrackCanvasInteractions({
     [
       activeTool,
       activePresetId,
-      activePlacementElementId,
-      addShape,
+      placeCatalogItem,
       addShapes,
-      finalizePath,
       isMobile,
       onMobileSelectedPathSegmentTap,
+      placeDraftPoint,
       pointerToMeters,
       readOnly,
       setActivePresetId,
       setActiveTool,
-      setDraftPath,
-      setDraftForceClosed,
       setSelection,
-      shouldCloseDraftLoop,
-      shouldSkipDraftPoint,
       lastTouchStagePointRef,
       stageRef,
       suppressTapRef,
@@ -757,16 +858,7 @@ export function useTrackCanvasInteractions({
         const meters = pointerToMeters(pointer, snap, true);
         if (!meters) return;
         const pos = snap ? (snapTarget ?? meters) : meters;
-        if (shouldCloseDraftLoop(pos)) {
-          finalizePath(true);
-          return;
-        }
-        setDraftForceClosed(false);
-        setDraftPath((previous) => {
-          if (shouldSkipDraftPoint(previous, pos)) return previous;
-          return [...previous, { ...pos, z: 0 }];
-        });
-        setSelection([]);
+        placeDraftPoint(pos);
         return;
       }
 
@@ -786,16 +878,13 @@ export function useTrackCanvasInteractions({
       finalizePath,
       marqueeAdditiveRef,
       marqueeOriginRef,
+      placeDraftPoint,
       pointerToMeters,
       readOnly,
-      setDraftPath,
-      setDraftForceClosed,
       setMarqueeRect,
       setSelection,
       snapTarget,
       stageRef,
-      shouldCloseDraftLoop,
-      shouldSkipDraftPoint,
     ]
   );
 
@@ -913,12 +1002,7 @@ export function useTrackCanvasInteractions({
           suppressTapRef.current = true;
           return;
         }
-        const shape = createShapeForTool(activeTool, meters, {
-          activePlacementElementId,
-        });
-        if (!shape) return;
-        const id = addShape(shape);
-        setSelection([id]);
+        placeCatalogItem(meters, false);
         suppressTapRef.current = true;
         return;
       }
@@ -950,8 +1034,7 @@ export function useTrackCanvasInteractions({
     [
       activeTool,
       activePresetId,
-      activePlacementElementId,
-      addShape,
+      placeCatalogItem,
       addShapes,
       marqueeAdditiveRef,
       marqueeOriginRef,
@@ -971,6 +1054,7 @@ export function useTrackCanvasInteractions({
   );
 
   return {
+    cancelAim,
     onMouseDown,
     onMouseLeave,
     onMouseMove,

@@ -16,6 +16,8 @@ import { usePlacementHistory } from "@/store/placement-history";
 import { useEditor } from "@/store/editor";
 import {
   MULTIGP_STANDARD_GATE_5X5_ELEMENT_ID,
+  MULTIGP_CHAMPIONSHIP_GATE_7X6_ELEMENT_ID,
+  MULTIGP_CORNER_FLAG_ELEMENT_ID,
   TRACKDRAW_CONE_ELEMENT_ID,
 } from "@/lib/track/elements/catalog";
 
@@ -220,6 +222,65 @@ describe("Studio catalog", () => {
     expect(onSelect).toHaveBeenCalledWith("barrier", expect.any(String));
     await user.click(screen.getByRole("button", { name: "Back to types" }));
     expect(screen.getByText("Race obstacles")).toBeTruthy();
+  });
+  it("keeps recent variants distinct, bounded and consistent with Again", async () => {
+    const user = userEvent.setup();
+    const editor = useEditor.getState();
+    editor.setActiveTool("select");
+    const { remember } = usePlacementHistory.getState();
+    remember(TRACKDRAW_CONE_ELEMENT_ID);
+    remember(MULTIGP_CHAMPIONSHIP_GATE_7X6_ELEMENT_ID);
+    remember(MULTIGP_CORNER_FLAG_ELEMENT_ID);
+    remember(MULTIGP_STANDARD_GATE_5X5_ELEMENT_ID);
+    remember(MULTIGP_CORNER_FLAG_ELEMENT_ID);
+    render(<ElementPlacementControl showRecent />);
+    expect(screen.getAllByRole("button")).toHaveLength(4);
+    expect(screen.queryByRole("button", { name: /Cone/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Again.*Corner Flag/ })
+    ).toBeTruthy();
+    expect(screen.getByText("5x5")).toBeTruthy();
+    expect(screen.getByText("7x6")).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: /Championship Gate 7x6/ })
+    );
+    expect(useEditor.getState().ui.activePlacementElementId.gate).toBe(
+      MULTIGP_CHAMPIONSHIP_GATE_7X6_ELEMENT_ID
+    );
+    expect(usePlacementHistory.getState().recent[0]).toBe(
+      MULTIGP_CORNER_FLAG_ELEMENT_ID
+    );
+    editor.setActiveTool("select");
+    editor.setActivePlacementElementId("gate", null);
+  });
+  it("rearms the last mobile model and exits repeat without adding a shape", async () => {
+    const user = userEvent.setup();
+    const editor = useEditor.getState();
+    editor.setActiveTool("select");
+    const design = editor.track.design;
+    usePlacementHistory
+      .getState()
+      .remember(MULTIGP_STANDARD_GATE_5X5_ELEMENT_ID);
+    const toggle = vi.fn();
+    const { rerender } = render(
+      <ElementPlacementControl showRecent onDismiss={vi.fn()} />
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Again.*Standard Gate/ })
+    );
+    expect(useEditor.getState().ui.activeTool).toBe("gate");
+    expect(useEditor.getState().ui.activePlacementElementId.gate).toBe(
+      MULTIGP_STANDARD_GATE_5X5_ELEMENT_ID
+    );
+    rerender(<ElementPlacementControl repeat onToggleRepeat={toggle} />);
+    const repeat = screen.getByRole("button", { name: "Repeat" });
+    expect(repeat.getAttribute("aria-pressed")).toBe("true");
+    await user.click(repeat);
+    expect(toggle).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(useEditor.getState().ui.activeTool).toBe("select");
+    expect(useEditor.getState().track.design).toBe(design);
+    editor.setActivePlacementElementId("gate", null);
   });
   it("cancels a single-entry armed tool without modifying placed items", async () => {
     const user = userEvent.setup();

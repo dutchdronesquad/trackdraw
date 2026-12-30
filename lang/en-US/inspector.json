@@ -151,6 +151,8 @@
     "open": "Open",
     "elevation": "Elevation",
     "waypoint": "Waypoint",
+    "visit": "Pass {current} of {total}",
+    "inspectObstacle": "Inspect {name} {number}",
     "turnLimited": "Radius limited to {radius}",
     "route": "On this route",
     "empty": "No obstacles on this route.",

@@ -1,0 +1,430 @@
+{
+  "id": "mobile-technical-circuit",
+  "version": 2,
+  "title": "Technical circuit",
+  "description": "",
+  "tags": [],
+  "authorName": "",
+  "inventory": {
+    "gate": 0,
+    "ladder": 0,
+    "divegate": 0,
+    "startfinish": 0,
+    "flag": 0,
+    "cone": 0,
+    "barrier": 0,
+    "tunnel": 0
+  },
+  "field": {
+    "width": 80,
+    "height": 65,
+    "origin": "tl",
+    "gridStep": 1,
+    "ppm": 20
+  },
+  "mapReference": null,
+  "shapes": [
+    {
+      "id": "stack",
+      "kind": "ladder",
+      "x": 35,
+      "y": 23,
+      "rotation": 45,
+      "width": 3,
+      "height": 5,
+      "rungs": 2,
+      "color": "#ededec",
+      "frontOffsetDeg": 0,
+      "elevation": 0
+    },
+    {
+      "id": "dive",
+      "kind": "divegate",
+      "x": 49,
+      "y": 50,
+      "rotation": 105,
+      "width": 3,
+      "elevation": 4,
+      "tilt": 40,
+      "color": "#f09728",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob0",
+      "kind": "startfinish",
+      "x": 10,
+      "y": 56,
+      "rotation": -18.43494882292201,
+      "width": 4,
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob1",
+      "kind": "gate",
+      "x": 10,
+      "y": 44,
+      "rotation": 0,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob2",
+      "kind": "gate",
+      "x": 10,
+      "y": 30,
+      "rotation": 4.236394799058841,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob3",
+      "kind": "flag",
+      "x": 18,
+      "y": 12,
+      "rotation": 56.309932474020215,
+      "radius": 0.3,
+      "poleHeight": 4,
+      "color": "#da2346",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob4",
+      "kind": "gate",
+      "x": 26,
+      "y": 15,
+      "rotation": 128.6598082540901,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob5",
+      "kind": "gate",
+      "x": 40,
+      "y": 28,
+      "rotation": 132.51044707800085,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob6",
+      "kind": "gate",
+      "x": 47,
+      "y": 34,
+      "rotation": 132.87890360333853,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob7",
+      "kind": "flag",
+      "x": 62,
+      "y": 47,
+      "rotation": 108.43494882292202,
+      "radius": 0.3,
+      "poleHeight": 4,
+      "color": "#da2346",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob8",
+      "kind": "gate",
+      "x": 70,
+      "y": 38,
+      "rotation": 9.462322208025617,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob9",
+      "kind": "flag",
+      "x": 64,
+      "y": 29,
+      "rotation": -50.71059313749964,
+      "radius": 0.3,
+      "poleHeight": 4,
+      "color": "#da2346",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob10",
+      "kind": "gate",
+      "x": 51,
+      "y": 17,
+      "rotation": -53.13010235415598,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob11",
+      "kind": "flag",
+      "x": 47,
+      "y": 15,
+      "rotation": -99.46232220802563,
+      "radius": 0.3,
+      "poleHeight": 4,
+      "color": "#da2346",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob12",
+      "kind": "gate",
+      "x": 26,
+      "y": 32,
+      "rotation": -143.9726266148964,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob13",
+      "kind": "flag",
+      "x": 25,
+      "y": 38,
+      "rotation": 175.23635830927384,
+      "radius": 0.3,
+      "poleHeight": 4,
+      "color": "#da2346",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob14",
+      "kind": "gate",
+      "x": 34,
+      "y": 47,
+      "rotation": 107.10272896905238,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob15",
+      "kind": "flag",
+      "x": 47,
+      "y": 59,
+      "rotation": -92.29061004263853,
+      "radius": 0.3,
+      "poleHeight": 4,
+      "color": "#da2346",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "ob16",
+      "kind": "gate",
+      "x": 28,
+      "y": 58,
+      "rotation": -90,
+      "width": 3,
+      "height": 2.1,
+      "color": "#ff8733",
+      "frontOffsetDeg": 0
+    },
+    {
+      "id": "race-line",
+      "kind": "polyline",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "closed": true,
+      "strokeWidth": 0.18,
+      "color": "#2465f5",
+      "points": [
+        {
+          "x": 10,
+          "y": 56,
+          "z": 0
+        },
+        {
+          "x": 10,
+          "y": 44,
+          "z": 0
+        },
+        {
+          "x": 10,
+          "y": 30,
+          "z": 0
+        },
+        {
+          "x": 12,
+          "y": 17,
+          "z": 0
+        },
+        {
+          "x": 16,
+          "y": 12,
+          "z": 0
+        },
+        {
+          "x": 21,
+          "y": 12,
+          "z": 0
+        },
+        {
+          "x": 26,
+          "y": 15,
+          "z": 0
+        },
+        {
+          "x": 31,
+          "y": 19,
+          "z": 0
+        },
+        {
+          "x": 35,
+          "y": 23,
+          "z": 3.8
+        },
+        {
+          "x": 40,
+          "y": 28,
+          "z": 0
+        },
+        {
+          "x": 47,
+          "y": 34,
+          "z": 0
+        },
+        {
+          "x": 54,
+          "y": 41,
+          "z": 0
+        },
+        {
+          "x": 60,
+          "y": 47,
+          "z": 0
+        },
+        {
+          "x": 66,
+          "y": 45,
+          "z": 0
+        },
+        {
+          "x": 70,
+          "y": 38,
+          "z": 0
+        },
+        {
+          "x": 68,
+          "y": 33,
+          "z": 0
+        },
+        {
+          "x": 62,
+          "y": 29,
+          "z": 0
+        },
+        {
+          "x": 57,
+          "y": 24,
+          "z": 0
+        },
+        {
+          "x": 51,
+          "y": 17,
+          "z": 0
+        },
+        {
+          "x": 45,
+          "y": 15,
+          "z": 0
+        },
+        {
+          "x": 39,
+          "y": 19,
+          "z": 0
+        },
+        {
+          "x": 35,
+          "y": 23,
+          "z": 0
+        },
+        {
+          "x": 31,
+          "y": 27,
+          "z": 0
+        },
+        {
+          "x": 26,
+          "y": 32,
+          "z": 0
+        },
+        {
+          "x": 23,
+          "y": 38,
+          "z": 0
+        },
+        {
+          "x": 27,
+          "y": 44,
+          "z": 0
+        },
+        {
+          "x": 34,
+          "y": 47,
+          "z": 0
+        },
+        {
+          "x": 40,
+          "y": 48,
+          "z": 0
+        },
+        {
+          "x": 45,
+          "y": 50,
+          "z": 0
+        },
+        {
+          "x": 49,
+          "y": 50,
+          "z": 0
+        },
+        {
+          "x": 54,
+          "y": 53,
+          "z": 0
+        },
+        {
+          "x": 53,
+          "y": 57,
+          "z": 0
+        },
+        {
+          "x": 45,
+          "y": 59,
+          "z": 0
+        },
+        {
+          "x": 28,
+          "y": 58,
+          "z": 0
+        },
+        {
+          "x": 15,
+          "y": 59,
+          "z": 0
+        }
+      ],
+      "frontOffsetDeg": 0,
+      "arrowSpacing": 15,
+      "smooth": true
+    }
+  ],
+  "createdAt": "2026-11-14T00:00:00.000Z",
+  "updatedAt": "2026-11-14T00:00:00.000Z"
+}

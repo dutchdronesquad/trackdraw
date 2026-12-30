@@ -7,7 +7,8 @@ import { getRaceLineProfile } from "@/lib/track/race-line-profile";
 import { polylineDraft, resetEditorStore } from "../../helpers/editor-store";
 
 afterEach(cleanup);
-function show() {
+function show(selectOnRelease = false) {
+  const select = vi.fn();
   resetEditorStore();
   const line = { id: "line", ...polylineDraft() };
   const change = vi.fn();
@@ -17,7 +18,8 @@ function show() {
       profile={getRaceLineProfile(useEditor.getState().track.design, line)}
       measure={String}
       selected={-1}
-      onSelect={vi.fn()}
+      selectOnRelease={selectOnRelease}
+      onSelect={select}
       onHover={vi.fn()}
       onChange={change}
     />
@@ -31,7 +33,7 @@ function show() {
   expect(useEditor.getState().ui.liveShapePatches.line).toMatchObject({
     points: [{ z: 0 }, { z: 0.8 }],
   });
-  return { handle, change };
+  return { handle, change, select };
 }
 it("previews tenths of a metre and commits just once on release", () => {
   const { handle, change } = show();
@@ -45,4 +47,17 @@ it("clears the temporary height on cancellation", () => {
   fireEvent.pointerCancel(handle, { pointerId: 1 });
   expect(change).not.toHaveBeenCalled();
   expect(useEditor.getState().ui.liveShapePatches.line).toBeUndefined();
+});
+
+it("waits for the mobile profile drag to end before revealing the point", () => {
+  const { handle, select } = show(true);
+  expect(select).not.toHaveBeenCalled();
+  fireEvent.pointerUp(handle, { pointerId: 1 });
+  expect(select).toHaveBeenCalledExactlyOnceWith(1);
+});
+
+it("leaves the inspected point alone on a cancelled mobile drag", () => {
+  const { handle, select } = show(true);
+  fireEvent.pointerCancel(handle, { pointerId: 1 });
+  expect(select).not.toHaveBeenCalled();
 });

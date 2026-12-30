@@ -1,4 +1,4 @@
-import { Redo2, Undo2 } from "lucide-react";
+import { PencilLine, Redo2, Undo2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { MobileCatalog } from "./MobileCatalog";
@@ -7,6 +7,8 @@ import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import type { EditorViewportTab } from "./Panels";
 
 interface ToolsControlsProps {
+  lineIds?: string[];
+  onEditLine?: (id: string) => void;
   activeTool: EditorTool;
   activePlacementElementId: Partial<Record<EditorTool, TrackElementCatalogId>>;
   canRedo: boolean;
@@ -22,6 +24,8 @@ interface ToolsControlsProps {
 }
 
 export function ToolsControls({
+  lineIds = [],
+  onEditLine,
   activeTool,
   canRedo,
   canUndo,
@@ -43,7 +47,9 @@ export function ToolsControls({
           onClick={onUndo}
         >
           <Undo2 className="size-4" />
-          {common("actions.undo")}
+          {activeTool === "polyline"
+            ? editor("drawingBar.undo")
+            : common("actions.undo")}
         </Button>
         <Button
           className="min-h-12"
@@ -55,6 +61,19 @@ export function ToolsControls({
           {editor("header.redo")}
         </Button>
       </div>
+      {onEditLine &&
+        lineIds.map((id, index) => (
+          <Button
+            key={id}
+            variant="outline"
+            className="min-h-11 w-full"
+            onClick={() => onEditLine(id)}
+          >
+            <PencilLine />
+            {editor("mobileLine.edit")}
+            {lineIds.length > 1 ? " " + (index + 1) : ""}
+          </Button>
+        ))}
       {tab === "2d" && (
         <MobileCatalog
           activeTool={activeTool}

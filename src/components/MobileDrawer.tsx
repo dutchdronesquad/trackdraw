@@ -21,8 +21,10 @@ interface MobileDrawerProps {
   footerContent?: React.ReactNode;
   nested?: boolean;
   repositionInputs?: boolean;
+  bodyRef?: React.Ref<HTMLDivElement>;
   bodyClassName?: string;
   contentClassName?: string;
+  contentStyle?: React.CSSProperties;
   overlayClassName?: string;
 }
 
@@ -74,7 +76,9 @@ export function MobileDrawer({
   footerContent,
   nested = false,
   repositionInputs = false,
+  bodyRef,
   bodyClassName,
+  contentStyle,
   contentClassName,
   overlayClassName,
 }: MobileDrawerProps) {
@@ -90,6 +94,7 @@ export function MobileDrawer({
       <DrawerPrimitive.Content
         onEscapeKeyDown={onEscapeKeyDown}
         data-slot="mobile-drawer-content"
+        style={contentStyle}
         className={cn(
           "group/drawer-content border-border/50 bg-card fixed inset-x-0 bottom-0 z-50 flex h-auto max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-t-[1.35rem] border text-sm shadow-[0_-16px_36px_rgba(0,0,0,0.14)] lg:hidden",
           contentClassName
@@ -103,6 +108,7 @@ export function MobileDrawer({
         )}
         {pinnedContent}
         <div
+          ref={bodyRef}
           className={cn(
             "min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain px-4 pt-3 pb-6 [-webkit-overflow-scrolling:touch]",
             bodyClassName

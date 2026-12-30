@@ -46,6 +46,7 @@ export function useInspectorInputBatch() {
   return {
     startBatch,
     finishBatch,
+    commitBatch: finishSession,
   };
 }
 
@@ -217,7 +218,7 @@ export function MeasurementNum({
   maxMeters?: number;
   ariaLabel?: string;
 }) {
-  const { startBatch, finishBatch } = useInspectorInputBatch();
+  const { startBatch, commitBatch } = useInspectorInputBatch();
   const rowLabel = useContext(RowLabelContext);
   const [draft, setDraft] = useState<string | null>(null);
   const displayValue =
@@ -248,12 +249,11 @@ export function MeasurementNum({
       aria-label={ariaLabel ?? rowLabel}
       value={displayValue}
       onFocus={() => {
-        setDraft(displayValue);
         startBatch();
       }}
       onBlur={() => {
-        commit();
-        finishBatch();
+        // The text is local until blur. Record the single store change after history resumes.
+        commitBatch(commit);
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {

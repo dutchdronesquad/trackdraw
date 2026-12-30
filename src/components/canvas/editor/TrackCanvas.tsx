@@ -1,8 +1,17 @@
+import { captureViewportTouches, interruptedDrag } from "./viewport-touch";
 import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
 import { PassageFeedback } from "./PassageFeedback";
 import { fitDraft } from "@/lib/track/flow-fit";
 import { WaypointEditor } from "./WaypointEditor";
-import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
+import {
+  type Label as ObstacleLabel,
+  placeObstacleLabels,
+} from "./obstacle-labels";
+import {
+  coincidentWaypoints,
+  passageAt,
+  nearestRaceLinePoint,
+} from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { browserLazy } from "@/lib/browser-lazy";
@@ -10,6 +19,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -27,12 +37,16 @@ import {
   type CursorState,
   type RectLike,
 } from "@/lib/canvas/shared";
-import { useTrackCanvasInteractions } from "@/components/canvas/editor/useTrackCanvasInteractions";
+import {
+  useTrackCanvasInteractions,
+  type MobilePlacement,
+} from "@/components/canvas/editor/useTrackCanvasInteractions";
 import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { MapReferenceLayer } from "@/components/canvas/renderers/map-reference-layer";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { TrackShapeNode } from "@/components/canvas/renderers/shape-node";
 import { useTrackCanvasViewport } from "@/components/canvas/useTrackCanvasViewport";
+import { undoDraftPoint } from "@/hooks/editor/useUndoRedo";
 import { useHistorySession } from "@/hooks/account/useHistorySession";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { usePerfMetric } from "@/hooks/usePerfMetric";
@@ -140,6 +154,10 @@ export interface TrackCanvasProps {
   onCursorChange?: (pos: { x: number; y: number } | null) => void;
   onSnapChange?: (active: boolean) => void;
   onMobileMultiSelectStart?: (shapeId: string) => void;
+  mobileLineId?: string | null;
+  inspectorTop?: number;
+  onInspectWaypoint?: () => void;
+  mobilePlacement?: MobilePlacement;
   mobileRulersEnabled?: boolean;
   mobileMultiSelectEnabled?: boolean;
   readOnly?: boolean;
@@ -153,6 +171,10 @@ const TrackCanvas = memo(
       onCursorChange,
       onSnapChange,
       onMobileMultiSelectStart,
+      mobileLineId,
+      inspectorTop,
+      onInspectWaypoint,
+      mobilePlacement,
       mobileRulersEnabled = false,
       mobileMultiSelectEnabled = false,
       readOnly = false,
@@ -350,7 +372,9 @@ const TrackCanvas = memo(
     const marqueeAdditive = useRef(false);
     const [selectionFrame, setSelectionFrame] = useState<RectLike | null>(null);
     const [isStageDragging, setIsStageDragging] = useState(false);
+    const [profileTop, setProfileTop] = useState<number>();
     const [viewportSize, setViewportSize] = useState({
+      top: 0,
       width: 1000,
       height: 700,
     });
@@ -1137,7 +1161,8 @@ const TrackCanvas = memo(
           return;
         }
 
-        if (!(event.target instanceof HTMLCanvasElement)) return;
+        if (mobileLineId || !(event.target instanceof HTMLCanvasElement))
+          return;
         if (activeTool !== "select" || readOnly) return;
 
         const stage = stageRef.current;
@@ -1177,6 +1202,7 @@ const TrackCanvas = memo(
         design.field.ppm,
         designShapes,
         getStagePointFromClient,
+        mobileLineId,
         openContextMenuForSelection,
         readOnly,
         setSegmentSel,
@@ -1326,19 +1352,29 @@ const TrackCanvas = memo(
       setSelection,
     ]);
 
+    const measureViewport = useCallback(
+      (size: { width: number; height: number }) => {
+        setViewportSize({
+          ...size,
+          top: containerRef.current?.getBoundingClientRect().top ?? 0,
+        });
+      },
+      []
+    );
     useTrackCanvasViewport({
       containerRef,
       contentDragActiveRef,
       fitFieldToViewport,
       hasManualViewRef,
       setManualView,
-      setViewportSize,
+      setViewportSize: measureViewport,
       stageRef,
       stageInstance,
       syncTransform,
     });
 
     const {
+      cancelAim,
       onMouseDown,
       onMouseLeave,
       onMouseMove,
@@ -1354,6 +1390,7 @@ const TrackCanvas = memo(
       onWheel,
       snapRadiusMeters,
     } = useTrackCanvasInteractions({
+      mobilePlacement,
       activeTool,
       activePresetId,
       activePlacementElementId,
@@ -1401,6 +1438,24 @@ const TrackCanvas = memo(
       touchMovedRef,
       touchInteractionModeRef,
     });
+
+    const handleViewportTouch = useEffectEvent((evt: TouchEvent) => {
+      if (evt.type === "touchstart") {
+        clearMobilePathPointer();
+        if (rotationSession) setRotationSession(null);
+        onTouchStart({ evt, target: stageRef.current });
+      } else if (evt.type === "touchmove") {
+        onTouchMove({ evt });
+      } else {
+        onTouchEnd({ evt });
+      }
+    });
+    useEffect(() => {
+      if (!stageInstance) return;
+      return captureViewportTouches(stageInstance, (evt) =>
+        handleViewportTouch(evt)
+      );
+    }, [stageInstance]);
 
     useLayoutEffect(() => {
       const stage = stageRef.current;
@@ -1539,11 +1594,6 @@ const TrackCanvas = memo(
       ? getPolylineSmoothPointsPx(draftLine, design.field.ppm)
       : [];
     const draftLength = getPolylineTotalLength2D(draftLine);
-    const undoDraftPoint = useCallback(() => {
-      setDraftForceClosed(false);
-      setDraftPath((previous) => previous.slice(0, -1));
-    }, [setDraftForceClosed, setDraftPath]);
-
     useImperativeHandle(ref, () => ({
       getStage: () => stageRef.current,
       fitToWindow: () => {
@@ -1765,6 +1815,41 @@ const TrackCanvas = memo(
       pointPath && effectiveVertexSel
         ? pointPath.points[effectiveVertexSel.idx]
         : null;
+    const revealInspectedPoint = useEffectEvent(() => {
+      const stage = stageRef.current;
+      if (
+        !stage ||
+        !menuPoint ||
+        inspectorTop === undefined ||
+        stage.isDragging() ||
+        contentDragActiveRef.current ||
+        isStageDragging ||
+        (pointPath && useEditor.getState().ui.liveShapePatches[pointPath.id])
+      )
+        return;
+      const rect = stage.container().getBoundingClientRect();
+      const x = stage.x() + menuPoint.x * design.field.ppm * stage.scaleX();
+      const y = stage.y() + menuPoint.y * design.field.ppm * stage.scaleY();
+      const bottom = inspectorTop - rect.top - 26;
+      const top = Math.min(
+        bottom,
+        (window.visualViewport?.offsetTop ?? 0) + 112 - rect.top
+      );
+      const dx = Math.max(26, Math.min(rect.width - 26, x)) - x;
+      const dy = Math.max(top, Math.min(bottom, y)) - y;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      stage.position({ x: stage.x() + dx, y: stage.y() + dy });
+      setManualView(true);
+      syncTransform();
+    });
+    useLayoutEffect(() => {
+      revealInspectedPoint();
+    }, [
+      inspectorTop,
+      effectiveVertexSel?.idx,
+      pointPath?.id,
+      viewportSize.width,
+    ]);
     const shapeNodeViewportScale = isMobile ? stageTransform.scale : 1;
 
     // Memoize the shape nodes so that high-frequency local state changes
@@ -1782,7 +1867,10 @@ const TrackCanvas = memo(
           ...filtered.filter((s) => s.kind !== "polyline"),
         ];
         return ordered.map((shape) => {
-          const allowInteraction = activeTool === "select" && !readOnly;
+          const allowInteraction =
+            activeTool === "select" &&
+            !readOnly &&
+            (!mobileLineId || shape.id === mobileLineId);
           return (
             <TrackShapeNode
               key={shape.id}
@@ -1858,6 +1946,7 @@ const TrackCanvas = memo(
         hoveredWaypoint,
         isDark,
         isMobile,
+        mobileLineId,
         mobileMultiSelectEnabled,
         onMobileMultiSelectStart,
         openShapeContextMenu,
@@ -1882,7 +1971,8 @@ const TrackCanvas = memo(
     );
 
     const mobileShapeHitTargets = useMemo(() => {
-      if (!isMobile || activeTool !== "select" || readOnly) return null;
+      if (mobileLineId || !isMobile || activeTool !== "select" || readOnly)
+        return null;
 
       return designShapes
         .filter(
@@ -1930,6 +2020,7 @@ const TrackCanvas = memo(
       groupDragIdSet,
       groupDragPreview,
       isMobile,
+      mobileLineId,
       mobileMultiSelectEnabled,
       onMobileMultiSelectStart,
       readOnly,
@@ -1943,6 +2034,148 @@ const TrackCanvas = memo(
       toggleShapeSelection,
       updateShape,
     ]);
+
+    const labels: ObstacleLabel[] = obstacleNumberMap
+      ? designShapes
+          .filter((shape) => shape.id !== draftSourceShapeId)
+          .flatMap((shape) => {
+            const obstacleNumber = obstacleNumberMap.get(shape.id);
+            if (typeof obstacleNumber !== "number") return [];
+
+            const bounds = getShapeLocalBounds(shape, design.field.ppm);
+            if (!bounds) return [];
+
+            // Keep the approach and exit clear while placing points.
+            const gap = 16 / stageTransform.scale;
+            const localX =
+              drawing || isMobile
+                ? bounds.x - gap
+                : bounds.x + bounds.width / 2;
+            const localY =
+              drawing || isMobile
+                ? bounds.y + bounds.height / 2
+                : bounds.y - gap;
+            const radians = (shape.rotation * Math.PI) / 180;
+            const rotatedX =
+              localX * Math.cos(radians) - localY * Math.sin(radians);
+            const rotatedY =
+              localX * Math.sin(radians) + localY * Math.cos(radians);
+            const offset =
+              groupDragPreview && groupDragIdSet.has(shape.id)
+                ? {
+                    x: groupDragPreview.dx,
+                    y: groupDragPreview.dy,
+                  }
+                : { x: 0, y: 0 };
+            const x =
+              m2px(shape.kind === "polyline" ? 0 : shape.x, design.field.ppm) +
+              rotatedX +
+              offset.x;
+            const y =
+              m2px(shape.kind === "polyline" ? 0 : shape.y, design.field.ppm) +
+              rotatedY +
+              offset.y;
+
+            return [
+              {
+                id: shape.id,
+                number: obstacleNumber,
+                x,
+                y,
+                anchor: { x: x - rotatedX, y: y - rotatedY },
+                active: selectionIdSet.has(shape.id),
+              },
+            ];
+          })
+      : [];
+    const numberLabels = (() => {
+      if (!isMobile || !labels.length) return labels;
+      const ppm = design.field.ppm;
+      const scale = stageTransform.scale;
+      const at = (p: { x: number; y: number }, radius = 7) => ({
+        x: p.x * ppm,
+        y: p.y * ppm,
+        radius,
+      });
+      const reserved = [];
+      for (const shape of drawing ? [draftLine] : designShapes) {
+        if (shape.kind !== "polyline") {
+          if (shape.kind === "flag") reserved.push(at(shape, 16));
+          continue;
+        }
+        const path =
+          shape.id === displaySingleSelectedShape?.id &&
+          displaySingleSelectedShape.kind === "polyline"
+            ? displaySingleSelectedShape
+            : shape;
+        for (const point of path.points) reserved.push(at(point));
+        if (path.closed && path.points.length) {
+          const first = at(path.points[0]);
+          const width = 20 + t("raceLineStart").length * 7;
+          const sign = first.x * scale >= width + 10 ? -1 : 1;
+          for (let offset = 10; offset <= width + 10; offset += 5)
+            reserved.push({
+              ...first,
+              x: first.x + (sign * offset) / scale,
+              radius: 11,
+            });
+        }
+      }
+      if (segmentSel) reserved.push(at(segmentSel.point, 12));
+      if (end) reserved.push(at(end, 18));
+      const route = drawing ? draftLine : pointPath;
+      const index = drawing
+        ? draftLine.points.length - 1
+        : effectiveVertexSel?.idx;
+      const passage =
+        route &&
+        index !== undefined &&
+        coincidentWaypoints(route.points, index).length > 1
+          ? passageAt(route, index)
+          : null;
+      if (passage && !drawing) reserved.push(at(passage.position, 10));
+      const focus = drawing ? (end ?? last) : menuPoint;
+      // Keep numbers clear of the mobile toolbar, repeated-pass picker and aim readout.
+      const toolbarHeight = drawing ? 144 : passage ? 132 : 80;
+      const panelTop = inspectorTop ?? profileTop;
+      const bottom =
+        panelTop !== undefined
+          ? panelTop - viewportSize.top
+          : viewportSize.height - (mobileLayout ? toolbarHeight : 0);
+      const top = mobileLineId ? 104 : pointPath ? 48 : 0;
+      const available = (p: { x: number; y: number }) => {
+        const x = p.x * scale + stageTransform.x,
+          y = p.y * scale + stageTransform.y;
+        if (
+          x < 12 ||
+          x > viewportSize.width - 12 ||
+          y < top + 12 ||
+          y > bottom - 12
+        )
+          return false;
+        if (!ghost) return true;
+        const gx = ghost.x * scale + stageTransform.x,
+          gy = ghost.y * scale + stageTransform.y;
+        const width = ghost.label.length * 7 + 18;
+        const left =
+          gx + (gx + width + 12 > viewportSize.width ? -width - 12 : 12);
+        const upper = gy + (gy + 34 > viewportSize.height ? -34 : 10);
+        return (
+          x < left - 12 ||
+          x > left + width + 12 ||
+          y < upper - 12 ||
+          y > upper + 36
+        );
+      };
+      return placeObstacleLabels(
+        labels,
+        reserved,
+        scale,
+        focus && at(focus),
+        available,
+        drawing && end ? undefined : passage?.angle
+      );
+    })();
 
     return (
       <ContextMenu
@@ -1981,7 +2214,7 @@ const TrackCanvas = memo(
             endInteraction={endInteraction}
           />
         ) : null}
-        <ContextMenuTrigger asChild>
+        <ContextMenuTrigger asChild disabled={drawing || !!mobileLineId}>
           <div
             ref={containerRef}
             className="relative h-full w-full overflow-hidden"
@@ -1990,16 +2223,15 @@ const TrackCanvas = memo(
             onPointerDownCapture={handleCanvasPointerDown}
             onPointerLeave={clearMobilePathPointer}
             onPointerUpCapture={handleCanvasPointerUp}
-            onTouchCancelCapture={clearMobilePathPointer}
+            onTouchCancelCapture={() => {
+              cancelAim();
+              clearMobilePathPointer();
+            }}
             onTouchEndCapture={handleCanvasTouchEndCapture}
             onTouchStartCapture={handleCanvasTouchStartCapture}
             style={{
               cursor: cursorStyle,
               touchAction: "none",
-              height:
-                drawing && mobileLayout
-                  ? "calc(100% - 9.5rem - env(safe-area-inset-bottom))"
-                  : undefined,
             }}
           >
             <div
@@ -2079,7 +2311,7 @@ const TrackCanvas = memo(
               onTouchMove={onTouchMove}
               onTouchEnd={onTouchEnd}
               onTap={onTap}
-              onDblTap={onDblTap}
+              onDblTap={isMobile ? undefined : onDblTap}
               onMouseDown={onMouseDown}
               onMouseMove={onMouseMove}
               onMouseLeave={onMouseLeave}
@@ -2172,6 +2404,16 @@ const TrackCanvas = memo(
                       }}
                       onDragEnd={(event) => {
                         event.cancelBubble = true;
+                        if (interruptedDrag(event.evt)) {
+                          event.currentTarget.position({
+                            x: selectionFrame.x,
+                            y: selectionFrame.y,
+                          });
+                          setDragSnapPreview(null);
+                          setGroupDragPreview(null);
+                          endInteraction();
+                          return;
+                        }
                         const resolved = resolveGroupDragPosition(
                           event.currentTarget.position(),
                           selectionFrame,
@@ -2238,6 +2480,7 @@ const TrackCanvas = memo(
               {!readOnly ? (
                 <TrackCanvasEditorOverlays
                   activeTool={activeTool}
+                  touchAim={isMobile && drawing}
                   cursor={cursor}
                   designPpm={design.field.ppm}
                   draftCloseTarget={draftCloseTarget}
@@ -2308,93 +2551,82 @@ const TrackCanvas = memo(
               ) : null}
 
               <Layer>
-                {obstacleNumberMap &&
-                  designShapes
-                    .filter((shape) => shape.id !== draftSourceShapeId)
-                    .map((shape) => {
-                      const obstacleNumber = obstacleNumberMap.get(shape.id);
-                      if (typeof obstacleNumber !== "number") return null;
-
-                      const bounds = getShapeLocalBounds(
-                        shape,
-                        design.field.ppm
-                      );
-                      if (!bounds) return null;
-
-                      // Keep the approach and exit clear while placing points.
-                      const gap = 16 / stageTransform.scale;
-                      const localX = drawing
-                        ? bounds.x - gap
-                        : bounds.x + bounds.width / 2;
-                      const localY = drawing
-                        ? bounds.y + bounds.height / 2
-                        : bounds.y - gap;
-                      const radians = (shape.rotation * Math.PI) / 180;
-                      const rotatedX =
-                        localX * Math.cos(radians) - localY * Math.sin(radians);
-                      const rotatedY =
-                        localX * Math.sin(radians) + localY * Math.cos(radians);
-                      const offset =
-                        groupDragPreview && groupDragIdSet.has(shape.id)
-                          ? {
-                              x: groupDragPreview.dx,
-                              y: groupDragPreview.dy,
-                            }
-                          : { x: 0, y: 0 };
-                      const x =
-                        m2px(
-                          shape.kind === "polyline" ? 0 : shape.x,
-                          design.field.ppm
-                        ) +
-                        rotatedX +
-                        offset.x;
-                      const y =
-                        m2px(
-                          shape.kind === "polyline" ? 0 : shape.y,
-                          design.field.ppm
-                        ) +
-                        rotatedY +
-                        offset.y;
-
-                      return (
-                        <Group
-                          key={`obstacle-number-${shape.id}`}
-                          listening={false}
-                          x={x}
-                          y={y}
-                          scaleX={1 / stageTransform.scale}
-                          scaleY={1 / stageTransform.scale}
-                        >
+                {numberLabels.map(
+                  ({
+                    id,
+                    x,
+                    y,
+                    anchor,
+                    number: obstacleNumber,
+                    active,
+                    direction,
+                  }) => {
+                    const dx = (anchor.x - x) * stageTransform.scale,
+                      dy = (anchor.y - y) * stageTransform.scale;
+                    const lineEnd = 1 - 8 / Math.max(8, Math.hypot(dx, dy));
+                    return (
+                      <Group
+                        key={`obstacle-number-${id}`}
+                        listening={false}
+                        x={x}
+                        y={y}
+                        scaleX={1 / stageTransform.scale}
+                        scaleY={1 / stageTransform.scale}
+                      >
+                        {isMobile && (
+                          <Line
+                            points={[0, 0, dx * lineEnd, dy * lineEnd]}
+                            stroke={isDark ? "#f8fafc" : "#334155"}
+                            strokeWidth={1.5}
+                          />
+                        )}
+                        {direction !== undefined ? (
+                          <>
+                            <Rect
+                              x={-18}
+                              y={-10}
+                              width={36}
+                              height={20}
+                              cornerRadius={10}
+                              fill="#0f172a"
+                              stroke="#60a5fa"
+                              strokeWidth={2}
+                            />
+                            <Line
+                              x={8}
+                              rotation={direction}
+                              points={[-6, 0, 6, 0, 1, -5, 6, 0, 1, 5]}
+                              stroke="white"
+                              strokeWidth={2}
+                              lineCap="round"
+                              lineJoin="round"
+                            />
+                          </>
+                        ) : (
                           <Circle
                             radius={10}
-                            fill={
-                              selectionIdSet.has(shape.id)
-                                ? "#0f172a"
-                                : "#111827"
-                            }
-                            stroke={
-                              selectionIdSet.has(shape.id)
-                                ? "#60a5fa"
-                                : "#94a3b8"
-                            }
-                            strokeWidth={selectionIdSet.has(shape.id) ? 1.5 : 1}
+                            fill={active ? "#0f172a" : "#111827"}
+                            stroke={active ? "#60a5fa" : "#94a3b8"}
+                            strokeWidth={active ? (isMobile ? 2.5 : 1.5) : 1}
                             opacity={0.96}
                           />
-                          <Text
-                            x={-10}
-                            y={-9}
-                            width={20}
-                            height={20}
-                            align="center"
-                            verticalAlign="middle"
-                            text={String(obstacleNumber)}
-                            fontSize={11}
-                            fontStyle="700"
-                            fill="#f8fafc"
-                          />
-                        </Group>
-                      );
-                    })}
+                        )}
+                        <Text
+                          x={direction !== undefined ? -18 : -10}
+                          y={-9}
+                          width={20}
+                          height={20}
+                          align="center"
+                          verticalAlign="middle"
+                          text={String(obstacleNumber)}
+                          fontSize={isMobile ? 12 : 11}
+                          fontStyle="700"
+                          fill="#f8fafc"
+                        />
+                      </Group>
+                    );
+                  }
+                )}
               </Layer>
             </Stage>
 
@@ -2499,32 +2731,41 @@ const TrackCanvas = memo(
               }}
             />
           )}
-        {menuPoint && pointPath && effectiveVertexSel && (
-          <WaypointEditor
-            key={pointPath.id + ":" + effectiveVertexSel.idx}
-            pixelsPerMeter={design.field.ppm * stageTransform.scale}
-            panBy={(dy) => {
-              const stage = stageRef.current;
-              if (!stage) return;
-              stage.y(stage.y() + dy);
-              setManualView(true);
-              syncTransform();
-            }}
-            path={pointPath}
-            idx={effectiveVertexSel.idx}
-            mobile={mobileLayout}
-            anchor={{
-              x:
-                stageTransform.x +
-                menuPoint.x * design.field.ppm * stageTransform.scale,
-              y:
-                stageTransform.y +
-                menuPoint.y * design.field.ppm * stageTransform.scale,
-              width: viewportSize.width,
-              height: viewportSize.height,
-            }}
-          />
-        )}
+        {inspectorTop === undefined &&
+          menuPoint &&
+          pointPath &&
+          effectiveVertexSel && (
+            <WaypointEditor
+              onInspect={onInspectWaypoint}
+              onProfileTop={setProfileTop}
+              key={
+                mobileLayout
+                  ? "waypoint:" + pointPath.id
+                  : pointPath.id + ":" + effectiveVertexSel.idx
+              }
+              pixelsPerMeter={design.field.ppm * stageTransform.scale}
+              panBy={(dy, dx = 0) => {
+                const stage = stageRef.current;
+                if (!stage) return;
+                stage.position({ x: stage.x() + dx, y: stage.y() + dy });
+                setManualView(true);
+                syncTransform();
+              }}
+              path={pointPath}
+              idx={effectiveVertexSel.idx}
+              mobile={mobileLayout}
+              anchor={{
+                x:
+                  stageTransform.x +
+                  menuPoint.x * design.field.ppm * stageTransform.scale,
+                y:
+                  stageTransform.y +
+                  menuPoint.y * design.field.ppm * stageTransform.scale,
+                width: viewportSize.width,
+                height: viewportSize.height,
+              }}
+            />
+          )}
         {drawing && (
           <div
             className="pointer-events-none absolute inset-x-0 z-30 flex justify-center px-3"
@@ -2542,6 +2783,7 @@ const TrackCanvas = memo(
               }
             >
               <RaceLineDrawingBar
+                mobile={mobileLayout}
                 compact={mobileLayout || viewportSize.width < 460}
                 count={draftPath.length}
                 length={formatMeasurement(draftLength, unitSystem, {

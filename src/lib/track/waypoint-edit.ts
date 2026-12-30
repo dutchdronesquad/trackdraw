@@ -66,3 +66,50 @@ export function waypointGrip(path: PolylineShape, idx: number) {
     : 1 + 1 / Math.sqrt(Math.max(1e-8, 1 - (length / 2) ** 2));
   return { x: x / length, y: y / length, radius, turn, ratio };
 }
+
+// A mobile curve handle is an HTML button above the canvas. Leave room for
+// the other waypoint centres, even when the line doubles back on itself.
+export function mobileGripAngle(
+  path: PolylineShape,
+  index: number,
+  pixelsPerMeter: number,
+  anchor: { x: number; y: number; width: number; height: number },
+  bottomInset: number,
+  preferred: number,
+  reach: number
+) {
+  const centre = path.points[index];
+  let best = preferred,
+    clearance = -Infinity;
+  for (const step of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]) {
+    const angle = preferred + (step * Math.PI) / 8;
+    const dx = Math.cos(angle) * reach,
+      dy = Math.sin(angle) * reach;
+    const x = anchor.x + dx,
+      y = anchor.y + dy;
+    if (
+      x < 22 ||
+      x > anchor.width - 22 ||
+      y < 22 ||
+      y > anchor.height - bottomInset - 22
+    )
+      continue;
+    let gap = Infinity;
+    for (const point of path.points) {
+      if (point === centre) continue;
+      gap = Math.min(
+        gap,
+        Math.hypot(
+          (point.x - centre.x) * pixelsPerMeter - dx,
+          (point.y - centre.y) * pixelsPerMeter - dy
+        )
+      );
+    }
+    if (gap >= 34) return angle;
+    if (gap > clearance) {
+      best = angle;
+      clearance = gap;
+    }
+  }
+  return best;
+}

@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 
 import type React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MobileQuickActionsOverlay } from "@/components/editor/mobile/MobileQuickActionsOverlay";
 import { ToolsControls } from "@/components/editor/mobile/ToolsControls";
 import { ViewControls } from "@/components/editor/mobile/ViewControls";
 
@@ -84,5 +85,110 @@ describe("mobile editor controls", () => {
     expect(screen.getByRole("button", { name: "Share" }).className).toContain(
       "min-h-12"
     );
+  });
+});
+
+describe("mobile selection bar", () => {
+  afterEach(cleanup);
+
+  function selection(
+    overrides: Partial<
+      React.ComponentProps<typeof MobileQuickActionsOverlay>
+    > = {}
+  ) {
+    const props = {
+      className: "",
+      mobilePrecisionStep: 0.05,
+      mobilePrecisionStepLabel: "0.05 m",
+      singleSelectedShapeLabel: "Gate",
+      selectionLocked: false,
+      selectionHasLockedShapes: false,
+      singleSelectionCanNudge: true,
+      singleSelectionCanRotate: true,
+      onDeleteSelection: vi.fn(),
+      onDuplicateSelection: vi.fn(),
+      onRotateSelection: vi.fn(),
+      onNudgeSelection: vi.fn(),
+      onToggleSelectionLock: vi.fn(),
+      ...overrides,
+    };
+    render(<MobileQuickActionsOverlay {...props} />);
+    return props;
+  }
+
+  const button = (name: string) => screen.getByRole("button", { name });
+
+  it("duplicates, rotates and nudges at the displayed precision without changing modes", () => {
+    const props = selection();
+    expect(screen.getByText("0.05 m")).toBeTruthy();
+    for (const label of [
+      "Duplicate",
+      "+15°",
+      "Right",
+      "-15°",
+      "Left",
+      "Up",
+      "Down",
+    ])
+      fireEvent.click(button(label));
+    expect(props.onDuplicateSelection).toHaveBeenCalledOnce();
+    expect(vi.mocked(props.onRotateSelection).mock.calls).toEqual([
+      [15],
+      [-15],
+    ]);
+    expect(vi.mocked(props.onNudgeSelection).mock.calls).toEqual([
+      [0.05, 0],
+      [-0.05, 0],
+      [0, -0.05],
+      [0, 0.05],
+    ]);
+  });
+
+  it("only allows unlocking a locked gate", () => {
+    const props = selection({
+      selectionLocked: true,
+      selectionHasLockedShapes: true,
+    });
+    for (const name of ["Duplicate", "Delete"])
+      expect(button(name).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Right" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "+15°" })).toBeNull();
+    fireEvent.click(button("Unlock"));
+    expect(props.onToggleSelectionLock).toHaveBeenCalledOnce();
+  });
+
+  it("omits rotation for cones and disables unsupported nudging", () => {
+    selection({
+      singleSelectedShapeLabel: "Cone",
+      singleSelectionCanRotate: false,
+      singleSelectionCanNudge: false,
+    });
+    expect(screen.queryByRole("button", { name: "-15°" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Up" })).toBeNull();
+    expect(button("Duplicate")).toBeTruthy();
+  });
+
+  it("resumes the selected line without passing a click event as its ID", () => {
+    const onResumeSelectedPath = vi.fn();
+    selection({
+      canResumePathEditing: true,
+      onResumeSelectedPath,
+      singleSelectionCanRotate: false,
+    });
+    fireEvent.click(button("Edit path"));
+    expect(onResumeSelectedPath).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it("preserves the segment action in place of duplicate", () => {
+    const onAddWaypoint = vi.fn();
+    selection({
+      canAddWaypoint: true,
+      canResumePathEditing: true,
+      onAddWaypoint,
+      singleSelectionCanRotate: false,
+    });
+    fireEvent.click(button("Add point"));
+    expect(onAddWaypoint).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Duplicate" })).toBeNull();
   });
 });

@@ -1,0 +1,33 @@
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the surface and check mark still while controls change. */
+  .navigation > * {
+    --dock-offset: -8px;
+    animation: reveal 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .point > * {
+    --dock-offset: 8px;
+    animation: reveal 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .point > :last-child {
+    --dock-offset: 0px;
+  }
+
+  .point button:active {
+    scale: 0.94;
+  }
+
+  .point button {
+    transition:
+      scale 120ms ease-out,
+      background-color 120ms ease-out;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: var(--dock-offset) 0;
+  }
+}

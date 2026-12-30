@@ -7,6 +7,7 @@ interface Props {
   length: string;
   closed: boolean;
   compact: boolean;
+  mobile?: boolean;
   onUndo: () => void;
   onClose: () => void;
   onDone: () => void;
@@ -18,6 +19,7 @@ export function RaceLineDrawingBar({
   length,
   closed,
   compact,
+  mobile,
   onUndo,
   onClose,
   onDone,
@@ -30,8 +32,13 @@ export function RaceLineDrawingBar({
     <div
       role="group"
       aria-label={t("label")}
-      className="flex items-center gap-1 rounded-2xl border border-white/10 bg-slate-950/90 p-1.5 text-sm text-white shadow-lg backdrop-blur"
+      className="relative flex touch-none items-center gap-1 rounded-2xl border border-white/10 bg-slate-950/90 p-1.5 text-sm text-white shadow-lg backdrop-blur"
     >
+      {mobile && count === 0 && (
+        <span className="pointer-events-none absolute inset-x-0 bottom-full mb-2 justify-self-center rounded-full bg-slate-950/90 px-3 py-1.5 text-center text-xs">
+          {t("aim")}
+        </span>
+      )}
       <Button
         className={action}
         variant="ghost"

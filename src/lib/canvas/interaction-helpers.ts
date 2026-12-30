@@ -276,7 +276,12 @@ export function getPinchZoomState(options: {
     oldScale,
     stagePosition,
   } = options;
-  const newScale = clampZoom(oldScale * (nextDistance / lastDistance));
+  // Fit-to-window may be below the manual zoom minimum on a phone.
+  // Panning at a constant finger distance must preserve that fitted scale.
+  const newScale =
+    lastDistance === nextDistance || lastDistance === 0
+      ? oldScale
+      : clampZoom(oldScale * (nextDistance / lastDistance));
   const centerDelta = {
     x: center.x - lastCenter.x,
     y: center.y - lastCenter.y,

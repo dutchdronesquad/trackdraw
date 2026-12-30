@@ -193,6 +193,18 @@ describe("canvas interaction helpers", () => {
       getPinchDistance({ clientX: 0, clientY: 0 }, { clientX: 3, clientY: 4 })
     ).toBe(5);
 
+    const pan = getPinchZoomState({
+      center: { x: 168, y: 398 },
+      lastCenter: { x: 138, y: 378 },
+      lastDistance: 105,
+      nextDistance: 105,
+      oldScale: 0.195,
+      stagePosition: { x: 39, y: 271.25 },
+    });
+    expect(pan.scale).toBe(0.195);
+    expect(pan.position.x).toBeCloseTo(69);
+    expect(pan.position.y).toBeCloseTo(291.25);
+
     const pinchState = getPinchZoomState({
       center: { x: 20, y: 30 },
       lastCenter: { x: 18, y: 28 },

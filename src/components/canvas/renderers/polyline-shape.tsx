@@ -1,8 +1,13 @@
+import { onTouchInterrupted } from "@/components/canvas/editor/viewport-touch";
 import { prepareFlow } from "@/lib/track/flow-edit";
 import { isTurn } from "@/lib/track/turns";
 import { useEditor } from "@/store/editor";
 import {
   nearestRaceLinePoint,
+  nearestTouchWaypoint,
+  coincidentWaypoints,
+  passageAt,
+  MOBILE_WAYPOINT_RADIUS_PX,
   snapOpeningHeight,
   type Insertion,
 } from "@/lib/track/race-line-points";
@@ -526,6 +531,13 @@ export function PolylineShapeContent({
 
   const palette = raceLinePalette(path);
   const canSelectPath = allowInteraction && !path.locked;
+  const passage =
+    isMobile &&
+    canSelectPath &&
+    effectiveVertexSel?.shapeId === path.id &&
+    coincidentWaypoints(path.points, effectiveVertexSel.idx).length > 1
+      ? passageAt(path, effectiveVertexSel.idx)
+      : null;
   const displayPts = smoothPx.length >= 4 ? smoothPx : pointsPxMemo;
 
   return (
@@ -591,9 +603,16 @@ export function PolylineShapeContent({
             }
             const hit = insertionAt(event);
             if (!hit) return;
-            handlePathSelect(event);
+            // Keep the point editor mounted until a segment tap is confirmed.
+            if (effectiveVertexSel?.shapeId === path.id)
+              event.cancelBubble = true;
+            else handlePathSelect(event);
             cancelHold();
             pull(event, hit, event.evt.touches[0]);
+            onTouchInterrupted(event.evt, () => {
+              cancelHold();
+              stopWaypointDrag(false);
+            });
             window.addEventListener("touchend", cancelHold, {
               once: true,
               capture: true,
@@ -658,6 +677,36 @@ export function PolylineShapeContent({
         ppm={designPpm}
         viewportScale={viewportScale}
       />
+      {passage && (
+        <Group listening={false}>
+          {passage.legs.map((leg) => (
+            <Line
+              key={leg}
+              points={getPolylineSmoothSegmentPointsPx(path, designPpm)[leg]}
+              lineCap="round"
+              lineJoin="round"
+              stroke="#7437df"
+              strokeWidth={5 * handleScale}
+            />
+          ))}
+          <Group
+            x={m2px(passage.position.x, designPpm)}
+            y={m2px(passage.position.y, designPpm)}
+            scaleX={handleScale}
+            scaleY={handleScale}
+            rotation={passage.angle}
+          >
+            <Line
+              points={[-6, -7, 7, 0, -6, 7, -3, 0]}
+              closed
+              fill="#7437df"
+              stroke="white"
+              strokeWidth={1.5}
+              lineJoin="round"
+            />
+          </Group>
+        </Group>
+      )}
       {canSelectPath && target && (
         <Group
           listening={false}
@@ -712,12 +761,11 @@ export function PolylineShapeContent({
             if ("button" in event.evt && event.evt.button !== 0) return;
             event.cancelBubble = true;
             setTarget(null);
-            setSelection([path.id]);
-            setVertexSel({ shapeId: path.id, idx: index });
             const stage = event.target.getStage();
             if (!stage) return;
             const nativeEvent = event.evt;
             const isTouchStart = isTouchLikeEvent(nativeEvent);
+            if (isTouchStart && nativeEvent.touches.length !== 1) return;
             const client = isTouchStart
               ? {
                   x: nativeEvent.touches[0]?.clientX ?? 0,
@@ -727,10 +775,45 @@ export function PolylineShapeContent({
                   x: nativeEvent.clientX,
                   y: nativeEvent.clientY,
                 };
+            let picked = index;
+            if (isTouchStart) {
+              const pointer = clientToStagePoint(stage, client);
+              const scale = stage.scaleX();
+              picked =
+                nearestTouchWaypoint(
+                  path.points,
+                  { x: pointer.x * scale, y: pointer.y * scale },
+                  designPpm * scale
+                ) ?? index;
+            }
+            const candidates = isTouchStart
+              ? coincidentWaypoints(path.points, picked)
+              : [];
+            const previous =
+              effectiveVertexSel?.shapeId === path.id
+                ? effectiveVertexSel.idx
+                : -1;
+            const ambiguous = candidates.length > 1;
+            if (ambiguous && candidates.includes(previous)) picked = previous;
+            setSelection([path.id]);
+            setVertexSel({ shapeId: path.id, idx: picked });
+            if (isTouchStart)
+              onTouchInterrupted(nativeEvent, () => {
+                stopWaypointDrag(false);
+                // The first finger of a pinch may have landed on another point.
+                if (previous >= 0 && previous !== picked)
+                  setVertexSel({ shapeId: path.id, idx: previous });
+              });
+            // The first touch at a crossing exposes both visits before a drag.
+            if (ambiguous && !candidates.includes(previous)) return;
+            const selected = path.points[picked];
             startWaypointDrag({
               client,
-              index,
-              pointPx: { x, y },
+              index: picked,
+              pointPx: {
+                x: m2px(selected.x, designPpm),
+                y: m2px(selected.y, designPpm),
+              },
               snapEnabled:
                 snapEnabled &&
                 !(
@@ -752,14 +835,14 @@ export function PolylineShapeContent({
               y={y}
               scaleX={handleScale}
               scaleY={handleScale}
-              onMouseDown={handlePointerDown}
+              onMouseDown={isMobile ? undefined : handlePointerDown}
               onTouchStart={handlePointerDown}
               onTap={(event) => {
                 event.cancelBubble = true;
               }}
             >
               <Circle
-                radius={isMobile ? 22 : 11}
+                radius={isMobile ? MOBILE_WAYPOINT_RADIUS_PX : 11}
                 fill="#000000"
                 opacity={0.001}
               />

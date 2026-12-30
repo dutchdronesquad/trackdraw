@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { parseWaypointValue, waypointGrip } from "@/lib/track/waypoint-edit";
+import {
+  mobileGripAngle,
+  parseWaypointValue,
+  waypointGrip,
+} from "@/lib/track/waypoint-edit";
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
 import { polylineDraft } from "../../helpers/editor-store";
 import type { PolylinePoint, PolylineShape } from "@/lib/types";
@@ -54,4 +58,14 @@ it("converts feet and clamps negative heights", () => {
   expect(parseWaypointValue("z", "-1", "metric")).toBe(0);
   expect(parseWaypointValue("turnRadius", "10", "imperial")).toBe(3);
   expect(parseWaypointValue("z", "", "metric")).toBeNull();
+});
+
+it("keeps the curve handle clear of the next touch target without changing the route", () => {
+  const path = line([a, v, b]);
+  const anchor = { x: 170, y: 240, width: 390, height: 796 };
+  const angle = mobileGripAngle(path, 1, 6, anchor, 88, Math.PI / 2, 60);
+  expect(
+    Math.hypot(60 * Math.cos(angle), 60 * Math.sin(angle) - 60)
+  ).toBeGreaterThan(32);
+  expect(mobileGripAngle(path, 1, 6, anchor, 88, 0, 60)).toBe(0);
 });

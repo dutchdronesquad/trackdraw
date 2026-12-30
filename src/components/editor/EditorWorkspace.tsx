@@ -4,11 +4,16 @@ import { browserLazy } from "@/lib/browser-lazy";
 import { useTranslations } from "use-intl";
 import {
   useEffect,
+  useMemo,
+  useState,
   type ReactNode,
   type ForwardRefExoticComponent,
   type RefAttributes,
 } from "react";
 import { DesktopInspectorPanel } from "./DesktopInspectorPanel";
+import { usePlacementHistory } from "@/store/placement-history";
+import { useArmedCatalogEntryId } from "./useRecentPlacements";
+import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import { ElementPlacementControl } from "./ElementPlacementControl";
 import StatusBar from "./StatusBar";
 import { EditorViewDivider } from "./EditorViewDivider";
@@ -67,6 +72,9 @@ interface EditorWorkspaceProps {
   preview3DRef: RefObject<TrackPreview3DHandle | null>;
   hasVisited3D: boolean;
   mobileRulersEnabled: boolean;
+  mobileLineId?: string | null;
+  inspectorTop?: number;
+  onInspectWaypoint?: () => void;
   mobileMultiSelectEnabled: boolean;
   showObstacleNumbers: boolean;
   cursorPos: { x: number; y: number } | null;
@@ -89,6 +97,9 @@ export function EditorWorkspace({
   preview3DRef,
   hasVisited3D,
   mobileRulersEnabled,
+  mobileLineId,
+  inspectorTop,
+  onInspectWaypoint,
   mobileMultiSelectEnabled,
   showObstacleNumbers,
   cursorPos,
@@ -113,6 +124,38 @@ export function EditorWorkspace({
   const designLoadVersion = useEditor((state) => state.ui.designLoadVersion);
   const show2D = split.active || tab === "2d";
   const show3D = split.active || tab === "3d";
+  const mobileCanvas =
+    isMobile &&
+    show2D &&
+    !readOnly &&
+    !mobileLineId &&
+    !mobileMultiSelectEnabled;
+  const armedId = useArmedCatalogEntryId();
+  const [repeatId, setRepeatId] = useState<TrackElementCatalogId | null>(null);
+  const [lastShapeId, setLastShapeId] = useState<string | null>(null);
+  const canRepeatLast = useEditor(
+    (s) =>
+      !!lastShapeId &&
+      s.ui.activeTool === "select" &&
+      !s.session.selection.length &&
+      !!s.track.design.shapeById[lastShapeId]
+  );
+  if (lastShapeId && (!mobileCanvas || !canRepeatLast)) setLastShapeId(null);
+  if (repeatId && (!mobileCanvas || repeatId !== armedId)) setRepeatId(null);
+  const mobilePlacement = useMemo(
+    () =>
+      mobileCanvas && armedId
+        ? {
+            repeat: repeatId === armedId,
+            onPlaced: (shapeId: string) => {
+              const history = usePlacementHistory.getState();
+              if (history.recent[0] !== armedId) history.remember(armedId);
+              if (repeatId !== armedId) setLastShapeId(shapeId);
+            },
+          }
+        : undefined,
+    [mobileCanvas, armedId, repeatId]
+  );
 
   return (
     <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -140,12 +183,27 @@ export function EditorWorkspace({
               onSnapChange={onSnapChange}
               onMobileMultiSelectStart={onMobileMultiSelectStart}
               mobileRulersEnabled={mobileRulersEnabled}
+              mobileLineId={mobileLineId}
+              inspectorTop={inspectorTop}
+              onInspectWaypoint={onInspectWaypoint}
+              mobilePlacement={mobilePlacement}
               mobileMultiSelectEnabled={mobileMultiSelectEnabled}
               readOnly={readOnly}
               syncSplitView={split.active}
               showObstacleNumbers={showObstacleNumbers}
             />
-            {show2D && !readOnly ? <ElementPlacementControl /> : null}
+            {show2D && !readOnly ? (
+              <ElementPlacementControl
+                showRecent={!!lastShapeId}
+                onDismiss={() => setLastShapeId(null)}
+                repeat={!!mobilePlacement?.repeat}
+                onToggleRepeat={
+                  mobilePlacement
+                    ? () => setRepeatId(repeatId ? null : armedId)
+                    : undefined
+                }
+              />
+            ) : null}
           </div>
           {hasVisited3D || show3D ? (
             <div

@@ -1,4 +1,11 @@
 {
+  "mobileLine": {
+    "edit": "Edit Race Line",
+    "exit": "Exit Race Line editing",
+    "passages": "Choose a waypoint at this crossing",
+    "travel": "From waypoint {from} to waypoint {to}",
+    "cancel": "Cancel passage selection"
+  },
   "raceLinePoint": {
     "changes": "{count} route warnings",
     "passages": "{count, plural, one {# passage} other {# passages}}",
@@ -23,8 +30,15 @@
     "endpoint": "The end of an open route has no outgoing leg",
     "straight": "Move the point off the straight line to round it",
     "heightLabel": "Height",
+    "back": "Back to point controls",
+    "increaseRadius": "Increase radius",
+    "decreaseRadius": "Decrease radius",
     "lower": "Lower point",
     "raise": "Raise point",
+    "previousPoint": "Previous",
+    "nextPoint": "Next",
+    "pointCount": "{index} of {total}",
+    "invalidHeight": "Enter a number for height.",
     "delete": "Delete point",
     "previous": "Previous height {height}",
     "height": "Point height"
@@ -55,6 +69,7 @@
   },
   "drawingBar": {
     "label": "Draw Race Line",
+    "aim": "Tap to place a point or drag to aim",
     "undo": "Undo last point",
     "points": "{count, plural, one {# point} other {# points}}",
     "close": "Close loop",
@@ -648,6 +663,9 @@
     "drawRoute": "Draw route",
     "lastPlaced": "Last placed, {collection}",
     "again": "Again",
+    "repeat": "Repeat",
+    "repeating": "Tap to place more",
+    "dismissAgain": "Hide recent models",
     "armed": "{name}, click the canvas to place",
     "armedTouch": "Tap the canvas to place",
     "done": "Done",

@@ -1,3 +1,7 @@
+import {
+  interruptedDrag,
+  onTouchInterrupted,
+} from "@/components/canvas/editor/viewport-touch";
 import { memo, useEffect, useRef } from "react";
 import { Group, Rect } from "react-konva";
 import type { Group as KonvaGroup } from "konva/lib/Group";
@@ -207,6 +211,14 @@ function TrackShapeNodeComponent({
   };
 
   const handleDragEnd = (event: KonvaEventObject<DragEvent>) => {
+    if (interruptedDrag(event.evt)) {
+      event.currentTarget.position({
+        x: m2px(shape.x, designPpm),
+        y: m2px(shape.y, designPpm),
+      });
+      handleDragCancel();
+      return;
+    }
     contentDragActiveRef.current = false;
     const resolved = resolveShapeDragPosition(
       event.currentTarget.position(),
@@ -325,7 +337,9 @@ function TrackShapeNodeComponent({
         }
         onSelectOnly(shape.id);
       }}
-      onTouchStart={() => {
+      onTouchStart={(event) => {
+        dragTriggeredRef.current = false;
+        onTouchInterrupted(event.evt, clearLongPress);
         if (
           !allowInteraction ||
           !isMobile ||

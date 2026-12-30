@@ -257,7 +257,13 @@ export default function Header({
           {!readOnly && <DesktopProjectTitle {...projectTitleProps} />}
         </div>
 
-        <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden">
+        <div
+          className={cn(
+            "absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:hidden",
+            !readOnly &&
+              "max-[370px]:right-12 max-[370px]:left-28 max-[370px]:translate-x-0"
+          )}
+        >
           {readOnly ? (
             <Link
               to="/"

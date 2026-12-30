@@ -1,3 +1,5 @@
+import { useRouteInspectorViewport } from "./mobile/useRouteInspectorViewport";
+import { getShapeGroupId } from "@/lib/track/shape-groups";
 import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
@@ -230,6 +232,12 @@ export default function EditorShell({
   );
   const [snapActive, setSnapActive] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+  const routeViewport = useRouteInspectorViewport(
+    isMobile &&
+      tab === "2d" &&
+      singleSelectedShape?.kind === "polyline" &&
+      !readOnly
+  );
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [mobileViewOpen, setMobileViewOpen] = useState(false);
   const [readOnlyMenuOpen, setReadOnlyMenuOpen] = useState(false);
@@ -238,6 +246,38 @@ export default function EditorShell({
   const [showObstacleNumbers, setShowObstacleNumbers] = useState(readOnly);
   const [mobileMultiSelectEnabled, setMobileMultiSelectEnabled] =
     useState(false);
+  const [lineMode, setLineMode] = useState<{
+    designId: string;
+    id: string;
+  } | null>(null);
+  const editableLines =
+    isMobile && !readOnly && tab === "2d" && activeTool !== "polyline"
+      ? designShapes.filter(
+          (shape) =>
+            shape.kind === "polyline" &&
+            !shape.locked &&
+            !getShapeGroupId(shape)
+        )
+      : [];
+  const mobileLineId =
+    lineMode &&
+    lineMode.designId === design.id &&
+    activeTool === "select" &&
+    !mobileMultiSelectEnabled &&
+    editableLines.some((line) => line.id === lineMode.id) &&
+    selection.every((id) => id === lineMode.id)
+      ? lineMode.id
+      : null;
+  if (lineMode && !mobileLineId) setLineMode(null);
+
+  function changeMobileLine(id: string | null) {
+    setMobileToolsOpen(false);
+    setMobileMultiSelectEnabled(false);
+    setActiveTool("select");
+    setSelection([]);
+    setLineMode(id ? { designId: design.id, id } : null);
+  }
+
   const [sidebarCollapsed, setSidebarCollapsed] = usePersistentBoolean(
     SIDEBAR_COLLAPSED_STORAGE_KEY
   );
@@ -519,8 +559,9 @@ export default function EditorShell({
   useEffect(() => {
     const id =
       activePlacementElementId[activeTool] ?? toolCatalogEntryIds[activeTool];
-    if (!readOnly && id) usePlacementHistory.getState().remember(id);
-  }, [activeTool, activePlacementElementId, readOnly]);
+    if (!isMobile && !readOnly && id)
+      usePlacementHistory.getState().remember(id);
+  }, [activeTool, activePlacementElementId, isMobile, readOnly]);
 
   const [catalogOpen, setCatalogOpen] = useState(false);
   const catalogReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -536,7 +577,6 @@ export default function EditorShell({
     (tool: EditorTool, entryId: TrackElementCatalogId) => {
       setSelection([]);
       setMobileMultiSelectEnabled(false);
-      usePlacementHistory.getState().remember(entryId);
       setActivePlacementElementId(tool, entryId);
       setActiveTool(tool);
       setMobileToolsOpen(false);
@@ -588,6 +628,12 @@ export default function EditorShell({
     },
     [handleTabChange, shapeById]
   );
+
+  const openMobileInspector = useCallback(() => {
+    setMobileToolsOpen(false);
+    setMobileMultiSelectEnabled(false);
+    setMobileInspectorOpen(true);
+  }, []);
 
   const closeMobileInspector = useCallback(() => {
     setMobileInspectorOpen(false);
@@ -663,7 +709,7 @@ export default function EditorShell({
         />
       )}
       <div
-        className={`bg-background text-foreground relative flex overflow-hidden ${managedProject ? "h-full min-h-0" : "h-dvh"}`}
+        className={`group/studio bg-background text-foreground relative flex overflow-hidden ${managedProject ? "h-full min-h-0" : "h-dvh"}`}
       >
         {!readOnly && (
           <Toolbar
@@ -758,10 +804,13 @@ export default function EditorShell({
           {/* ── Workspace (canvas + inspector) ───────────────── */}
           <EditorWorkspace
             tab={tab}
+            inspectorTop={mobileInspectorOpen ? routeViewport?.top : undefined}
+            onInspectWaypoint={openMobileInspector}
             canvasAreaRef={canvasAreaRef}
             split={split}
             readOnly={readOnly}
             isMobile={isMobile}
+            mobileLineId={mobileLineId}
             canvasRef={canvasRef}
             preview3DRef={preview3DRef}
             hasVisited3D={hasVisited3D}
@@ -791,6 +840,14 @@ export default function EditorShell({
 
         {isMobile && !readOnly ? (
           <EditorMobilePanels
+            lineIds={editableLines.map((line) => line.id)}
+            selectedLineId={
+              singleSelectedShape?.kind === "polyline"
+                ? singleSelectedShape.id
+                : undefined
+            }
+            mobileLineId={mobileLineId}
+            onChangeLine={changeMobileLine}
             activeTool={activeTool}
             activePlacementElementId={activePlacementElementId}
             activePresetLabel={activePresetLabel}
@@ -838,11 +895,8 @@ export default function EditorShell({
               if (tab === "3d") preview3DRef.current?.fitCourse();
               else canvasRef.current?.fitToWindow();
             }}
-            onOpenInspector={() => {
-              setMobileToolsOpen(false);
-              setMobileMultiSelectEnabled(false);
-              setMobileInspectorOpen(true);
-            }}
+            routeViewport={routeViewport}
+            onOpenInspector={openMobileInspector}
             onResumeSelectedPath={handleResumeMobileSelectedPath}
             onOpenReadOnlyMenu={() => setReadOnlyMenuOpen(true)}
             onOpenTools={() => {
@@ -920,6 +974,7 @@ export default function EditorShell({
             }}
             onSelectPlacementElement={handlePlacementElementSelect}
             onSelectTool={(tool) => {
+              setLineMode(null);
               setSelection([]);
               setMobileMultiSelectEnabled(false);
               if (tool === "preset") {

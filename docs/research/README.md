@@ -19,6 +19,8 @@ Research is grouped by implementation status, assessed against the current repos
 
 ## In progress
 
+[Mobile waypoint height](in-progress/mobile-waypoint-height.md) compares zero, inherited and opt-in heights on the 35-point mobile course and recommends retaining the current drawing default.
+
 [Large-track editor performance](in-progress/editor-large-track-performance.md) records shared 2D/3D optimizations and their browser measurements. Desktop runtime adoption is independent of these changes.
 
 | Research                                                                              | Already present                                                                                                                       | Still open                                                                                                                                                |

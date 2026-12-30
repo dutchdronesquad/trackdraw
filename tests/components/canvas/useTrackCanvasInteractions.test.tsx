@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MULTIGP_CHAMPIONSHIP_GATE_7X6_ELEMENT_ID } from "@/lib/track/elements/catalog";
 import type { Stage } from "konva/lib/Stage";
 import { useTrackCanvasInteractions } from "@/components/canvas/editor/useTrackCanvasInteractions";
 
@@ -88,6 +89,53 @@ describe("stage drag ownership", () => {
 });
 
 describe("drawing a Race Line", () => {
+  it("consumes touch placements before the browser can synthesize mouse clicks", () => {
+    const params = interactionParams();
+    params.activeTool = "polyline";
+    params.isMobile = true;
+    const stage = {
+      container: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0 }) }),
+      x: () => 0,
+      y: () => 0,
+      scaleX: () => 1,
+      scaleY: () => 1,
+    } as unknown as Stage;
+    params.stageRef.current = stage;
+    const { result } = renderHook(() => useTrackCanvasInteractions(params));
+    for (const clientX of [48, 96, 144, 160]) {
+      const evt = new Event("touchstart", { cancelable: true });
+      Object.defineProperty(evt, "touches", {
+        value: [{ clientX, clientY: 72 }],
+      });
+      result.current.onTouchStart({ target: stage, evt: evt as TouchEvent });
+      expect(evt.defaultPrevented).toBe(true);
+      result.current.onTouchEnd({
+        evt: { touches: [] } as unknown as TouchEvent,
+      });
+      result.current.onTap({ target: stage });
+    }
+    expect(params.setDraftPath).toHaveBeenCalledTimes(4);
+    expect(params.finalizePath).not.toHaveBeenCalled();
+  });
+
+  it("still finishes once on a desktop double-click", () => {
+    const params = interactionParams();
+    params.activeTool = "polyline";
+    const stage = {
+      getRelativePointerPosition: () => ({ x: 96, y: 72 }),
+    } as unknown as Stage;
+    params.stageRef.current = stage;
+    const { result } = renderHook(() => useTrackCanvasInteractions(params));
+    for (const detail of [1, 2]) {
+      result.current.onMouseDown({
+        target: stage,
+        evt: new MouseEvent("mousedown", { button: 0, detail }),
+      });
+    }
+    expect(params.setDraftPath).toHaveBeenCalledTimes(1);
+    expect(params.finalizePath).toHaveBeenCalledTimes(1);
+  });
+
   it.each([true, false])(
     "finishes on the first point without inserting a duplicate (touch %s)",
     (isMobile) => {
@@ -116,4 +164,125 @@ describe("drawing a Race Line", () => {
       expect(params.setDraftPath).not.toHaveBeenCalled();
     }
   );
+});
+
+it.each(["release", "cancel", "pinch"])(
+  "previews above the finger and handles %s while drawing",
+  (action) => {
+    const params = interactionParams();
+    params.activeTool = "polyline";
+    params.isMobile = true;
+    const stage = {
+      container: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0 }) }),
+      x: () => 0,
+      y: () => 0,
+      scaleX: () => 2,
+      scaleY: () => 2,
+      stopDrag: vi.fn(),
+    } as unknown as Stage;
+    params.stageRef.current = stage;
+    const { result } = renderHook(() => useTrackCanvasInteractions(params));
+    const touch = (x: number) => ({ clientX: x, clientY: 144 });
+    const event = (...touches: ReturnType<typeof touch>[]) => ({
+      target: stage,
+      evt: { touches, preventDefault: vi.fn() } as unknown as TouchEvent,
+    });
+    result.current.onTouchStart(event(touch(48)));
+    result.current.onTouchMove(event(touch(96)));
+    expect(params.setCursor).toHaveBeenCalledWith(
+      expect.objectContaining({ snappedMeters: { x: 2, y: 2 } })
+    );
+    expect(params.setDraftPath).not.toHaveBeenCalled();
+    if (action === "cancel") result.current.cancelAim();
+    if (action === "pinch")
+      result.current.onTouchStart(event(touch(96), touch(150)));
+    result.current.onTouchEnd(event());
+    result.current.onTap({ target: stage });
+    expect(params.setDraftPath).toHaveBeenCalledTimes(
+      action === "release" ? 1 : 0
+    );
+    expect(params.setCursor).toHaveBeenLastCalledWith(null);
+  }
+);
+
+describe("mobile catalog placement", () => {
+  function placement(repeat: boolean) {
+    const params = interactionParams();
+    params.activeTool = "gate";
+    params.activePlacementElementId = {
+      gate: MULTIGP_CHAMPIONSHIP_GATE_7X6_ELEMENT_ID,
+    };
+    params.isMobile = true;
+    const onPlaced = vi.fn();
+    params.mobilePlacement = { repeat, onPlaced };
+    const add = vi.fn(() => "gate-id");
+    params.addShape = add;
+    const stage = {
+      container: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0 }) }),
+      x: () => 0,
+      y: () => 0,
+      scaleX: () => 1,
+      scaleY: () => 1,
+      position: vi.fn(),
+      batchDraw: vi.fn(),
+    } as unknown as Stage;
+    params.stageRef.current = stage;
+    const { result } = renderHook(() => useTrackCanvasInteractions(params));
+    function evt(...xs: number[]) {
+      return {
+        target: stage,
+        evt: {
+          touches: xs.map((clientX) => ({ clientX, clientY: 120 })),
+          preventDefault: vi.fn(),
+        } as unknown as TouchEvent,
+      };
+    }
+    function finish() {
+      result.current.onTouchEnd(evt());
+      result.current.onTap({ target: stage });
+    }
+    return { params, onPlaced, add, result, evt, finish };
+  }
+
+  it("returns to selection and offers the placed shape for Again by default", () => {
+    const { params, onPlaced, result, evt, finish } = placement(false);
+    result.current.onTouchStart(evt(48));
+    finish();
+    expect(params.setActiveTool).toHaveBeenCalledExactlyOnceWith("select");
+    expect(onPlaced).toHaveBeenCalledExactlyOnceWith("gate-id");
+  });
+
+  it("places the selected model once per tap and ignores pan and pinch", () => {
+    const { params, add, result, evt, finish, onPlaced } = placement(true);
+    result.current.onTouchStart(evt(48));
+    result.current.onTouchMove(evt(90));
+    finish();
+    result.current.onTouchStart(evt(48));
+    result.current.onTouchStart(evt(48, 120));
+    result.current.onTouchEnd(evt(48));
+    finish();
+    expect(add).not.toHaveBeenCalled();
+    for (let i = 1; i <= 5; i++) {
+      result.current.onTouchStart(evt(48 * i));
+      finish();
+      expect(add).toHaveBeenNthCalledWith(
+        i,
+        expect.objectContaining({
+          kind: "gate",
+          x: i * 2,
+          y: 5,
+          width: expect.closeTo(2.1336, 4),
+          height: expect.closeTo(1.8288, 4),
+          meta: expect.objectContaining({
+            catalog: expect.objectContaining({
+              elementId: MULTIGP_CHAMPIONSHIP_GATE_7X6_ELEMENT_ID,
+            }),
+          }),
+        })
+      );
+    }
+    expect(add).toHaveBeenCalledTimes(5);
+    expect(params.setActiveTool).not.toHaveBeenCalled();
+    expect(onPlaced).toHaveBeenCalledTimes(5);
+  });
 });

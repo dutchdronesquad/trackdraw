@@ -1,3 +1,7 @@
+import {
+  interruptedDrag,
+  onTouchInterrupted,
+} from "@/components/canvas/editor/viewport-touch";
 import { useCallback, useEffect, useRef } from "react";
 import { Group, Rect } from "react-konva";
 import type { Vector2d } from "konva/lib/types";
@@ -146,6 +150,16 @@ export function MobileShapeHitTarget({
       onDragEnd={(event) => {
         event.cancelBubble = true;
         contentDragActiveRef.current = false;
+        if (interruptedDrag(event.evt)) {
+          const origin = {
+            x: m2px(shape.x, designPpm),
+            y: m2px(shape.y, designPpm),
+          };
+          event.currentTarget.position(origin);
+          shapeRefs.current[shape.id]?.position(origin);
+          setDragSnapPreview(null);
+          return;
+        }
         const resolved = resolveShapeDragPosition(
           event.currentTarget.position(),
           dragSnapRef.current,
@@ -175,7 +189,9 @@ export function MobileShapeHitTarget({
         }
         handleSelect();
       }}
-      onTouchStart={() => {
+      onTouchStart={(event) => {
+        dragTriggeredRef.current = false;
+        onTouchInterrupted(event.evt, clearLongPress);
         if (
           mobileMultiSelectEnabled ||
           !onMobileMultiSelectStart ||

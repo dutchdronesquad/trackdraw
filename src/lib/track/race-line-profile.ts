@@ -106,3 +106,22 @@ export function getRaceLineProfile(design: TrackDesign, line: PolylineShape) {
   };
 }
 export type RaceLineProfile = ReturnType<typeof getRaceLineProfile>;
+
+// Match by distance along the route, since several passes can share XY.
+export function routeVisits(profile: RaceLineProfile) {
+  const totals = new Map<string, number>();
+  const seen = new Map<string, number>();
+  for (const { shape } of profile.passages)
+    totals.set(shape.id, (totals.get(shape.id) ?? 0) + 1);
+  return profile.passages.map((p) => {
+    const current = (seen.get(p.shape.id) ?? 0) + 1;
+    seen.set(p.shape.id, current);
+    const index = profile.handles.findIndex(
+      (h) =>
+        Math.abs(h.d - p.d) < 1e-5 ||
+        (profile.closed &&
+          Math.abs(profile.length - Math.abs(h.d - p.d)) < 1e-5)
+    );
+    return { ...p, current, total: totals.get(p.shape.id)!, index };
+  });
+}
