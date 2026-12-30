@@ -24,18 +24,13 @@ import {
 } from "./edit-scene-content";
 import {
   drawAxis,
-  drawLeader,
   drawMoveGrip,
   drawMovePath,
   drawReadout,
   drawSnapBrackets,
   formatMoveValue,
 } from "./move-grip-display";
-import {
-  moveGripHitSize,
-  placeMoveGrip,
-  type MoveGripSpot,
-} from "./move-grip-fit";
+import { hasMoveGripRoom, moveGripHitSize } from "./move-grip-fit";
 import { groundRingRadius, RingProjection } from "./rotation-ring-projection";
 import { gripHitBox } from "./rotation-ring-size";
 import { MOVE_PLANE_Y, useObstacleMove3D } from "./useObstacleMove3D";
@@ -193,17 +188,18 @@ export function ObstacleMoveGrip3D({ shape, isMobile, dark, compact }: Props) {
         ? store.outcome
         : null;
 
-    const covered = (point: { x: number; y: number }) =>
-      isCovered(
-        gl.domElement,
-        point.x,
-        point.y,
-        moveGripHitSize(isMobile) / 2 - 1
-      );
     if (now - state.checkedAt > COVER_CHECK_MS) {
       state.checkedAt = now;
-      // Panels can open and close without the camera moving.
-      if (!move && (!state.grip || covered(state.grip))) state.dirty = true;
+      const covered =
+        !move &&
+        isCovered(
+          gl.domElement,
+          ring.center.x,
+          ring.center.y,
+          moveGripHitSize(isMobile) / 2 - 1
+        );
+      if (covered !== state.covered) state.dirty = true;
+      state.covered = covered;
     }
 
     if (
@@ -261,23 +257,24 @@ export function ObstacleMoveGrip3D({ shape, isMobile, dark, compact }: Props) {
 
     // A drag owns the pointer, so nothing can get in its way.
     if (!move) {
-      const rotate = gripHitBox(
+      const grip = gripHitBox(
         ring.grip.x - center.x,
         ring.grip.y - center.y,
         isMobile
       );
       const focalPx = (height * camera.projectionMatrix.elements[5]) / 2;
-      const place = placeMoveGrip(
-        {
+      state.fits =
+        !state.covered &&
+        hasMoveGripRoom({
           center,
           frame: size,
           touch: isMobile,
+          shown: state.fits,
           rim,
-          isCovered: covered,
           rotateGrip: {
-            x: center.x + rotate.x,
-            y: center.y + rotate.y,
-            half: rotate.half,
+            x: center.x + grip.x,
+            y: center.y + grip.y,
+            half: grip.half,
           },
           handles: getHandleTargets(shape, camera, isMobile).map(
             ({ point, radius: hitRadius }) => {
@@ -290,27 +287,14 @@ export function ObstacleMoveGrip3D({ shape, isMobile, dark, compact }: Props) {
               };
             }
           ),
-        },
-        state.spot
-      );
-      state.spot = place?.spot ?? null;
-      state.grip = place;
-      state.offset = place
-        ? { x: place.x - center.x, y: place.y - center.y }
-        : { x: 0, y: 0 };
+        });
     }
-    const beside = state.spot !== null && state.spot !== "center";
-    const grip = {
-      x: center.x + state.offset.x,
-      y: center.y + state.offset.y,
-    };
-    if (state.grip) state.grip = grip;
-    const visible = !!move || (!!state.grip && !reading);
+    const visible = !!move || (state.fits && !reading);
     const coversMarker =
-      visible && Math.hypot(top.x - grip.x, top.y - grip.y) < 34;
+      visible && Math.hypot(top.x - center.x, top.y - center.y) < 34;
     if (coversMarker !== store.coversMarker)
       useObstacleMove.setState({ coversMarker });
-    if (store.hover && !state.grip) useObstacleMove.setState({ hover: false });
+    if (store.hover && !state.fits) useObstacleMove.setState({ hover: false });
 
     canvas.hidden = !visible && !outcome;
     if (canvas.hidden) return;
@@ -377,14 +361,13 @@ export function ObstacleMoveGrip3D({ shape, isMobile, dark, compact }: Props) {
         fade
       );
     }
-    if (visible && beside) drawLeader(ctx, grip, center, !!move);
     if (visible)
-      drawMoveGrip(ctx, grip, {
+      drawMoveGrip(ctx, center, {
         touch: isMobile,
         hover: store.hover && !move,
         active: !!move,
       });
-    if (move?.dragging && move.snap) drawSnapBrackets(ctx, grip, move.touch);
+    if (move?.dragging && move.snap) drawSnapBrackets(ctx, center, move.touch);
 
     if (!move?.dragging && !outcome) return;
     // Below the ring for a mouse, above the item and clear of a finger.
@@ -431,12 +414,12 @@ export function ObstacleMoveGrip3D({ shape, isMobile, dark, compact }: Props) {
   const raycast: THREE.Object3D["raycast"] = function (raycaster, hits) {
     const state = cache.current;
     const { ray, camera } = raycaster;
-    if (!group.current || !state?.grip || !camera) return;
+    if (!group.current || !state?.fits || !camera) return;
     const point = ray.at(1, new THREE.Vector3());
     const { x, y } = point.clone().project(camera);
     const offset = Math.max(
-      Math.abs(((1 + x) * state.width) / 2 - state.grip.x),
-      Math.abs(((1 - y) * state.height) / 2 - state.grip.y)
+      Math.abs(((1 + x) * state.width) / 2 - state.ring.center.x),
+      Math.abs(((1 - y) * state.height) / 2 - state.ring.center.y)
     );
     if (offset > moveGripHitSize(isMobile) / 2) return;
     hits.push({ object: group.current, distance: 0, point });
@@ -473,9 +456,8 @@ function createGripCache() {
     reading: null as ReturnType<typeof useHandleReading.getState>,
     outcome: null as ReturnType<typeof useObstacleMove.getState>["outcome"],
     checkedAt: 0,
-    spot: null as MoveGripSpot | null,
-    grip: null as { x: number; y: number } | null,
-    offset: { x: 0, y: 0 },
+    covered: false,
+    fits: false,
     dirty: true,
     width: 0,
     height: 0,
