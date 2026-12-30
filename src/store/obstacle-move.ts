@@ -14,16 +14,12 @@ export type ObstacleMove = {
   pointer: Point;
 };
 
-export type MoveGripBlocker = "edge" | "small" | "crowded" | "covered";
-
 /** Transient state of the 3D move grip. Never part of the design. */
 type ObstacleMoveState = {
   move: ObstacleMove | null;
   /** The camera waits until every finger has left the screen. */
   hold: boolean;
   hover: boolean;
-  /** Why the grip has no room, or null while it can be used. */
-  blocker: MoveGripBlocker | null;
   /** The selection marker sits behind the grip. */
   coversMarker: boolean;
   /** What the readout says briefly after a move. */
@@ -37,7 +33,6 @@ export const useObstacleMove = create<ObstacleMoveState>(() => ({
   move: null,
   hold: false,
   hover: false,
-  blocker: null,
   coversMarker: false,
   outcome: null,
 }));

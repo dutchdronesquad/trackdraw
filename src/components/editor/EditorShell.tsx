@@ -792,7 +792,6 @@ export default function EditorShell({
             canvasAreaRef={canvasAreaRef}
             onTabChange={handleTabChange}
             onOpenSplit={openSplitView}
-            onOpenMobileInspector={() => setMobileInspectorOpen(true)}
             expandedPane={expandedPane}
             onExpandPane={(view) => {
               handleTabChange(view);

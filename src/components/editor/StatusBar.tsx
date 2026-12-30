@@ -30,16 +30,8 @@ function RotationHint() {
 }
 
 function MoveHint() {
-  const hint = useObstacleMove(({ move, hover, blocker }) =>
-    move?.dragging
-      ? "cancelHint"
-      : hover
-        ? "dragHint"
-        : blocker === "small"
-          ? "zoomToMove"
-          : blocker
-            ? "orbitToMove"
-            : null
+  const hint = useObstacleMove(({ move, hover }) =>
+    move?.dragging ? "cancelHint" : hover ? "dragHint" : null
   );
   const t = useTranslations("editor.moveHandle");
   return hint ? (

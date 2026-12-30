@@ -90,6 +90,16 @@ export function drawMoveGrip(
   ctx.stroke();
 }
 
+/** Ties a grip beside the ring to the point it moves. */
+export function drawLeader(ctx: Ctx, from: Point, to: Point, active: boolean) {
+  const color = active ? amber : light;
+  trace(ctx, [from, to]);
+  outlined(ctx, color, 1.6);
+  ctx.beginPath();
+  ctx.arc(to.x, to.y, 2.5, 0, Math.PI * 2);
+  outlined(ctx, color, 2);
+}
+
 /** The mark of a snapped position, also used in the readout. */
 export function drawSnapBrackets(ctx: Ctx, center: Point, touch: boolean) {
   bracketPath(ctx, center, touch ? 25 : 22, 8);

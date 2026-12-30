@@ -75,7 +75,6 @@ import {
 } from "@/components/canvas/preview3d/shared-scene";
 import { GateRotateHandle3D } from "./rotation-ring";
 import { ObstacleMoveGrip3D } from "./move-grip";
-import { MoveFallback } from "./MoveFallback";
 import {
   ObstacleElevationHandle3D,
   DiveGateTiltHandle3D,
@@ -322,10 +321,6 @@ export interface TrackPreview3DProps {
   mobileSplit?: "rows" | "columns";
   syncSplitView?: boolean;
   showObstacleNumbers?: boolean;
-  /** Other ways to move an obstacle on a phone when the grip has no room. */
-  onOpenFull3D?: () => void;
-  onOpenInspector?: () => void;
-  onOpenSplit?: () => void;
 }
 
 const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
@@ -338,9 +333,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       mobileSplit,
       syncSplitView = false,
       showObstacleNumbers = false,
-      onOpenFull3D,
-      onOpenInspector,
-      onOpenSplit,
     }: TrackPreview3DProps,
     ref
   ) {
@@ -1051,15 +1043,6 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             disabled={isManipulating}
             focusItemId={focusItemId}
             onFrame={frameCamera}
-          />
-        )}
-
-        {mobileLayout && (
-          <MoveFallback
-            split={!!mobileSplit}
-            onOpenFull3D={onOpenFull3D}
-            onOpenInspector={onOpenInspector}
-            onOpenSplit={onOpenSplit}
           />
         )}
 
