@@ -1054,10 +1054,9 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           />
         )}
 
-        {movable && (
+        {mobileLayout && (
           <MoveFallback
-            compact={mobileLayout}
-            split={syncSplitView}
+            split={!!mobileSplit}
             onOpenFull3D={onOpenFull3D}
             onOpenInspector={onOpenInspector}
             onOpenSplit={onOpenSplit}

@@ -18,9 +18,7 @@ afterEach(() => {
 
 it("explains how to get the grip back and offers other ways", () => {
   const onOpenSplit = vi.fn();
-  render(
-    <MoveFallback compact={false} split={false} onOpenSplit={onOpenSplit} />
-  );
+  render(<MoveFallback split={false} onOpenSplit={onOpenSplit} />);
   expect(screen.queryByRole("status")).toBeNull();
   act(() => useObstacleMove.setState({ blocker: "small" }));
   expect(screen.getByText("Zoom in to move here")).toBeTruthy();
