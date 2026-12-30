@@ -1,4 +1,5 @@
 import { useRotationHint } from "@/store/handle-reading";
+import { useObstacleMove } from "@/store/obstacle-move";
 import { useEffect, useState } from "react";
 import { useEditor } from "@/store/editor";
 import { useUiActions } from "@/store/actions";
@@ -25,6 +26,16 @@ function RotationHint() {
   const t = useTranslations("editor.rotationHandle");
   return visible ? (
     <span className="text-foreground truncate">{t("fineHint")}</span>
+  ) : null;
+}
+
+function MoveHint() {
+  const hint = useObstacleMove(({ move, hover }) =>
+    move?.dragging ? "cancelHint" : hover ? "dragHint" : null
+  );
+  const t = useTranslations("editor.moveHandle");
+  return hint ? (
+    <span className="text-foreground truncate">{t(hint)}</span>
   ) : null;
 }
 
@@ -187,6 +198,7 @@ export default function StatusBar({ cursorPos, snapActive }: StatusBarProps) {
       <div className="flex-1" />
 
       <RotationHint />
+      <MoveHint />
 
       {/* Selection count */}
       {selectionCount > 0 && (

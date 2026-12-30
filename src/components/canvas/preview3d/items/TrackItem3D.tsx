@@ -32,6 +32,7 @@ import type {
   TowerShape,
   TunnelShape,
 } from "@/lib/types";
+import { useObstacleMove } from "@/store/obstacle-move";
 import { assertNever } from "@/lib/utils";
 import { GymEquipment3D } from "./GymEquipment3D";
 import { Barrier3D, getBarrierTopY } from "./Barrier3D";
@@ -136,6 +137,7 @@ function SelectionMarker3D({ shape }: { shape: Shape }) {
     if (!meshRef.current) return;
     const scale = 1 + Math.sin(pulse.current) * 0.08;
     meshRef.current.scale.setScalar(scale);
+    meshRef.current.visible = !useObstacleMove.getState().coversMarker;
   });
 
   return (

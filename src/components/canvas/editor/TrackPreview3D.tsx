@@ -61,6 +61,7 @@ import { px2m } from "@/lib/track/units";
 import { has3dRotateHandle } from "@/lib/track/items/registry";
 import { getDiveGateVisualSpec } from "@/lib/track/elements/visual";
 import { useEditor } from "@/store/editor";
+import { useObstacleMove } from "@/store/obstacle-move";
 import {
   useSessionActions,
   useTrackActions,
@@ -73,6 +74,7 @@ import {
   useCatalogTextureWarmup,
 } from "@/components/canvas/preview3d/shared-scene";
 import { GateRotateHandle3D } from "./rotation-ring";
+import { ObstacleMoveGrip3D } from "./move-grip";
 import {
   ObstacleElevationHandle3D,
   DiveGateTiltHandle3D,
@@ -494,7 +496,13 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       updateShape,
     });
 
+    const moving = useObstacleMove((state) => !!state.move || state.hold);
+    const overMoveGrip = useObstacleMove((state) => state.hover);
+    const selectToolActive = useEditor(
+      (state) => state.ui.activeTool === "select"
+    );
     const isManipulating = Boolean(
+      moving ||
       elevationDrag ||
       rotationDrag ||
       tiltDrag ||
@@ -571,6 +579,16 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       [flyMode, racing, setSelection]
     );
 
+    const movable =
+      active &&
+      !readOnly &&
+      !racing &&
+      !flyMode &&
+      selectToolActive &&
+      selection.length === 1
+        ? shapes.find((shape) => shape.id === selection[0] && !shape.locked)
+        : undefined;
+
     const line =
       previewPolyline &&
       !elevationDrag &&
@@ -601,7 +619,12 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           overscrollBehaviorX: "none",
           overscrollBehaviorY: "none",
           touchAction: "none",
-          cursor: showMiddleMousePanningCursor ? "grabbing" : undefined,
+          cursor:
+            showMiddleMousePanningCursor || moving
+              ? "grabbing"
+              : overMoveGrip
+                ? "grab"
+                : undefined,
         }}
         onMouseDownCapture={(event) =>
           handleContainerMouseDownCapture(
@@ -934,6 +957,16 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
                 />
               );
             })}
+
+          {movable && has3dRotateHandle(movable) && (
+            <ObstacleMoveGrip3D
+              key={`move-${movable.id}`}
+              shape={movable}
+              isMobile={isMobile}
+              dark={theme === "dark"}
+              compact={mobileLayout}
+            />
+          )}
 
           {!sceneryQuality && (
             <FieldWatermark
