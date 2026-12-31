@@ -8,6 +8,29 @@ import { raceLineStrokes } from "@/lib/track/race-line-color";
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
 import type { PolylineShape } from "@/lib/types";
 
+/** The label at the start of a closed line, in stage units. */
+export function startLabelBox(
+  path: PolylineShape,
+  ppm: number,
+  viewportScale: number,
+  t: (key: "raceLineStart" | "raceLineStartFinish") => string
+) {
+  const first = path.closed && getPolyline2DDerived(path).smoothPoints[0];
+  if (!first) return null;
+  const branch = !!getLeadIn(path);
+  const text = branch ? "⚑ " + t("raceLineStartFinish") : t("raceLineStart");
+  const scale = 1 / Math.max(0.1, viewportScale);
+  const width = (20 + text.length * 7) * scale;
+  const left = first.x * ppm - width - 10 * scale;
+  return {
+    text,
+    x: left >= 0 ? left : first.x * ppm + 10 * scale,
+    y: first.y * ppm - (branch ? 30 : 10) * scale,
+    width,
+    height: 20 * scale,
+  };
+}
+
 export const HeightRaceLine = memo(function HeightRaceLine({
   path,
   ppm,
@@ -21,17 +44,15 @@ export const HeightRaceLine = memo(function HeightRaceLine({
   const dark = useTheme() === "dark";
   const foreground = dark ? "#ffffff" : "#0f172a";
   const strokes = useMemo(() => raceLineStrokes(path, ppm), [path, ppm]);
-  const first = getPolyline2DDerived(path).smoothPoints[0];
   const width = ppm * (path.strokeWidth ?? DEFAULT_POLYLINE_STROKE_WIDTH);
   const size = Math.max(6, width * 1.6);
   const branch = useMemo(() => getLeadIn(path), [path]);
-  const start = branch ? "⚑ " + t("raceLineStartFinish") : t("raceLineStart");
   const leadLabel = t("raceLineStart");
   const pad = branch?.points[0];
   const labelWidthForStart = 20 + leadLabel.length * 7;
-  const labelWidth = 20 + start.length * 7;
   const scale = 1 / Math.max(0.1, viewportScale);
-  const left = (first?.x ?? 0) * ppm - (labelWidth + 10) * scale;
+  const start = startLabelBox(path, ppm, viewportScale, t);
+  const labelWidth = start ? start.width / scale : 0;
   return (
     <Group listening={false}>
       <Shape
@@ -129,13 +150,8 @@ export const HeightRaceLine = memo(function HeightRaceLine({
           </Group>
         </>
       )}
-      {path.closed && first && (
-        <Group
-          scaleX={scale}
-          scaleY={scale}
-          x={left >= 0 ? left : first.x * ppm + 10 * scale}
-          y={first.y * ppm - (branch ? 30 : 10) * scale}
-        >
+      {start && (
+        <Group scaleX={scale} scaleY={scale} x={start.x} y={start.y}>
           <Rect
             width={labelWidth}
             height={20}
@@ -143,7 +159,7 @@ export const HeightRaceLine = memo(function HeightRaceLine({
             fill={foreground}
           />
           <Text
-            text={start}
+            text={start.text}
             width={labelWidth}
             height={20}
             align="center"
