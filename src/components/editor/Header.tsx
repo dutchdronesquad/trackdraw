@@ -33,7 +33,6 @@ import {
   Download,
   Keyboard,
   LoaderCircle,
-  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   SlidersHorizontal,
@@ -47,6 +46,7 @@ import {
 } from "@/components/editor/ProjectTitle";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { MeasurementUnitToggle } from "@/components/MeasurementUnitToggle";
+import { MenuIcon } from "@/components/MenuIcon";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const MobileAppMenu = browserLazy(
@@ -128,6 +128,9 @@ export default function Header({
   const [localAppMenu, setLocalAppMenu] = useState(false);
   const showMobileAppMenu = appMenuOpen ?? localAppMenu;
   const setShowMobileAppMenu = onAppMenuOpenChange ?? setLocalAppMenu;
+  // Loaded on first use and kept, so it can also animate out.
+  const [appMenuUsed, setAppMenuUsed] = useState(false);
+  if (showMobileAppMenu && !appMenuUsed) setAppMenuUsed(true);
   const [accountOpen, handleAccountOpenChange] = useStudioDialog("account");
   const dialogNavigation = useStudioDialogs();
 
@@ -392,37 +395,31 @@ export default function Header({
           onExport &&
           onOpenProjectManager &&
           onShare ? (
-            showMobileAppMenu ? (
-              <MobileAppMenu
-                defaultOpen
-                hideTrigger
-                onMenuOpenChange={(open) => {
-                  if (!open) {
-                    setShowMobileAppMenu(false);
-                  }
-                }}
-                onOpenAccount={() => {
-                  handleAccountOpenChange(true);
-                }}
-                onOpenProjects={onOpenProjectManager}
-                onImport={onImport}
-                onExport={onExport}
-                onShare={onShare}
-                onFeedback={openFeedback}
-              />
-            ) : (
+            <>
               <button
                 type="button"
-                onClick={(event) => {
-                  event.currentTarget.blur();
-                  setShowMobileAppMenu(true);
-                }}
-                className="text-muted-foreground hover:text-foreground hover:bg-muted -mr-2 inline-flex size-11 items-center justify-center rounded-md transition-colors lg:hidden"
+                data-app-menu-trigger=""
+                aria-expanded={showMobileAppMenu}
+                onClick={() => setShowMobileAppMenu(!showMobileAppMenu)}
+                className="hover:bg-muted -mr-2 inline-flex size-11 items-center justify-center rounded-md transition-colors lg:hidden"
                 aria-label={t("openAppMenu")}
               >
-                <Menu className="size-5" />
+                <MenuIcon open={showMobileAppMenu} />
               </button>
-            )
+              {appMenuUsed && (
+                <MobileAppMenu
+                  open={showMobileAppMenu}
+                  onOpenChange={setShowMobileAppMenu}
+                  fullHeight={barHidden}
+                  onOpenAccount={() => handleAccountOpenChange(true)}
+                  onOpenProjects={onOpenProjectManager}
+                  onImport={onImport}
+                  onExport={onExport}
+                  onShare={onShare}
+                  onFeedback={openFeedback}
+                />
+              )}
+            </>
           ) : null}
 
           <Popover open={settingsOpen} onOpenChange={setSettingsOpen}>

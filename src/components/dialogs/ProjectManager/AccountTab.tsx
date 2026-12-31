@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Archive, Cloud, CloudUpload, Copy, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import type { ProjectSyncMeta } from "@/components/editor/useAccountProjectSync";
 import {
   CurrentBadge,
@@ -60,7 +60,7 @@ export function ProjectManagerAccountTab({
 }: ProjectManagerAccountTabProps) {
   const t = useTranslations("dialogs");
   const tCommon = useTranslations("common");
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const [archiveProject, setArchiveProject] =
     useState<AccountProjectItem | null>(null);
   const [archiving, setArchiving] = useState(false);

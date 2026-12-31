@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Kbd } from "@/components/ui/kbd";
 import { MobileDrawer } from "@/components/MobileDrawer";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import {
   getToolLabel,
@@ -531,7 +531,7 @@ export default function KeyboardShortcutsDialog({
 }: KeyboardShortcutsDialogProps) {
   const t = useTranslations("dialogs.keyboardShortcuts");
   const tCommon = useTranslations("common");
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
 
   if (isMobile) {
     return (

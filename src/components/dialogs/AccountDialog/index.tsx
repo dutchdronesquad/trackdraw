@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { useTranslations } from "use-intl";
 import { authClient, type AuthPasskey } from "@/lib/auth-client";
 import { TeamAccountDialog } from "@/components/teams/TeamAccountDialog";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { ApiKeyActions } from "./ApiKeyActions";
 import { AccountApiKeysView } from "./ApiKeysView";
 import { IntegrationNavigation } from "./IntegrationNavigation";
@@ -47,7 +47,7 @@ export default function AccountDialog({
   const tCommon = useTranslations("common");
   const tTeams = useTranslations("dialogs.teams");
   const { data, isPending } = authClient.useSession();
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const user = data?.user ?? null;
   const userId = user?.id ?? null;
   const [localView, setView] = useState<AccountDialogView>(initialView);

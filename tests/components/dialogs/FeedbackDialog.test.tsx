@@ -18,7 +18,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 });
 
 vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => false,
+  useIsPhone: () => false,
 }));
 
 describe("FeedbackDialog", () => {

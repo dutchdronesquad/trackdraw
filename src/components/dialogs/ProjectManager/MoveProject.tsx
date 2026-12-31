@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import type { useProjectMove } from "./useProjectMove";
 import { MobileDrawer } from "@/components/MobileDrawer";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { Content as DialogContent } from "@radix-ui/react-dialog";
 import {
   AlertTriangle,
@@ -48,7 +48,7 @@ export function MoveProject({
 }) {
   const t = useTranslations("dialogs.teamLibrary");
   const tCommon = useTranslations("common");
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const cancel = useRef<HTMLButtonElement>(null);
   const {
     preview,

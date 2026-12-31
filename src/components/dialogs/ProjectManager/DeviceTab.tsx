@@ -15,7 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import type { ProjectMeta } from "@/lib/projects";
 import type { ProjectSyncMeta } from "@/components/editor/useAccountProjectSync";
 import { MobileDrawerHeader } from "@/components/MobileDrawer";
@@ -75,7 +75,7 @@ export function ProjectManagerDeviceTab({
 }: ProjectManagerDeviceTabProps) {
   const t = useTranslations("dialogs");
   const tCommon = useTranslations("common");
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);

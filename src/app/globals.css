@@ -296,6 +296,15 @@ html:has(.public-menu[data-state="open"]) {
     animation: none;
   }
 }
+@keyframes ui-preview-notice {
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
 @keyframes public-menu-fade {
   from {
     opacity: 0;

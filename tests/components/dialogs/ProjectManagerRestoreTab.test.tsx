@@ -7,7 +7,7 @@ import { ProjectManagerRestoreTab } from "@/components/dialogs/ProjectManager/Re
 import type { RestorePointMeta } from "@/lib/projects";
 
 vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => false,
+  useIsPhone: () => false,
 }));
 
 const restorePoint: RestorePointMeta = {

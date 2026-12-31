@@ -65,7 +65,7 @@ const viewport = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => viewport.isMobile,
+  useIsPhone: () => viewport.isMobile,
   useIsTouchDevice: () => viewport.isMobile,
 }));
 

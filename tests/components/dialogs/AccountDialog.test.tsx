@@ -19,7 +19,7 @@ vi.mock("@/lib/auth-client", () => ({
   },
 }));
 vi.mock("@/components/LanguagePicker", () => ({ LanguagePicker: () => null }));
-vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => state.mobile }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsPhone: () => state.mobile }));
 vi.mock("@/components/ProductAnalyticsControl", () => ({
   ProductAnalyticsControl: () => null,
 }));

@@ -6,6 +6,7 @@ import {
   useIsMobile,
   useIsMobileLandscape,
   useIsMobileLayout,
+  useIsPhone,
   useIsTouchDevice,
 } from "@/hooks/use-mobile";
 
@@ -177,5 +178,20 @@ describe("useIsMobileLandscape", () => {
 
     act(() => landscapeMql.fireChange(false));
     expect(result.current).toBe(false);
+  });
+});
+
+describe("useIsPhone", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps a phone in landscape on the phone layout", () => {
+    const query =
+      "(max-width: 767px), (max-width: 1023px) and (max-height: 500px) and (pointer: coarse)";
+    stubMatchMediaByQuery({ [query]: createMql(query, true) });
+    const { result } = renderHook(() => useIsPhone());
+    expect(result.current).toBe(true);
   });
 });

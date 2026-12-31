@@ -1,7 +1,7 @@
 import { useRef, useState, useCallback } from "react";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import { DesktopModal } from "@/components/DesktopModal";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { parseDesign } from "@/lib/track/design";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { useTrackActions } from "@/store/actions";
@@ -44,7 +44,7 @@ export default function ImportDialog({
   const tCommon = useTranslations("common");
   const { replaceDesign } = useTrackActions();
   const { unitSystem } = useMeasurementUnitSystem();
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [parsed, setParsed] = useState<ParsedFile | null>(null);

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DesktopModal } from "@/components/DesktopModal";
 import { MobileDrawer } from "@/components/MobileDrawer";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 
 type CompleteProfileDialogProps = {
   open: boolean;
@@ -23,7 +23,7 @@ export default function CompleteProfileDialog({
   onSave,
 }: CompleteProfileDialogProps) {
   const t = useTranslations("dialogs");
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const [name, setName] = useState(currentName ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

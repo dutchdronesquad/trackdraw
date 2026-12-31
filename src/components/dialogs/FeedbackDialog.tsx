@@ -16,7 +16,7 @@ import { MobileDrawer } from "@/components/MobileDrawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import {
   buildFeedbackIssueBody,
   buildFeedbackIssueUrl,
@@ -44,7 +44,7 @@ export default function FeedbackDialog({
 }: FeedbackDialogProps) {
   const t = useTranslations("dialogs.feedback");
   const pathname = useCurrentPath();
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");

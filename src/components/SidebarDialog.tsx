@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DesktopModal } from "@/components/DesktopModal";
 import { MobileDrawer } from "@/components/MobileDrawer";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { useTranslations } from "use-intl";
 
 export interface SidebarDialogNavItem {
@@ -224,7 +224,7 @@ export function SidebarDialog({
   mobileHeight,
   layout = "sidebar",
 }: SidebarDialogProps) {
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const t = useTranslations("common");
   const resolvedContentTitle = contentTitle ?? title;
 
