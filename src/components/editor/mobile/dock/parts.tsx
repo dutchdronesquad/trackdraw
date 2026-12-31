@@ -153,7 +153,7 @@ export function DockBar({
 }) {
   const t = useTranslations("editor.mobileDock");
   return (
-    <div className="bg-card dock-side:sticky dock-side:bottom-0 dock-side:mt-auto dock-side:flex-wrap dock-side:justify-between dock-side:gap-y-1.5 dock-side:px-3 dock-side:py-2 flex min-h-15 shrink-0 items-center pr-4 pl-0.5">
+    <div className="bg-card dock-side:w-full dock-side:sticky dock-side:bottom-0 dock-side:mt-auto dock-side:flex-wrap dock-side:justify-between dock-side:gap-y-1.5 dock-side:px-3 dock-side:py-2 flex min-h-15 shrink-0 items-center pr-4 pl-0.5">
       <DockAction
         icon={Undo2}
         label={t("undo")}
