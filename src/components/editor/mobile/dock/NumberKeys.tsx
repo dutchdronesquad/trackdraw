@@ -24,15 +24,16 @@ export function NumberKeys({
     <div
       role="group"
       aria-label={t("numberKeys")}
-      className="dock-side:grid-cols-4 dock-side:gap-1 dock-side:py-1 grid grid-cols-6 gap-1.5 px-2.5 py-2"
+      className="dock-side:grid-cols-4 dock-side:gap-1 dock-side:py-1 dock-side:px-3 grid grid-cols-6 gap-1.5 px-4 py-2"
     >
       {keys.map((key) => (
         <button
           key={key}
+          data-back={key === "back" || undefined}
           type="button"
           aria-label={key === "back" ? t("deleteDigit") : key}
           onClick={() => press(key)}
-          className="bg-muted active:bg-border focus-visible:ring-ring dock-side:h-11 grid h-12 cursor-pointer place-items-center rounded-[11px] text-xl tabular-nums outline-none focus-visible:ring-2"
+          className="bg-muted active:bg-border focus-visible:ring-ring dock-side:h-11 dock-side:data-back:order-last grid h-12 cursor-pointer place-items-center rounded-[11px] text-xl tabular-nums outline-none focus-visible:ring-2"
         >
           {key === "back" ? <Delete aria-hidden className="size-5.5" /> : key}
         </button>

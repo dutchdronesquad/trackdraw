@@ -8,7 +8,7 @@ import { DockBar } from "./parts";
 import type { DockControls } from "./types";
 
 const tile =
-  "text-muted-foreground focus-visible:ring-ring aria-pressed:bg-brand-primary/16 aria-pressed:text-foreground aria-pressed:ring-brand-primary/45 flex h-17 w-17 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[11px] text-xs outline-none focus-visible:ring-2 aria-pressed:ring-1 aria-pressed:ring-inset";
+  "text-muted-foreground focus-visible:ring-ring aria-pressed:bg-brand-primary/16 aria-pressed:text-foreground aria-pressed:ring-brand-primary/45 flex h-13 w-16 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[10px] text-xs outline-none focus-visible:ring-2 aria-pressed:ring-1 aria-pressed:ring-inset";
 
 /** The chosen obstacle stays active, so every tap on the field places one. */
 export function PlacePanel({ controls }: { controls: DockControls }) {
@@ -27,7 +27,7 @@ export function PlacePanel({ controls }: { controls: DockControls }) {
           className="dock-side:flex-wrap dock-side:overflow-visible dock-side:[mask-image:none] flex min-w-0 flex-1 [scrollbar-width:none] gap-1 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(90deg,#000_calc(100%-18px),transparent)]"
         >
           <button type="button" className={tile} onClick={controls.openCatalog}>
-            <span className="bg-muted text-foreground grid size-8.5 place-items-center rounded-lg">
+            <span className="bg-muted text-foreground grid size-7.5 place-items-center rounded-lg">
               <LayoutGrid aria-hidden className="size-5" />
             </span>
             {t("place.all")}
@@ -47,7 +47,7 @@ export function PlacePanel({ controls }: { controls: DockControls }) {
             >
               <CatalogTileIcon
                 icon={getCatalogEntryIconId(item)}
-                className="size-8.5"
+                className="size-7.5"
               />
               <span className="max-w-full truncate px-1">{item.shortName}</span>
             </button>

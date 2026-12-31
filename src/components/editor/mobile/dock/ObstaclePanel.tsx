@@ -253,7 +253,7 @@ export function ObstaclePanel({
               return (
                 <div
                   key={row.key}
-                  className="flex h-12 items-center gap-1 pr-2 pl-4 text-[15px]"
+                  className="border-border dock-side:pl-3 flex h-12 items-center gap-1 border-b pl-4 text-[15px]"
                 >
                   <span className="flex-1">{label}</span>
                   <DockIconButton
@@ -278,7 +278,7 @@ export function ObstaclePanel({
                 </div>
               );
             })}
-          <div className="dock-side:px-3 flex flex-wrap gap-2 px-4 pt-1 pb-2">
+          <div className="dock-side:px-3 grid grid-cols-2 gap-2 px-4 py-3 [&>:last-child:nth-child(odd)]:col-span-2">
             <DockPill onClick={controls.toggleLock}>
               {locked ? <Unlock aria-hidden /> : <Lock aria-hidden />}
               {t(locked ? "unlock" : "lock")}
@@ -313,7 +313,7 @@ export function ObstaclePanel({
       )}
       {nudging ? (
         <DockControl>
-          <div className="dock-side:h-auto dock-side:flex-wrap flex h-16 items-center gap-1.5 px-3">
+          <div className="dock-side:h-auto dock-side:flex-wrap dock-side:px-3 flex h-16 items-center gap-1.5 px-4">
             {(
               [
                 ["left", -1, 0, ArrowLeft],

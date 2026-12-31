@@ -22,10 +22,10 @@ import {
 } from "../useRecentPlacements";
 
 const rowClassName =
-  "border-border text-foreground flex min-h-13 w-full cursor-pointer items-center gap-3 border-b px-1 py-1.5 text-left last:border-b-0";
+  "border-border text-foreground flex min-h-13 w-full cursor-pointer items-center gap-3 border-b py-1.5 text-left last:border-b-0";
 
 const sectionLabelClassName =
-  "text-muted-foreground mx-1 mt-3.5 mb-0.5 text-[11px] font-semibold tracking-[0.08em] uppercase";
+  "text-muted-foreground mt-3.5 mb-0.5 text-[11px] font-semibold tracking-[0.08em] uppercase";
 
 function RowIcon({ icon }: { icon: TrackElementIconId }) {
   return <CatalogTileIcon icon={icon} className="size-8.5" />;
@@ -97,7 +97,7 @@ export function MobileCatalog({
     />
   );
   const empty = (
-    <p className="text-muted-foreground px-1 py-6 text-sm">
+    <p className="text-muted-foreground py-6 text-sm">
       {t("emptyTitle")}. {t("empty")}
     </p>
   );
@@ -141,7 +141,7 @@ export function MobileCatalog({
     const title = t(`groups.${typeGroup}`);
     return (
       <div className="flex flex-col">
-        <div className="mb-2.5 grid grid-cols-[40px_1fr_40px] items-center">
+        <div className="mb-2 -ml-2.5 grid grid-cols-[40px_1fr_40px] items-center">
           <button
             type="button"
             aria-label={t("backToTypes")}
@@ -153,8 +153,8 @@ export function MobileCatalog({
           >
             <ChevronLeft className="size-5" />
           </button>
-          <h3 className="text-center text-base font-semibold">{title}</h3>
-          <span className="text-muted-foreground pr-1.5 text-right text-[11.5px] tabular-nums">
+          <h3 className="text-base font-semibold">{title}</h3>
+          <span className="text-muted-foreground text-right text-[11.5px] tabular-nums">
             {allEntries.filter((item) => item.typeGroup === typeGroup).length}
           </span>
         </div>

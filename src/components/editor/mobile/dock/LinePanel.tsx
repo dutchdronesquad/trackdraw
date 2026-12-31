@@ -425,7 +425,7 @@ function WaypointPanel({
             done={{ onClick: toggleKeys }}
           >
             <DockPill
-              className="mx-0.5 min-w-0 flex-1 px-1"
+              className="mx-0.5 min-w-0 flex-1 px-1 max-[359px]:[&_svg]:hidden"
               disabled={!line.closed && index === 0}
               onClick={() => go(index - 1)}
             >
@@ -433,7 +433,7 @@ function WaypointPanel({
               <span className="truncate">{t("waypoint.previous")}</span>
             </DockPill>
             <DockPill
-              className="mx-0.5 min-w-0 flex-1 px-1"
+              className="mx-0.5 min-w-0 flex-1 px-1 max-[359px]:[&_svg]:hidden"
               disabled={!line.closed && index === count - 1}
               onClick={() => go(index + 1)}
             >
@@ -573,7 +573,7 @@ function TrackList({
     "hover:bg-muted/60 focus-visible:ring-ring flex h-11 w-full cursor-pointer items-center gap-3 px-4 text-left text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset dock-side:px-3";
   return (
     <DockDetails>
-      <div className="dock-side:px-3 flex flex-wrap gap-2 px-4 pt-1 pb-2">
+      <div className="dock-side:px-3 flex flex-wrap gap-2 px-4 py-3 *:grow">
         {!line.locked && (
           <>
             <DockPill onClick={() => editor.reversePolylinePoints(line.id)}>

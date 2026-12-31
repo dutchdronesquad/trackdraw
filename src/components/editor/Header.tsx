@@ -491,7 +491,7 @@ function MobileViewSwitch({
     <div
       role="group"
       aria-label={t("ariaLabel")}
-      className="-ml-1 flex shrink-0 lg:hidden"
+      className="ml-1 flex shrink-0 lg:hidden"
     >
       {(
         [
@@ -508,7 +508,7 @@ function MobileViewSwitch({
           }}
           className="group/view bg-muted focus-visible:ring-ring relative h-9 cursor-pointer p-0.75 outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 first:rounded-l-[10px] last:rounded-r-[10px] focus-visible:ring-2"
         >
-          <span className="text-muted-foreground group-aria-pressed/view:bg-card group-aria-pressed/view:text-foreground dark:group-aria-pressed/view:bg-border flex h-full items-center gap-1 rounded-[7px] px-2 text-[13px] font-semibold group-aria-pressed/view:shadow-sm">
+          <span className="text-muted-foreground group-aria-pressed/view:bg-card group-aria-pressed/view:text-foreground dark:group-aria-pressed/view:bg-border flex h-full items-center gap-1 rounded-[7px] px-1.5 text-[13px] font-semibold group-aria-pressed/view:shadow-sm">
             <Icon aria-hidden className="size-3.5" />
             {t(label)}
           </span>

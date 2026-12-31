@@ -56,7 +56,7 @@ export function MultiPanel({
       </DockHeader>
       {expanded && count > 1 && (
         <DockDetails>
-          <div className="dock-side:px-3 space-y-2 px-4 pb-2">
+          <div className="dock-side:px-3 space-y-2 px-4 py-3">
             {oneGroup && (
               <Input
                 aria-label={t("multi.groupName")}
@@ -71,7 +71,7 @@ export function MultiPanel({
                 className="h-11 text-base"
               />
             )}
-            <DockPill onClick={controls.openInspector}>
+            <DockPill className="w-full" onClick={controls.openInspector}>
               <SlidersHorizontal aria-hidden />
               {t("allSettings")}
             </DockPill>

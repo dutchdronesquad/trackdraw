@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Columns2, Rows2 } from "lucide-react";
+import { Columns2, Globe, Rows2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { EnvironmentPicker } from "@/components/canvas/preview3d/presentation-control";
 import { OverlayToggle } from "@/components/canvas/preview3d/overlay-toggle";
@@ -223,6 +223,7 @@ export function EditorMobilePanels({
         <PopoverContent
           side={landscape ? "left" : "top"}
           align="end"
+          sideOffset={12}
           collisionPadding={10}
           aria-label={t("view.title")}
           className="max-h-[var(--radix-popover-content-available-height)] w-64 overflow-y-auto rounded-xl p-2 motion-reduce:animate-none!"
@@ -257,8 +258,9 @@ export function EditorMobilePanels({
             closePanel={() => onSetMobileViewOpen(false)}
             tab={tab}
           />
-          <div className="border-border flex min-h-12 items-center justify-between border-t pt-1 pl-2 text-xs font-medium">
-            {preview("location")}
+          <div className="border-border flex min-h-12 items-center gap-3 border-t pt-1 pl-2 text-sm font-medium">
+            <Globe aria-hidden className="size-4 shrink-0" />
+            <span className="flex-1">{preview("location")}</span>
             <EnvironmentPicker preview={tab === "3d" || !!splitView?.active} />
           </div>
         </PopoverContent>

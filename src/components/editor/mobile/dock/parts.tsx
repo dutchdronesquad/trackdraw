@@ -111,7 +111,7 @@ export function DockHeader({
   return (
     <div
       data-dock-header=""
-      className="dock-side:h-13.5 dock-side:pt-2 dock-side:pl-3 relative flex h-16 shrink-0 touch-none items-center gap-1.5 pt-4.5 pr-2 pl-4"
+      className="dock-side:h-13.5 dock-side:pt-2 dock-side:pl-3 relative flex h-16 shrink-0 touch-none items-center gap-1.5 pt-4.5 pl-4"
     >
       <span
         aria-hidden
@@ -153,14 +153,15 @@ export function DockBar({
 }) {
   const t = useTranslations("editor.mobileDock");
   return (
-    <div className="bg-card dock-side:sticky dock-side:bottom-0 dock-side:mt-auto dock-side:flex-wrap dock-side:justify-between dock-side:gap-y-1.5 dock-side:p-2 flex min-h-15 shrink-0 items-center gap-0.5 pr-2.5 pb-1 pl-1.5">
-      <DockIconButton
+    <div className="bg-card dock-side:sticky dock-side:bottom-0 dock-side:mt-auto dock-side:flex-wrap dock-side:justify-between dock-side:gap-y-1.5 dock-side:px-3 dock-side:py-2 flex min-h-15 shrink-0 items-center pr-4 pl-0.5">
+      <DockAction
+        icon={Undo2}
+        label={t("undo")}
         aria-label={undoLabel ?? t("undo")}
         disabled={!canUndo}
         onClick={undo}
-      >
-        <Undo2 aria-hidden className="size-5.5" strokeWidth={1.9} />
-      </DockIconButton>
+        className="w-14 flex-none max-[359px]:w-11"
+      />
       <div className="dock-side:order-first dock-side:basis-full dock-side:flex-wrap flex min-w-0 flex-1 items-center">
         {children}
       </div>
@@ -186,7 +187,7 @@ export function DockDetails({ children }: { children: ReactNode }) {
   return (
     <div
       data-dock-details=""
-      className="dock-side:max-h-none dock-side:flex-1 relative mb-1 max-h-[36dvh] min-h-0 shrink-0 overflow-y-auto overscroll-contain"
+      className="dock-side:max-h-none dock-side:flex-1 border-border relative mt-1.5 mb-1 max-h-[36dvh] min-h-0 shrink-0 overflow-y-auto overscroll-contain border-y"
     >
       {children}
     </div>
