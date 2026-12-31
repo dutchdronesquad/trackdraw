@@ -6,6 +6,9 @@ import { CeilingOutline } from "@/components/canvas/preview3d/CeilingOutline";
 import { useRaceLineDraft } from "./useRaceLineDraft";
 import { previewPassages } from "@/lib/track/passages";
 import { LineInsertion3D } from "./LineInsertion3D";
+import { useMobileDock } from "@/store/mobile-dock";
+import { passageAt } from "@/lib/track/race-line-points";
+import type { PolylineShape } from "@/lib/types";
 import { RaceLinePointMenu } from "./RaceLinePointMenu";
 import { useFpvSettings } from "@/store/fpv-settings";
 
@@ -25,6 +28,7 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -34,6 +38,7 @@ import * as THREE from "three";
 import { PRESENTATION_FOV, type CameraFrame } from "@/lib/track/camera-framing";
 import {
   OrbitCamera,
+  type CameraSpot,
   type FrameTrack,
 } from "@/components/canvas/preview3d/OrbitCamera";
 import { PreviewEnvironment } from "@/components/canvas/preview3d/preview-environment";
@@ -323,6 +328,23 @@ export interface TrackPreview3DProps {
   showObstacleNumbers?: boolean;
 }
 
+/** Camera side that looks along a heading, a little from the left. */
+function viewAlong(degrees: number) {
+  const angle = (degrees * Math.PI) / 180 + Math.PI - 0.55;
+  return new THREE.Vector3(Math.cos(angle), 0.5, Math.sin(angle)).normalize();
+}
+
+function waypointSpot(line: PolylineShape, idx: number): CameraSpot {
+  const { x, y, z = 0 } = line.points[idx];
+  return {
+    bounds: new THREE.Box3(
+      new THREE.Vector3(x - 2.6, 0, y - 2.6),
+      new THREE.Vector3(x + 2.6, Math.max(2.4, z + 1), y + 2.6)
+    ),
+    direction: viewAlong(passageAt(line, idx)?.angle ?? 0),
+  };
+}
+
 const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
   function TrackPreview3D(
     {
@@ -408,7 +430,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         const rotation =
           rotationSession?.shapeId === shape.id
             ? rotationSession.previewRotation
-            : shape.rotation;
+            : (preview?.rotation ?? shape.rotation);
         return x === shape.x && y === shape.y && rotation === shape.rotation
           ? shape
           : { ...shape, x, y, rotation };
@@ -534,6 +556,31 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
       selection.length === 1 && shapeById[selection[0]]
         ? selection[0]
         : undefined;
+
+    // The dock steps through waypoints without a view on them of its own, so
+    // the camera follows. An obstacle is only framed when 3D opens on it.
+    const covered = useMobileDock((state) => state.cover);
+    const docked = mobileLayout && !readOnly && !mobileSplit;
+    const showWaypoint = useEffectEvent(() => {
+      const line = selectedPolyline;
+      const idx = vertex?.shapeId === line?.id ? vertex?.idx : undefined;
+      if (line && idx !== undefined && line.points[idx])
+        frameTrackRef.current?.(undefined, undefined, waypointSpot(line, idx));
+    });
+    const showObstacle = useEffectEvent(() => {
+      const shape = focusItemId ? shapeById[focusItemId] : undefined;
+      if (shape && shape.kind !== "polyline")
+        frameTrackRef.current?.(shape.id, undefined, {
+          direction: viewAlong(shape.rotation - 90),
+        });
+    });
+    const showingView = docked && active && ready && !flyMode && !racing;
+    useEffect(() => {
+      if (showingView) showObstacle();
+    }, [showingView]);
+    useEffect(() => {
+      if (showingView && vertex) showWaypoint();
+    }, [showingView, vertex]);
 
     useEffect(() => {
       selectionRef.current = selection;
@@ -1002,6 +1049,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             frameRef={frameTrackRef}
             isTouchDevice={isMobile}
             mobileLayout={mobileLayout && !mobileSplit}
+            coveredBottom={docked ? covered.bottom : 0}
             orbitControlsRef={orbitControlsRef}
             savedFrame={racing ? simulationOrbit : savedOrbitFrame}
             takeoverRef={player.takeoverRef}
@@ -1022,12 +1070,11 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
           )}
         </Canvas>
         {!ready && <Loading3D />}
-        {selectedPoint && displayLine && (
+        {selectedPoint && displayLine && !mobileLayout && (
           <RaceLinePointMenu
             key={displayLine.id + "-" + index}
             path={displayLine}
             idx={index}
-            mobile={mobileLayout}
             previous={
               elevationDrag?.startZ ??
               displayLine.points[index - 1]?.z ??
@@ -1057,6 +1104,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
         {!racing &&
           !flyMode &&
           !isManipulating &&
+          !(docked && selection.length) &&
           (hasPath
             ? (active && !readOnly) ||
               mobileSplit === "columns" ||
@@ -1064,7 +1112,7 @@ const TrackPreview3D = forwardRef<TrackPreview3DHandle, TrackPreview3DProps>(
             : active && !readOnly && !mobileSplit) && (
             <FlyPlayerLauncher
               hasPath={hasPath}
-              raised={mobileLayout && mobileSplit !== "columns"}
+              docked={mobileLayout && !readOnly}
               onFpv={player.startFpv}
               onCinematic={
                 active && !readOnly ? player.startCinematic : undefined

@@ -1,99 +1,56 @@
+import { useCallback } from "react";
+import { Columns2, Rows2 } from "lucide-react";
+import { useTranslations } from "use-intl";
+import { EnvironmentPicker } from "@/components/canvas/preview3d/presentation-control";
+import { OverlayToggle } from "@/components/canvas/preview3d/overlay-toggle";
+import Inspector from "@/components/inspector/Inspector";
+import { MobileDrawer } from "@/components/MobileDrawer";
+import { ViewControls } from "@/components/editor/mobile/ViewControls";
 import {
   Popover,
   PopoverAnchor,
   PopoverContent,
 } from "@/components/ui/popover";
-import { useHandleReading } from "@/store/handle-reading";
-import { formatHandleElevation } from "@/lib/track/units";
-import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
-import { useHiddenLine } from "../RouteSuggestion";
-import { useTrackCheck } from "@/components/editor/TrackCheck";
-import { CheckStrip } from "@/components/inspector/TrackCheckPanel";
-import type { RegisteredRouter } from "@tanstack/react-router";
-
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  Copy,
-  LayoutGrid,
-  Lock,
-  PencilLine,
-  Plus,
-  RotateCcw,
-  RotateCw,
-  Scan,
-  Share2,
-  SlidersHorizontal,
-  SquareMousePointer,
-  Trash2,
-  Unlock,
-} from "lucide-react";
-import { useTranslations } from "use-intl";
-import Inspector from "@/components/inspector/Inspector";
-import { MultiSelectOverlay } from "@/components/editor/mobile/MultiSelectOverlay";
-import { ToolsControls } from "@/components/editor/mobile/ToolsControls";
-import type { SplitViewOption } from "../ViewModeSwitch";
-import { ViewControls } from "@/components/editor/mobile/ViewControls";
-import { MobileDrawer } from "@/components/MobileDrawer";
-import type { EditorTool, Translate } from "@/lib/editor/tool-registry";
-import { getEditorMobilePanelsViewModel } from "@/lib/editor/mobile/view-model";
+import type { EditorTool } from "@/lib/editor/tool-registry";
 import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
-import { cn } from "@/lib/utils";
+import { useHiddenLine } from "../RouteSuggestion";
+import type { SplitViewOption } from "../ViewModeSwitch";
+import { MobileDock } from "./dock/MobileDock";
+import type { DockControls } from "./dock/types";
+import { MobileCatalog } from "./MobileCatalog";
 
 export type EditorViewportTab = "2d" | "3d";
 
 interface EditorMobilePanelsProps {
-  activeTool: EditorTool;
-  activePlacementElementId: Partial<Record<EditorTool, TrackElementCatalogId>>;
-  activePresetLabel?: string | null;
   hasPath: boolean;
+  landscape: boolean;
   mobileInspectorOpen: boolean;
   mobileMultiSelectEnabled: boolean;
   snapEnabled: boolean;
   mobileObstacleNumbersEnabled: boolean;
   mobileRulersEnabled: boolean;
   mobileFlyModeActive: boolean;
-  mobilePrecisionStep: number;
-  mobilePrecisionStepLabel: string;
   mobileToolsOpen: boolean;
   mobileViewOpen: boolean;
-  readOnly: boolean;
-  readOnlyMenuOpen: boolean;
-  singleSelectedShapeLabel: string | null;
-  singleSelectionCanNudge: boolean;
-  singleSelectionCanQuickAdjust: boolean;
-  canAddWaypoint?: boolean;
-  canDeleteWaypoint?: boolean;
-  canResumePathEditing?: boolean;
-  singleSelectionCanRotate: boolean;
-  selectionLocked: boolean;
-  selectionHasLockedShapes: boolean;
-  selectedCount: number;
-  selectedGroupName?: string | null;
   saveStatusLabel: string;
   splitView?: SplitViewOption;
   tab: EditorViewportTab;
+  canRedo: boolean;
+  canUndo: boolean;
   onCloseInspector: () => void;
   onFitView: () => void;
   onDeleteSelection: () => void;
-  onAddWaypoint?: () => void;
   onGroupSelection: () => void;
   onDuplicateSelection: () => void;
-  onDeleteWaypoint?: () => void;
   onExitMobileMultiSelect: () => void;
+  onFinishDrawing: (closed?: boolean) => void;
+  onCancelDrawing: () => void;
   onRedo: () => void;
   onToggleSelectionLock: () => void;
-  onNudgeSelection: (dx: number, dy: number) => void;
+  onOpenAppMenu?: () => void;
   onOpenInspector: () => void;
-  onOpenReadOnlyMenu: () => void;
   onOpenTools: () => void;
   onOpenView: () => void;
-  onRotateSelection: (delta: number) => void;
   onResumeSelectedPath: (shapeId?: string) => void;
   onSetMobileRulersEnabled: (enabled: boolean) => void;
   onSetMobileObstacleNumbersEnabled: (enabled: boolean) => void;
@@ -105,309 +62,43 @@ interface EditorMobilePanelsProps {
   onSelectTool: (tool: EditorTool) => void;
   onSetMobileToolsOpen: (open: boolean) => void;
   onSetMobileViewOpen: (open: boolean) => void;
-  onSetReadOnlyMenuOpen: (open: boolean) => void;
-  onShare: () => void;
-  onSetGroupName?: (name: string) => void;
-
   onStartFlyThrough: () => void;
-  studioHref?: string;
+  onStartMultiSelect: (shapeId: string) => void;
   onUngroupSelection: () => void;
   onUndo: () => void;
   onTabChange: (tab: EditorViewportTab) => void;
-  canRedo: boolean;
-  canUngroupSelection: boolean;
-  canUndo: boolean;
 }
-
-function MobileQuickActionsOverlay({
-  className,
-  canResumePathEditing = false,
-  mobilePrecisionStep,
-  mobilePrecisionStepLabel,
-  onDeleteSelection,
-  onAddWaypoint,
-  onResumeSelectedPath,
-  onDuplicateSelection,
-  onDeleteWaypoint,
-  onNudgeSelection,
-  onRotateSelection,
-  onToggleSelectionLock,
-  selectionLocked,
-  selectionHasLockedShapes,
-  singleSelectedShapeLabel,
-  canAddWaypoint = false,
-  canDeleteWaypoint = false,
-  singleSelectionCanNudge,
-  singleSelectionCanRotate,
-}: {
-  className: string;
-  canResumePathEditing?: boolean;
-  mobilePrecisionStep: number;
-  mobilePrecisionStepLabel: string;
-  onDeleteSelection: () => void;
-  onAddWaypoint?: () => void;
-  onResumeSelectedPath?: () => void;
-  onDuplicateSelection: () => void;
-  onDeleteWaypoint?: () => void;
-  onNudgeSelection: (dx: number, dy: number) => void;
-  onRotateSelection: (delta: number) => void;
-  onToggleSelectionLock: () => void;
-  selectionLocked: boolean;
-  selectionHasLockedShapes: boolean;
-  singleSelectedShapeLabel: string | null;
-  canAddWaypoint?: boolean;
-  canDeleteWaypoint?: boolean;
-  singleSelectionCanNudge: boolean;
-  singleSelectionCanRotate: boolean;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const t = useTranslations("editor.mobilePanels.editorPanels");
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={className}
-    >
-      <div className="flex items-start justify-between gap-3 px-1 pb-2">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-semibold tracking-[0.08em] text-white/92 uppercase">
-            {expanded ? t("quickActions.adjustTitle") : t("quickActions.title")}
-          </p>
-          <p className="truncate text-[11px] text-white/70">
-            {canAddWaypoint
-              ? t("quickActions.hints.addPoint")
-              : canDeleteWaypoint
-                ? t("quickActions.hints.deleteWaypoint")
-                : canResumePathEditing
-                  ? t("quickActions.hints.resume")
-                  : t("quickActions.hints.selectionStep", {
-                      label:
-                        singleSelectedShapeLabel ??
-                        t("quickActions.hints.selectionFallback"),
-                      step: mobilePrecisionStepLabel,
-                    })}
-          </p>
-        </div>
-      </div>
-
-      {!expanded ? (
-        <div className="grid grid-cols-4 gap-0.5">
-          {canAddWaypoint ? (
-            <button
-              type="button"
-              onClick={onAddWaypoint}
-              disabled={selectionHasLockedShapes}
-              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-            >
-              <Plus className="size-4" />
-              <span className="max-w-full leading-tight wrap-anywhere">
-                {t("quickActions.actions.addPoint")}
-              </span>
-            </button>
-          ) : canResumePathEditing ? (
-            <button
-              type="button"
-              onClick={() => onResumeSelectedPath?.()}
-              disabled={selectionHasLockedShapes}
-              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-            >
-              <PencilLine className="size-4" />
-              <span className="max-w-full leading-tight wrap-anywhere">
-                {t("quickActions.actions.editPath")}
-              </span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onDuplicateSelection}
-              disabled={selectionHasLockedShapes}
-              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-            >
-              <Copy className="size-4" />
-              <span className="max-w-full leading-tight wrap-anywhere">
-                {t("quickActions.actions.duplicate")}
-              </span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onToggleSelectionLock}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            {selectionLocked ? (
-              <Unlock className="size-4" />
-            ) : (
-              <Lock className="size-4" />
-            )}
-            <span className="max-w-full leading-tight wrap-anywhere">
-              {selectionLocked
-                ? t("quickActions.actions.unlock")
-                : t("quickActions.actions.lock")}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={canDeleteWaypoint ? onDeleteWaypoint : onDeleteSelection}
-            disabled={selectionHasLockedShapes}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-rose-300 transition-colors hover:bg-rose-400/12 hover:text-rose-200 disabled:text-white/60"
-          >
-            <Trash2 className="size-4" />
-            <span className="max-w-full leading-tight wrap-anywhere">
-              {canDeleteWaypoint
-                ? t("quickActions.actions.deletePoint")
-                : t("quickActions.actions.delete")}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            disabled={selectionHasLockedShapes}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-          >
-            <SlidersHorizontal className="size-4" />
-            <span className="max-w-full leading-tight wrap-anywhere">
-              {t("quickActions.actions.adjust")}
-            </span>
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-4 gap-0.5">
-          <button
-            type="button"
-            onClick={() => setExpanded(false)}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/62 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <ArrowLeft className="size-4" />
-            <span className="max-w-full leading-tight wrap-anywhere">
-              {t("quickActions.actions.back")}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onRotateSelection(-15)}
-            disabled={!singleSelectionCanRotate}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-          >
-            <RotateCcw className="size-4" />
-            <span className="max-w-full leading-tight wrap-anywhere">-15°</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onRotateSelection(15)}
-            disabled={!singleSelectionCanRotate}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-          >
-            <RotateCw className="size-4" />
-            <span className="max-w-full leading-tight wrap-anywhere">+15°</span>
-          </button>
-          <div className="flex items-center justify-center text-[9px] font-medium tracking-[0.08em] text-white/60 uppercase">
-            {t("quickActions.adjust.step")}
-          </div>
-          <button
-            type="button"
-            onClick={() => onNudgeSelection(-mobilePrecisionStep, 0)}
-            disabled={!singleSelectionCanNudge}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-          >
-            <ArrowLeft className="size-4" />
-            <span className="max-w-full leading-tight wrap-anywhere">
-              {t("quickActions.adjust.left")}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNudgeSelection(0, -mobilePrecisionStep)}
-            disabled={!singleSelectionCanNudge}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-          >
-            <ArrowUp className="size-4" />
-            <span className="max-w-full leading-tight wrap-anywhere">
-              {t("quickActions.adjust.up")}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNudgeSelection(0, mobilePrecisionStep)}
-            disabled={!singleSelectionCanNudge}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-          >
-            <ArrowDown className="size-4" />
-            <span className="max-w-full leading-tight wrap-anywhere">
-              {t("quickActions.adjust.down")}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNudgeSelection(mobilePrecisionStep, 0)}
-            disabled={!singleSelectionCanNudge}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[0.95rem] px-0.5 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white disabled:text-white/60"
-          >
-            <ArrowRight className="size-4" />
-            <span className="max-w-full leading-tight wrap-anywhere">
-              {t("quickActions.adjust.right")}
-            </span>
-          </button>
-        </div>
-      )}
-    </motion.div>
-  );
-}
-
-// Let translated labels set the minimum button width, even on a single foldable pane.
-const navButton =
-  "flex min-h-12 min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-1 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white @max-[360px]/nav:min-h-11 @max-[300px]/nav:text-[10px] landscape:gap-0.5 landscape:py-1.5";
 
 export function EditorMobilePanels({
-  splitView,
-  activeTool,
-  activePlacementElementId,
-  activePresetLabel,
-  canAddWaypoint = false,
-  canDeleteWaypoint = false,
-  canResumePathEditing = false,
-  canRedo,
-  canUngroupSelection,
-  canUndo,
   hasPath,
+  landscape,
   mobileInspectorOpen,
   mobileMultiSelectEnabled,
   snapEnabled,
   mobileObstacleNumbersEnabled,
   mobileRulersEnabled,
   mobileFlyModeActive,
-  mobilePrecisionStep,
-  mobilePrecisionStepLabel,
   mobileToolsOpen,
   mobileViewOpen,
-  readOnly,
-  readOnlyMenuOpen,
-  singleSelectedShapeLabel,
-  singleSelectionCanNudge,
-  singleSelectionCanQuickAdjust,
-  singleSelectionCanRotate,
-  selectionLocked,
-  selectionHasLockedShapes,
-  selectedCount,
-  selectedGroupName,
   saveStatusLabel,
+  splitView,
   tab,
+  canRedo,
+  canUndo,
   onCloseInspector,
-  onAddWaypoint,
+  onFitView,
   onDeleteSelection,
-  onDeleteWaypoint,
   onGroupSelection,
   onDuplicateSelection,
   onExitMobileMultiSelect,
+  onFinishDrawing,
+  onCancelDrawing,
   onRedo,
   onToggleSelectionLock,
-  onFitView,
-  onNudgeSelection,
+  onOpenAppMenu,
   onOpenInspector,
-  onOpenReadOnlyMenu,
   onOpenTools,
   onOpenView,
-  onRotateSelection,
   onResumeSelectedPath,
   onSetMobileRulersEnabled,
   onSetMobileObstacleNumbersEnabled,
@@ -416,49 +107,32 @@ export function EditorMobilePanels({
   onSelectTool,
   onSetMobileToolsOpen,
   onSetMobileViewOpen,
-  onSetReadOnlyMenuOpen,
-  onShare,
-  onSetGroupName,
   onStartFlyThrough,
+  onStartMultiSelect,
   onUngroupSelection,
   onUndo,
   onTabChange,
-  studioHref = "/studio",
 }: EditorMobilePanelsProps) {
   const t = useTranslations("editor.mobilePanels.editorPanels");
+  const dock = useTranslations("editor.mobileDock");
+  const preview = useTranslations("editor.preview3dOverlay");
+  const modes = useTranslations("editor.viewModeSwitch");
+  const suggesting = useHiddenLine();
 
-  const tShapes = useTranslations("shapes") as unknown as Translate;
-  const mobileOverlaySurfaceClassName =
-    "pointer-events-auto w-full max-w-sm rounded-[1.35rem] border border-white/10 bg-slate-950/86 p-2 text-white shadow-[0_18px_36px_rgba(15,23,42,0.32)] backdrop-blur";
-  const [isLandscapeMobile, setIsLandscapeMobile] = useState(false);
-
-  const blurActiveControl = () => {
-    const activeElement = document.activeElement;
-    if (activeElement instanceof HTMLElement) {
-      activeElement.blur();
-    }
+  // A drawer hides the rest of the page, so focus must not stay behind it.
+  const openDrawer = (open: () => void) => () => {
+    if (document.activeElement instanceof HTMLElement)
+      document.activeElement.blur();
+    open();
   };
-
-  const openInspectorDrawer = () => {
-    blurActiveControl();
-    onOpenInspector();
+  // Drawing and placing happen on the plan.
+  const showPlan = () => {
+    if (tab === "3d" && !splitView?.active) onTabChange("2d");
   };
-
-  const openToolsDrawer = () => {
-    blurActiveControl();
-    onOpenTools();
+  const drawLine = () => {
+    showPlan();
+    onSelectTool("polyline");
   };
-
-  const openReadOnlyDrawer = () => {
-    blurActiveControl();
-    onOpenReadOnlyMenu();
-  };
-
-  const openViewDrawer = () => {
-    blurActiveControl();
-    onOpenView();
-  };
-
   const resumeSelectedPathFromInspector = useCallback(
     (shapeId: string) => {
       onCloseInspector();
@@ -467,322 +141,105 @@ export function EditorMobilePanels({
     [onCloseInspector, onResumeSelectedPath]
   );
 
-  useEffect(() => {
-    const mediaQuery = window.matchMedia(
-      "(max-width: 1023px) and (orientation: landscape)"
-    );
-    const updateLandscapeMobile = () =>
-      setIsLandscapeMobile(mediaQuery.matches);
-    updateLandscapeMobile();
-    mediaQuery.addEventListener("change", updateLandscapeMobile);
-    return () =>
-      mediaQuery.removeEventListener("change", updateLandscapeMobile);
-  }, []);
-
-  const { mobileStatusTitle, mobileStatusValue, showQuickAdjustOverlay } =
-    getEditorMobilePanelsViewModel({
-      activePresetLabel,
-      activeTool,
-      mobileMultiSelectEnabled,
-      readOnly,
-      selectedCount,
-      t: tShapes,
-      tab,
-    });
-  const handleMobileSelectButton = () => {
-    if (mobileMultiSelectEnabled) {
-      onExitMobileMultiSelect();
-      return;
-    }
-    onSelectTool("select");
+  const controls: DockControls = {
+    tab,
+    side: landscape,
+    canUndo,
+    undo: onUndo,
+    toggleView: () => onTabChange(tab === "3d" ? "2d" : "3d"),
+    openMenu: onOpenAppMenu,
+    openCatalog: openDrawer(onOpenTools),
+    openView: openDrawer(onOpenView),
+    openInspector: openDrawer(onOpenInspector),
+    startDrawing: drawLine,
+    resumeDrawing: onResumeSelectedPath,
+    finishDrawing: onFinishDrawing,
+    cancelDrawing: onCancelDrawing,
+    startMultiSelect: onStartMultiSelect,
+    exitMultiSelect: onExitMobileMultiSelect,
+    duplicate: onDuplicateSelection,
+    remove: onDeleteSelection,
+    group: onGroupSelection,
+    ungroup: onUngroupSelection,
+    toggleLock: onToggleSelectionLock,
   };
-  const check = useTrackCheck();
-  const count = check?.report?.issues.length ?? 0;
-  const suggesting = useHiddenLine();
-  const showQuickAdjustOverlayVisible =
-    !suggesting &&
-    !check?.current &&
-    showQuickAdjustOverlay &&
-    singleSelectionCanQuickAdjust;
+
   return (
     <>
-      {!readOnly && !mobileFlyModeActive && (
-        <div
-          className="@container/nav pointer-events-none fixed inset-x-0 z-30 flex justify-center px-1.5 lg:hidden"
-          data-plan-tools=""
-          style={{
-            bottom: isLandscapeMobile
-              ? "calc(0.35rem + env(safe-area-inset-bottom))"
-              : "calc(0.55rem + env(safe-area-inset-bottom))",
-          }}
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="pointer-events-auto grid w-full max-w-sm grid-cols-[repeat(4,minmax(max-content,1fr))] items-center gap-0.5 rounded-[1.35rem] border border-white/10 bg-slate-950/86 p-1 text-white shadow-[0_18px_36px_rgba(15,23,42,0.32)] backdrop-blur @min-[300px]/nav:mx-1.5"
-          >
-            <MobileStatus
-              title={mobileStatusTitle}
-              value={mobileStatusValue}
-              selectionOnly={
-                activeTool === "select" &&
-                !mobileMultiSelectEnabled &&
-                selectedCount <= 1
-              }
-            />
-            <button
-              type="button"
-              onClick={handleMobileSelectButton}
-              className={cn(
-                navButton,
-                activeTool === "select" &&
-                  !mobileMultiSelectEnabled &&
-                  "bg-white text-slate-950 hover:bg-white hover:text-slate-950"
-              )}
-            >
-              <SquareMousePointer className="size-3.5" />
-              <span className="whitespace-nowrap">
-                {mobileMultiSelectEnabled ? t("nav.exit") : t("nav.select")}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={openToolsDrawer}
-              className={navButton}
-            >
-              <LayoutGrid className="size-3.5" />
-              <span className="whitespace-nowrap">{t("nav.tools")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={openInspectorDrawer}
-              className={navButton}
-            >
-              <span className="relative">
-                <SlidersHorizontal className="size-3.5" />
-                {count > 0 && (
-                  <span className="absolute -top-1 left-3 rounded-full bg-amber-400 px-1 text-[10px] leading-4 text-slate-950">
-                    {count}
-                  </span>
-                )}
-              </span>
-              <span className="whitespace-nowrap">{t("nav.inspect")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={openViewDrawer}
-              className={navButton}
-            >
-              <Scan className="size-3.5" />
-              <span className="whitespace-nowrap">{t("nav.view")}</span>
-            </button>
-          </motion.div>
-        </div>
+      {!mobileFlyModeActive && !suggesting && (
+        <MobileDock
+          controls={controls}
+          multiSelect={mobileMultiSelectEnabled}
+          inspectorOpen={mobileInspectorOpen}
+          canRedo={canRedo}
+          redo={onRedo}
+          fitView={onFitView}
+        />
       )}
 
-      {readOnly && !mobileFlyModeActive && (
-        <div
-          className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
-          data-plan-tools=""
-          style={{
-            bottom: isLandscapeMobile
-              ? "calc(0.35rem + env(safe-area-inset-bottom))"
-              : "calc(0.55rem + env(safe-area-inset-bottom))",
+      <MobileDrawer
+        open={mobileInspectorOpen}
+        onOpenChange={(open) => {
+          if (!open) onCloseInspector();
+        }}
+        title={t("inspector.title")}
+        contentClassName="h-[82dvh] max-h-[92dvh] min-h-[72dvh] overscroll-contain"
+        bodyClassName="bg-card min-h-0 touch-pan-y overscroll-y-contain [-webkit-overflow-scrolling:touch] p-0"
+        repositionInputs
+      >
+        <Inspector
+          mobileInline
+          onResumeSelectedPath={resumeSelectedPathFromInspector}
+          onDrawLine={() => {
+            onCloseInspector();
+            drawLine();
           }}
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-1 rounded-[1.35rem] border border-white/10 bg-slate-950/86 p-1.5 text-white shadow-[0_18px_36px_rgba(15,23,42,0.32)] backdrop-blur"
-          >
-            <button
-              type="button"
-              onClick={openReadOnlyDrawer}
-              className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <Scan className="size-3.5" />
-              <span className="max-w-full truncate">{t("nav.review")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onShare}
-              className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <Share2 className="size-3.5" />
-              <span className="max-w-full truncate">{t("nav.share")}</span>
-            </button>
-            <Link<RegisteredRouter, string, string>
-              href={studioHref}
-              preload={false}
-              className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium text-white/72 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <ArrowRight className="size-3.5" />
-              <span className="max-w-full truncate">{t("nav.editCopy")}</span>
-            </Link>
-          </motion.div>
-        </div>
-      )}
+        />
+      </MobileDrawer>
 
-      {!suggesting &&
-        check?.current &&
-        !mobileInspectorOpen &&
-        !mobileFlyModeActive && (
-          <div
-            data-plan-tools=""
-            className="bg-card fixed inset-x-3 bottom-[calc(5.15rem+env(safe-area-inset-bottom))] z-30 rounded-xl shadow-lg lg:hidden"
-          >
-            <CheckStrip mobile />
-          </div>
-        )}
-      {showQuickAdjustOverlayVisible && (
-        <div
-          className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
-          data-plan-tools=""
-          style={{
-            bottom: isLandscapeMobile
-              ? "calc(4.7rem + env(safe-area-inset-bottom))"
-              : "calc(5.15rem + env(safe-area-inset-bottom))",
+      <MobileDrawer
+        open={mobileToolsOpen}
+        onOpenChange={onSetMobileToolsOpen}
+        title={dock("addTitle")}
+        contentClassName="h-[82dvh] max-h-[92dvh]"
+        bodyClassName="pt-3 pb-4"
+      >
+        <MobileCatalog
+          onSelectPlacementElement={(tool, id) => {
+            showPlan();
+            onSelectPlacementElement(tool, id);
           }}
-        >
-          <MobileQuickActionsOverlay
-            className={mobileOverlaySurfaceClassName}
-            canResumePathEditing={canResumePathEditing}
-            mobilePrecisionStep={mobilePrecisionStep}
-            mobilePrecisionStepLabel={mobilePrecisionStepLabel}
-            canAddWaypoint={canAddWaypoint}
-            canDeleteWaypoint={canDeleteWaypoint}
-            onAddWaypoint={onAddWaypoint}
-            onResumeSelectedPath={onResumeSelectedPath}
-            onDeleteSelection={onDeleteSelection}
-            onDeleteWaypoint={onDeleteWaypoint}
-            onDuplicateSelection={onDuplicateSelection}
-            onNudgeSelection={onNudgeSelection}
-            onRotateSelection={onRotateSelection}
-            onToggleSelectionLock={onToggleSelectionLock}
-            selectionLocked={selectionLocked}
-            selectionHasLockedShapes={selectionHasLockedShapes}
-            singleSelectedShapeLabel={singleSelectedShapeLabel}
-            singleSelectionCanNudge={singleSelectionCanNudge}
-            singleSelectionCanRotate={singleSelectionCanRotate}
-          />
-        </div>
-      )}
+        />
+      </MobileDrawer>
 
-      {!readOnly && tab === "2d" && mobileMultiSelectEnabled && (
-        <div
-          className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3 lg:hidden"
-          data-plan-tools=""
-          style={{
-            bottom: isLandscapeMobile
-              ? "calc(4.7rem + env(safe-area-inset-bottom))"
-              : "calc(5.15rem + env(safe-area-inset-bottom))",
-          }}
-        >
-          <MultiSelectOverlay
-            canUngroupSelection={canUngroupSelection}
-            className={mobileOverlaySurfaceClassName}
-            onDeleteSelection={onDeleteSelection}
-            onDuplicateSelection={onDuplicateSelection}
-            onGroupSelection={onGroupSelection}
-            onSetGroupName={onSetGroupName}
-            onToggleSelectionLock={onToggleSelectionLock}
-            onUngroupSelection={onUngroupSelection}
-            selectedCount={selectedCount}
-            selectedGroupName={selectedGroupName}
-            hasLockedSelection={selectionHasLockedShapes}
-            selectionLocked={selectionLocked}
-          />
-        </div>
-      )}
-
-      {!readOnly && (
-        <MobileDrawer
-          open={mobileInspectorOpen}
-          onOpenChange={(open) => {
-            if (!open) onCloseInspector();
-          }}
-          title={t("inspector.title")}
-          contentClassName="h-[82dvh] max-h-[92dvh] min-h-[72dvh] overscroll-contain"
-          bodyClassName="bg-card min-h-0 touch-pan-y overscroll-y-contain [-webkit-overflow-scrolling:touch] p-0"
-          repositionInputs
-        >
-          <Inspector
-            mobileInline
-            onResumeSelectedPath={resumeSelectedPathFromInspector}
-            onDrawLine={() => {
-              onCloseInspector();
-              if (tab === "3d") onTabChange("2d");
-              onSelectTool("polyline");
-            }}
-          />
-        </MobileDrawer>
-      )}
-
-      {!readOnly && (
-        <MobileDrawer
-          open={mobileToolsOpen}
-          onOpenChange={onSetMobileToolsOpen}
-          title={t("tools.title")}
-          subtitle={
-            tab === "3d"
-              ? t("tools.subtitles.preview3d")
-              : t("tools.subtitles.canvas2d")
+      <Popover open={mobileViewOpen} onOpenChange={onSetMobileViewOpen}>
+        <PopoverAnchor
+          className={
+            landscape
+              ? "fixed right-[calc(4.5rem+env(safe-area-inset-right))] bottom-3"
+              : "fixed right-3 bottom-[calc(3.75rem+env(safe-area-inset-bottom))]"
           }
-          bodyClassName="space-y-4 pt-3 pb-4"
+        />
+        <PopoverContent
+          side={landscape ? "left" : "top"}
+          align="end"
+          collisionPadding={10}
+          aria-label={t("view.title")}
+          className="max-h-[var(--radix-popover-content-available-height)] w-64 overflow-y-auto rounded-xl p-2 motion-reduce:animate-none!"
         >
-          <ToolsControls
-            activeTool={activeTool}
-            activePlacementElementId={activePlacementElementId}
-            canRedo={canRedo}
-            canUndo={canUndo}
-            tab={tab}
-            onRedo={onRedo}
-            onSelectPlacementElement={onSelectPlacementElement}
-            onSelectTool={onSelectTool}
-            onUndo={onUndo}
-          />
-        </MobileDrawer>
-      )}
-
-      {!readOnly && (
-        <Popover open={mobileViewOpen} onOpenChange={onSetMobileViewOpen}>
-          <PopoverAnchor className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))]" />
-          <PopoverContent
-            side="top"
-            align="end"
-            collisionPadding={10}
-            aria-label={t("view.title")}
-            className="max-h-[var(--radix-popover-content-available-height)] w-64 overflow-y-auto rounded-xl p-2 motion-reduce:animate-none!"
-          >
-            <ViewControls
-              splitView={splitView}
-              hasPath={hasPath}
-              mobileObstacleNumbersEnabled={mobileObstacleNumbersEnabled}
-              mobileRulersEnabled={mobileRulersEnabled}
-              onFitView={onFitView}
-              onSetMobileObstacleNumbersEnabled={
-                onSetMobileObstacleNumbersEnabled
-              }
-              onSetMobileRulersEnabled={onSetMobileRulersEnabled}
-              onStartFlyThrough={onStartFlyThrough}
-              saveStatusLabel={saveStatusLabel}
-              snapEnabled={snapEnabled}
-              onToggleSnapEnabled={onToggleSnapEnabled}
-              closePanel={() => onSetMobileViewOpen(false)}
-              tab={tab}
+          {splitView && (
+            <OverlayToggle
+              drawer
+              icon={splitView.layout === "rows" ? Rows2 : Columns2}
+              label={modes("split")}
+              pressed={splitView.active}
+              disabled={!splitView.available && !splitView.active}
+              onChange={(active) => {
+                if (active) splitView.onSelect();
+                else onTabChange(tab);
+              }}
             />
-          </PopoverContent>
-        </Popover>
-      )}
-
-      {readOnly && (
-        <MobileDrawer
-          open={readOnlyMenuOpen}
-          onOpenChange={onSetReadOnlyMenuOpen}
-          title={t("view.title")}
-          subtitle={t("view.subtitle")}
-          bodyClassName="space-y-5 pt-3 pb-4"
-        >
+          )}
           <ViewControls
             splitView={splitView}
             hasPath={hasPath}
@@ -793,55 +250,19 @@ export function EditorMobilePanels({
               onSetMobileObstacleNumbersEnabled
             }
             onSetMobileRulersEnabled={onSetMobileRulersEnabled}
-            onShare={onShare}
             onStartFlyThrough={onStartFlyThrough}
             saveStatusLabel={saveStatusLabel}
-            studioHref={studioHref}
-            closePanel={() => onSetReadOnlyMenuOpen(false)}
-            readOnly
+            snapEnabled={snapEnabled}
+            onToggleSnapEnabled={onToggleSnapEnabled}
+            closePanel={() => onSetMobileViewOpen(false)}
             tab={tab}
           />
-        </MobileDrawer>
-      )}
+          <div className="border-border flex min-h-12 items-center justify-between border-t pt-1 pl-2 text-xs font-medium">
+            {preview("location")}
+            <EnvironmentPicker preview={tab === "3d" || !!splitView?.active} />
+          </div>
+        </PopoverContent>
+      </Popover>
     </>
-  );
-}
-
-function MobileStatus({
-  title,
-  value,
-  selectionOnly,
-}: {
-  title: string;
-  value: string;
-  selectionOnly: boolean;
-}) {
-  const reading = useHandleReading();
-  const { unitSystem } = useMeasurementUnitSystem();
-  const t = useTranslations("inspector");
-  if (selectionOnly && !reading) return null;
-  if (reading) {
-    title =
-      reading.kind === "rotation"
-        ? t("transform.rotationLabel")
-        : reading.kind === "tilt"
-          ? t("dimensions.tiltLabel")
-          : t("dimensions.elevationLabel", {
-              unit: unitSystem === "metric" ? "m" : "ft",
-            });
-    value =
-      reading.kind === "elevation"
-        ? formatHandleElevation(reading.value, unitSystem)
-        : reading.value + "°";
-  }
-  return (
-    <div className="col-span-full flex min-w-0 items-center justify-center gap-1.5 px-1 text-center">
-      <p className="text-[8px] font-medium tracking-[0.08em] text-white/52 uppercase">
-        {title}
-      </p>
-      <p className="line-clamp-1 max-w-full text-[11px] leading-tight font-semibold wrap-anywhere text-white">
-        {value}
-      </p>
-    </div>
   );
 }

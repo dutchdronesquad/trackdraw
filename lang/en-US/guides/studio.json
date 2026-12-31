@@ -6,7 +6,7 @@
   "sections": {
     "find-the-inspector": {
       "heading": "Find the inspector",
-      "body": "Use the right rail on desktop or **Inspect** on a phone. **Project** holds field settings and inventory.\n\nLayout lists the items on the field. **Race Line** controls the flight path. Select a gate to see its dimensions, then use Back to return to the previous panel. On desktop, click the active panel or the bottom toggle to collapse the inspector."
+      "body": "Use the right rail on desktop. On a phone, open the details of an item or line and choose **All settings**. **Project** holds field settings and inventory.\n\nLayout lists the items on the field. **Race Line** controls the flight path. Select a gate to see its dimensions, then use Back to return to the previous panel. On desktop, click the active panel or the bottom toggle to collapse the inspector."
     },
     "split-the-canvas": {
       "heading": "Split the canvas",
@@ -18,7 +18,7 @@
     },
     "shortcuts-and-touch-controls": {
       "heading": "Shortcuts and touch controls",
-      "body": "On desktop use 1, 2 and 3 to switch canvas views. Open **Settings** to review shortcuts. Use the controls beside the environment thumbnail to toggle numbers, the planning grid and ground markers.\n\nOn a phone, use **View** for overlays and the bottom bar for exact values. If an item moves when you meant to pan, undo the move and start the gesture away from its handles."
+      "body": "On desktop use 1, 2 and 3 to switch canvas views. Open **Settings** to review shortcuts. Use the controls beside the environment thumbnail to toggle numbers, the planning grid and ground markers.\n\nOn a phone, use **View** for overlays and the bottom bar for exact values. Only a selected item moves when you drag it. Dragging anywhere else pans the plan. Touch and hold an item to select more than one."
     }
   },
   "outcome": "Switch views without losing your place."

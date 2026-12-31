@@ -6,7 +6,7 @@
   "sections": {
     "select-and-lock": {
       "heading": "Select and lock",
-      "body": "Select the items you want to move together. On a phone use **Multi-select** and tap each item.\n\nCheck the selection before moving it. Lock finished items to keep them in place. If one item stays behind during an edit, check whether you locked it."
+      "body": "Select the items you want to move together. On a phone, touch and hold the first item, then tap the others.\n\nCheck the selection before moving it. Lock finished items to keep them in place. If one item stays behind during an edit, check whether you locked it."
     },
     "align-and-duplicate": {
       "heading": "Align and duplicate",

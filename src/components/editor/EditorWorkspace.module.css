@@ -76,7 +76,8 @@
     pointer-events: none;
   }
 }
-:global([data-mobile-split="columns"]) [data-plan-tools] {
+:global([data-mobile-split="columns"])
+  [data-plan-tools]:not([data-dock="side"]) {
   right: calc(100% - var(--plan-width));
 }
 @media (horizontal-viewport-segments: 2) {

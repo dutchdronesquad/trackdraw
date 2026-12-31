@@ -9,16 +9,11 @@ import {
   type CatalogBrowserEntry,
   type CatalogTypeGroupId,
 } from "@/lib/editor/placement-catalog";
-import {
-  getToolLabel,
-  type EditorTool,
-  type Translate,
-} from "@/lib/editor/tool-registry";
+import type { EditorTool, Translate } from "@/lib/editor/tool-registry";
 import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import { cn } from "@/lib/utils";
 import { typeGroupIcon } from "../CatalogDialog";
 import { CatalogCollectionFilter } from "../CatalogCollectionFilter";
-import { iconForTool } from "../tool-icons";
 import { CatalogTileIcon, getCatalogEntryIconId } from "../catalog-icons";
 import type { TrackElementIconId } from "@/lib/track/elements/catalog";
 import {
@@ -61,18 +56,14 @@ function SearchField({
   );
 }
 
-/** Canvas actions, the last placed item and the catalog inside mobile Tools. */
+/** The last placed item and the catalog, opened from the plus button. */
 export function MobileCatalog({
-  activeTool,
   onSelectPlacementElement,
-  onSelectTool,
 }: {
-  activeTool: EditorTool;
   onSelectPlacementElement: (
     tool: EditorTool,
     id: TrackElementCatalogId
   ) => void;
-  onSelectTool: (tool: EditorTool) => void;
 }) {
   const t = useTranslations("editor.catalog");
   const shapes = useTranslations("shapes") as unknown as Translate;
@@ -189,30 +180,8 @@ export function MobileCatalog({
 
   return (
     <div className="flex flex-col">
-      <div className="bg-muted grid grid-cols-3 gap-1 rounded-[14px] p-0.75">
-        {(["select", "grab", "polyline"] as const).map((tool) => (
-          <button
-            key={tool}
-            type="button"
-            aria-pressed={activeTool === tool}
-            onClick={() => onSelectTool(tool)}
-            className={cn(
-              "text-foreground flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[11px] text-[13px] font-medium",
-              activeTool === tool &&
-                "bg-background shadow-[0_1px_2px_rgb(0_0_0/0.1)]"
-            )}
-          >
-            {iconForTool(tool, "size-4")}
-            {tool === "select"
-              ? getToolLabel("select", shapes)
-              : tool === "grab"
-                ? t("pan")
-                : t("drawRoute")}
-          </button>
-        ))}
-      </div>
       {lastPlaced && (
-        <div className="border-border mt-3 flex items-center gap-3 rounded-[14px] border py-2 pr-2 pl-2.5">
+        <div className="border-border mb-4 flex items-center gap-3 rounded-[14px] border py-2 pr-2 pl-2.5">
           <CatalogTileIcon
             icon={getCatalogEntryIconId(lastPlaced)}
             className="size-9"
@@ -236,8 +205,7 @@ export function MobileCatalog({
           </button>
         </div>
       )}
-      <div className="mt-4 flex min-h-0 flex-col">
-        <p className="mx-0.5 mb-2 text-[13px] font-semibold">{t("title")}</p>
+      <div className="flex min-h-0 flex-col">
         <SearchField
           label={t("searchLabel")}
           placeholder={t("search")}

@@ -4,6 +4,8 @@
 
 @custom-variant dark (&:is(.dark *));
 /* The public menu: a sheet on tablets, two columns on a phone on its side. */
+/* The mobile dock runs as a column beside the canvas on a phone held sideways. */
+@custom-variant dock-side (&:where([data-dock="side"], [data-dock="side"] *));
 @custom-variant menu-sheet (@media (width >= 640px) and (height >= 500px));
 @custom-variant menu-wide (@media (width >= 640px) and (height < 500px));
 

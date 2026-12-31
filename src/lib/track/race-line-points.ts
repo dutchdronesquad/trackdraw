@@ -83,3 +83,64 @@ export function snapOpeningHeight(
   }
   return best;
 }
+
+// Konva returns the topmost hit circle. Resolve overlapping handles in screen
+// space so a later waypoint never masks a closer one at a different zoom.
+export const MOBILE_WAYPOINT_RADIUS_PX = 22;
+
+export function nearestTouchWaypoint(
+  points: readonly PolylinePoint[],
+  pointerPx: { x: number; y: number },
+  pixelsPerMeter: number
+) {
+  let nearest: number | null = null;
+  let distance = MOBILE_WAYPOINT_RADIUS_PX;
+  for (const [i, point] of points.entries()) {
+    const d = Math.hypot(
+      point.x * pixelsPerMeter - pointerPx.x,
+      point.y * pixelsPerMeter - pointerPx.y
+    );
+    if (d < distance || (nearest === null && d === distance)) {
+      nearest = i;
+      distance = d;
+    }
+  }
+  return nearest;
+}
+
+export function coincidentWaypoints(
+  points: readonly PolylinePoint[],
+  index: number
+) {
+  const point = points[index];
+  return point
+    ? points.flatMap((p, i) => (p.x === point.x && p.y === point.y ? [i] : []))
+    : [];
+}
+
+// Use the same sampled leg for the direction in the picker and on the canvas.
+// At the end of an open line the incoming leg is the only one available.
+export function passageAt(path: PolylineShape, index: number) {
+  const segments = getPolyline2DDerived(path).smoothSegmentPoints;
+  const incoming = index === 0 && path.closed ? segments.length - 1 : index - 1;
+  const legs = [incoming, index].filter((i) => segments[i]?.length > 1);
+  for (const leg of [...legs].reverse()) {
+    const points = segments[leg];
+    const mid = Math.floor((points.length - 1) / 2);
+    const a = points[Math.max(0, mid - 1)],
+      b = points[mid + 1];
+    if (a.x === b.x && a.y === b.y) continue;
+    const position =
+      points.length === 2
+        ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+        : points[mid];
+    return {
+      legs,
+      position,
+      angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI,
+      from: leg + 1,
+      to: ((leg + 1) % path.points.length) + 1,
+    };
+  }
+  return null;
+}

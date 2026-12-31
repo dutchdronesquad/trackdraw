@@ -16,6 +16,7 @@ export const CanvasViewControl = memo(function CanvasViewControl({
   showNumbers,
   onShowNumbers,
   readOnly,
+  shortcutsOnly = false,
 }: {
   tab: EditorView;
   onTabChange: (value: EditorView) => void;
@@ -23,6 +24,8 @@ export const CanvasViewControl = memo(function CanvasViewControl({
   showNumbers: boolean;
   onShowNumbers: (value: boolean) => void;
   readOnly?: boolean;
+  /** The mobile editor has its own switch in the header and the dock. */
+  shortcutsOnly?: boolean;
 }) {
   const phone = usePhoneBar();
   const standalone3D = tab === "3d" && !splitView?.active;
@@ -54,6 +57,7 @@ export const CanvasViewControl = memo(function CanvasViewControl({
     window.addEventListener("keydown", switchView);
     return () => window.removeEventListener("keydown", switchView);
   }, [onTabChange, splitView]);
+  if (shortcutsOnly) return null;
   return (
     <div
       className={cn(

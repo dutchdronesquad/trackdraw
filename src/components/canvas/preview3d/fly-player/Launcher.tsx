@@ -6,17 +6,20 @@ import { s } from "./context";
 export function FlyPlayerLauncher({
   hasPath,
   raised = false,
+  docked = false,
   onFpv,
   onCinematic,
 }: {
   hasPath: boolean;
   /** Stay clear of the navigation at the bottom of the mobile layout. */
   raised?: boolean;
+  /** The canvas ends below the rounded top of the editor dock. */
+  docked?: boolean;
   onFpv: () => void;
   onCinematic?: () => void;
 }) {
   const t = useTranslations("editor.preview3dOverlay");
-  const place = raised && "raised";
+  const place = (docked && "docked") || (raised && "raised");
   if (!hasPath)
     return <p className={s("launch surface hint", place)}>{t("drawRoute")}</p>;
   if (!onCinematic)

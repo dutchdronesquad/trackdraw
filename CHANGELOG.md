@@ -14,6 +14,10 @@ Switch between 2D and 3D, choose a scene and toggle overlays from the canvas bar
 
 The same rotation ring works in both views and stays aligned as you zoom. In 3D, you can read height, tilt and rotation as you drag. Clearer contrast and a new unbranded look for TrackDraw obstacles make the course easier to read.
 
+### Build a full course on your phone
+
+One bar at the bottom now holds the tools for whatever you are doing, and the plan keeps the rest of the screen. Swipe along the lap to move between waypoints, drag a point up to set its height and use the ruler to turn a gate. Only a selected item moves, so you can pan across a full course without shifting a gate. The same bar works in 3D and in landscape.
+
 ### Draw the line you’d fly
 
 Drag as you place a point to open a tight corner into a sweeping turn. With **Snap** on, Studio adds crossing points as you draw through a gate. Move the gate and those points follow. Visiting the same gate twice? Fine-tune each approach separately.

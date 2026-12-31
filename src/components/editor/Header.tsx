@@ -1,3 +1,4 @@
+import type { EditorView } from "@/lib/editor/view";
 import { TrackDrawIcon } from "./TrackDrawIcon";
 import { createClientOnlyFn } from "@tanstack/react-start";
 import type { RegisteredRouter } from "@tanstack/react-router";
@@ -20,6 +21,8 @@ import {
 } from "@/components/AppTooltip";
 import { buttonVariants } from "@/components/ui/button";
 import {
+  Box,
+  Map as MapIcon,
   Undo2,
   Redo2,
   Share2,
@@ -78,6 +81,12 @@ interface HeaderProps {
   statusTone?: "default" | "pending" | "syncing" | "success" | "error";
   onRetrySync?: () => void;
   selectionLabel?: string;
+  /** Switch between 2D and 3D, shown instead of the logo on mobile. */
+  view?: { value: EditorView; onChange: (view: EditorView) => void };
+  /** Keeps the menus available while the bar itself has no room. */
+  barHidden?: boolean;
+  appMenuOpen?: boolean;
+  onAppMenuOpenChange?: (open: boolean) => void;
 }
 
 export default function Header({
@@ -100,6 +109,10 @@ export default function Header({
   statusLabel,
   statusTone = "default",
   onRetrySync,
+  view,
+  barHidden = false,
+  appMenuOpen,
+  onAppMenuOpenChange,
 }: HeaderProps) {
   const t = useTranslations("editor.header");
   const common = useTranslations("common");
@@ -112,7 +125,9 @@ export default function Header({
   const resolvedTitle = title ?? t("untitledTitle");
   const { undo, redo, canUndo, canRedo } = useUndoRedo(false);
   const theme = useTheme();
-  const [showMobileAppMenu, setShowMobileAppMenu] = useState(false);
+  const [localAppMenu, setLocalAppMenu] = useState(false);
+  const showMobileAppMenu = appMenuOpen ?? localAppMenu;
+  const setShowMobileAppMenu = onAppMenuOpenChange ?? setLocalAppMenu;
   const [accountOpen, handleAccountOpenChange] = useStudioDialog("account");
   const dialogNavigation = useStudioDialogs();
 
@@ -175,9 +190,15 @@ export default function Header({
 
   return (
     <>
-      <header className="border-border bg-sidebar relative z-20 flex h-12 shrink-0 items-center gap-2 border-b px-3 select-none lg:h-11">
+      <header
+        className={cn(
+          "border-border bg-card lg:bg-sidebar relative z-20 flex h-12 shrink-0 items-center gap-2 border-b px-3 select-none lg:h-11",
+          barHidden && "hidden"
+        )}
+      >
         <div className="flex min-w-0 flex-1 items-center gap-1">
-          {!readOnly && (
+          {!readOnly && view && <MobileViewSwitch {...view} />}
+          {!readOnly && !view && (
             <Link
               to="/"
               preload={false}
@@ -286,7 +307,10 @@ export default function Header({
 
         <div
           data-mobile-title=""
-          className="absolute inset-x-14 top-1/2 flex -translate-y-1/2 items-center justify-center sm:inset-x-32 lg:hidden"
+          className={cn(
+            "absolute top-1/2 flex -translate-y-1/2 items-center justify-center sm:inset-x-48 lg:hidden",
+            view ? "right-13 left-30 min-[390px]:right-30" : "inset-x-14"
+          )}
         >
           {readOnly ? (
             <Link
@@ -393,10 +417,10 @@ export default function Header({
                   event.currentTarget.blur();
                   setShowMobileAppMenu(true);
                 }}
-                className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex size-8 items-center justify-center rounded-md transition-colors lg:hidden"
+                className="text-muted-foreground hover:text-foreground hover:bg-muted -mr-2 inline-flex size-11 items-center justify-center rounded-md transition-colors lg:hidden"
                 aria-label={t("openAppMenu")}
               >
-                <Menu className="size-4" />
+                <Menu className="size-5" />
               </button>
             )
           ) : null}
@@ -455,5 +479,44 @@ export default function Header({
         mobile
       />
     </>
+  );
+}
+
+function MobileViewSwitch({
+  value,
+  onChange,
+}: {
+  value: EditorView;
+  onChange: (view: EditorView) => void;
+}) {
+  const t = useTranslations("editor.viewModeSwitch");
+  return (
+    <div
+      role="group"
+      aria-label={t("ariaLabel")}
+      className="-ml-1 flex shrink-0 lg:hidden"
+    >
+      {(
+        [
+          ["2d", MapIcon, "canvas2dShort"],
+          ["3d", Box, "preview3dShort"],
+        ] as const
+      ).map(([view, Icon, label]) => (
+        <button
+          key={view}
+          type="button"
+          aria-pressed={value === view}
+          onClick={() => {
+            if (value !== view) onChange(view);
+          }}
+          className="group/view bg-muted focus-visible:ring-ring relative h-9 cursor-pointer p-0.75 outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 first:rounded-l-[10px] last:rounded-r-[10px] focus-visible:ring-2"
+        >
+          <span className="text-muted-foreground group-aria-pressed/view:bg-card group-aria-pressed/view:text-foreground dark:group-aria-pressed/view:bg-border flex h-full items-center gap-1 rounded-[7px] px-2 text-[13px] font-semibold group-aria-pressed/view:shadow-sm">
+            <Icon aria-hidden className="size-3.5" />
+            {t(label)}
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }

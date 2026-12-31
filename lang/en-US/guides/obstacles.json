@@ -10,8 +10,8 @@
     },
     "place-and-rotate": {
       "heading": "Place and rotate",
-      "body": "Choose an item and click or tap its position. Select it and drag the blue grip or ring to rotate in 15° steps. Hold Shift on desktop for 1° steps. Alt also works in 2D. On phones, watch the bottom bar for the angle as you drag. Press Escape to cancel a rotation.",
-      "phone": "On a phone, watch the value in the bottom bar as you turn the item."
+      "body": "Choose an item and click or tap its position. Select it and drag the blue grip or ring to rotate in 15° steps. Hold Shift on desktop for 1° steps. Alt also works in 2D. On phones, you can also drag the ruler in the bottom bar. Press Escape to cancel a rotation.",
+      "phone": "On a phone, drag the ruler in the bottom bar to turn the item. **Square to line** lines a gate up with the Race Line."
     },
     "adjust-height-and-tilt": {
       "heading": "Adjust height and tilt",

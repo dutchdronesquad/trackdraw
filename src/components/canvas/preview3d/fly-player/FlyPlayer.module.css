@@ -147,6 +147,9 @@
 .launch.raised {
   bottom: calc(5.4rem + env(safe-area-inset-bottom));
 }
+.launch.docked {
+  bottom: 30px;
+}
 .launch > * {
   display: flex;
   align-items: center;

@@ -2,12 +2,21 @@ import {
   hasExceededTapMoveThreshold,
   MOBILE_TAP_MOVE_THRESHOLD_PX,
 } from "@/lib/canvas/interaction-helpers";
+import {
+  onTouchInterrupted,
+  PAN_THROUGH,
+} from "@/components/canvas/editor/viewport-touch";
+import { useMobileDock } from "@/store/mobile-dock";
 import { getLeadIn } from "@/lib/track/lead-in";
 import { prepareFlow } from "@/lib/track/flow-edit";
 import { isTurn } from "@/lib/track/turns";
 import { useEditor } from "@/store/editor";
 import {
+  coincidentWaypoints,
+  MOBILE_WAYPOINT_RADIUS_PX,
   nearestRaceLinePoint,
+  nearestTouchWaypoint,
+  passageAt,
   snapOpeningHeight,
   type Insertion,
 } from "@/lib/track/race-line-points";
@@ -192,6 +201,8 @@ export function PolylineShapeContent({
         return;
       session.lastResolved = rawPosition;
       session.hasMoved = true;
+      if (session.touchIdentifier !== null)
+        useMobileDock.getState().setMapDrag(true);
       suppressLineTap.current = true;
       setTarget(null);
       const points = session.flow.apply(
@@ -217,6 +228,8 @@ export function PolylineShapeContent({
       return;
     session.lastResolved = resolved;
     session.hasMoved = session.hasMoved || hasPhysicallyMoved;
+    if (session.touchIdentifier !== null)
+      useMobileDock.getState().setMapDrag(true);
 
     const isSnapping =
       Math.abs(rawPosition.x - resolved.x) > 0.5 ||
@@ -273,6 +286,7 @@ export function PolylineShapeContent({
       setDragSnapPreview(null);
 
       if (!session?.hasMoved) return;
+      useMobileDock.getState().setMapDrag(false);
       if (session.pull && session.touchIdentifier !== null)
         useEditor.getState().setSegmentSelection(null);
       const editor = useEditor.getState();
@@ -557,12 +571,89 @@ export function PolylineShapeContent({
 
   const palette = raceLinePalette(path);
   const canSelectPath = allowInteraction && !path.locked;
+  const activeIndex =
+    effectiveVertexSel?.shapeId === path.id ? effectiveVertexSel.idx : null;
+  // Several passes can share one position. Show which one is being edited.
+  const passage =
+    isMobile &&
+    canSelectPath &&
+    isSelected &&
+    activeIndex !== null &&
+    coincidentWaypoints(path.points, activeIndex).length > 1
+      ? passageAt(path, activeIndex)
+      : null;
+  const tapMoved = ({ evt }: KonvaEventObject<TouchEvent>) => {
+    const touch = evt.changedTouches?.[0];
+    return (
+      !!touch &&
+      hasExceededTapMoveThreshold({
+        current: { x: touch.clientX, y: touch.clientY },
+        start: lineTouchStart.current,
+        thresholdPx: MOBILE_TAP_MOVE_THRESHOLD_PX,
+      })
+    );
+  };
+  // Tapping selects a waypoint, only a selected one can be dragged.
+  // Konva reports the topmost handle, so pick the closest one ourselves.
+  const touchedWaypoint = (
+    stage: KonvaStage | null,
+    touch: Touch | undefined,
+    index: number
+  ) => {
+    if (!stage || !touch) return index;
+    const pointer = clientToStagePoint(stage, {
+      x: touch.clientX,
+      y: touch.clientY,
+    });
+    const scale = stage.scaleX();
+    const picked =
+      nearestTouchWaypoint(
+        path.points,
+        { x: pointer.x * scale, y: pointer.y * scale },
+        designPpm * scale
+      ) ?? index;
+    return activeIndex !== null &&
+      coincidentWaypoints(path.points, picked).includes(activeIndex)
+      ? activeIndex
+      : picked;
+  };
+  const pickWaypoint = (event: KonvaEventObject<TouchEvent>, index: number) => {
+    if (tapMoved(event)) return;
+    const picked = touchedWaypoint(
+      event.target.getStage(),
+      event.evt.changedTouches?.[0],
+      index
+    );
+    if (picked === activeIndex) return;
+    setSelection([path.id]);
+    setSegmentSelection(null);
+    setVertexSel({ shapeId: path.id, idx: picked });
+  };
   const handlePointerDown =
-    (point: PolylinePoint, index: number, leadIn?: PolylineShape["leadIn"]) =>
+    (
+      handle: PolylinePoint,
+      handleIndex: number,
+      leadIn?: PolylineShape["leadIn"]
+    ) =>
     (event: KonvaEventObject<MouseEvent | TouchEvent>) => {
+      let point = handle,
+        index = handleIndex;
       if ("touches" in event.evt && event.evt.touches.length !== 1) return;
       if ("button" in event.evt && event.evt.button !== 0) return;
+      const isTouch = isTouchLikeEvent(event.evt);
+      if (isMobile && isTouch && !leadIn) {
+        const touch = (event.evt as TouchEvent).touches[0];
+        lineTouchStart.current = { x: touch.clientX, y: touch.clientY };
+        index = touchedWaypoint(event.target.getStage(), touch, handleIndex);
+        if (index !== activeIndex) return;
+        point = path.points[index];
+      }
       event.cancelBubble = true;
+      if (isMobile && !isTouch) return;
+      if (isTouch)
+        onTouchInterrupted(event.evt as TouchEvent, () =>
+          stopWaypointDrag(false)
+        );
       setTarget(null);
       setSelection([path.id]);
       setVertexSel(leadIn ? null : { shapeId: path.id, idx: index });
@@ -745,6 +836,36 @@ export function PolylineShapeContent({
         ppm={designPpm}
         viewportScale={viewportScale}
       />
+      {passage && (
+        <Group listening={false}>
+          {passage.legs.map((leg) => (
+            <Line
+              key={leg}
+              points={getPolylineSmoothSegmentPointsPx(path, designPpm)[leg]}
+              lineCap="round"
+              lineJoin="round"
+              stroke="#1e93db"
+              strokeWidth={5 * handleScale}
+            />
+          ))}
+          <Group
+            x={m2px(passage.position.x, designPpm)}
+            y={m2px(passage.position.y, designPpm)}
+            scaleX={handleScale}
+            scaleY={handleScale}
+            rotation={passage.angle}
+          >
+            <Line
+              points={[-6, -7, 7, 0, -6, 7, -3, 0]}
+              closed
+              fill="#1e93db"
+              stroke="white"
+              strokeWidth={1.5}
+              lineJoin="round"
+            />
+          </Group>
+        </Group>
+      )}
       {canSelectPath &&
         isSelected &&
         path.leadIn?.points.slice(1, -1).map((point, i) => {
@@ -873,16 +994,18 @@ export function PolylineShapeContent({
               scaleY={handleScale}
               onMouseDown={downOnPoint}
               onTouchStart={downOnPoint}
+              name={isMobile ? PAN_THROUGH : undefined}
               onTap={(event) => {
                 event.cancelBubble = true;
+                if (isMobile) pickWaypoint(event, index);
               }}
             >
               <Circle
-                radius={isMobile ? 22 : 11}
+                radius={isMobile ? MOBILE_WAYPOINT_RADIUS_PX : 11}
                 fill="#000000"
                 opacity={0.001}
               />
-              {isTurn(point) ? (
+              {isMobile && !isSelected ? null : isTurn(point) ? (
                 <Rect
                   rotation={45}
                   width={10}

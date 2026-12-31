@@ -6,7 +6,7 @@
   "sections": {
     "open-track-check": {
       "heading": "Open Track Check",
-      "body": "Open the checklist in the right rail or choose **Inspect → Check** on a phone. Finish drawing first if you cannot locate a finding.\n\nThe badge counts issues. Look at inactive categories too. No stock set means Studio has no quantities to compare.",
+      "body": "Open the checklist in the right rail or open **Track** and tap **Check** on a phone. Finish drawing first if you cannot locate a finding.\n\nThe badge counts issues. Look at inactive categories too. No stock set means Studio has no quantities to compare.",
       "hints": "warning preflight"
     },
     "review-a-finding": {

@@ -98,7 +98,7 @@
     "fineTune": {
       "title": "Mobile Studio",
       "subtitle": "Fix a low ceiling warning on site.",
-      "description": "On your phone, open Inspect → Check. Tap the ceiling warning to locate the high point. A line at 5.2 m leaves only 30 cm below a 5.5 m ceiling.",
+      "description": "On your phone, open Track and tap Check. Tap the ceiling warning to locate the high point. A line at 5.2 m leaves only 30 cm below a 5.5 m ceiling.",
       "screenshotAlt": "TrackDraw on a phone with a selected gate, the race layout and touch controls for precise movement and rotation",
       "bullets": [
         "Lower the waypoint and return to All checks.",
@@ -627,7 +627,7 @@
       },
       "phone-check": {
         "alt": "Track Check on a phone with three findings.",
-        "caption": "The list under **Inspect → Check**, and a finding opened on the course.",
+        "caption": "The Track Check list, and a finding opened on the course.",
         "pairAlt": "The ceiling finding opened on the canvas, with All checks below it."
       },
       "fpv": {

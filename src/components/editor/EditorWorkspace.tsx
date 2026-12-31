@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 import { CanvasViewControl } from "./CanvasViewControl";
 import { DesktopInspectorPanel } from "./DesktopInspectorPanel";
 import { ElementPlacementControl } from "./ElementPlacementControl";
+import { useHiddenLine } from "./RouteSuggestion";
+import { DOCK_SPACE } from "@/lib/editor/mobile/dock-mode";
 import StatusBar from "./StatusBar";
 import { EditorViewDivider } from "./EditorViewDivider";
 import type { useEditorSplitView } from "@/hooks/editor/useEditorSplitView";
@@ -67,6 +69,8 @@ interface EditorWorkspaceProps {
   split: ReturnType<typeof useEditorSplitView>[1];
   readOnly: boolean;
   isMobile: boolean;
+  /** A phone held sideways has its dock beside the canvas. */
+  landscape?: boolean;
   canvasRef: RefObject<TrackCanvasHandle | null>;
   preview3DRef: RefObject<TrackPreview3DHandle | null>;
   hasVisited3D: boolean;
@@ -98,6 +102,7 @@ export function EditorWorkspace({
   split,
   readOnly,
   isMobile,
+  landscape = false,
   canvasRef,
   preview3DRef,
   hasVisited3D,
@@ -197,9 +202,25 @@ export function EditorWorkspace({
   const animateViews = !readOnly && !isMobile;
   const show2D = split.active || tab === "2d";
   const show3D = split.active || tab === "3d";
+  const docked = isMobile && !readOnly;
+  const suggesting = useHiddenLine();
+  // The canvas ends just below the rounded corners of the resting dock.
+  const dockSpace =
+    docked && !flyMode && !suggesting
+      ? landscape
+        ? {
+            paddingRight: `calc(${DOCK_SPACE.right}px + env(safe-area-inset-right))`,
+          }
+        : {
+            paddingBottom: `calc(${DOCK_SPACE.bottom}px + env(safe-area-inset-bottom))`,
+          }
+      : undefined;
 
   return (
-    <div className="relative flex min-h-0 flex-1 overflow-hidden">
+    <div
+      className="relative flex min-h-0 flex-1 overflow-hidden"
+      style={dockSpace}
+    >
       {/* Canvas area */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div
@@ -247,7 +268,9 @@ export function EditorWorkspace({
                 showObstacleNumbers={showObstacleNumbers}
               />
               {expand("2d")}
-              {show2D && !readOnly ? <ElementPlacementControl /> : null}
+              {show2D && !readOnly && !isMobile ? (
+                <ElementPlacementControl />
+              ) : null}
             </div>
             {hasVisited3D || show3D ? (
               <div
@@ -299,6 +322,7 @@ export function EditorWorkspace({
               tab={tab}
               onTabChange={isMobile ? onTabChange : changeView}
               readOnly={readOnly}
+              shortcutsOnly={docked}
               splitView={readOnly ? undefined : splitView}
               showNumbers={showObstacleNumbers}
               onShowNumbers={onShowNumbers}

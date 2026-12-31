@@ -10,6 +10,7 @@ import type { CursorState, RectLike } from "@/lib/canvas/shared";
 
 interface TrackCanvasEditorOverlaysProps {
   activeTool: string;
+  touchAim?: boolean;
   cursor: CursorState | null;
   designPpm: number;
   closing: boolean;
@@ -48,6 +49,7 @@ interface TrackCanvasEditorOverlaysProps {
 
 export default function TrackCanvasEditorOverlays({
   activeTool,
+  touchAim,
   cursor,
   designPpm,
   closing,
@@ -323,17 +325,26 @@ export default function TrackCanvasEditorOverlays({
           scaleX={scale}
           scaleY={scale}
         >
+          {touchAim && (
+            <Circle
+              radius={10}
+              stroke="#2465f5"
+              strokeWidth={2}
+              fill="white"
+              opacity={0.9}
+            />
+          )}
           <Line
             points={[0, -10, 0, 10]}
             stroke="#4a5568"
             strokeWidth={1}
-            dash={[3, 3]}
+            dash={touchAim ? undefined : [3, 3]}
           />
           <Line
             points={[-10, 0, 10, 0]}
             stroke="#4a5568"
             strokeWidth={1}
-            dash={[3, 3]}
+            dash={touchAim ? undefined : [3, 3]}
           />
         </Group>
       ) : null}
