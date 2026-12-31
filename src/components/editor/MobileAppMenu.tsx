@@ -143,7 +143,7 @@ export default function MobileAppMenu({
             if (event.target === event.currentTarget) close();
           }}
         >
-          <div className="public-menu-panel bg-background menu-sheet:absolute menu-sheet:inset-y-0 menu-sheet:right-0 menu-sheet:w-88 menu-sheet:rounded-none menu-sheet:border-l menu-sheet:pt-4 flex max-h-full flex-col overflow-y-auto overscroll-contain rounded-b-[20px] pt-1 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] max-[360px]:px-1">
+          <div className="public-menu-panel bg-background menu-sheet:absolute menu-sheet:inset-y-0 menu-sheet:right-0 menu-sheet:w-88 menu-sheet:rounded-none menu-sheet:border-l menu-sheet:pt-4 flex max-h-full flex-col overflow-y-auto overscroll-contain rounded-b-[20px] pt-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] max-[360px]:px-1">
             <Dialog.Title className="sr-only">{t("title")}</Dialog.Title>
             {fullHeight && (
               <Dialog.Close
