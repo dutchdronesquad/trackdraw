@@ -170,7 +170,7 @@ function Overlay({
           </button>
         );
       })}
-      <div className="absolute inset-x-2 bottom-[calc(5.15rem+env(safe-area-inset-bottom))] z-20 mx-auto flex w-fit max-w-[calc(100%-1rem)] items-center gap-1 rounded-2xl bg-slate-950/95 p-2 text-xs text-white shadow-xl lg:bottom-5">
+      <div className="absolute inset-x-2 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto flex w-fit max-w-[calc(100%-1rem)] items-center gap-1 rounded-2xl bg-slate-950/95 p-2 text-xs text-white shadow-xl lg:bottom-5">
         <button
           type="button"
           className="flex min-w-0 items-center gap-2 px-2 text-left"

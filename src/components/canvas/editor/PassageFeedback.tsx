@@ -81,7 +81,7 @@ export function PassageFeedback({
   if (gap === check.margin) return null;
   return (
     <div
-      className="pointer-events-none absolute z-20 rounded-full bg-amber-800 px-2 py-1 text-xs text-white"
+      className="pointer-events-none absolute z-20 rounded-full bg-amber-800 px-2 py-1 text-xs whitespace-nowrap text-white"
       style={{ left: x + to.x * scale + 12, top: y + to.y * scale - 36 }}
     >
       {formatMeasurement(gap, unitSystem, { precision: 2 })}

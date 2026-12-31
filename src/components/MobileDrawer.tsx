@@ -46,13 +46,15 @@ export function MobileDrawerHeader({
         className
       )}
     >
-      <DrawerHeader className={cn("px-4 pt-3 pb-3 text-left", headerClassName)}>
+      <DrawerHeader
+        className={cn("px-4 pt-3 pb-3 text-left!", headerClassName)}
+      >
         <div className="min-w-0">
-          <DrawerTitle className="text-foreground/88 text-[13px] font-medium tracking-[0.01em]">
+          <DrawerTitle className="text-foreground text-[17px] leading-5.5 font-semibold tracking-tight">
             {title}
           </DrawerTitle>
           {subtitle ? (
-            <DrawerDescription className="text-muted-foreground pt-0.5 text-[11px] leading-relaxed">
+            <DrawerDescription className="text-muted-foreground pt-0.5 text-[13px] leading-4.5">
               {subtitle}
             </DrawerDescription>
           ) : null}
@@ -91,11 +93,11 @@ export function MobileDrawer({
         onEscapeKeyDown={onEscapeKeyDown}
         data-slot="mobile-drawer-content"
         className={cn(
-          "group/drawer-content border-border/50 bg-card fixed inset-x-0 bottom-0 z-50 flex h-auto max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-t-[1.35rem] border text-sm shadow-[0_-16px_36px_rgba(0,0,0,0.14)] lg:hidden",
+          "group/drawer-content border-border/50 bg-card fixed inset-x-0 bottom-0 z-50 flex h-auto max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-t-2xl border text-sm shadow-[0_-16px_36px_rgba(0,0,0,0.14)] lg:hidden",
           contentClassName
         )}
       >
-        <DrawerPrimitive.Handle className="mx-auto mt-3 h-1 w-25 shrink-0 self-center rounded-full bg-black/14 dark:bg-white/72" />
+        <DrawerPrimitive.Handle className="bg-border! mx-auto mt-2 h-1 w-8.5! shrink-0 self-center rounded-full opacity-100!" />
         {headerless ? (
           <DrawerTitle className="sr-only">{title}</DrawerTitle>
         ) : (

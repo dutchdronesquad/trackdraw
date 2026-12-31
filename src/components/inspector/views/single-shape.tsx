@@ -525,7 +525,7 @@ export function SingleInspectorView({
             {shape.kind !== "cone" && (
               <Row label={t("transform.rotationLabel")}>
                 <Num
-                  value={shape.rotation}
+                  value={Number(shape.rotation.toFixed(2))}
                   onChange={(value) =>
                     updateShape(shape.id, { rotation: value })
                   }

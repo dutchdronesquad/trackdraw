@@ -4,7 +4,7 @@ import { MoveProject } from "./MoveProject";
 import { useProjectMove } from "./useProjectMove";
 import { useState } from "react";
 import { Cloud, Clock, FolderOpen, Link2 } from "lucide-react";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import type { ProjectMeta, RestorePointMeta } from "@/lib/projects";
 import type { AccountShareItem } from "@/components/editor/useAccountProjectSync";
 import { SidebarDialog } from "@/components/SidebarDialog";
@@ -89,7 +89,7 @@ export default function ProjectManagerDialog({
 }: ProjectManagerDialogProps) {
   const t = useTranslations("dialogs");
   const tCommon = useTranslations("common");
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const [view, setView] = useState<View>(() =>
     userId &&
     useProjectLibrary.getState().byUser[userId] &&

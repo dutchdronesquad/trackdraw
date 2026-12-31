@@ -1,14 +1,7 @@
 import { WaypointTouchValue, useCancelOnPinch } from "./WaypointTouchValue";
 import { fitRaceLine } from "@/lib/track/flow-fit";
 import { FlowGrip } from "./FlowGrip";
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useTranslations } from "use-intl";
 import { MoveHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,10 +22,10 @@ import { WaypointGrip } from "./WaypointGrip";
 type Props = {
   path: PolylineShape;
   idx: number;
-  mobile: boolean;
+  /** On a phone the dock holds the values, so only the canvas grips remain. */
+  dock?: { grips: boolean; bottom: number; right: number };
   pixelsPerMeter: number;
   anchor: { x: number; y: number; width: number; height: number };
-  panBy: (dy: number) => void;
 };
 
 function useWaypointDrag(path: PolylineShape, idx: number) {
@@ -227,46 +220,20 @@ function ValueField({
 export function WaypointEditor({
   path,
   idx,
-  mobile,
+  dock,
   anchor,
   pixelsPerMeter,
-  panBy,
 }: Props) {
   const t = useTranslations("editor.raceLinePoint");
   const { unitSystem } = useMeasurementUnitSystem();
+  const mobile = !!dock;
   const point = path.points[idx];
   const live = useEditor((s) => mobile && !!s.ui.liveShapePatches[path.id]);
   const grip = useMemo(() => waypointGrip(path, idx), [path, idx]);
   const drag = useWaypointDrag(path, idx);
   const bar = useRef<HTMLDivElement>(null);
-  const [keyboard, setKeyboard] = useState(0);
   const endpoint =
     !path.closed && (idx === 0 || idx === path.points.length - 1);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!mobile || !viewport) return;
-    const resize = () => {
-      setKeyboard(
-        Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
-      );
-    };
-    resize();
-    viewport.addEventListener("resize", resize);
-    viewport.addEventListener("scroll", resize);
-    return () => {
-      viewport.removeEventListener("resize", resize);
-      viewport.removeEventListener("scroll", resize);
-    };
-  }, [mobile]);
-  useLayoutEffect(() => {
-    if (!keyboard || !bar.current) return;
-    const bounds = bar.current.getBoundingClientRect();
-    const y =
-      (bar.current.parentElement?.getBoundingClientRect().top ?? 0) + anchor.y;
-    const top = (window.visualViewport?.offsetTop ?? 0) + 56;
-    const dy = Math.max(top, Math.min(bounds.top - 125, y)) - y;
-    if (Math.abs(dy) > 1) panBy(dy);
-  }, [keyboard, anchor.y, panBy]);
   if (!point || path.locked) return null;
   const measure = (m: number) =>
     (unitSystem === "metric" ? m : metersToFeet(m)).toFixed(1);
@@ -289,16 +256,16 @@ export function WaypointEditor({
           radius={grip ? label : t("auto")}
         />
       )}
-      {grip && !grip.turn && (
+      {grip && !grip.turn && dock?.grips !== false && (
         <FlowGrip
           path={path}
           idx={idx}
           anchor={anchor}
           pixelsPerMeter={pixelsPerMeter}
-          bottomInset={mobile ? 158 : 100}
+          bottomInset={dock ? dock.bottom + 24 : 100}
         />
       )}
-      {grip?.turn && (
+      {grip?.turn && dock?.grips !== false && (
         <WaypointGrip
           anchor={anchor}
           point={point}
@@ -307,10 +274,7 @@ export function WaypointEditor({
           label={label}
           mobile={mobile}
           hideLabel={live}
-          bottomInset={
-            (mobile ? (keyboard ? keyboard + 64 : 158) : 100) +
-            (limited ? 50 : 0)
-          }
+          bottomInset={dock ? dock.bottom + 24 : limited ? 150 : 100}
           onFocusRadius={() => bar.current?.querySelector("input")?.focus()}
           handlers={drag(
             "turnRadius",
@@ -320,84 +284,69 @@ export function WaypointEditor({
           )}
         />
       )}
-      <div
-        ref={bar}
-        className={
-          "text-popover-foreground pointer-events-auto z-30 text-xs " +
-          (mobile
-            ? "fixed inset-x-2"
-            : "absolute bottom-8 left-1/2 -translate-x-1/2")
-        }
-        style={
-          mobile
-            ? {
-                bottom:
-                  keyboard > 0
-                    ? keyboard + 6
-                    : "calc(5.15rem + env(safe-area-inset-bottom))",
-              }
-            : undefined
-        }
-      >
-        {limited && (
-          <div
-            role="status"
-            className="absolute bottom-full mb-1 w-full rounded-lg border border-amber-400 bg-amber-50 px-3 py-1.5 text-amber-950 dark:bg-amber-950 dark:text-amber-100"
-          >
-            {t("warning", { actual: actual + " " + unit, requested })}
-          </div>
-        )}
+      {!dock && (
         <div
-          role="group"
-          aria-label={t("label", { index: idx + 1 })}
-          className="bg-popover flex items-center justify-between gap-1 rounded-xl border px-2 py-1 shadow-lg md:gap-3"
+          ref={bar}
+          className="text-popover-foreground pointer-events-auto absolute bottom-8 left-1/2 z-30 -translate-x-1/2 text-xs"
         >
-          {!mobile && (
+          {limited && (
+            <div
+              role="status"
+              className="absolute bottom-full mb-1 w-full rounded-lg border border-amber-400 bg-amber-50 px-3 py-1.5 text-amber-950 dark:bg-amber-950 dark:text-amber-100"
+            >
+              {t("warning", { actual: actual + " " + unit, requested })}
+            </div>
+          )}
+          <div
+            role="group"
+            aria-label={t("label", { index: idx + 1 })}
+            className="bg-popover flex items-center justify-between gap-1 rounded-xl border px-2 py-1 shadow-lg md:gap-3"
+          >
             <span className="w-24 truncate border-r pr-2 text-center font-medium">
               {t("waypoint", { index: idx + 1 })}
             </span>
-          )}
-          <ValueField
-            field="turnRadius"
-            label={t("radius")}
-            value={grip?.turn ? point.turnRadius : undefined}
-            initial={point.turnRadius ?? grip?.radius ?? 0}
-            disabledReason={
-              grip ? undefined : t(endpoint ? "endpoint" : "straight")
-            }
-            drag={drag}
-            apply={(turnRadius) =>
-              useEditor
-                .getState()
-                .updatePolylinePoint(path.id, idx, { turnRadius })
-            }
-          />
-          <div className="h-5 border-l" />
-          <ValueField
-            field="z"
-            label={t("heightLabel")}
-            value={point.z ?? 0}
-            initial={point.z ?? 0}
-            drag={drag}
-            apply={(z) =>
-              useEditor.getState().updatePolylinePoint(path.id, idx, { z })
-            }
-          />
-          <div className="h-5 border-l" />
-          <Button
-            size="icon"
-            variant="ghost"
-            className="text-destructive size-10 shrink-0"
-            aria-label={t("delete")}
-            disabled={path.points.length <= 2}
-            onClick={() =>
-              useEditor.getState().removePolylinePoint(path.id, idx)
-            }
-          >
-            <Trash2 />
-          </Button>
+            <ValueField
+              field="turnRadius"
+              label={t("radius")}
+              value={grip?.turn ? point.turnRadius : undefined}
+              initial={point.turnRadius ?? grip?.radius ?? 0}
+              disabledReason={
+                grip ? undefined : t(endpoint ? "endpoint" : "straight")
+              }
+              drag={drag}
+              apply={(turnRadius) =>
+                useEditor
+                  .getState()
+                  .updatePolylinePoint(path.id, idx, { turnRadius })
+              }
+            />
+            <div className="h-5 border-l" />
+            <ValueField
+              field="z"
+              label={t("heightLabel")}
+              value={point.z ?? 0}
+              initial={point.z ?? 0}
+              drag={drag}
+              apply={(z) =>
+                useEditor.getState().updatePolylinePoint(path.id, idx, { z })
+              }
+            />
+            <div className="h-5 border-l" />
+            <Button
+              size="icon"
+              variant="ghost"
+              className="text-destructive size-10 shrink-0"
+              aria-label={t("delete")}
+              disabled={path.points.length <= 2}
+              onClick={() =>
+                useEditor.getState().removePolylinePoint(path.id, idx)
+              }
+            >
+              <Trash2 />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

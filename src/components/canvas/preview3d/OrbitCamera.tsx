@@ -25,11 +25,19 @@ import {
 } from "./shared-scene";
 
 export type CameraView = "top";
-export type FrameTrack = (itemId?: string, view?: CameraView) => void;
+/** A place on the course and the side to look at it from. */
+export type CameraSpot = { bounds?: THREE.Box3; direction?: THREE.Vector3 };
+export type FrameTrack = (
+  itemId?: string,
+  view?: CameraView,
+  spot?: CameraSpot
+) => void;
 
 // Straight down with a sliver of tilt, so the orbit keeps a stable heading and
 // the field reads like the 2D plan (far side at the top).
 const TOP_DIRECTION = new THREE.Vector3(0, 1, 0.002).normalize();
+
+type Framing = { itemId?: string; view?: CameraView; spot?: CameraSpot };
 
 type Transition = {
   startTarget: THREE.Vector3;
@@ -62,6 +70,7 @@ export function OrbitCamera({
   frameRef,
   isTouchDevice,
   mobileLayout,
+  coveredBottom = 0,
   orbitControlsRef,
   savedFrame,
   takeoverRef,
@@ -73,6 +82,8 @@ export function OrbitCamera({
   frameRef: RefObject<FrameTrack | null>;
   isTouchDevice: boolean;
   mobileLayout: boolean;
+  /** Height of a sheet over the lower part of the canvas. */
+  coveredBottom?: number;
   orbitControlsRef: RefObject<OrbitControlsImpl | null>;
   savedFrame: RefObject<CameraFrame | null>;
   /** A pose from another camera, adopted in place once this one is enabled. */
@@ -108,24 +119,27 @@ export function OrbitCamera({
   const wheelDistance = useRef<number | null>(null);
   const frameSize = useRef("");
   const viewport = [size.width, size.height, mobileLayout].join(":");
-  const lastFraming = useRef<{ itemId?: string; view?: CameraView } | null>({});
+  const lastFraming = useRef<Framing | null>({});
   const restored = useRef(false);
+  /** Asked for while the 3D view was still hidden. */
+  const waiting = useRef<Framing | null>(null);
   const offset = useMemo(() => new THREE.Vector3(), []);
   const spherical = useMemo(() => new THREE.Spherical(), []);
 
-  function targetFrame(itemId?: string, view?: CameraView) {
+  function targetFrame(itemId?: string, view?: CameraView, spot?: CameraSpot) {
     const shape =
       itemId === undefined
         ? undefined
         : shapes.find((item) => item.id === itemId);
     const itemBounds = shape && getItemFramingBounds(shape);
     const targetBounds = (
-      itemBounds && !itemBounds.isEmpty() ? itemBounds : bounds
+      spot?.bounds ??
+      (itemBounds && !itemBounds.isEmpty() ? itemBounds : bounds)
     ).clone();
     targetBounds.max.y = Math.max(targetBounds.max.y, -targetBounds.min.y);
     // Canvas size already excludes adjoining panels. Reserve bands for the
     // overlapping hint, view controls and fixed mobile navigation.
-    const verticalInset = mobileLayout ? 82 : 52;
+    const verticalInset = Math.max(mobileLayout ? 82 : 52, coveredBottom + 12);
     const visibleHeight = 1 - 2 * Math.min(verticalInset / size.height, 0.38);
     const visibleWidth = 1 - 2 * Math.min(12 / size.width, 0.15);
     return fitPerspectiveBounds(
@@ -138,6 +152,7 @@ export function OrbitCamera({
         visibleWidth,
         visibleHeight,
         ...(view === "top" ? { direction: TOP_DIRECTION } : {}),
+        ...(spot?.direction ? { direction: spot.direction } : {}),
       }
     );
   }
@@ -153,10 +168,11 @@ export function OrbitCamera({
     controls.update();
   }
 
-  useImperativeHandle(frameRef, () => (itemId, view) => {
+  const frame: FrameTrack = (itemId, view, spot) => {
     const controls = orbitControlsRef.current;
+    if (!active) waiting.current = { itemId, view, spot };
     if (!controls?.enabled || !active || !size.width || !size.height) return;
-    lastFraming.current = { itemId, view };
+    lastFraming.current = { itemId, view, spot };
     wheelDistance.current = null;
     // Consume the previous drag's damping before taking ownership of the pose.
     const startPosition = camera.position.clone();
@@ -166,10 +182,10 @@ export function OrbitCamera({
     controls.enableDamping = true;
     camera.position.copy(startPosition);
     controls.target.copy(startTarget);
-    const frame = targetFrame(itemId, view);
+    const goal = targetFrame(itemId, view, spot);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       transition.current = null;
-      applyFrame(frame, controls);
+      applyFrame(goal, controls);
       return;
     }
 
@@ -177,7 +193,7 @@ export function OrbitCamera({
       offset.subVectors(camera.position, controls.target)
     );
     const end = new THREE.Spherical().setFromVector3(
-      offset.subVectors(frame.position, frame.target)
+      offset.subVectors(goal.position, goal.target)
     );
     controls.maxDistance = Math.max(controls.maxDistance, end.radius);
     end.theta =
@@ -189,12 +205,13 @@ export function OrbitCamera({
       Math.PI;
     transition.current = {
       startTarget,
-      endTarget: frame.target,
+      endTarget: goal.target,
       start,
       end,
       elapsed: 0,
     };
-  });
+  };
+  useImperativeHandle(frameRef, () => frame);
 
   useEffect(() => {
     const element = gl.domElement;
@@ -250,13 +267,22 @@ export function OrbitCamera({
       transition.current = null;
       wheelDistance.current = null;
       applyFrame(
-        targetFrame(lastFraming.current.itemId, lastFraming.current.view),
+        targetFrame(
+          lastFraming.current.itemId,
+          lastFraming.current.view,
+          lastFraming.current.spot
+        ),
         controls
       );
     }
     if (enabled) {
       restored.current = true;
       frameSize.current = viewport;
+      if (waiting.current) {
+        const { itemId, view, spot } = waiting.current;
+        waiting.current = null;
+        frame(itemId, view, spot);
+      }
     }
 
     const motion = transition.current;

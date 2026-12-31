@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { DrawerDescription } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -151,7 +151,7 @@ export default function NewProjectDialog({
   hasContent,
 }: NewProjectDialogProps) {
   const t = useTranslations("dialogs.newProject");
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const theme = useTheme();
   const { unitSystem } = useMeasurementUnitSystem();
   const nameRef = useRef<HTMLInputElement>(null);

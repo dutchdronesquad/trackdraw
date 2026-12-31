@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import NewProjectDialog from "@/components/dialogs/NewProjectDialog";
 
 vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => false,
+  useIsPhone: () => false,
 }));
 
 afterEach(cleanup);

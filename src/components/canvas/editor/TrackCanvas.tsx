@@ -12,11 +12,19 @@ import {
   prepareDraftPreview,
   previewLoop,
 } from "@/lib/canvas/race-line-drawing";
+import { captureViewportTouches, interruptedDrag } from "./viewport-touch";
+import { getCourseBounds } from "@/lib/canvas/course-bounds";
+import { squareToLineRotation, standsAcrossLine } from "@/lib/track/line-angle";
+import { undoDraftPoint } from "@/hooks/editor/useUndoRedo";
+import { useMobileDock } from "@/store/mobile-dock";
 import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
 import { PassageFeedback, CheckRings } from "./PassageFeedback";
 
 import { WaypointEditor } from "./WaypointEditor";
-import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
+import {
+  nearestRaceLinePoint,
+  nearestTouchWaypoint,
+} from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { browserLazy } from "@/lib/browser-lazy";
@@ -146,6 +154,8 @@ export interface TrackCanvasHandle {
   fitToWindow: () => void;
   focusPoint?: (x: number, y: number) => void;
   resumePolylineEditing: (shapeId: string) => void;
+  finishDrawing?: (closed?: boolean) => void;
+  cancelDrawing?: () => void;
 }
 
 export interface TrackCanvasProps {
@@ -382,6 +392,12 @@ const TrackCanvas = memo(
     const isDark = useTheme() === "dark";
     const drawing = !readOnly && activeTool === "polyline";
     const mobileLayout = useIsMobileLayout();
+    // The dock below the canvas holds every control for the current task.
+    const docked = mobileLayout && !readOnly;
+    const dockCover = useMobileDock((state) => state.cover);
+    const mapDrag = useMobileDock((state) => state.mapDrag);
+    const curveOpen = useMobileDock((state) => state.panel === "curve");
+    const designLoadVersion = useEditor((state) => state.ui.designLoadVersion);
     const draftSourcePath = useMemo(
       () =>
         draftSourceShapeId
@@ -986,23 +1002,18 @@ const TrackCanvas = memo(
             22
         )
           return false;
-        const current = useEditor.getState();
-        const vertex = current.ui.vertexSelection;
-        const path = current.track.design.shapeById[selectedPathIds[0]];
-        if (path?.kind === "polyline" && vertex?.shapeId === path.id) {
-          const point = path.points[vertex.idx];
-
-          if (
-            point &&
-            Math.hypot(
-              point.x * design.field.ppm - pointer.x,
-              point.y * design.field.ppm - pointer.y
-            ) *
-              stageTransform.scale <=
-              24
-          )
-            return false;
-        }
+        const path =
+          useEditor.getState().track.design.shapeById[selectedPathIds[0]];
+        const scale = stageTransform.scale;
+        if (
+          path?.kind === "polyline" &&
+          nearestTouchWaypoint(
+            path.points,
+            { x: pointer.x * scale, y: pointer.y * scale },
+            design.field.ppm * scale
+          ) !== null
+        )
+          return false;
         return selectPolylineSegmentAtPointer(pointer, {
           maxDistanceScreenPx: 22,
           shapeIds: selectedPathIds,
@@ -1264,6 +1275,39 @@ const TrackCanvas = memo(
     const fitFieldToViewport = useCallback(() => {
       const stage = stageRef.current;
       if (!stage || viewportSize.width <= 0 || viewportSize.height <= 0) return;
+      if (docked && !viewSize) {
+        // Show the course instead of the empty field around it. Read the
+        // shapes on demand, so an edit never moves the view.
+        const { cover } = useMobileDock.getState();
+        const { design: current } = useEditor.getState().track;
+        const bounds = getCourseBounds(current);
+        const { ppm } = current.field;
+        const ruler = mobileRulersEnabled ? RULER_SIZE : 0;
+        const room = {
+          width: viewportSize.width - cover.right - ruler,
+          height: viewportSize.height - cover.bottom - ruler,
+        };
+        const scale = Math.max(
+          0.05,
+          Math.min(
+            (room.width - 48) / (bounds.width * ppm),
+            (room.height - 48) / (bounds.height * ppm),
+            2
+          )
+        );
+        stage.scale({ x: scale, y: scale });
+        stage.position({
+          x:
+            ruler +
+            (room.width - (2 * bounds.x + bounds.width) * ppm * scale) / 2,
+          y:
+            ruler +
+            (room.height - (2 * bounds.y + bounds.height) * ppm * scale) / 2,
+        });
+        setZoom(scale);
+        syncTransform();
+        return;
+      }
       const view = viewSize
         ? {
             width: viewSize.width * design.field.ppm,
@@ -1283,6 +1327,8 @@ const TrackCanvas = memo(
       setZoom(scale);
       syncTransform();
     }, [
+      docked,
+      mobileRulersEnabled,
       viewSize,
       syncSplitView,
       design.field.ppm,
@@ -1296,7 +1342,15 @@ const TrackCanvas = memo(
 
     const setManualView = useCallback((value: boolean) => {
       hasManualViewRef.current = value;
+      useMobileDock.getState().setViewMoved(value);
     }, []);
+    const loadedVersion = useRef(designLoadVersion);
+    useEffect(() => {
+      if (!docked || loadedVersion.current === designLoadVersion) return;
+      loadedVersion.current = designLoadVersion;
+      setManualView(false);
+      fitFieldToViewport();
+    }, [docked, designLoadVersion, fitFieldToViewport, setManualView]);
 
     const finalizePath = useCallback(
       (closed = false) => {
@@ -1396,7 +1450,16 @@ const TrackCanvas = memo(
       syncTransform,
     });
 
+    const placeSquareToLine = useCallback(
+      (point: Vector2d) =>
+        standsAcrossLine(activeTool)
+          ? squareToLineRotation(point, designShapes)
+          : null,
+      [activeTool, designShapes]
+    );
     const {
+      aiming,
+      cancelAim,
       radiusPreview,
       bypass,
       clearPress,
@@ -1414,6 +1477,7 @@ const TrackCanvas = memo(
       onWheel,
       snapRadiusMeters,
     } = useTrackCanvasInteractions({
+      mobilePlacement: docked ? placeSquareToLine : undefined,
       activeTool,
       activePresetId,
       activePlacementElementId,
@@ -1461,6 +1525,21 @@ const TrackCanvas = memo(
       touchMovedRef,
       touchInteractionModeRef,
     });
+
+    const handleViewportTouch = useEffectEvent((evt: TouchEvent) => {
+      if (evt.type === "touchstart") {
+        clearMobilePathPointer();
+        if (rotationSession) setRotationSession(null);
+        onTouchStart({ evt, target: stageRef.current });
+      } else if (evt.type === "touchmove") onTouchMove({ evt });
+      else onTouchEnd({ evt });
+    });
+    useEffect(() => {
+      if (!stageInstance) return;
+      return captureViewportTouches(stageInstance, (evt) =>
+        handleViewportTouch(evt)
+      );
+    }, [stageInstance]);
 
     useLayoutEffect(() => {
       const stage = stageRef.current;
@@ -1648,11 +1727,6 @@ const TrackCanvas = memo(
       preview?.prefix ??
       (drawing && draftLine ? getPolylineSmoothPointsPx(draftLine, ppm) : []);
 
-    const undoDraftPoint = useCallback(() => {
-      setDraftForceClosed(false);
-      setDraftPath((previous) => previous.slice(0, -1));
-    }, [setDraftForceClosed, setDraftPath]);
-
     useImperativeHandle(ref, () => ({
       getStage: () => stageRef.current,
       focusPoint: (x, y) => {
@@ -1670,7 +1744,10 @@ const TrackCanvas = memo(
         stage.position({
           x: viewportSize.width / 2 - x * design.field.ppm * stage.scaleX(),
           y:
-            viewportSize.height * (mobileLayout ? 0.36 : 0.5) -
+            (docked
+              ? (viewportSize.height - useMobileDock.getState().cover.bottom) /
+                2
+              : viewportSize.height * (mobileLayout ? 0.36 : 0.5)) -
             y * design.field.ppm * stage.scaleY(),
         });
         setManualView(true);
@@ -1680,6 +1757,8 @@ const TrackCanvas = memo(
         setManualView(false);
         fitFieldToViewport();
       },
+      finishDrawing: finalizePath,
+      cancelDrawing: cancelDraftPath,
       resumePolylineEditing: (shapeId: string) => {
         const shape = shapeById[shapeId];
         if (!shape || shape.kind !== "polyline") return;
@@ -1920,6 +1999,41 @@ const TrackCanvas = memo(
       pointPath && effectiveVertexSel
         ? pointPath.points[effectiveVertexSel.idx]
         : null;
+    // Keep whatever is being edited clear of the sheet. This is the smallest
+    // pan that brings it back into view, never a zoom.
+    const focusPoint =
+      menuPoint ??
+      (docked && segmentSel?.shapeId === singleSelectedShape?.id
+        ? segmentSel?.point
+        : null) ??
+      (docked && singleSelectedShape && singleSelectedShape.kind !== "polyline"
+        ? singleSelectedShape
+        : null);
+    const revealFocus = useEffectEvent(() => {
+      const stage = stageRef.current;
+      if (!docked || !stage || !focusPoint || useMobileDock.getState().mapDrag)
+        return;
+      const margin = 46;
+      const x = stage.x() + focusPoint.x * ppm * stage.scaleX();
+      const y = stage.y() + focusPoint.y * ppm * stage.scaleY();
+      const right = viewportSize.width - dockCover.right - margin;
+      const bottom = viewportSize.height - dockCover.bottom - margin;
+      const dx = Math.max(margin, Math.min(right, x)) - x;
+      const dy = Math.max(margin, Math.min(bottom, y)) - y;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      stage.position({ x: stage.x() + dx, y: stage.y() + dy });
+      setManualView(true);
+      syncTransform();
+    });
+    useLayoutEffect(() => {
+      revealFocus();
+    }, [
+      dockCover,
+      viewportSize,
+      singleSelectedShape?.id,
+      effectiveVertexSel?.idx,
+      segmentSel,
+    ]);
     // A grip is an HTML overlay outside the Konva stage. Forward only
     // multi-touch events originating there so a pinch can span both layers.
     const waypointControls = useRef<HTMLDivElement>(null);
@@ -1984,6 +2098,12 @@ const TrackCanvas = memo(
         : undefined;
     const tagScale =
       tagClearance === undefined ? undefined : stageTransform.scale;
+    // Waypoints sit inside obstacles, so the line gets every touch while it
+    // is being edited.
+    const editingLine =
+      docked &&
+      !mobileMultiSelectEnabled &&
+      singleSelectedShape?.kind === "polyline";
     const shapeNodes = useMemo(
       () => {
         // Render polylines first so obstacles (gates, flags, etc.) are drawn on
@@ -1996,7 +2116,10 @@ const TrackCanvas = memo(
           ...filtered.filter((s) => s.kind !== "polyline"),
         ];
         return ordered.map((shape) => {
-          const allowInteraction = activeTool === "select" && !readOnly;
+          const allowInteraction =
+            activeTool === "select" &&
+            !readOnly &&
+            !(editingLine && shape.kind !== "polyline");
           return (
             <TrackShapeNode
               key={shape.id}
@@ -2064,6 +2187,7 @@ const TrackCanvas = memo(
       // cursor, snapTarget and other high-frequency local state
       // are intentionally absent — they are not referenced inside the callback.
       [
+        editingLine,
         activeTool,
         contentDragActiveRef,
         design.field.ppm,
@@ -2107,7 +2231,8 @@ const TrackCanvas = memo(
     );
 
     const mobileShapeHitTargets = useMemo(() => {
-      if (!isMobile || activeTool !== "select" || readOnly) return null;
+      if (!isMobile || activeTool !== "select" || readOnly || editingLine)
+        return null;
 
       return designShapes
         .filter(
@@ -2152,6 +2277,7 @@ const TrackCanvas = memo(
       dragBound,
       dragSnapRef,
       draftSourceShapeId,
+      editingLine,
       groupDragIdSet,
       groupDragPreview,
       isMobile,
@@ -2206,7 +2332,7 @@ const TrackCanvas = memo(
             endInteraction={endInteraction}
           />
         ) : null}
-        <ContextMenuTrigger asChild>
+        <ContextMenuTrigger asChild disabled={docked}>
           <div
             ref={containerRef}
             className="relative h-full w-full overflow-hidden"
@@ -2215,16 +2341,15 @@ const TrackCanvas = memo(
             onPointerDownCapture={handleCanvasPointerDown}
             onPointerLeave={clearMobilePathPointer}
             onPointerUpCapture={handleCanvasPointerUp}
-            onTouchCancelCapture={clearMobilePathPointer}
+            onTouchCancelCapture={() => {
+              cancelAim();
+              clearMobilePathPointer();
+            }}
             onTouchEndCapture={handleCanvasTouchEndCapture}
             onTouchStartCapture={handleCanvasTouchStartCapture}
             style={{
               cursor: cursorStyle,
               touchAction: "none",
-              height:
-                drawing && mobileLayout
-                  ? "calc(100% - 9.5rem - env(safe-area-inset-bottom))"
-                  : undefined,
             }}
           >
             <PlanControls
@@ -2341,6 +2466,16 @@ const TrackCanvas = memo(
                       }}
                       onDragEnd={(event) => {
                         event.cancelBubble = true;
+                        if (interruptedDrag(event.evt)) {
+                          event.currentTarget.position({
+                            x: selectionFrame.x,
+                            y: selectionFrame.y,
+                          });
+                          setDragSnapPreview(null);
+                          setGroupDragPreview(null);
+                          endInteraction();
+                          return;
+                        }
                         const resolved = resolveGroupDragPosition(
                           event.currentTarget.position(),
                           selectionFrame,
@@ -2407,7 +2542,10 @@ const TrackCanvas = memo(
               {!readOnly ? (
                 <TrackCanvasEditorOverlays
                   activeTool={activeTool}
-                  cursor={drawing || rotationSession ? null : cursor}
+                  touchAim={aiming}
+                  cursor={
+                    (drawing && !aiming) || rotationSession ? null : cursor
+                  }
                   designPpm={design.field.ppm}
                   closing={!!draftCloseTarget}
                   preview={preview}
@@ -2472,7 +2610,7 @@ const TrackCanvas = memo(
                     });
                   }}
                   rotationGuide={rotationGuide}
-                  showRotationGuide={activeTool === "select"}
+                  showRotationGuide={activeTool === "select" && !mapDrag}
                   snapRadiusMeters={snapRadiusMeters}
                   snapTarget={bypass || radiusPreview ? null : snapTarget}
                   stepPx={stepPx}
@@ -2668,16 +2806,9 @@ const TrackCanvas = memo(
             <WaypointEditor
               key={pointPath.id + ":" + effectiveVertexSel.idx}
               pixelsPerMeter={design.field.ppm * stageTransform.scale}
-              panBy={(dy) => {
-                const stage = stageRef.current;
-                if (!stage) return;
-                stage.y(stage.y() + dy);
-                setManualView(true);
-                syncTransform();
-              }}
               path={pointPath}
               idx={effectiveVertexSel.idx}
-              mobile={mobileLayout}
+              dock={docked ? { grips: curveOpen, ...dockCover } : undefined}
               anchor={{
                 x:
                   stageTransform.x +
@@ -2691,24 +2822,11 @@ const TrackCanvas = memo(
             />
           </div>
         )}
-        {drawing && (
-          <div
-            className="pointer-events-none absolute inset-x-0 z-30 flex justify-center px-3"
-            style={{
-              bottom: mobileLayout
-                ? "calc(5.1rem + env(safe-area-inset-bottom))"
-                : "1.25rem",
-            }}
-          >
-            <div
-              className={
-                mobileLayout
-                  ? "pointer-events-auto w-full max-w-sm"
-                  : "pointer-events-auto"
-              }
-            >
+        {drawing && !docked && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-5 z-30 flex justify-center px-3">
+            <div className="pointer-events-auto">
               <RaceLineDrawingBar
-                compact={mobileLayout || viewportSize.width < 460}
+                compact={viewportSize.width < 460}
                 count={draftPath.length}
                 closing={!!draftCloseTarget}
                 onUndo={undoDraftPoint}

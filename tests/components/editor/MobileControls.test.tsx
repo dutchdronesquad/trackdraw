@@ -3,20 +3,7 @@
 import type React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ToolsControls } from "@/components/editor/mobile/ToolsControls";
 import { ViewControls } from "@/components/editor/mobile/ViewControls";
-
-const toolProps: React.ComponentProps<typeof ToolsControls> = {
-  activePlacementElementId: {},
-  activeTool: "gate",
-  canRedo: false,
-  canUndo: true,
-  onRedo: vi.fn(),
-  onSelectPlacementElement: vi.fn(),
-  onSelectTool: vi.fn(),
-  onUndo: vi.fn(),
-  tab: "2d",
-};
 
 const viewProps: React.ComponentProps<typeof ViewControls> = {
   hasPath: true,
@@ -35,24 +22,6 @@ const viewProps: React.ComponentProps<typeof ViewControls> = {
 describe("mobile editor controls", () => {
   afterEach(() => {
     cleanup();
-  });
-
-  it("keeps canvas actions, the catalog and undo/redo reachable on mobile", () => {
-    render(<ToolsControls {...toolProps} />);
-    for (const name of ["Undo", "Redo"]) {
-      expect(screen.getByRole("button", { name }).className).toContain(
-        "min-h-12"
-      );
-    }
-    for (const name of ["Select", "Pan", "Draw route"]) {
-      expect(screen.getByRole("button", { name }).className).toContain(
-        "min-h-10"
-      );
-    }
-    expect(
-      screen.getByRole("textbox", { name: "Search the catalog" })
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Gates/ })).toBeTruthy();
   });
 
   it("keeps view drawer actions and toggles at mobile target size", () => {

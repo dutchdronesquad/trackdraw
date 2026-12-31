@@ -33,7 +33,7 @@ export function OverlayToggle({
       className={cn(
         "focus-visible:ring-ring flex cursor-pointer items-center rounded-md text-xs font-medium focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40 motion-safe:transition-colors",
         drawer
-          ? "hover:bg-muted min-h-12 w-full gap-3 px-2 text-left"
+          ? "hover:bg-muted min-h-12 w-full gap-3 px-2 text-left text-sm"
           : "text-muted-foreground hover:text-foreground hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground size-8 shrink-0 justify-center",
         showLabel && "w-auto max-w-32 gap-1 px-2"
       )}

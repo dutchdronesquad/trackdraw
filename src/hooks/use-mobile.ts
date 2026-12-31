@@ -49,6 +49,13 @@ export function useIsMobileLayout() {
   return useMediaQuery(query);
 }
 
+/** Includes a phone in landscape, where a centered dialog does not fit. */
+export function useIsPhone() {
+  return useMediaQuery(
+    `(max-width: ${MOBILE_BREAKPOINT - 1}px), (max-width: ${MOBILE_LAYOUT_MAX_WIDTH}px) and (max-height: 500px) and (pointer: coarse)`
+  );
+}
+
 export function usePhoneBar() {
   return useMediaQuery(
     "(max-width: 639px), (max-width: 1023px) and (max-height: 500px) and (pointer: coarse)"

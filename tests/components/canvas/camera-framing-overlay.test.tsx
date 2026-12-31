@@ -17,7 +17,7 @@ describe("3D camera framing controls", () => {
         onFrame={onFrame}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: "Fit course" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit track" }));
     expect(onFrame).toHaveBeenLastCalledWith();
     fireEvent.click(screen.getByRole("button", { name: "Top view" }));
     expect(onFrame).toHaveBeenLastCalledWith(undefined, "top");

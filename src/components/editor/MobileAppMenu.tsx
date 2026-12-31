@@ -1,3 +1,4 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -7,28 +8,27 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
-  Menu,
   MessageCircle,
   Share2,
-  UserRound,
 } from "lucide-react";
 import { useTranslations } from "use-intl";
-import AccountDialog from "@/components/dialogs/AccountDialog";
-import { MobileDrawerHeader } from "@/components/MobileDrawer";
+import { LanguagePicker } from "@/components/LanguagePicker";
+import { MenuIcon } from "@/components/MenuIcon";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 
 type MobileAppMenuProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The header is hidden, so the menu starts at the top with its own close button. */
+  fullHeight?: boolean;
   onOpenProjects: () => void;
   onImport: () => void;
   onExport: () => void;
   onShare: () => void;
   onFeedback: () => void;
-  onOpenAccount?: () => void;
-  defaultOpen?: boolean;
-  hideTrigger?: boolean;
-  onMenuOpenChange?: (open: boolean) => void;
+  onOpenAccount: () => void;
 };
 
 function getUserDisplayName(
@@ -73,95 +73,33 @@ function canAccessDashboard(user: unknown): boolean {
   );
 }
 
-function MenuRow({
-  icon,
-  label,
-  description,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  description: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="hover:bg-muted/70 flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors"
-    >
-      <span className="bg-muted/70 text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="text-foreground block text-[13px] font-medium">
-          {label}
-        </span>
-        <span className="text-muted-foreground block truncate pt-0.5 text-[11px] leading-relaxed">
-          {description}
-        </span>
-      </span>
-    </button>
-  );
-}
+const row =
+  "hover:bg-muted [&_svg]:text-muted-foreground flex h-12 w-full items-center gap-3.5 rounded-xl px-3 text-left text-base font-medium transition-colors max-[360px]:px-2 [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] disabled:opacity-60";
 
-function MenuSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="space-y-2">
-      <p className="text-muted-foreground px-1 text-[10px] font-semibold tracking-[0.16em] uppercase">
-        {title}
-      </p>
-      <div className="border-border/60 bg-card overflow-hidden rounded-2xl border">
-        {children}
-      </div>
-    </section>
-  );
-}
-
+/**
+ * The menu of the mobile editor. It drops below the header like the menu of the
+ * public website. The dialog is not modal, so the header button also closes it.
+ */
 export default function MobileAppMenu({
+  open,
+  onOpenChange,
+  fullHeight = false,
   onOpenProjects,
   onImport,
   onExport,
   onShare,
   onFeedback,
   onOpenAccount,
-  defaultOpen = false,
-  hideTrigger = false,
-  onMenuOpenChange,
 }: MobileAppMenuProps) {
   const t = useTranslations("editor.mobileAppMenu");
+  const common = useTranslations("common");
   const { data } = authClient.useSession();
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [open, setOpen] = useState(defaultOpen);
   const [signingOut, setSigningOut] = useState(false);
   const user = data?.user;
-
-  const setMenuOpen = (nextOpen: boolean) => {
-    setOpen(nextOpen);
-    onMenuOpenChange?.(nextOpen);
-  };
-
-  const closeAndRun = (action: () => void) => {
-    setMenuOpen(false);
+  const close = () => onOpenChange(false);
+  const run = (action: () => void) => () => {
+    close();
     window.setTimeout(action, 0);
-  };
-
-  const openAccount = () => {
-    setMenuOpen(false);
-    window.setTimeout(() => {
-      if (onOpenAccount) {
-        onOpenAccount();
-        return;
-      }
-
-      setAccountOpen(true);
-    }, 0);
   };
 
   const handleSignOut = async () => {
@@ -171,7 +109,7 @@ export default function MobileAppMenu({
       await authClient.signOut({
         fetchOptions: {
           onSuccess: () => {
-            setMenuOpen(false);
+            close();
             window.location.href = "/studio";
           },
         },
@@ -182,197 +120,127 @@ export default function MobileAppMenu({
   };
 
   return (
-    <>
-      {!hideTrigger ? (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.currentTarget.blur();
-            setMenuOpen(true);
+    <Dialog.Root modal={false} open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Content
+          aria-describedby={undefined}
+          tabIndex={-1}
+          className={cn(
+            "public-menu fixed inset-x-0 bottom-0 z-50 outline-none",
+            fullHeight ? "top-0" : "top-12"
+          )}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
           }}
-          className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex size-9 items-center justify-center rounded-md transition-colors lg:hidden"
-          aria-label={t("openAppMenu")}
+          onInteractOutside={(event) => {
+            // The header button toggles the menu itself.
+            const target = event.detail.originalEvent.target as Element | null;
+            if (target?.closest("[data-app-menu-trigger]"))
+              event.preventDefault();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) close();
+          }}
         >
-          <Menu className="size-4" />
-        </button>
-      ) : null}
-
-      <Drawer
-        open={open}
-        direction="right"
-        modal
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) {
-            (document.activeElement as HTMLElement)?.blur();
-          }
-          setMenuOpen(nextOpen);
-        }}
-      >
-        <DrawerContent className="border-border/70 bg-background h-dvh w-[min(85vw,22rem)] max-w-none rounded-none border-l shadow-[0_18px_44px_rgba(15,23,42,0.16)] lg:hidden">
-          <div className="flex h-full flex-col">
-            <MobileDrawerHeader
-              title={t("title")}
-              subtitle={t("subtitle")}
-              className="border-border/60 bg-background"
-              headerClassName="px-4 pt-3 pb-3"
-            />
-
-            <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain px-3 py-3 [-webkit-overflow-scrolling:touch]">
-              <div className="border-border/60 bg-card rounded-2xl border px-2 py-2">
-                {user ? (
+          <div className="public-menu-panel bg-background menu-sheet:absolute menu-sheet:inset-y-0 menu-sheet:right-0 menu-sheet:w-88 menu-sheet:rounded-none menu-sheet:border-l menu-sheet:pt-4 flex max-h-full flex-col overflow-y-auto overscroll-contain rounded-b-[20px] pt-1 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] max-[360px]:px-1">
+            <Dialog.Title className="sr-only">{t("title")}</Dialog.Title>
+            {fullHeight && (
+              <Dialog.Close
+                aria-label={common("actions.close")}
+                className="hover:bg-muted grid size-11 shrink-0 place-items-center self-end rounded-md"
+              >
+                <MenuIcon open />
+              </Dialog.Close>
+            )}
+            <div className="menu-wide:grid menu-wide:grid-cols-2 menu-wide:gap-x-2">
+              <button
+                type="button"
+                className={row}
+                onClick={run(onOpenProjects)}
+              >
+                <FolderOpen aria-hidden />
+                {t("projectsLabel")}
+              </button>
+              <button type="button" className={row} onClick={run(onImport)}>
+                <Import aria-hidden />
+                {t("importLabel")}
+              </button>
+              <button type="button" className={row} onClick={run(onExport)}>
+                <Download aria-hidden />
+                {t("exportLabel")}
+              </button>
+              <button type="button" className={row} onClick={run(onFeedback)}>
+                <MessageCircle aria-hidden />
+                {t("feedbackLabel")}
+              </button>
+              {canAccessDashboard(user) && (
+                <Link
+                  to="/dashboard"
+                  preload={false}
+                  onClick={close}
+                  className={row}
+                >
+                  <LayoutDashboard aria-hidden />
+                  {t("dashboardLabel")}
+                </Link>
+              )}
+              {user ? (
+                <div className="flex items-center">
                   <button
                     type="button"
-                    onClick={(event) => {
-                      event.currentTarget.blur();
-                      openAccount();
-                    }}
-                    className="hover:bg-muted/70 flex min-h-14 w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors"
+                    className={cn(row, "min-w-0 flex-1")}
+                    onClick={run(onOpenAccount)}
                   >
-                    <span className="bg-foreground text-background flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-medium">
+                    <span
+                      aria-hidden
+                      className="bg-foreground text-background -mx-1 grid size-7 shrink-0 place-items-center rounded-full text-xs"
+                    >
                       {getAvatarLabel(user)}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-foreground truncate text-[13px] font-medium">
-                        {getUserDisplayName(user, t("trackdrawAccount"))}
-                      </div>
-                      <div className="text-muted-foreground truncate pt-0.5 text-[11px]">
-                        {user.email ?? t("trackdrawAccount")}
-                      </div>
-                    </div>
-                  </button>
-                ) : (
-                  <Link
-                    to="/login"
-                    preload={false}
-                    onClick={() => setMenuOpen(false)}
-                    className="hover:bg-muted/70 flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 transition-colors"
-                  >
-                    <span className="bg-foreground text-background flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-medium">
-                      <LogIn className="size-4" />
+                    <span className="truncate">
+                      {getUserDisplayName(user, t("trackdrawAccount"))}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-foreground text-[13px] font-medium">
-                        {t("signIn")}
-                      </div>
-                      <div className="text-muted-foreground truncate pt-0.5 text-[11px]">
-                        {t("yourAccount")}
-                      </div>
-                    </div>
-                  </Link>
-                )}
-              </div>
-
-              <div className="mt-3 space-y-3">
-                <MenuSection title={t("projectsSection")}>
-                  <MenuRow
-                    icon={<FolderOpen className="size-4" />}
-                    label={t("projectsLabel")}
-                    description={t("projectsDescription")}
-                    onClick={() => closeAndRun(onOpenProjects)}
-                  />
-                </MenuSection>
-
-                {user ? (
-                  <MenuSection title={t("accountSection")}>
-                    <MenuRow
-                      icon={<UserRound className="size-4" />}
-                      label={t("profileLabel")}
-                      description={t("profileDescription")}
-                      onClick={openAccount}
-                    />
-                    {canAccessDashboard(user) ? (
-                      <Link
-                        to="/dashboard"
-                        preload={false}
-                        onClick={() => setMenuOpen(false)}
-                        className="hover:bg-muted/70 flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors"
-                      >
-                        <span className="bg-muted/70 text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-                          <LayoutDashboard className="size-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="text-foreground block text-[13px] font-medium">
-                            {t("dashboardLabel")}
-                          </span>
-                          <span className="text-muted-foreground block truncate pt-0.5 text-[11px] leading-relaxed">
-                            {t("dashboardDescription")}
-                          </span>
-                        </span>
-                      </Link>
-                    ) : null}
-                  </MenuSection>
-                ) : null}
-
-                <MenuSection title={t("shareSection")}>
-                  <MenuRow
-                    icon={<Share2 className="size-4" />}
-                    label={t("shareLabel")}
-                    description={t("shareDescription")}
-                    onClick={() => closeAndRun(onShare)}
-                  />
-                  <MenuRow
-                    icon={<Import className="size-4" />}
-                    label={t("importLabel")}
-                    description={t("importDescription")}
-                    onClick={() => closeAndRun(onImport)}
-                  />
-                  <MenuRow
-                    icon={<Download className="size-4" />}
-                    label={t("exportLabel")}
-                    description={t("exportDescription")}
-                    onClick={() => closeAndRun(onExport)}
-                  />
-                </MenuSection>
-
-                <MenuSection title={t("supportSection")}>
-                  <MenuRow
-                    icon={<MessageCircle className="size-4" />}
-                    label={t("feedbackLabel")}
-                    description={t("feedbackDescription")}
-                    onClick={() => closeAndRun(onFeedback)}
-                  />
-                </MenuSection>
-              </div>
-            </div>
-
-            <div className="border-border/60 bg-background shrink-0 border-t px-3 py-3">
-              <div className="flex items-center justify-between rounded-xl px-2 py-1.5">
-                <div>
-                  <div className="text-foreground text-[13px] font-medium">
-                    {t("themeLabel")}
-                  </div>
-                  <div className="text-muted-foreground pt-0.5 text-[11px]">
-                    {t("themeDescription")}
-                  </div>
-                </div>
-                <ThemeToggle />
-              </div>
-              {user ? (
-                <div className="border-border/60 mt-2 border-t pt-2">
+                  </button>
                   <button
                     type="button"
                     onClick={handleSignOut}
                     disabled={signingOut}
-                    className="text-muted-foreground hover:text-foreground hover:bg-muted/70 flex min-h-11 w-full items-center gap-3 rounded-xl px-2.5 text-left text-[13px] transition-colors disabled:pointer-events-none disabled:opacity-60"
+                    aria-label={signingOut ? t("signingOut") : t("signOut")}
+                    className="text-muted-foreground hover:text-foreground hover:bg-muted grid size-11 shrink-0 place-items-center rounded-xl disabled:opacity-60"
                   >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg">
-                      <LogOut className="size-4" />
-                    </span>
-                    <span>{signingOut ? t("signingOut") : t("signOut")}</span>
+                    <LogOut aria-hidden className="size-5 stroke-[1.75]" />
                   </button>
                 </div>
-              ) : null}
+              ) : (
+                <Link
+                  to="/login"
+                  preload={false}
+                  onClick={close}
+                  className={row}
+                >
+                  <LogIn aria-hidden />
+                  {t("signIn")}
+                </Link>
+              )}
+            </div>
+            <div className="menu-sheet:mt-auto menu-wide:mt-2 menu-wide:flex menu-wide:items-center menu-wide:gap-5 mx-3 mt-2.5 max-[360px]:mx-2">
+              <div className="border-border/60 menu-wide:flex-1 menu-wide:border-0 menu-wide:pt-0 flex items-center justify-between border-t pt-2">
+                <LanguagePicker variant="plain" />
+                <ThemeToggle segmented="icons" className="-mr-1" />
+              </div>
+              <button
+                type="button"
+                onClick={run(onShare)}
+                className="bg-brand-primary-solid menu-wide:mt-0 menu-wide:w-auto mt-2.5 flex h-11.5 w-full items-center justify-center gap-2 rounded-full px-6 text-base font-medium text-white transition hover:brightness-90"
+              >
+                <Share2 aria-hidden className="size-4.5" />
+                {t("shareLabel")}
+              </button>
             </div>
           </div>
-        </DrawerContent>
-      </Drawer>
-      {onOpenAccount ? null : (
-        <AccountDialog
-          open={accountOpen}
-          onOpenChange={setAccountOpen}
-          mobile
-        />
-      )}
-    </>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

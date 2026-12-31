@@ -64,10 +64,9 @@ function setup(idx = 1, mobile = false, dive = false) {
             : path
         }
         idx={idx}
-        mobile={mobile}
+        dock={mobile ? { grips: true, bottom: 200, right: 0 } : undefined}
         anchor={{ x: 250, y: 150, width: 650, height: 600 }}
         pixelsPerMeter={10}
-        panBy={vi.fn()}
       />
     );
   }
@@ -128,14 +127,18 @@ it("keeps the requested value, explains the limit and cancels typing with Escape
   expect(point().turnRadius).toBe(6);
   expectPastStatesCount(1);
 });
-it("keeps Radius in the phone bar on endpoints and explains the disabled control", () => {
-  setup(0, true);
+it("explains why the Radius of an endpoint is disabled", () => {
+  setup(0);
   expect(
     screen.getByRole("textbox", { name: "Radius" }).hasAttribute("disabled")
   ).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: /no outgoing leg/ }));
   expect(screen.getByRole("tooltip")).toBeTruthy();
-  expect(screen.queryByText("Waypoint 1")).toBeNull();
+});
+it("leaves the values to the dock on a phone and keeps the curve grip", () => {
+  setup(1, true);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.getByRole("button", { name: /Adjust curve/ })).toBeTruthy();
 });
 it("shows live height changes and rolls back an interrupted scrub", () => {
   const point = setup();
@@ -152,29 +155,6 @@ it("shows live height changes and rolls back an interrupted scrub", () => {
   expectPastStatesCount(0);
 });
 
-it("shows the live touch value clear of the finger and cancels a scrub on pinch", () => {
-  const point = setup(1, true);
-  const height = screen.getByText("Height");
-  expect(
-    screen.getByRole("textbox", { name: "Height" }).getAttribute("inputmode")
-  ).toBe("decimal");
-  const finger = {
-    button: 0,
-    pointerId: 1,
-    isPrimary: true,
-    pointerType: "touch",
-    clientX: 140,
-    clientY: 480,
-  };
-  fireEvent.pointerDown(height, finger);
-  fireEvent.pointerMove(height, { ...finger, clientX: 180 });
-  expect(screen.getByText("Height 2.3 m").style.top).toBe("420px");
-  fireEvent.touchStart(height, { touches: [{}, {}] });
-  fireEvent.pointerUp(height, finger);
-  expect(screen.queryByText("Height 2.3 m")).toBeNull();
-  expect(point().z).toBe(1.3);
-  expectPastStatesCount(0);
-});
 it("rolls back a curve grip when a second finger takes over", () => {
   const point = setup(1, true);
   const grip = screen.getByRole("button", { name: /Adjust curve/ });

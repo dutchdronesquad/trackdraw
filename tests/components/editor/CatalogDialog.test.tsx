@@ -143,20 +143,14 @@ describe("Studio catalog", () => {
     expect(armed.getAttribute("aria-pressed")).toBe("true");
     useEditor.getState().setActiveTool("select");
   });
-  it("re-arms the last placed exact variant from mobile Tools without changing the design", async () => {
+  it("re-arms the last placed exact variant from the mobile catalog without changing the design", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
     usePlacementHistory
       .getState()
       .remember(MULTIGP_STANDARD_GATE_5X5_ELEMENT_ID);
     const design = useEditor.getState().track.design;
-    render(
-      <MobileCatalog
-        activeTool="select"
-        onSelectPlacementElement={onSelect}
-        onSelectTool={vi.fn()}
-      />
-    );
+    render(<MobileCatalog onSelectPlacementElement={onSelect} />);
     expect(screen.getByText("Last placed, MultiGP")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^Again/ }));
     expect(onSelect).toHaveBeenCalledWith(
@@ -208,13 +202,7 @@ describe("Studio catalog", () => {
   it("filters by collection on mobile and returns to the type list", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
-    render(
-      <MobileCatalog
-        activeTool="select"
-        onSelectPlacementElement={onSelect}
-        onSelectTool={vi.fn()}
-      />
-    );
+    render(<MobileCatalog onSelectPlacementElement={onSelect} />);
     await user.click(screen.getByRole("button", { name: /^MultiGP/ }));
     await user.click(screen.getByRole("button", { name: /^Barriers/ }));
     expect(screen.getByRole("heading", { name: "Barriers" })).toBeTruthy();

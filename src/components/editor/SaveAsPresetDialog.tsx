@@ -6,7 +6,7 @@ import { DesktopModal } from "@/components/DesktopModal";
 import { MobileDrawer } from "@/components/MobileDrawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 
 interface SaveAsPresetDialogProps {
   open: boolean;
@@ -25,7 +25,7 @@ export function SaveAsPresetDialog({
 }: SaveAsPresetDialogProps) {
   const t = useTranslations("editor.saveAsPresetDialog");
   const tCommon = useTranslations("common");
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const inputRef = useRef<HTMLInputElement>(null);
 
   function handleSave() {

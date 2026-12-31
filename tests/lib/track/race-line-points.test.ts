@@ -2,6 +2,9 @@ import { expect, it } from "vitest";
 import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
 import {
   nearestRaceLinePoint,
+  nearestTouchWaypoint,
+  coincidentWaypoints,
+  passageAt,
   snapOpeningHeight,
 } from "@/lib/track/race-line-points";
 import { gateDraft, polylineDraft } from "../../helpers/editor-store";
@@ -86,4 +89,71 @@ it("chooses the closest opening including raised ladder levels and dive gates", 
     expect(
       snapOpeningHeight({ x: 0, y: 0, z: z + 0.2 }, shapes)?.z
     ).toBeCloseTo(z);
+});
+
+it.each([3.9, 4.32, 12])(
+  "picks the nearest overlapping touch handle at %s px/m in either drawing order",
+  (ppm) => {
+    const points = [
+      { x: 45, y: 50 },
+      { x: 49, y: 50 },
+    ];
+    for (const order of [points, [...points].reverse()]) {
+      for (const [i, point] of order.entries()) {
+        expect(
+          nearestTouchWaypoint(
+            order,
+            { x: Math.round(point.x * ppm), y: Math.round(point.y * ppm) },
+            ppm
+          )
+        ).toBe(i);
+      }
+    }
+  }
+);
+it("keeps a 44px touch diameter and leaves the rest of the segment available", () => {
+  const points = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+  ];
+  expect(nearestTouchWaypoint(points, { x: 22, y: 0 }, 10)).toBe(0);
+  expect(nearestTouchWaypoint(points, { x: 50, y: 0 }, 10)).toBeNull();
+});
+it("distinguishes visits at the same XY from close neighbours", () => {
+  const points = [
+    { x: 35, y: 23, z: 3.8 },
+    { x: 35.1, y: 23, z: 0 },
+    { x: 35, y: 23, z: 0 },
+  ];
+  expect(coincidentWaypoints(points, 2)).toEqual([0, 2]);
+  expect(coincidentWaypoints(points, 1)).toEqual([1]);
+});
+
+it("distinguishes opposite visits at equal heights and wraps a closed line", () => {
+  const crossing = {
+    ...path,
+    closed: true,
+    points: [
+      { x: 0, y: 0, z: 1 },
+      { x: 4, y: 4, z: 1 },
+      { x: 0, y: 0, z: 1 },
+      { x: -4, y: 4, z: 1 },
+    ],
+  };
+  const first = passageAt(crossing, 0);
+  const second = passageAt(crossing, 2);
+  expect(first).toMatchObject({ legs: [3, 0], from: 1, to: 2 });
+  expect(second).toMatchObject({ legs: [1, 2], from: 3, to: 4 });
+  expect(first?.angle).toBeLessThan(90);
+  expect(second?.angle).toBeGreaterThan(90);
+  expect(passageAt(crossing, 3)).toMatchObject({
+    legs: [2, 3],
+    from: 4,
+    to: 1,
+  });
+  expect(passageAt({ ...crossing, closed: false }, 3)).toMatchObject({
+    legs: [2],
+    from: 3,
+    to: 4,
+  });
 });

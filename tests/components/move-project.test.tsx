@@ -27,7 +27,7 @@ vi.mock("@/components/teams/team-client", () => ({ teamRequest: mocks.teams }));
 vi.mock("@/components/teams/team-project-client", () => ({
   teamProjectRequest: mocks.projects,
 }));
-vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => mocks.isMobile }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsPhone: () => mocks.isMobile }));
 vi.mock("@/lib/projects", () => ({ forgetMovedProject: mocks.forget }));
 const preview = {
   projectId: "race",

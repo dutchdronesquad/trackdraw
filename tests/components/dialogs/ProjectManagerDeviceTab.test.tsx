@@ -11,7 +11,7 @@ import type { ProjectMeta } from "@/lib/projects";
 const mobileState = vi.hoisted(() => ({ isMobile: false }));
 
 vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => mobileState.isMobile,
+  useIsPhone: () => mobileState.isMobile,
 }));
 
 const project: ProjectMeta = {

@@ -23,42 +23,22 @@ vi.mock("@/lib/auth-client", () => ({
   },
 }));
 
-vi.mock("@/components/dialogs/AccountDialog", () => ({
-  default: () => <div data-testid="account-dialog" />,
-}));
-
 vi.mock("@/components/ThemeToggle", () => ({
   ThemeToggle: () => <button type="button">Theme toggle</button>,
 }));
-
-vi.mock("@/components/ui/drawer", () => ({
-  Drawer: ({
-    children,
-    open,
-  }: {
-    children: React.ReactNode;
-    open?: boolean;
-  }) => (open ? <div>{children}</div> : null),
-  DrawerContent: ({ children }: { children: React.ReactNode }) => (
-    <section>{children}</section>
-  ),
-  DrawerDescription: ({ children }: { children: React.ReactNode }) => (
-    <p>{children}</p>
-  ),
-  DrawerHeader: ({ children }: { children: React.ReactNode }) => (
-    <header>{children}</header>
-  ),
-  DrawerTitle: ({ children }: { children: React.ReactNode }) => (
-    <h2>{children}</h2>
-  ),
+vi.mock("@/components/LanguagePicker", () => ({
+  LanguagePicker: () => <button type="button">Language</button>,
 }));
 
-function renderMenu() {
+function renderMenu(fullHeight = false) {
   const props: React.ComponentProps<typeof MobileAppMenu> = {
-    defaultOpen: true,
+    open: true,
+    onOpenChange: vi.fn(),
+    fullHeight,
     onExport: vi.fn(),
     onFeedback: vi.fn(),
     onImport: vi.fn(),
+    onOpenAccount: vi.fn(),
     onOpenProjects: vi.fn(),
     onShare: vi.fn(),
   };
@@ -73,85 +53,42 @@ describe("MobileAppMenu", () => {
     sessionMock.data = null;
   });
 
-  it("uses larger mobile touch targets for core actions", () => {
-    renderMenu();
-
-    for (const name of [
-      /Projects.*Open and manage saved projects/,
-      /Share.*Publish a read-only link/,
-      /Import.*Bring in a JSON project file/,
-      /Export.*Download PNG, PDF, SVG or JSON/,
-      /Feedback.*Report a problem, share an idea or ask a question/,
-    ]) {
-      expect(screen.getByRole("button", { name }).className).toContain(
-        "min-h-14"
-      );
-    }
-
-    expect(screen.getByRole("link", { name: /Sign in/ }).className).toContain(
-      "min-h-14"
-    );
-  });
-
-  it("keeps account actions at the same mobile target size", () => {
-    sessionMock.data = {
-      user: {
-        email: "race@example.com",
-        name: "Race Admin",
-        role: "admin",
-      },
-    };
-
-    renderMenu();
-
-    expect(
-      screen.getByRole("button", { name: /Race Admin/ }).className
-    ).toContain("min-h-14");
-    expect(screen.getByRole("link", { name: /Dashboard/ }).className).toContain(
-      "min-h-14"
-    );
-    expect(
-      screen.getByRole("button", { name: /Sign out/ }).className
-    ).toContain("min-h-11");
-  });
-
-  it("opens from the trigger and runs core workflow actions", async () => {
+  it.each([
+    ["Projects", "onOpenProjects"],
+    ["Import", "onImport"],
+    ["Export", "onExport"],
+    ["Feedback", "onFeedback"],
+    ["Share", "onShare"],
+  ] as const)("closes the menu and runs %s", async (name, callback) => {
     const user = userEvent.setup();
-    const props = {
-      onExport: vi.fn(),
-      onFeedback: vi.fn(),
-      onImport: vi.fn(),
-      onMenuOpenChange: vi.fn(),
-      onOpenProjects: vi.fn(),
-      onShare: vi.fn(),
-    };
+    const props = renderMenu();
+    await user.click(screen.getByRole("button", { name }));
+    await waitFor(() => expect(props[callback]).toHaveBeenCalledOnce());
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  });
 
-    render(<MobileAppMenu {...props} onOpenProjects={props.onOpenProjects} />);
-
-    await user.click(screen.getByRole("button", { name: "Open app menu" }));
-    expect(props.onMenuOpenChange).toHaveBeenCalledWith(true);
+  it("offers to sign in, or shows the account and its actions", async () => {
+    renderMenu();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
     cleanup();
-    props.onMenuOpenChange.mockClear();
 
-    for (const [name, callback] of [
-      [/Projects.*Open and manage saved projects/, props.onOpenProjects],
-      [/Share.*Publish a read-only link/, props.onShare],
-      [/Import.*Bring in a JSON project file/, props.onImport],
-      [/Export.*Download PNG, PDF, SVG or JSON/, props.onExport],
-      [
-        /Feedback.*Report a problem, share an idea or ask a question/,
-        props.onFeedback,
-      ],
-    ] as const) {
-      render(<MobileAppMenu {...props} defaultOpen />);
-      await user.click(screen.getByRole("button", { name }));
-      await waitFor(() => {
-        expect(callback).toHaveBeenCalledTimes(1);
-      });
-      expect(props.onMenuOpenChange).toHaveBeenCalledWith(false);
-      callback.mockClear();
-      props.onMenuOpenChange.mockClear();
-      cleanup();
-    }
+    sessionMock.data = {
+      user: { email: "race@example.com", name: "Race Admin", role: "admin" },
+    };
+    const user = userEvent.setup();
+    const props = renderMenu();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Race Admin" }));
+    await waitFor(() => expect(props.onOpenAccount).toHaveBeenCalledOnce());
+  });
+
+  it("has its own close button when the header is hidden", async () => {
+    const user = userEvent.setup();
+    const props = renderMenu(true);
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
   });
 });

@@ -10,7 +10,7 @@ const mobileState = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => mobileState.isMobile,
+  useIsPhone: () => mobileState.isMobile,
 }));
 
 vi.mock("@/components/MobileDrawer", () => ({

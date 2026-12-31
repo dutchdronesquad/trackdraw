@@ -56,7 +56,7 @@ export function ViewControls({
   const tMode = useTranslations("editor.viewModeSwitch");
   const preview = tab === "3d" || !!splitView?.active;
   const action =
-    "hover:bg-muted flex w-full min-h-12 items-center gap-3 px-2 text-xs font-medium disabled:opacity-45";
+    "hover:bg-muted flex w-full min-h-12 items-center gap-3 px-2 text-sm font-medium disabled:opacity-45";
   return (
     <>
       <div>

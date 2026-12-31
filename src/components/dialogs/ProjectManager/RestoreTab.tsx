@@ -4,7 +4,7 @@ import { Clock, RotateCcw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Kbd } from "@/components/ui/kbd";
 import type { RestorePointMeta } from "@/lib/projects";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsPhone } from "@/hooks/use-mobile";
 import { useTranslations } from "use-intl";
 import {
   CurrentBadge,
@@ -31,7 +31,7 @@ export function ProjectManagerRestoreTab({
 }: ProjectManagerRestoreTabProps) {
   const t = useTranslations("dialogs");
   const tCommon = useTranslations("common");
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
 
   if (restorePoints.length === 0) {

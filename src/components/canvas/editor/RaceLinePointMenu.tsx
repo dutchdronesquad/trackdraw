@@ -16,10 +16,9 @@ import { useEditor } from "@/store/editor";
 type Props = {
   path: PolylineShape;
   idx: number;
-  mobile: boolean;
   previous?: number;
 };
-export function RaceLinePointMenu({ path, idx, mobile, previous }: Props) {
+export function RaceLinePointMenu({ path, idx, previous }: Props) {
   const t = useTranslations("editor.raceLinePoint");
   const actions = useTranslations("common.actions");
   const labels = useTranslations("shapes") as unknown as Translate;
@@ -63,15 +62,7 @@ export function RaceLinePointMenu({ path, idx, mobile, previous }: Props) {
     <div
       role="group"
       aria-label={t("label", { index: idx + 1 })}
-      className={
-        "@container pointer-events-none absolute inset-x-2 z-30 " +
-        (mobile ? "" : "bottom-14")
-      }
-      style={
-        mobile
-          ? { bottom: "calc(5.15rem + env(safe-area-inset-bottom))" }
-          : undefined
-      }
+      className="@container pointer-events-none absolute inset-x-2 bottom-14 z-30"
     >
       <div className="bg-popover text-popover-foreground pointer-events-auto mx-auto grid max-w-sm grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 rounded-xl border p-1.5 shadow-lg @min-[31rem]:flex @min-[31rem]:w-fit @min-[31rem]:max-w-full @min-[31rem]:gap-3">
         <div className="flex min-w-0 items-center gap-2 pl-1.5">

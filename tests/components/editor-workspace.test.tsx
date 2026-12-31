@@ -44,30 +44,33 @@ function Workspace({
 }) {
   const [canvasAreaRef, split] = useEditorSplitView(mobile, mobile);
   return (
-    <EditorWorkspace
-      tab={tab}
-      onTabChange={onChange ?? vi.fn()}
-      onOpenSplit={onChange ? () => onChange("split") : split.open}
-      flyMode={false}
-      canvasAreaRef={canvasAreaRef}
-      split={onChange ? { ...split, available: true } : split}
-      readOnly={!mobile && !onChange}
-      isMobile={mobile}
-      canvasRef={createRef()}
-      preview3DRef={createRef()}
-      hasVisited3D={visited}
-      mobileRulersEnabled={false}
-      mobileMultiSelectEnabled={false}
-      onShowNumbers={vi.fn()}
-      showObstacleNumbers
-      cursorPos={null}
-      snapActive={false}
-      onCursorChange={vi.fn()}
-      onSnapChange={vi.fn()}
-      onMobileMultiSelectStart={vi.fn()}
-      onFlyModeChange={vi.fn()}
-      onResumeSelectedPath={vi.fn()}
-    />
+    <>
+      <button onClick={split.open}>open split</button>
+      <EditorWorkspace
+        tab={tab}
+        onTabChange={onChange ?? vi.fn()}
+        onOpenSplit={onChange ? () => onChange("split") : split.open}
+        flyMode={false}
+        canvasAreaRef={canvasAreaRef}
+        split={onChange ? { ...split, available: true } : split}
+        readOnly={!mobile && !onChange}
+        isMobile={mobile}
+        canvasRef={createRef()}
+        preview3DRef={createRef()}
+        hasVisited3D={visited}
+        mobileRulersEnabled={false}
+        mobileMultiSelectEnabled={false}
+        onShowNumbers={vi.fn()}
+        showObstacleNumbers
+        cursorPos={null}
+        snapActive={false}
+        onCursorChange={vi.fn()}
+        onSnapChange={vi.fn()}
+        onMobileMultiSelectStart={vi.fn()}
+        onFlyModeChange={vi.fn()}
+        onResumeSelectedPath={vi.fn()}
+      />
+    </>
   );
 }
 
@@ -107,9 +110,7 @@ it("stacks views on a phone, uses columns at 600px and restores the phone ratio"
   );
   render(<Workspace tab="2d" mobile />);
   act(() => resize(390));
-  const mode = screen.getByRole("button", { name: "stacked" });
-  fireEvent.click(mode);
-  expect(mode.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "open split" }));
   const divider = screen.getByRole("separator");
   expect(divider.getAttribute("aria-orientation")).toBe("horizontal");
   expect(divider.getAttribute("aria-valuenow")).toBe("45");
@@ -121,11 +122,6 @@ it("stacks views on a phone, uses columns at 600px and restores the phone ratio"
   for (const width of [600, 708, 844]) {
     act(() => resize(width));
     expect(screen.queryByRole("separator")).toBeNull();
-    expect(
-      screen
-        .getByRole("button", { name: "sideBySide" })
-        .getAttribute("aria-pressed")
-    ).toBe("true");
     expect(screen.getByText("2D canvas").parentElement?.style.right).toContain(
       "--plan-width"
     );
@@ -139,19 +135,10 @@ it("stacks views on a phone, uses columns at 600px and restores the phone ratio"
   );
 });
 
-it.each(["2d", "3d"] as const)(
-  "keeps the mobile switch over the %s canvas",
-  (tab) => {
-    render(<Workspace tab={tab} mobile />);
-    const control = screen.getByRole("group", { name: "ariaLabel" });
-    expect(control.parentElement?.parentElement).toBe(
-      screen.getByText("2D canvas").parentElement?.parentElement?.parentElement
-    );
-    expect(
-      control.querySelector("[aria-pressed=true]")?.getAttribute("aria-label")
-    ).toBe(tab === "2d" ? "canvas2dShort" : "preview3dShort");
-  }
-);
+it("leaves the view switch to the header on a phone", () => {
+  render(<Workspace tab="2d" mobile />);
+  expect(screen.queryByRole("group", { name: "ariaLabel" })).toBeNull();
+});
 
 it("keeps the most recent view choice when a snapshot update is delayed", () => {
   const change = vi.fn();

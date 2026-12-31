@@ -1,10 +1,8 @@
 import { RouteSuggestionProvider } from "./RouteSuggestion";
 import { TrackCheckProvider } from "./TrackCheck";
-import { nearestRaceLinePoint } from "@/lib/track/race-line-points";
 import { createClientOnlyFn } from "@tanstack/react-start";
 
 import { browserLazy } from "@/lib/browser-lazy";
-import { motion, useReducedMotion } from "framer-motion";
 import { useCurrentPath, useUrlSearchParams } from "@/hooks/use-url-location";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,23 +17,19 @@ import { StudioWelcomeDialog } from "./StudioWelcomeDialog";
 import { EditorDialogsHost } from "./EditorDialogsHost";
 import type { TrackCanvasHandle } from "@/components/canvas/editor/TrackCanvas";
 import type { TrackPreview3DHandle } from "@/components/canvas/editor/TrackPreview3D";
-import { getEditorShellSelectionState } from "@/lib/editor/shell-view-model";
 import { toolCatalogEntryIds } from "@/lib/editor/tool-registry";
 import { CatalogDialog } from "./CatalogDialog";
 import { usePlacementHistory } from "@/store/placement-history";
 import { createDefaultDesign, serializeDesign } from "@/lib/track/design";
-import { type EditorTool, type Translate } from "@/lib/editor/tool-registry";
+import type { EditorTool } from "@/lib/editor/tool-registry";
 import { loadProject } from "@/lib/projects";
 import { downloadJsonFile } from "@/lib/export/download-json";
-import { findPresetById } from "@/lib/planning/layout-presets";
-import { useUserPresets } from "@/store/user-presets";
 import type { TrackElementCatalogId } from "@/lib/track/elements/catalog";
 import {
   useIsMobileLandscape,
   useIsMobileLayout,
   useCompactStudio,
 } from "@/hooks/use-mobile";
-import { useMeasurementUnitSystem } from "@/hooks/useMeasurementUnitSystem";
 import {
   useDeveloperMode,
   useDeveloperModeShortcut,
@@ -48,7 +42,6 @@ import { useOpenCloudProjectLink } from "./useOpenCloudProjectLink";
 import { useEditorProjects } from "@/hooks/editor/useEditorProjects";
 import { useCompleteProfile } from "@/hooks/account/useCompleteProfile";
 import { usePersistentBoolean } from "@/hooks/usePersistentBoolean";
-import { RotateCcw, Smartphone } from "lucide-react";
 import type { EditorView } from "@/lib/editor/view";
 import {
   useSessionActions,
@@ -148,10 +141,8 @@ export default function EditorShell({
 
   const t = useTranslations("editor");
   const locale = useLocale() as SupportedLocale;
-  const tShapes = useTranslations("shapes") as unknown as Translate;
   const { undo, redo, canUndo, canRedo } = useUndoRedo();
   const { enabled: developerModeEnabled } = useDeveloperMode();
-  const { unitSystem } = useMeasurementUnitSystem();
   const selection = useEditor((state) => state.session.selection);
   const design = useEditor((state) => state.track.design);
   const activeTool = useEditor((state) => state.ui.activeTool);
@@ -163,13 +154,8 @@ export default function EditorShell({
   const {
     duplicateShapes,
     groupSelection,
-    insertPolylinePoint,
-    nudgeShapes,
     removeShapes,
-    removePolylinePoint,
     replaceDesign,
-    rotateShapes,
-    setGroupName,
     setShapesLocked,
     ungroupSelection,
   } = useTrackActions();
@@ -177,9 +163,7 @@ export default function EditorShell({
     setActiveTool,
     setActivePlacementElementId,
     setActivePresetId,
-    setSegmentSelection,
     toggleSnapEnabled,
-    setVertexSelection,
   } = useUiActions();
   const { setSelection } = useSessionActions();
   const historyPaused = useEditor((state) => state.session.historyPaused);
@@ -190,36 +174,8 @@ export default function EditorShell({
   const hasPath = useEditor(selectHasPath);
   const shapeById = useEditor(selectShapeRecordMap);
   const selectionLocked = useEditor(selectSelectionLocked);
-  const segmentSelection = useEditor((state) => state.ui.segmentSelection);
-  const vertexSelection = useEditor((state) => state.ui.vertexSelection);
-  const userPresets = useUserPresets((state) => state.userPresets);
-  const activePreset = findPresetById(activePresetId, userPresets);
-  const {
-    activePresetLabel,
-    canAddSelectedPolylineWaypoint,
-    canDeleteSelectedPolylineWaypoint,
-    canUngroupSelection,
-    mobilePrecisionStep,
-    mobilePrecisionStepLabel,
-    selectedGroupName,
-    selectedPolylineSegment,
-    selectedPolylineVertex,
-    singleSelectedShape,
-    singleSelectedShapeLabel,
-    singleSelectionCanRotate,
-  } = getEditorShellSelectionState({
-    activePresetName: activePreset?.name ?? null,
-    designGridStep: design.field.gridStep,
-    segmentSelection,
-    selection,
-    shapeById,
-    t: tShapes,
-    unitSystem,
-    vertexSelection,
-  });
   const isMobile = useIsMobileLayout();
   const isMobileLandscape = useIsMobileLandscape();
-  const prefersReducedMotion = useReducedMotion();
   const { data: authSession } = authClient.useSession();
   const authUser = authSession?.user ?? null;
   const navigate = useNavigate();
@@ -259,6 +215,7 @@ export default function EditorShell({
   );
   const [pendingFlyThroughStart, setPendingFlyThroughStart] = useState(false);
   const [mobileFlyModeActive, setMobileFlyModeActive] = useState(false);
+  const [mobileAppMenuOpen, setMobileAppMenuOpen] = useState(false);
 
   useEffect(() => {
     if (readOnly) return;
@@ -497,6 +454,12 @@ export default function EditorShell({
           onSelect: openSplitView,
         }
       : undefined;
+  const handleMobileTabChange = (nextTab: EditorView) => {
+    handleTabChange(nextTab);
+    setMobileInspectorOpen(false);
+    setMobileToolsOpen(false);
+    setMobileViewOpen(false);
+  };
   const setActiveEditorTool = useCallback(
     (tool: string) => {
       setActiveTool(tool as EditorTool);
@@ -759,7 +722,14 @@ export default function EditorShell({
               }
               onFeedback={() => setFeedbackOpen(true)}
               readOnly={false}
-              hideTabsOnMobile
+              view={
+                isMobile
+                  ? { value: tab, onChange: handleMobileTabChange }
+                  : undefined
+              }
+              barHidden={isMobileLandscape}
+              appMenuOpen={mobileAppMenuOpen}
+              onAppMenuOpenChange={setMobileAppMenuOpen}
               collapsed={sidebarCollapsed}
               onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
               title={design.title || t("shell.untitledTrack")}
@@ -803,6 +773,7 @@ export default function EditorShell({
             onToggleInspector={toggleInspector}
             readOnly={readOnly}
             isMobile={isMobile}
+            landscape={isMobileLandscape}
             canvasRef={canvasRef}
             preview3DRef={preview3DRef}
             hasVisited3D={hasVisited3D}
@@ -835,9 +806,7 @@ export default function EditorShell({
         {isMobile && !readOnly ? (
           <EditorMobilePanels
             splitView={mobileSplit}
-            activeTool={activeTool}
-            activePlacementElementId={activePlacementElementId}
-            activePresetLabel={activePresetLabel}
+            landscape={isMobileLandscape}
             hasPath={hasPath}
             mobileInspectorOpen={mobileInspectorOpen}
             mobileToolsOpen={mobileToolsOpen}
@@ -847,49 +816,26 @@ export default function EditorShell({
             mobileObstacleNumbersEnabled={showObstacleNumbers}
             mobileRulersEnabled={mobileRulersEnabled}
             mobileFlyModeActive={mobileFlyModeActive}
-            mobilePrecisionStep={mobilePrecisionStep}
-            mobilePrecisionStepLabel={mobilePrecisionStepLabel}
-            readOnly={readOnly}
-            readOnlyMenuOpen={readOnlyMenuOpen}
-            studioHref={studioHref}
-            singleSelectedShapeLabel={singleSelectedShapeLabel}
-            singleSelectionCanNudge={Boolean(
-              singleSelectedShape && !selectionLocked
-            )}
-            singleSelectionCanQuickAdjust={Boolean(
-              singleSelectedShape &&
-              !selectedPolylineVertex &&
-              (!singleSelectedShape.locked ||
-                singleSelectedShape.kind !== "polyline")
-            )}
-            canAddWaypoint={canAddSelectedPolylineWaypoint}
-            canDeleteWaypoint={canDeleteSelectedPolylineWaypoint}
-            canResumePathEditing={Boolean(
-              singleSelectedShape?.kind === "polyline" &&
-              !singleSelectedShape.locked
-            )}
-            singleSelectionCanRotate={singleSelectionCanRotate}
-            selectionLocked={selectionLocked}
-            selectionHasLockedShapes={selection.some((id) =>
-              Boolean(shapeById[id]?.locked)
-            )}
-            selectedCount={selection.length}
-            selectedGroupName={selectedGroupName}
             saveStatusLabel={managedProject?.statusLabel ?? saveStatusLabel}
             tab={tab}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={undo}
+            onRedo={redo}
             onCloseInspector={closeMobileInspector}
             onFitView={() => {
               if (tab === "3d" || split.active)
                 preview3DRef.current?.fitCourse();
               if (tab === "2d") canvasRef.current?.fitToWindow();
             }}
+            onOpenAppMenu={
+              managedProject ? undefined : () => setMobileAppMenuOpen(true)
+            }
             onOpenInspector={() => {
               setMobileToolsOpen(false);
               setMobileMultiSelectEnabled(false);
               setMobileInspectorOpen(true);
             }}
-            onResumeSelectedPath={handleResumeMobileSelectedPath}
-            onOpenReadOnlyMenu={() => setReadOnlyMenuOpen(true)}
             onOpenTools={() => {
               setMobileInspectorOpen(false);
               setMobileViewOpen(false);
@@ -900,6 +846,11 @@ export default function EditorShell({
               setMobileToolsOpen(false);
               setMobileViewOpen(true);
             }}
+            onResumeSelectedPath={handleResumeMobileSelectedPath}
+            onFinishDrawing={(closed) =>
+              canvasRef.current?.finishDrawing?.(closed)
+            }
+            onCancelDrawing={() => canvasRef.current?.cancelDrawing?.()}
             onDeleteSelection={() => {
               if (!selection.length) return;
               if (hasLockedSelection(selection, shapeById)) {
@@ -907,25 +858,6 @@ export default function EditorShell({
                 return;
               }
               removeShapes(selection);
-            }}
-            onAddWaypoint={() => {
-              const shape = singleSelectedShape;
-              const target = selectedPolylineSegment;
-              if (!shape || shape.kind !== "polyline" || !target) return;
-              const hit = nearestRaceLinePoint(
-                shape,
-                target.point,
-                target.segmentIndex
-              );
-              if (!hit) return;
-              const insertIndex = target.segmentIndex + 1;
-              insertPolylinePoint(shape.id, insertIndex, hit.point);
-              setSegmentSelection(null);
-              setVertexSelection({ shapeId: shape.id, idx: insertIndex });
-            }}
-            onGroupSelection={() => {
-              if (selection.length < 2) return;
-              groupSelection(selection);
             }}
             onDuplicateSelection={() => {
               if (!selection.length) return;
@@ -935,30 +867,20 @@ export default function EditorShell({
               }
               duplicateShapes(selection);
             }}
-            onDeleteWaypoint={() => {
-              const shape = singleSelectedShape;
-              const target = selectedPolylineVertex;
-              if (!shape || shape.kind !== "polyline" || !target) return;
-              removePolylinePoint(shape.id, target.idx);
-              setVertexSelection(null);
+            onGroupSelection={() => {
+              if (selection.length > 1) groupSelection(selection);
             }}
-            onUndo={undo}
-            onRedo={redo}
-            onNudgeSelection={(dx, dy) => {
-              if (!selection.length) return;
-              nudgeShapes(selection, dx, dy);
-            }}
-            onRotateSelection={(delta) => {
-              if (!selection.length) return;
-              rotateShapes(selection, delta);
+            onUngroupSelection={() => {
+              if (selection.length) ungroupSelection(selection);
             }}
             onToggleSelectionLock={() => {
-              if (!selection.length) return;
-              setShapesLocked(selection, !selectionLocked);
+              if (selection.length)
+                setShapesLocked(selection, !selectionLocked);
             }}
             onSetMobileObstacleNumbersEnabled={setShowObstacleNumbers}
             onSetMobileRulersEnabled={setMobileRulersEnabled}
             onToggleSnapEnabled={toggleSnapEnabled}
+            onStartMultiSelect={handleMobileMultiSelectStart}
             onExitMobileMultiSelect={() => {
               setMobileMultiSelectEnabled(false);
               setSelection([]);
@@ -967,44 +889,17 @@ export default function EditorShell({
             onSelectTool={(tool) => {
               setSelection([]);
               setMobileMultiSelectEnabled(false);
-              if (tool === "preset") {
-                setMobileToolsOpen(false);
-                setPresetPickerOpen(true);
-                return;
-              }
               setActiveTool(tool);
               setMobileToolsOpen(false);
             }}
             onSetMobileToolsOpen={setMobileToolsOpen}
             onSetMobileViewOpen={setMobileViewOpen}
-            onSetReadOnlyMenuOpen={setReadOnlyMenuOpen}
-            onShare={() => {
-              setShareOpen(true);
-              setReadOnlyMenuOpen(false);
-            }}
-            onSetGroupName={(name) => {
-              if (!selection.length) return;
-              setGroupName(selection, name);
-            }}
             onStartFlyThrough={() => {
               if (!split.active) handleTabChange("3d");
               setMobileViewOpen(false);
               setPendingFlyThroughStart(true);
             }}
-            onUngroupSelection={() => {
-              if (!selection.length) return;
-              ungroupSelection(selection);
-            }}
-            onTabChange={(nextTab) => {
-              handleTabChange(nextTab);
-              setMobileInspectorOpen(false);
-              setMobileToolsOpen(false);
-              setMobileViewOpen(false);
-              setReadOnlyMenuOpen(false);
-            }}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            canUngroupSelection={canUngroupSelection}
+            onTabChange={handleMobileTabChange}
           />
         ) : null}
 
@@ -1040,90 +935,6 @@ export default function EditorShell({
             studioHref={studioHref}
             tab={tab}
           />
-        ) : null}
-
-        {isMobileLandscape && !readOnly && !split.active && !expandedPane ? (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="mobile-landscape-title"
-            aria-describedby="mobile-landscape-description"
-            className="fixed inset-0 z-[60] flex overflow-hidden bg-slate-950 p-6 text-center text-white"
-          >
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 opacity-35"
-              style={{
-                backgroundImage:
-                  "radial-gradient(circle, rgb(148 163 184 / 0.22) 1px, transparent 1px)",
-                backgroundSize: "24px 24px",
-              }}
-            />
-            <motion.div
-              aria-hidden="true"
-              className="bg-brand-primary/18 absolute inset-0 m-auto size-72 rounded-full blur-3xl"
-              animate={
-                prefersReducedMotion
-                  ? undefined
-                  : { opacity: [0.7, 1, 0.7], scale: [0.94, 1.06, 0.94] }
-              }
-              transition={{ duration: 4, ease: "easeInOut", repeat: Infinity }}
-            />
-
-            <motion.div
-              className="relative m-auto flex max-w-sm flex-col items-center"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: "easeOut" }}
-            >
-              <motion.div
-                className="relative mb-5 flex size-24 items-center justify-center"
-                initial={
-                  prefersReducedMotion ? false : { rotate: -90, scale: 0.86 }
-                }
-                animate={{ rotate: 0, scale: 1 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 180,
-                  damping: 17,
-                  delay: 0.08,
-                }}
-              >
-                <div className="border-brand-primary/25 bg-brand-primary/10 absolute inset-0 rounded-full border" />
-                <div className="border-brand-primary/15 absolute inset-2 rounded-full border" />
-                <Smartphone className="text-brand-primary-text relative size-10 stroke-[1.6]" />
-                <motion.span
-                  className="bg-brand-primary-solid absolute -top-1 -right-1 flex size-8 items-center justify-center rounded-full text-white shadow-[0_8px_24px_rgb(30_147_219_/_0.35)]"
-                  initial={prefersReducedMotion ? false : { scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 260,
-                    damping: 18,
-                    delay: 0.28,
-                  }}
-                >
-                  <RotateCcw className="size-4 stroke-[2.25]" />
-                </motion.span>
-              </motion.div>
-
-              <p className="text-brand-primary-text mb-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
-                {t("shell.portraitOnlyEyebrow")}
-              </p>
-              <h2
-                id="mobile-landscape-title"
-                className="text-2xl font-semibold tracking-tight text-balance"
-              >
-                {t("shell.portraitOnlyTitle")}
-              </h2>
-              <p
-                id="mobile-landscape-description"
-                className="mt-2 max-w-xs text-sm leading-relaxed text-balance text-white/58"
-              >
-                {t("shell.portraitOnlyDescription")}
-              </p>
-            </motion.div>
-          </div>
         ) : null}
 
         <EditorDialogsHost
