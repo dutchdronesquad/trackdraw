@@ -30,7 +30,7 @@ export function DrawPanel({ controls }: { controls: DockControls }) {
     [design, points]
   );
   return (
-    <div className="dock-side:flex dock-side:flex-1 pt-1.5">
+    <div className="dock-side:flex dock-side:flex-1 dock-side:pt-1.5 pt-3">
       <DockBar
         canUndo={count > 0}
         undo={controls.undo}

@@ -266,7 +266,7 @@ it("leaves only the title of the sheet while something moves on the map", () => 
     useMobileDock.getState().setMapDrag(true);
   });
   const dock = screen.getByRole("region", { name: "Track tools" });
-  expect(dock.style.transform).toBe("translateY(150px)");
+  expect(dock.style.transform).toBe("translateY(140px)");
   act(() => useMobileDock.getState().setMapDrag(false));
   expect(dock.style.transform).toBe("");
 });

@@ -111,11 +111,11 @@ export function DockHeader({
   return (
     <div
       data-dock-header=""
-      className="dock-side:pl-3 relative flex h-13.5 shrink-0 touch-none items-center gap-1.5 pt-2 pr-2 pl-4"
+      className="dock-side:h-13.5 dock-side:pt-2 dock-side:pl-3 relative flex h-16 shrink-0 touch-none items-center gap-1.5 pt-4.5 pr-2 pl-4"
     >
       <span
         aria-hidden
-        className="bg-border dock-side:hidden absolute top-1 left-1/2 h-1 w-8.5 -translate-x-1/2 rounded-full"
+        className="bg-border dock-side:hidden absolute top-2 left-1/2 h-1 w-8.5 -translate-x-1/2 rounded-full"
       />
       {children}
       {onExpandedChange && (

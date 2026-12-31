@@ -15,7 +15,7 @@ export function PlacePanel({ controls }: { controls: DockControls }) {
   const t = useTranslations("editor.mobileDock");
   const recent = useRecentPlacements();
   return (
-    <div className="dock-side:flex dock-side:flex-1 pt-1.5">
+    <div className="dock-side:flex dock-side:flex-1 dock-side:pt-1.5 pt-3">
       <DockBar
         canUndo={controls.canUndo}
         undo={controls.undo}

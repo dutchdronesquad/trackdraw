@@ -216,7 +216,7 @@ export function MobileDock({
           ? {
               transform: side
                 ? `translateX(${cover.right}px)`
-                : `translateY(${Math.max(0, cover.bottom - 10)}px)`,
+                : `translateY(${Math.max(0, cover.bottom - 20)}px)`,
             }
           : undefined
       }
