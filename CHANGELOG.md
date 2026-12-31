@@ -16,7 +16,7 @@ The same rotation ring works in both views and stays aligned as you zoom. In 3D,
 
 ### Build a full course on your phone
 
-One bar at the bottom now holds the tools for whatever you are doing, and the plan keeps the rest of the screen. Swipe along the lap to move between waypoints, drag a point up to set its height and use the ruler to turn a gate. Only a selected item moves, so you can pan across a full course without shifting a gate. The same bar works in 3D and in landscape.
+One bar at the bottom now holds the tools for whatever you are doing, and the plan keeps the rest of the screen. Swipe along the lap to move between waypoints, drag a point up to set its height and use the ruler to turn a gate. Only a selected item moves, so you can pan across a full course without shifting a gate. The same bar works in 3D and in landscape. Obstacle numbers find a free spot beside the line, so you can read them on a busy course.
 
 ### Draw the line you’d fly
 

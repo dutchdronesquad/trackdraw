@@ -55,6 +55,8 @@ import { useTrackCanvasInteractions } from "@/components/canvas/editor/useTrackC
 import { StableFieldContent } from "@/components/canvas/renderers/field-layer";
 import { MapReferenceLayer } from "@/components/canvas/renderers/map-reference-layer";
 import { selectionRingRadius } from "./rotation-ring-size";
+import { startLabelBox } from "@/components/canvas/renderers/HeightRaceLine";
+import { getPolyline2DDerived } from "@/lib/track/polyline-derived";
 import { getShapeLocalBounds } from "@/components/canvas/renderers/shape-bounds";
 import { TrackShapeNode } from "@/components/canvas/renderers/shape-node";
 import { findLocation } from "@/lib/track/locations";
@@ -93,6 +95,7 @@ import {
 import type { PolylinePoint, PolylineShape, Shape } from "@/lib/types";
 import { distance2D } from "@/lib/track/geometry";
 import { findPolylineTarget } from "@/lib/canvas/polyline-targeting";
+import { placeObstacleNumbers } from "./obstacle-number-placement";
 import { editorObstacleNumbers } from "./obstacle-numbers";
 import {
   getShapeGroupId,
@@ -419,6 +422,74 @@ const TrackCanvas = memo(
     const showRulers = !isNarrowViewport || mobileRulersEnabled;
     const selectionRef = useRef(selection);
     const selectionIdSet = useMemo(() => new Set(selection), [selection]);
+    // Round the zoom, so numbers keep their place during most of a pinch.
+    const numberScale =
+      2 ** (Math.round(Math.log2(stageTransform.scale) * 4) / 4);
+    const numberVertex =
+      vertexSel && selectionIdSet.has(vertexSel.shapeId)
+        ? (shapeById[vertexSel.shapeId] as PolylineShape | undefined)?.points?.[
+            vertexSel.idx
+          ]
+        : undefined;
+    const numberPlaces = useMemo(() => {
+      if (!obstacleNumberMap) return null;
+      const { ppm } = design.field;
+      const px = (p: { x: number; y: number }) => ({
+        x: p.x * ppm,
+        y: p.y * ppm,
+      });
+      const paths = designShapes.filter(
+        (shape): shape is PolylineShape =>
+          shape.kind === "polyline" && shape.id !== draftSourceShapeId
+      );
+      if (draftLine) paths.push(draftLine);
+      return placeObstacleNumbers({
+        scale: numberScale,
+        lines: paths.map((path) =>
+          getPolyline2DDerived(path).smoothPoints.map(px)
+        ),
+        points: paths.flatMap((path) => path.points.map(px)),
+        labels: paths.flatMap((path) => {
+          const box = startLabelBox(path, ppm, numberScale, t);
+          return box ? [box] : [];
+        }),
+        items: designShapes.flatMap((shape) => {
+          if (!obstacleNumberMap.has(shape.id)) return [];
+          const bounds = getShapeLocalBounds(shape, ppm);
+          if (!bounds) return [];
+          const selected = selectionIdSet.has(shape.id);
+          return [
+            {
+              id: shape.id,
+              ...px(shape),
+              rotation: shape.rotation,
+              bounds,
+              keep:
+                selected ||
+                (!!numberVertex &&
+                  Math.hypot(
+                    shape.x - numberVertex.x,
+                    shape.y - numberVertex.y
+                  ) < 1),
+              clear:
+                selected && selectionIdSet.size === 1
+                  ? selectionRingRadius(shape, ppm) * numberScale + 6
+                  : undefined,
+            },
+          ];
+        }),
+      });
+    }, [
+      design.field,
+      designShapes,
+      draftLine,
+      draftSourceShapeId,
+      numberScale,
+      numberVertex,
+      obstacleNumberMap,
+      selectionIdSet,
+      t,
+    ]);
     const groupDragIdSet = useMemo(
       () => new Set(groupDragPreview?.ids ?? []),
       [groupDragPreview]
@@ -2620,92 +2691,58 @@ const TrackCanvas = memo(
               <Layer>
                 {!hiddenLine &&
                   obstacleNumberMap &&
-                  designShapes
-                    .filter((shape) => shape.id !== draftSourceShapeId)
-                    .map((shape) => {
-                      const obstacleNumber = obstacleNumberMap.get(shape.id);
-                      if (typeof obstacleNumber !== "number") return null;
+                  designShapes.map((shape) => {
+                    const obstacleNumber = obstacleNumberMap.get(shape.id);
+                    const place = numberPlaces?.get(shape.id);
+                    if (!place || typeof obstacleNumber !== "number")
+                      return null;
+                    const moved = groupDragIdSet.has(shape.id)
+                      ? groupDragPreview
+                      : null;
+                    const x =
+                      m2px(shape.x, design.field.ppm) +
+                      place.x / stageTransform.scale +
+                      (moved?.dx ?? 0);
+                    const y =
+                      m2px(shape.y, design.field.ppm) +
+                      place.y / stageTransform.scale +
+                      (moved?.dy ?? 0);
 
-                      const bounds = getShapeLocalBounds(
-                        shape,
-                        design.field.ppm
-                      );
-                      if (!bounds) return null;
-
-                      // Keep the approach and exit clear while placing points.
-                      const gap = 16 / stageTransform.scale;
-                      const localX = drawing
-                        ? bounds.x - gap
-                        : bounds.x + bounds.width / 2;
-                      const localY = drawing
-                        ? bounds.y + bounds.height / 2
-                        : bounds.y - gap;
-                      const radians = (shape.rotation * Math.PI) / 180;
-                      const rotatedX =
-                        localX * Math.cos(radians) - localY * Math.sin(radians);
-                      const rotatedY =
-                        localX * Math.sin(radians) + localY * Math.cos(radians);
-                      const offset =
-                        groupDragPreview && groupDragIdSet.has(shape.id)
-                          ? {
-                              x: groupDragPreview.dx,
-                              y: groupDragPreview.dy,
-                            }
-                          : { x: 0, y: 0 };
-                      const x =
-                        m2px(
-                          shape.kind === "polyline" ? 0 : shape.x,
-                          design.field.ppm
-                        ) +
-                        rotatedX +
-                        offset.x;
-                      const y =
-                        m2px(
-                          shape.kind === "polyline" ? 0 : shape.y,
-                          design.field.ppm
-                        ) +
-                        rotatedY +
-                        offset.y;
-
-                      return (
-                        <Group
-                          key={`obstacle-number-${shape.id}`}
-                          listening={false}
-                          x={x}
-                          y={y}
-                          scaleX={1 / stageTransform.scale}
-                          scaleY={1 / stageTransform.scale}
-                        >
-                          <Circle
-                            radius={10}
-                            fill={
-                              selectionIdSet.has(shape.id)
-                                ? "#0f172a"
-                                : "#111827"
-                            }
-                            stroke={
-                              selectionIdSet.has(shape.id)
-                                ? "#60a5fa"
-                                : "#94a3b8"
-                            }
-                            strokeWidth={selectionIdSet.has(shape.id) ? 1.5 : 1}
-                            opacity={0.96}
-                          />
-                          <Text
-                            x={-10}
-                            y={-9}
-                            width={20}
-                            height={20}
-                            align="center"
-                            verticalAlign="middle"
-                            text={String(obstacleNumber)}
-                            fontSize={11}
-                            fontStyle="700"
-                            fill="#f8fafc"
-                          />
-                        </Group>
-                      );
-                    })}
+                    return (
+                      <Group
+                        key={`obstacle-number-${shape.id}`}
+                        listening={false}
+                        x={x}
+                        y={y}
+                        scaleX={1 / stageTransform.scale}
+                        scaleY={1 / stageTransform.scale}
+                      >
+                        <Circle
+                          radius={10}
+                          fill={
+                            selectionIdSet.has(shape.id) ? "#0f172a" : "#111827"
+                          }
+                          stroke={
+                            selectionIdSet.has(shape.id) ? "#60a5fa" : "#94a3b8"
+                          }
+                          strokeWidth={selectionIdSet.has(shape.id) ? 1.5 : 1}
+                          opacity={0.96}
+                        />
+                        <Text
+                          x={-10}
+                          y={-9}
+                          width={20}
+                          height={20}
+                          align="center"
+                          verticalAlign="middle"
+                          text={String(obstacleNumber)}
+                          fontSize={11}
+                          fontStyle="700"
+                          fill="#f8fafc"
+                        />
+                      </Group>
+                    );
+                  })}
               </Layer>
               {!readOnly && (
                 <CheckRings ppm={ppm} scale={stageTransform.scale} />
