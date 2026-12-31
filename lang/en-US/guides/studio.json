@@ -14,7 +14,7 @@
     },
     "pan-and-zoom": {
       "heading": "Pan and zoom",
-      "body": "On desktop, use **Pan** to move across the plan and the wheel to zoom. In 3D, drag to orbit and middle-drag to pan.\n\nOn touch screens, use two fingers to move and zoom the plan while drawing. If you lose the course in 3D, choose **Fit course**. Choose **Focus item** for a closer look at a selection."
+      "body": "On desktop, use **Pan** to move across the plan and the wheel to zoom. In 3D, drag to orbit and middle-drag to pan.\n\nOn touch screens, use two fingers to move and zoom the plan while drawing. If you lose the course in 3D, choose **Fit track**. Choose **Focus item** for a closer look at a selection."
     },
     "shortcuts-and-touch-controls": {
       "heading": "Shortcuts and touch controls",
