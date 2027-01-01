@@ -177,7 +177,8 @@ export function MobileDock({
   } | null>(null);
   const moveSwipe = (event: PointerEvent) => {
     const start = swipe.current;
-    if (start?.pointer !== event.pointerId) return;
+    // In landscape the edge moves sideways, so it cannot follow this swipe.
+    if (side || start?.pointer !== event.pointerId) return;
     const distance = event.clientY - start.y;
     const free = Math.max(0, Math.min(start.room, distance));
     // Past its range the sheet gives way a little, up to 24 pixels.
@@ -250,11 +251,10 @@ export function MobileDock({
           swipe.current = {
             pointer: event.pointerId,
             y: event.clientY,
-            room: side
-              ? 0
-              : (root.current?.querySelector<HTMLElement>(
-                  expanded ? "[data-dock-details]" : "[data-dock-control]"
-                )?.offsetHeight ?? 0),
+            room:
+              root.current?.querySelector<HTMLElement>(
+                expanded ? "[data-dock-details]" : "[data-dock-control]"
+              )?.offsetHeight ?? 0,
           };
       }}
       onPointerMove={moveSwipe}

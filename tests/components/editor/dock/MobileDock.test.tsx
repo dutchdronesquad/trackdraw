@@ -293,3 +293,27 @@ it("offers both passes where the line crosses the same ladder twice", () => {
     y: line.points[8].y,
   });
 });
+
+it.each([
+  ["follows a swipe", false],
+  ["stays in place in landscape", true],
+])("%s", (_name, side) => {
+  const animate = vi.fn(() => ({ cancel: vi.fn() }) as unknown as Animation);
+  const original = Element.prototype.animate;
+  Element.prototype.animate = animate;
+  try {
+    setup({ side });
+    act(() => useEditor.getState().setSelection([gate]));
+    const header = document.querySelector("[data-dock-header]")!;
+    const at = (clientY: number) => ({
+      isPrimary: true,
+      pointerId: 1,
+      clientY,
+    });
+    fireEvent.pointerDown(header, at(100));
+    fireEvent.pointerMove(header, at(112));
+    expect(animate.mock.calls.length > 0).toBe(!side);
+  } finally {
+    Element.prototype.animate = original;
+  }
+});
