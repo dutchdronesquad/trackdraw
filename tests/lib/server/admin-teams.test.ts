@@ -9,6 +9,9 @@ import {
 } from "@/lib/server/admin-teams";
 let db: DatabaseSync;
 beforeEach(() => {
+  // Pinned between the fixtures' recovery start and purge deadline.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-23T12:00:00.000Z"));
   db = createMigratedDatabase();
   for (const [id, role] of [
     ["admin", "admin"],
@@ -28,7 +31,10 @@ beforeEach(() => {
       "INSERT INTO team_members(id,organizationId,userId,role,createdAt) VALUES(?,'team',?,?,'2026-01-01')"
     ).run(role, role, role);
 });
-afterEach(() => db.close());
+afterEach(() => {
+  db.close();
+  vi.useRealTimers();
+});
 const change = (
   actor = "admin",
   targetId = "editor",

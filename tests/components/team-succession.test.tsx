@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { TeamSuccession } from "@/components/teams/TeamSuccession";
 import type { SuccessionCase } from "@/lib/team-succession";
 const base: SuccessionCase = {
@@ -16,9 +16,15 @@ const base: SuccessionCase = {
   applications: [],
   memberCount: 2,
 };
+beforeEach(() => {
+  // Pinned between the base case's removal and purge deadline.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-15T12:00:00.000Z"));
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 it("shows read-only consequences and requires explicit confirmation before requesting ownership", async () => {
   const user = userEvent.setup();
