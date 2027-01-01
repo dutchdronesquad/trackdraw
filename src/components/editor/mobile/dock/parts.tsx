@@ -111,7 +111,7 @@ export function DockHeader({
   return (
     <div
       data-dock-header=""
-      className="dock-side:h-13.5 dock-side:pt-2 dock-side:pl-3 relative flex h-16 shrink-0 touch-none items-center gap-1.5 pt-4.5 pl-4"
+      className="bg-card dock-side:rounded-none dock-side:h-13.5 dock-side:pt-2 dock-side:pl-3 relative z-10 flex h-16 shrink-0 touch-none items-center gap-1.5 rounded-t-2xl pt-4.5 pl-4"
     >
       <span
         aria-hidden
@@ -197,6 +197,11 @@ export function DockDetails({ children }: { children: ReactNode }) {
 /** The one thing to drag. Swiping the sheet down hides it, the actions stay. */
 export function DockControl({ children }: { children: ReactNode }) {
   return (
-    <div className="shrink-0 group-data-[low=true]/dock:hidden">{children}</div>
+    <div
+      data-dock-control=""
+      className="shrink-0 group-data-[low=true]/dock:hidden"
+    >
+      {children}
+    </div>
   );
 }

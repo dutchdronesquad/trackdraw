@@ -16,6 +16,7 @@ import { captureViewportTouches, interruptedDrag } from "./viewport-touch";
 import { getCourseBounds } from "@/lib/canvas/course-bounds";
 import { squareToLineRotation, standsAcrossLine } from "@/lib/track/line-angle";
 import { undoDraftPoint } from "@/hooks/editor/useUndoRedo";
+import { useViewGlide } from "@/components/canvas/useViewGlide";
 import { useMobileDock } from "@/store/mobile-dock";
 import { RaceLineZoom } from "@/components/canvas/renderers/polyline-shape";
 import { PassageFeedback, CheckRings } from "./PassageFeedback";
@@ -615,6 +616,10 @@ const TrackCanvas = memo(
         );
       });
     }, []);
+    const { getTargetView, moveView, stopGlide } = useViewGlide(
+      stageRef,
+      syncTransform
+    );
 
     useEffect(
       () => () => {
@@ -1343,73 +1348,81 @@ const TrackCanvas = memo(
     );
 
     const viewSize = findLocation(design.location?.id)?.viewSize;
-    const fitFieldToViewport = useCallback(() => {
-      const stage = stageRef.current;
-      if (!stage || viewportSize.width <= 0 || viewportSize.height <= 0) return;
-      if (docked && !viewSize) {
-        // Show the course instead of the empty field around it. Read the
-        // shapes on demand, so an edit never moves the view.
-        const { cover } = useMobileDock.getState();
-        const { design: current } = useEditor.getState().track;
-        const bounds = getCourseBounds(current);
-        const { ppm } = current.field;
-        const ruler = mobileRulersEnabled ? RULER_SIZE : 0;
-        const room = {
-          width: viewportSize.width - cover.right - ruler,
-          height: viewportSize.height - cover.bottom - ruler,
-        };
-        const scale = Math.max(
-          0.05,
-          Math.min(
-            (room.width - 48) / (bounds.width * ppm),
-            (room.height - 48) / (bounds.height * ppm),
-            2
-          )
-        );
-        stage.scale({ x: scale, y: scale });
-        stage.position({
-          x:
-            ruler +
-            (room.width - (2 * bounds.x + bounds.width) * ppm * scale) / 2,
-          y:
-            ruler +
-            (room.height - (2 * bounds.y + bounds.height) * ppm * scale) / 2,
-        });
+    const fitView = useCallback(
+      (animate = false) => {
+        const stage = stageRef.current;
+        if (!stage || viewportSize.width <= 0 || viewportSize.height <= 0)
+          return;
+        if (docked && !viewSize) {
+          // Show the course instead of the empty field around it. Read the
+          // shapes on demand, so an edit never moves the view.
+          const { cover } = useMobileDock.getState();
+          const { design: current } = useEditor.getState().track;
+          const bounds = getCourseBounds(current);
+          const { ppm } = current.field;
+          const ruler = mobileRulersEnabled ? RULER_SIZE : 0;
+          const room = {
+            width: viewportSize.width - cover.right - ruler,
+            height: viewportSize.height - cover.bottom - ruler,
+          };
+          const scale = Math.max(
+            0.05,
+            Math.min(
+              (room.width - 48) / (bounds.width * ppm),
+              (room.height - 48) / (bounds.height * ppm),
+              2
+            )
+          );
+          moveView(
+            {
+              x:
+                ruler +
+                (room.width - (2 * bounds.x + bounds.width) * ppm * scale) / 2,
+              y:
+                ruler +
+                (room.height - (2 * bounds.y + bounds.height) * ppm * scale) /
+                  2,
+              scale,
+            },
+            animate
+          );
+          setZoom(scale);
+          return;
+        }
+        const view = viewSize
+          ? {
+              width: viewSize.width * design.field.ppm,
+              height: viewSize.height * design.field.ppm,
+            }
+          : { width: widthPx, height: heightPx };
+        const scaleX = viewportSize.width / view.width;
+        // Keep the full venue below the toolbar in shallow split panes.
+        const inset =
+          viewSize && syncSplitView
+            ? Math.min(68, viewportSize.height * 0.2)
+            : 0;
+        const scaleY = (viewportSize.height - inset) / view.height;
+        const scale = Math.min(scaleX, scaleY) * 0.8; // leave room around field on infinite canvas
+        const newX = (viewportSize.width - widthPx * scale) / 2;
+        const newY = (viewportSize.height + inset - heightPx * scale) / 2;
+        moveView({ x: newX, y: newY, scale }, animate && docked);
         setZoom(scale);
-        syncTransform();
-        return;
-      }
-      const view = viewSize
-        ? {
-            width: viewSize.width * design.field.ppm,
-            height: viewSize.height * design.field.ppm,
-          }
-        : { width: widthPx, height: heightPx };
-      const scaleX = viewportSize.width / view.width;
-      // Keep the full venue below the toolbar in shallow split panes.
-      const inset =
-        viewSize && syncSplitView ? Math.min(68, viewportSize.height * 0.2) : 0;
-      const scaleY = (viewportSize.height - inset) / view.height;
-      const scale = Math.min(scaleX, scaleY) * 0.8; // leave room around field on infinite canvas
-      const newX = (viewportSize.width - widthPx * scale) / 2;
-      const newY = (viewportSize.height + inset - heightPx * scale) / 2;
-      stage.scale({ x: scale, y: scale });
-      stage.position({ x: newX, y: newY });
-      setZoom(scale);
-      syncTransform();
-    }, [
-      docked,
-      mobileRulersEnabled,
-      viewSize,
-      syncSplitView,
-      design.field.ppm,
-      heightPx,
-      setZoom,
-      syncTransform,
-      viewportSize.height,
-      viewportSize.width,
-      widthPx,
-    ]);
+      },
+      [
+        docked,
+        mobileRulersEnabled,
+        viewSize,
+        syncSplitView,
+        design.field.ppm,
+        heightPx,
+        setZoom,
+        moveView,
+        viewportSize.height,
+        viewportSize.width,
+        widthPx,
+      ]
+    );
+    const fitFieldToViewport = useCallback(() => fitView(), [fitView]);
 
     const setManualView = useCallback((value: boolean) => {
       hasManualViewRef.current = value;
@@ -1801,32 +1814,30 @@ const TrackCanvas = memo(
     useImperativeHandle(ref, () => ({
       getStage: () => stageRef.current,
       focusPoint: (x, y) => {
-        const stage = stageRef.current;
-        if (!stage) return;
         const scale = Math.min(
           4,
           Math.max(
-            stage.scaleX(),
+            getTargetView().scale,
             Math.min(viewportSize.width, viewportSize.height) / (18 * ppm)
           )
         );
-        stage.scale({ x: scale, y: scale });
+        const middle = docked
+          ? (viewportSize.height - useMobileDock.getState().cover.bottom) / 2
+          : viewportSize.height * (mobileLayout ? 0.36 : 0.5);
+        moveView(
+          {
+            x: viewportSize.width / 2 - x * design.field.ppm * scale,
+            y: middle - y * design.field.ppm * scale,
+            scale,
+          },
+          docked
+        );
         setZoom(scale);
-        stage.position({
-          x: viewportSize.width / 2 - x * design.field.ppm * stage.scaleX(),
-          y:
-            (docked
-              ? (viewportSize.height - useMobileDock.getState().cover.bottom) /
-                2
-              : viewportSize.height * (mobileLayout ? 0.36 : 0.5)) -
-            y * design.field.ppm * stage.scaleY(),
-        });
         setManualView(true);
-        syncTransform();
       },
       fitToWindow: () => {
         setManualView(false);
-        fitFieldToViewport();
+        fitView(true);
       },
       finishDrawing: finalizePath,
       cancelDrawing: cancelDraftPath,
@@ -2081,20 +2092,24 @@ const TrackCanvas = memo(
         ? singleSelectedShape
         : null);
     const revealFocus = useEffectEvent(() => {
-      const stage = stageRef.current;
-      if (!docked || !stage || !focusPoint || useMobileDock.getState().mapDrag)
+      if (
+        !docked ||
+        !stageRef.current ||
+        !focusPoint ||
+        useMobileDock.getState().mapDrag
+      )
         return;
       const margin = 46;
-      const x = stage.x() + focusPoint.x * ppm * stage.scaleX();
-      const y = stage.y() + focusPoint.y * ppm * stage.scaleY();
+      const view = getTargetView();
+      const x = view.x + focusPoint.x * ppm * view.scale;
+      const y = view.y + focusPoint.y * ppm * view.scale;
       const right = viewportSize.width - dockCover.right - margin;
       const bottom = viewportSize.height - dockCover.bottom - margin;
       const dx = Math.max(margin, Math.min(right, x)) - x;
       const dy = Math.max(margin, Math.min(bottom, y)) - y;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      stage.position({ x: stage.x() + dx, y: stage.y() + dy });
+      moveView({ ...view, x: view.x + dx, y: view.y + dy }, true);
       setManualView(true);
-      syncTransform();
     });
     useLayoutEffect(() => {
       revealFocus();
@@ -2409,7 +2424,10 @@ const TrackCanvas = memo(
             className="relative h-full w-full overflow-hidden"
             onContextMenu={handleCanvasContextMenu}
             onPointerCancel={clearMobilePathPointer}
-            onPointerDownCapture={handleCanvasPointerDown}
+            onPointerDownCapture={(event) => {
+              stopGlide();
+              handleCanvasPointerDown(event);
+            }}
             onPointerLeave={clearMobilePathPointer}
             onPointerUpCapture={handleCanvasPointerUp}
             onTouchCancelCapture={() => {
