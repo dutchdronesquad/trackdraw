@@ -1,8 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { getPlatformProxy } from "wrangler";
+import { Miniflare } from "miniflare";
 import { createMigratedDatabase } from "../../helpers/sqlite-d1";
 import {
   getProductMetricSeries,
@@ -20,30 +17,29 @@ const metricIds = Array.from(
 );
 
 describe("product metrics in the D1 runtime", () => {
-  const folder = mkdtempSync(join(tmpdir(), "trackdraw-metrics-d1-"));
-  let proxy: Awaited<ReturnType<typeof getPlatformProxy<{ DB: Database }>>>;
+  let runtime: Miniflare;
+  let env: { DB: Database };
   beforeAll(async () => {
-    const config = join(folder, "wrangler.json");
-    writeFileSync(
-      config,
-      JSON.stringify({
-        name: "metrics-regression",
-        compatibility_date: "2026-03-27",
-        d1_databases: [
-          {
-            binding: "DB",
-            database_name: "metrics-regression",
-            database_id: "00000000-0000-0000-0000-000000000001",
+    // Without a persistence path, D1 state is temporary.
+    runtime = new Miniflare({
+      telemetry: { enabled: false },
+      workers: [
+        {
+          config: {
+            name: "metrics-regression",
+            compatibilityDate: "2026-03-27",
+            manifest: {
+              mainModule: "index.js",
+              modules: {
+                "index.js": { type: "esm", contents: "export default {};" },
+              },
+            },
+            env: { DB: { type: "d1", id: "metrics-regression" } },
           },
-        ],
-      })
-    );
-    proxy = await getPlatformProxy<{ DB: Database }>({
-      configPath: config,
-      persist: false,
-      remoteBindings: false,
-      envFiles: [],
+        },
+      ],
     });
+    env = await runtime.getBindings<{ DB: Database }>();
     const sqlite = createMigratedDatabase();
     try {
       // Real migrated definitions, isolated ephemeral D1: no production bindings/data.
@@ -52,17 +48,17 @@ describe("product metrics in the D1 runtime", () => {
           "SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('users','product_events','product_metric_measurement_state','product_metric_daily_aggregates','product_metric_creator_activations','year_number_collection','year_number_daily_totals') ORDER BY name"
         )
         .all() as { sql: string }[];
-      for (const { sql } of schema) await proxy.env.DB.prepare(sql).run();
+      for (const { sql } of schema) await env.DB.prepare(sql).run();
       for (const metric of metricIds)
-        await proxy.env.DB.prepare(
+        await env.DB.prepare(
           "INSERT INTO product_metric_measurement_state (metric_id,contract_version,measured_since,last_aggregated_day,updated_at) VALUES (?,'1.1.0','2026-10-01','2026-11-19','2026-11-20')"
         )
           .bind(metric)
           .run();
-      await proxy.env.DB.prepare(
+      await env.DB.prepare(
         "INSERT INTO year_number_collection VALUES (1,'2026-11-19T12:00:00.000Z')"
       ).run();
-      await proxy.env.DB.prepare(
+      await env.DB.prepare(
         "INSERT INTO users(id,email,createdAt,updatedAt) VALUES ('creator','creator@example.invalid','2026-10-21','2026-10-21')"
       ).run();
       const events = [
@@ -152,7 +148,7 @@ describe("product metrics in the D1 runtime", () => {
         ],
       ] as const;
       for (const [id, type, session, at, metadata] of events)
-        await proxy.env.DB.prepare(
+        await env.DB.prepare(
           "INSERT INTO product_events(id,event_type,session_id,user_id,contract_version,created_at,expires_at,metadata_json) VALUES(?,?,?,'creator','1.1.0',?,'2099-01-01',?)"
         )
           .bind(id, type, session, at, JSON.stringify(metadata))
@@ -163,12 +159,11 @@ describe("product metrics in the D1 runtime", () => {
   }, 30000);
   afterAll(async () => {
     vi.useRealTimers();
-    await proxy?.dispose();
-    rmSync(folder, { recursive: true, force: true });
+    await runtime?.dispose();
   });
 
   it("finalizes both metric groups, dimensions and the matured return cohort within D1's SQL limits", async () => {
-    const db = proxy.env.DB;
+    const db = env.DB;
     const result = await runProductMetricMaintenance(
       db,
       new Date("2026-11-21T00:00:00.000Z")
@@ -220,7 +215,7 @@ describe("product metrics in the D1 runtime", () => {
 
   it("reads live values for both groups without replacing stored complete days", async () => {
     const rows = await getProductMetricSeries(
-      proxy.env.DB,
+      env.DB,
       metricIds.map((metricId) => ({
         metricId,
         fromDay: "2026-11-20",
@@ -241,7 +236,7 @@ describe("product metrics in the D1 runtime", () => {
   });
 
   it("keeps raw events and progress after a group failure, then finishes annual/rolling aggregation and expiry on retry", async () => {
-    const db = proxy.env.DB;
+    const db = env.DB;
     await db
       .prepare(
         "UPDATE product_metric_measurement_state SET last_aggregated_day='2026-11-19'"

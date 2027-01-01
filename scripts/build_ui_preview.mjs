@@ -8,7 +8,6 @@ execFileSync("vite", ["build"], {
   stdio: "inherit",
   env: {
     ...process.env,
-    CLOUDFLARE_ENV: "",
     TRACKDRAW_BUILD_TARGET: "ui-preview",
     NEXT_PUBLIC_SITE_URL: origin,
     NEXT_PUBLIC_APP_ENV: "development",

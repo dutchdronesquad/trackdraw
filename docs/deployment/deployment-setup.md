@@ -10,7 +10,7 @@ TrackDraw uses a split runtime setup:
 
 - `npm run dev` runs TanStack Start/Vite inside the local Cloudflare runtime.
 - `npm run preview` builds TanStack Start and starts a local Cloudflare Worker.
-- `wrangler.jsonc` defines the production Worker at the root and the development Worker under `env.dev`.
+- `cloudflare.config.ts` defines both Workers. `--mode dev` selects the development Worker; every other mode is production.
 - GitHub Actions deploys development from `main` using `cf-dev`. Production releases use `cf-prod`.
 
 ### Private preview
@@ -25,7 +25,7 @@ Roll back only to a version with the preview gate and isolated media bucket. If 
 
 ### Build and deploy
 
-Run `npm run build:worker -- dev` or `npm run build:worker -- production` to generate the corresponding Worker config in `dist/server/wrangler.json`. Both workflows run `npm run deploy:worker -- <dev|production>` to upload and promote the version on the existing Worker. The command validates the generated Worker name, canonical origin, D1/R2 bindings, cron expressions, observability and public-variable separation, checks the compressed package budget, keeps existing variables and secrets, and leaves the Cloudflare trigger configuration in place. Add `--dry-run` to inspect the Worker package without uploading it. Use a Cloudflare version override to smoke-test a staged version with the environment's actual bindings.
+Run `npm run build:worker -- dev` or `npm run build:worker -- production` to generate the corresponding Worker in `.cloudflare/output`. Both workflows run `npm run deploy:worker -- <dev|production>` to upload that build to the existing Worker and send all traffic to it. The command validates the generated Worker name, canonical origin, D1/R2 bindings, cron expressions, observability and public-variable separation, checks the compressed package budget, and keeps existing secrets. It applies the cron schedules from `cloudflare.config.ts`; custom domains and routes are not in that file and stay as set in the dashboard. Plain-text variables that exist only in the dashboard are removed by every deployment, so add them to `cloudflare.config.ts` or store them as secrets. In CI the deployment stops if a configured variable has the same name as an existing secret, or if dashboard edits conflict with the configuration. Add `--dry-run` to inspect the Worker package without uploading it. Use a Cloudflare version override to smoke-test a staged version with the environment's actual bindings.
 
 Public pages render on request in TanStack Start. The browser loads versioned JavaScript and CSS from Workers Static Assets. Share, embed, dashboard and auth routes continue to resolve data at request time. Compare Worker CPU and errors against the previous production version when releasing the migration.
 
@@ -35,7 +35,7 @@ Public pages deliberately use request-time SSR. Studio renders a light document 
 
 ### Rollback
 
-Before a release, record the currently deployed Worker version ID for the selected environment. Upload and promotion remain separate Wrangler version operations inside the deployment command. To roll back application code, run `wrangler versions deploy <previous-version-id>@100% --name <existing-worker> --yes` using the intended environment and its recorded version. This migration adds no schema migration, resource, secret, domain or billing change. Worker rollback does not roll back D1/R2 data; do not run remote migrations as part of this framework cutover. Recheck session, share and OAuth contracts on the rolled-back version. Local dry runs do not establish hosted acceptance.
+Before a release, record the currently deployed Worker version ID for the selected environment. To roll back application code, run `npx cf workers deployments create --worker <existing-worker> --strategy percentage --versions '[{"version_id":"<previous-version-id>","percentage":100}]'` using the intended environment and its recorded version. This migration adds no schema migration, resource, secret, domain or billing change. Worker rollback does not roll back D1/R2 data; do not run remote migrations as part of this framework cutover. Recheck session, share and OAuth contracts on the rolled-back version. Local dry runs do not establish hosted acceptance.
 
 ### Auth schema checks
 
@@ -48,8 +48,8 @@ The script reads only table/index definitions from the selected target's `sqlite
 TrackDraw uses Cloudflare D1 for persisted share storage.
 
 - production should use its own D1 database binding
-- development should use a separate D1 database binding under `env.dev`
-- local preview uses Wrangler's local D1 state for the development environment
+- development should use a separate D1 database
+- local preview uses the local D1 state in `.cloudflare/state` for the development environment
 - a scheduled Worker cleanup removes expired or revoked shares after a retention window
 - the same scheduled cleanup removes raw, privacy-safe product events after 180 days
 
@@ -80,7 +80,7 @@ Local Cloudflare preview does not need a database connection string anymore.
 Use these local files as needed:
 
 - no env file is required for anonymous `npm run dev`
-- `.dev.vars` is used for Wrangler preview overrides
+- `.dev.vars` is used for local secrets and overrides
 - `.dev.vars.example` shows the minimum preview-auth setup
 
 Minimum local setup depends on what you are validating:
@@ -99,21 +99,16 @@ Use a different secret for each environment (`local`, `development`, and `produc
 
 Local development and preview do not require Plunk. Magic-link URLs are written to the local preview server log.
 
-`npm run preview` uses Wrangler's local D1 state, backed by a local SQLite database under Wrangler's local data directory. That gives you a deploy-like database path for share and account-backed API testing without touching Cloudflare development or production data.
+`npm run preview` uses local D1 state, backed by a SQLite database under `.cloudflare/state`. That gives you a deploy-like database path for share and account-backed API testing without touching Cloudflare development or production data.
 
-## Wrangler
+## Worker configuration
 
-[`wrangler.jsonc`](../../wrangler.jsonc) is structured as:
+[`cloudflare.config.ts`](../../cloudflare.config.ts) configures the bindings, variables, cron schedules and static assets for both Workers:
 
-- root config: production
-- `env.dev`: development
+- `--mode dev`: development
+- any other mode: production
 
-Each environment should bind its own D1 database through `d1_databases`.
-
-Before the first deploy, replace the placeholder `database_id` values in [`wrangler.jsonc`](../../wrangler.jsonc) with the real Cloudflare D1 database IDs for:
-
-- production
-- development
+`cf` addresses a D1 database by ID. [`scripts/d1_databases.mjs`](../../scripts/d1_databases.mjs) holds the name and ID for each environment; the Worker configuration, `npm run migrate:*` and the auth schema check all read them from there.
 
 ## Cloudflare deployment requirements
 
@@ -121,7 +116,7 @@ For real Cloudflare development or production deployment, you need:
 
 - a Cloudflare account with Workers and D1 enabled
 - separate D1 databases for `development` and `production`
-- real `database_id` values filled into [`wrangler.jsonc`](../../wrangler.jsonc)
+- real database IDs in [`scripts/d1_databases.mjs`](../../scripts/d1_databases.mjs)
 - GitHub Environment secrets configured for the deploy workflows
 
 For account auth and real account email delivery on deployed environments, `preview.trackdraw.app` and `trackdraw.app` should also provide:
@@ -145,7 +140,7 @@ openssl rand -base64 32
 ```
 
 Add deployed auth and mail secrets to Cloudflare Worker secrets for the matching environment, not to the repository.
-Keep non-secret mail configuration in [`wrangler.jsonc`](../../wrangler.jsonc) so GitHub-driven deploys do not drift from dashboard-only vars.
+Keep non-secret mail configuration in [`cloudflare.config.ts`](../../cloudflare.config.ts) so GitHub-driven deploys do not drift from dashboard-only vars.
 
 ## Production protection
 
@@ -229,7 +224,7 @@ Additional guidance:
 - Keep API rate limits separate and endpoint-specific. `/api/*` has different write semantics, authentication behavior, and user-impact risks than public page rendering.
 - Keep verified bots allowed for public share requests. The rate limiting expression excludes them through `not cf.client.bot`.
 - Keep `/robots.txt`, common typo probes such as `/robot.txt`, and `/sitemap.xml` out of this rate limit. These requests are crawler-driven by design, and not every useful crawler is guaranteed to match Cloudflare's verified bot field.
-- When investigating `Worker exceeded CPU time limit`, group events by `http.request.uri.path`, method, user agent, and timestamp. If the spike aligns with the daily cron in [`wrangler.jsonc`](../../wrangler.jsonc), inspect retention cleanup. Otherwise prioritize public SSR/API traffic.
+- When investigating `Worker exceeded CPU time limit`, group events by `http.request.uri.path`, method, user agent, and timestamp. If the spike aligns with the daily cron in [`cloudflare.config.ts`](../../cloudflare.config.ts), inspect retention cleanup. Otherwise prioritize public SSR/API traffic.
 
 Cloudflare references:
 
@@ -440,10 +435,10 @@ If one task fails, the remaining tasks still finish and report their results. Th
 
 The per-schedule resource-budget regression (`tests/lib/server/scheduled-cleanup-budget.test.ts`) exercises all eight real cleanup owners against migrated SQLite, including full notice/removal/media queues and seven days of metric backfill. For each schedule it counts individual SQL statements, even within D1 batches, plus outbound mail and R2 operations against a conservative combined ceiling of 50, and checks that subsequent runs drain the durable account/media/notice backlog. This protects request/query counts; it does not prove the hosted 10 ms CPU allowance. Inspect deployed invocation logs and queue progress after deployment, especially when increasing any batch size or adding an owner.
 
-Two cron expressions are configured in `wrangler.jsonc`: `0 0 * * *` for general retention and `15,30,45 * * * *` for the three hourly executions. The scheduled minute selects accounts/media at 15 warnings at 30, or team succession at 45. This uses two triggers per environment (four for development and production combined); Workers Free currently permits five triggers per account, so check total account usage before deployment. Metric aggregation remains at UTC midnight, when the previous UTC day is complete. To test the scheduled cleanup locally, run Wrangler with scheduled testing enabled and hit the scheduled route manually.
+Two cron expressions are configured in `cloudflare.config.ts`: `0 0 * * *` for general retention and `15,30,45 * * * *` for the three hourly executions. The scheduled minute selects accounts/media at 15 warnings at 30, or team succession at 45. This uses two triggers per environment (four for development and production combined); Workers Free currently permits five triggers per account, so check total account usage before deployment. Metric aggregation remains at UTC midnight, when the previous UTC day is complete. To test the scheduled cleanup locally, start the local Worker and call the scheduled route from a second terminal.
 
 ```bash
-npx wrangler dev --env dev --test-scheduled
+npm run dev
 curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=0+0+*+*+*&format=json"
 # Fixed UTC scheduled times select each hourly owner regardless of the current clock.
 curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=15,30+*+*+*+*&time=1792498500000&format=json"
@@ -457,7 +452,7 @@ Cloudflare documents scheduled handler testing and cron triggers here:
 
 ## Resource efficiency
 
-Keep reads, writes, Worker CPU, requests and storage separate when investigating a Cloudflare warning. D1 counts rows scanned, including indexed reads, rather than just the rows returned. Use `npx wrangler d1 insights trackdraw --sort-by reads --time-period 1d --json` (and the development database separately) to identify expensive query families before changing indexes or caching. Also sort by `writes` and `count` to distinguish repeated work from an expensive individual query. Local D1 does not expose production-equivalent row-read accounting; query counts and local timings are regression signals, not a measured production saving.
+Keep reads, writes, Worker CPU, requests and storage separate when investigating a Cloudflare warning. D1 counts rows scanned, including indexed reads, rather than just the rows returned. Use `npx cf d1 insights queries --database-id 875a18b9-ce1a-4e29-ac76-d0dc950dc574 --order-by rows_read` (and the development database separately) to identify expensive query families before changing indexes or caching. Also sort by `executions` to distinguish repeated work from an expensive individual query. Local D1 does not expose production-equivalent row-read accounting; query counts and local timings are regression signals, not a measured production saving.
 
 | Surface                      | Resource controls                                                                                                                                                                                                                                     |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

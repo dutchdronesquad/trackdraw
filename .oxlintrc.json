@@ -10,7 +10,7 @@
   "ignorePatterns": [
     "out/**",
     "build/**",
-    ".wrangler/**",
+    ".cloudflare/**",
     "coverage/**",
     "cloudflare-env.d.ts",
     "src/components/ui/**",

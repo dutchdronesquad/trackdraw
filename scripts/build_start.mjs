@@ -14,12 +14,11 @@ const siteUrl =
       : "https://preview.trackdraw.app";
 
 execFileSync("npm", ["run", "i18n:sync-assets"], { stdio: "inherit" });
-execFileSync("vite", ["build"], {
+execFileSync("vite", ["build", "--mode", production ? "production" : "dev"], {
   stdio: "inherit",
   env: {
     ...process.env,
     TRACKDRAW_BUILD_TARGET: target,
-    CLOUDFLARE_ENV: production ? "" : "dev",
     NEXT_PUBLIC_SITE_URL: siteUrl,
     NEXT_PUBLIC_APP_ENV: production ? "production" : "development",
   },

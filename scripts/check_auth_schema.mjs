@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { d1Databases } from "./d1_databases.mjs";
 
 // Read definitions only; validate in disposable SQLite, never against live user data.
 const environment = process.argv[2];
@@ -13,19 +14,26 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const folder = mkdtempSync(join(tmpdir(), "trackdraw-auth-schema-"));
 try {
   const schema = execFileSync(
-    process.execPath,
+    "cf",
     [
-      join(root, "node_modules/wrangler/bin/wrangler.js"),
       "d1",
-      "execute",
-      "DB",
-      "--remote",
-      ...(environment === "dev" ? ["--env", "dev"] : []),
-      "--command",
+      "query",
+      d1Databases[environment].id,
+      "--sql",
       "SELECT sql FROM sqlite_master WHERE type IN ('table', 'index') AND sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY type DESC, name",
-      "--json",
     ],
-    { cwd: root, encoding: "utf8", maxBuffer: 1024 * 1024 }
+    {
+      cwd: root,
+      encoding: "utf8",
+      // The workflows call this script with node, without npm's PATH.
+      env: {
+        ...process.env,
+        PATH: [join(root, "node_modules/.bin"), process.env.PATH].join(
+          delimiter
+        ),
+      },
+      maxBuffer: 1024 * 1024,
+    }
   );
   const file = join(folder, "schema.json");
   writeFileSync(file, schema, { mode: 0o600 });
