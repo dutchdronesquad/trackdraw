@@ -1,5 +1,5 @@
 import { AccountRetentionNoticeError } from "@/lib/server/account-retention-notices";
-import { readFileSync } from "node:fs";
+import cloudflareConfig from "../../../cloudflare.config";
 import { describe, expect, it, vi } from "vitest";
 import {
   ScheduledCleanupError,
@@ -178,11 +178,10 @@ describe("scheduled cleanup", () => {
         Promise.all(statements.map((statement) => statement.run()))
       ),
     } as Parameters<typeof createScheduledCleanupTasks>[1];
-    const schedules: string[] = JSON.parse(
-      readFileSync("wrangler.jsonc", "utf8").match(
-        /"crons"\s*:\s*(\[[^\]]*\])/
-      )![1]
-    );
+    const schedules = cloudflareConfig({
+      isPreview: false,
+      mode: "production",
+    }).worker.triggers.map(({ schedule }) => schedule);
     expect(schedules).toEqual(["0 0 * * *", "15,30,45 * * * *"]);
     const controllers = [
       { cron: schedules[0], scheduledTime: Date.UTC(2026, 9, 20, 0, 0) },

@@ -45,6 +45,7 @@ yarn-error.log*
 # vercel
 .vercel
 /.wrangler
+/.cloudflare
 
 # typescript
 *.tsbuildinfo

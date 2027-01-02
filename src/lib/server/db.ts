@@ -23,7 +23,7 @@ export async function getDatabase() {
 
   if (!env.DB) {
     throw new Error(
-      "Missing D1 DB binding. Update wrangler.jsonc with the D1 database binding and use Cloudflare preview or deploy."
+      "Missing D1 DB binding. Update cloudflare.config.ts with the D1 database binding and use Cloudflare preview or deploy."
     );
   }
 

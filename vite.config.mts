@@ -2,6 +2,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { bindings } from "cf/config";
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
 
@@ -49,21 +50,26 @@ export default defineConfig(({ command }) => ({
             viteEnvironment: { name: "ssr" },
             remoteBindings: false,
             config: (config) => ({
-              ...(command === "serve"
-                ? { assets: { ...config.assets, run_worker_first: false } }
-                : {}),
-              ...(privatePreview
-                ? { assets: { ...config.assets, run_worker_first: true } }
-                : {}),
-              vars: {
-                ...config.vars,
-                ...(process.env.TRACKDRAW_BUILD_TARGET === "local" ||
-                !process.env.TRACKDRAW_BUILD_TARGET
-                  ? {
-                      NEXT_PUBLIC_SITE_URL: "http://localhost:8787",
-                      NEXT_PUBLIC_APP_ENV: "development",
-                    }
-                  : {}),
+              ...config,
+              worker: config.worker && {
+                ...config.worker,
+                assets: {
+                  ...config.worker.assets,
+                  ...(command === "serve" ? { runWorkerFirst: false } : {}),
+                  ...(privatePreview ? { runWorkerFirst: true } : {}),
+                },
+                env: {
+                  ...config.worker.env,
+                  ...(process.env.TRACKDRAW_BUILD_TARGET === "local" ||
+                  !process.env.TRACKDRAW_BUILD_TARGET
+                    ? {
+                        NEXT_PUBLIC_SITE_URL: bindings.text(
+                          "http://localhost:8787"
+                        ),
+                        NEXT_PUBLIC_APP_ENV: bindings.text("development"),
+                      }
+                    : {}),
+                },
               },
             }),
           }),
