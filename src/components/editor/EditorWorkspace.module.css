@@ -11,13 +11,15 @@
       opacity 200ms cubic-bezier(0.25, 0.8, 0.25, 1),
       visibility 0s 200ms,
       right 0s 200ms,
-      left 0s 200ms;
+      left 0s 200ms,
+      bottom 0s 200ms,
+      top 0s 200ms;
   }
 
   .preview[aria-hidden="true"] {
-    transition-property: opacity, display, left;
-    transition-duration: 200ms, 200ms, 0s;
-    transition-delay: 0s, 0s, 200ms;
+    transition-property: opacity, display, left, top;
+    transition-duration: 200ms, 200ms, 0s, 0s;
+    transition-delay: 0s, 0s, 200ms, 200ms;
     transition-behavior: allow-discrete;
   }
 

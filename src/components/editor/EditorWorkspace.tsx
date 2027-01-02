@@ -199,7 +199,7 @@ export function EditorWorkspace({
         }
       />
     ) : null;
-  const animateViews = !readOnly && !isMobile;
+  const animateViews = !readOnly;
   const show2D = split.active || tab === "2d";
   const show3D = split.active || tab === "3d";
   const docked = isMobile && !readOnly;
